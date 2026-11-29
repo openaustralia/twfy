@@ -164,6 +164,18 @@ describe('the help answers', function () {
         expect(help_nodes('/help', "//h2[@id=\"$id\"]"))->toHaveCount(1);
     })->with(['missing', 'glossary', 'privacy', 'cookie', 'extreme', 'rss', 'votingrecord', 'numbers', 'api', 'regmem', 'regmem-links']);
 
+    it('list the glossary question first', function () {
+        expect(help_get('/help')->getContent())->toContain('<li><a href="#glossary">What do the terms used in debates mean?</a></li>');
+    });
+
+    it('link to the glossary', function () {
+        expect(help_get('/help')->getContent())->toContain('<a href="/glossary/">glossary</a>');
+    });
+
+    it('link to the page for suggesting a term', function () {
+        expect(help_get('/help')->getContent())->toContain('<a href="/addterm/">suggest a term</a>');
+    });
+
     it('tell people a link opens a new tab', function () {
         expect(help_get('/help')->getContent())->toContain('Plausible<span class="sr-only"> (opens in a new tab)</span>');
     });
@@ -187,7 +199,7 @@ describe('the Privacy Policy', function () {
 
 describe('the Contact page', function () {
     it('hides the address from scrapers', function () {
-        expect(help_get('/contact')->getContent())->toContain('contact&#64;example.test');
+        expect(help_get('/contact')->getContent())->toContain(str_replace('@', '&#64;', CONTACTEMAIL));
     });
 });
 
@@ -205,7 +217,7 @@ describe('the Link to us page', function () {
     });
 
     it('gives the code with this site\'s address', function () {
-        expect(help_get('/help/linktous')->getContent())->toContain("action='https://example.test/search/'");
+        expect(help_get('/help/linktous')->getContent())->toContain("action='https://" . DOMAIN . WEBPATH . "search/'");
     });
 });
 
@@ -217,6 +229,6 @@ describe('the search tips', function () {
 
 describe('the help answers with an email link', function () {
     it('use the contact address', function () {
-        expect(help_get('/help')->getContent())->toContain('mailto:contact&#64;example.test')->and(substr_count(help_get('/help')->getContent(), 'mailto:'))->toBe(2);
+        expect(help_get('/help')->getContent())->toContain('mailto:' . str_replace('@', '&#64;', CONTACTEMAIL))->and(substr_count(help_get('/help')->getContent(), 'mailto:'))->toBe(2);
     });
 });
