@@ -26,14 +26,14 @@ Route::withoutMiddleware('web')->group(function (): void {
     Route::get('/mp/{name}/{electorate?}', [RepresentativeController::class, 'show'])->name('representatives.show');
     Route::get('/senator/{name}/{state?}', [SenatorController::class, 'show'])->name('senators.show');
     // The help pages. They are static words, so a route and a view each, with the legacy page key that sets the title
-    // and menu.
-    Route::view('/help', 'help.index', ['page' => 'help'])->name('help');
-    Route::view('/help/linktous', 'help.linktous', ['page' => 'linktous'])->name('help.linktous');
-    Route::view('/about', 'help.about', ['page' => 'about'])->name('about');
-    Route::view('/contact', 'help.contact', ['page' => 'contact'])->name('contact');
-    Route::view('/getinvolved', 'help.getinvolved', ['page' => 'getinvolved'])->name('getinvolved');
-    Route::view('/houserules', 'help.houserules', ['page' => 'houserules'])->name('houserules');
-    Route::view('/privacy', 'help.privacy', ['page' => 'privacy'])->name('privacy');
+    // and menu. Old bookmarks and production's phone rewrite name the file that once answered, so those load too.
+    Route::view('/help/{file?}', 'help.index', ['page' => 'help'])->where('file', $oldFiles)->name('help');
+    Route::view('/help/linktous/{file?}', 'help.linktous', ['page' => 'linktous'])->where('file', 'index\.php')->name('help.linktous');
+    Route::view('/about/{file?}', 'help.about', ['page' => 'about'])->where('file', 'index\.php')->name('about');
+    Route::view('/contact/{file?}', 'help.contact', ['page' => 'contact'])->where('file', 'index\.php')->name('contact');
+    Route::view('/getinvolved/{file?}', 'help.getinvolved', ['page' => 'getinvolved'])->where('file', 'index\.php')->name('getinvolved');
+    Route::view('/houserules/{file?}', 'help.houserules', ['page' => 'houserules'])->where('file', 'index\.php')->name('houserules');
+    Route::view('/privacy/{file?}', 'help.privacy', ['page' => 'privacy'])->where('file', 'index\.php')->name('privacy');
 });
 
 // Someone's own details and alerts. Only they can see them, and nobody's details are public.

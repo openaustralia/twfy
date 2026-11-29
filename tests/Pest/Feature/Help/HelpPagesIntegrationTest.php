@@ -130,6 +130,31 @@ describe('each help page', function () {
     })->with('help_pages');
 });
 
+dataset('old_help_addresses', [
+    'help index' => ['/help/index.php', 'help'],
+    'help mobile' => ['/help/mobile.php', 'help'],
+    'link to us' => ['/help/linktous/index.php', 'linktous'],
+    'about' => ['/about/index.php', 'about'],
+    'contact' => ['/contact/index.php', 'contact'],
+    'get involved' => ['/getinvolved/index.php', 'getinvolved'],
+    'house rules' => ['/houserules/index.php', 'houserules'],
+    'privacy' => ['/privacy/index.php', 'privacy'],
+]);
+
+describe('an old address', function () {
+    it('shows the same page', function (string $path, string $page) {
+        expect(help_get($path)->getContent())->toContain("[top:$page:]");
+    })->with('old_help_addresses');
+
+    it('sets no cookies', function (string $path) {
+        expect(help_get($path)->headers->getCookies())->toBe([]);
+    })->with('old_help_addresses');
+
+    it('is not any file', function () {
+        expect(help_get('/help/other.php')->getStatusCode())->toBe(404);
+    });
+});
+
 describe('the help answers', function () {
     it('say Plausible, not Google Analytics', function () {
         expect(help_get('/help')->getContent())->toContain('Plausible')->not->toContain('urchin');
