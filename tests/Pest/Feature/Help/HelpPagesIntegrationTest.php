@@ -75,6 +75,10 @@ describe('each help page', function () {
         expect(help_get("$path/")->getStatusCode())->toBe(200);
     })->with('help_pages');
 
+    it('sets no cookies', function (string $path) {
+        expect(help_get($path)->headers->getCookies())->toBe([]);
+    })->with('help_pages');
+
     it('sets the title and menu', function (string $path, string $page) {
         expect(help_get($path)->getContent())->toContain("[top:$page:]");
     })->with('help_pages');
