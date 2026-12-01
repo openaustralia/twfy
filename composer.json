@@ -12,7 +12,8 @@
         "php-http/guzzle7-adapter": "^1.1",
         "league/plates": "^3.6",
         "laravel/framework": "^13.0",
-        "laravel/fortify": "^1.43"
+        "laravel/fortify": "^1.43",
+        "laravel/pennant": "^1.28"
     },
     "autoload": {
         "psr-4": {
