@@ -241,11 +241,12 @@ class NswFragmentParser {
      */
     private function time(\DOMElement $paragraph): ?string {
         $time = $this->collapse($this->firstSpan($paragraph, ['Time-H'])?->textContent ?? '');
-        if (!preg_match('/^(\d{1,2}):(\d\d)$/', $time, $match)) {
+        if (!preg_match('/^(\d{1,2}):(\d\d)$/', $time, $match) || (int) $match[1] > 23 || (int) $match[2] > 59) {
             return null;
         }
+        // The Hansard has printed seconds such as ":79", so anything that is not a second counts as none.
         $seconds = $this->collapse($this->firstSpan($paragraph, ['HiddenTime-H'])?->textContent ?? '');
-        $seconds = preg_match('/^:?(\d\d)$/', $seconds, $second) ? $second[1] : '00';
+        $seconds = preg_match('/^:?(\d\d)$/', $seconds, $second) && (int) $second[1] < 60 ? $second[1] : '00';
         return sprintf('%02d:%s:%s', (int) $match[1], $match[2], $seconds);
     }
 
