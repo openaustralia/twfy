@@ -42,6 +42,7 @@ include_once __DIR__ . "/../../includes/easyparliament/init.php";
 include_once __DIR__ . "/../../includes/easyparliament/member.php";
 
 use OpenAustralia\TWFY\Account\LegacyUserPage;
+use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Models\User as UserModel;
 use OpenAustralia\TWFY\UserRoles;
 
@@ -147,6 +148,14 @@ if (get_http_var("submitted") == "true" && $this_page != "userjoin" && !edit_tok
     } else {
         // No errors so far, editing an existing user,
         // $this_page == "otheruseredit".
+
+        // Only a Superuser can open this form, and only they can turn features on for someone.
+        if (isset($_POST['features_submitted']) && $THEUSER->status() === 'Superuser') {
+            $feature_user = UserModel::find((int) $details["user_id"]);
+            if ($feature_user !== null) {
+                UserFeatures::change($feature_user, is_array($_POST['features'] ?? null) ? $_POST['features'] : []);
+            }
+        }
 
         update_user($details);
 
@@ -667,6 +676,28 @@ function display_form($details = [], $errors = []) {
                         ?>
                     </select></span>
             </div>
+
+            <?php
+            $feature_user = $THEUSER->status() === 'Superuser' ? UserModel::find((int) ($details["user_id"] ?? 0)) : null;
+            if ($feature_user !== null) {
+                ?>
+                <div class="row">
+                    <span class="label">Features:</span>
+                    <span class="formw">
+                        <?php foreach (UserFeatures::all() as $feature => $label) {
+                            $id = 'feature-' . $feature;
+                            if (UserFeatures::seesEverything($feature_user)) {
+                                echo htmlspecialchars($label) . ': <small>on, as ' . htmlspecialchars((string) $feature_user->status) . 's always see it</small><br>';
+                                continue;
+                            }
+                            ?>
+                            <input type="checkbox" name="features[<?php echo htmlspecialchars($feature); ?>]" id="<?php echo htmlspecialchars($id); ?>" value="on"<?php echo UserFeatures::grantedTo($feature_user, $feature) ? ' checked' : ''; ?>>
+                            <label for="<?php echo htmlspecialchars($id); ?>"><?php echo htmlspecialchars($label); ?></label><br>
+                        <?php } ?>
+                        <input type="hidden" name="features_submitted" value="true">
+                    </span>
+                </div>
+            <?php } ?>
 
             <div class="row">
                 <span class="label"><label for="confirmed">Confirmed?</label></span>

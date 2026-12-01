@@ -9,6 +9,9 @@
 
 require_once __DIR__ . '/../PageRenderingIntegrationTestCase.php';
 
+use Illuminate\Support\Facades\DB;
+use Laravel\Pennant\Feature;
+use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Models\Alert;
 use OpenAustralia\TWFY\Models\User;
 use OpenAustralia\TWFY\UserRoles;
@@ -20,6 +23,8 @@ const USER_EDIT_PAGE_LASTNAME = 'Usereditspec';
 
 afterEach(function () {
     Alert::where('email', 'like', '%.usereditspec@example.test')->delete();
+    $scopes = User::where('lastname', USER_EDIT_PAGE_LASTNAME)->pluck('user_id')->map(fn (int $id): string => User::class . '|' . $id);
+    DB::table('features')->whereIn('scope', $scopes)->delete();
     User::where('lastname', USER_EDIT_PAGE_LASTNAME)->delete();
 });
 
@@ -131,6 +136,75 @@ describe('/user/ edit forms', function () {
             $page = $this->renderPage(USER_EDIT_PAGE, 'GET', ['pg' => 'editother', 'u' => (string) $this->max->user_id], [], $this->cookies);
 
             expect($page['output'])->not->toContain(($this->tokenFor)(null));
+        });
+    });
+
+    describe('the feature flags on the other-user edit form', function () {
+        beforeEach(function () {
+            $this->form = fn (): array => ['pg' => 'editother', 'u' => (string) $this->max->user_id];
+            $this->editPage = fn (): string => $this->renderPage(USER_EDIT_PAGE, 'GET', ($this->form)(), [], $this->cookies)['output'];
+        });
+
+        it('offers State parliaments to a Superuser', function () {
+            expect(($this->editPage)())->toContain('name="features[state-parliaments]"');
+        });
+
+        it('shows it unticked until it is turned on', function () {
+            expect(($this->editPage)())->not->toContain('value="on" checked');
+        });
+
+        it('shows it ticked once it is turned on', function () {
+            UserFeatures::change($this->max, ['state-parliaments' => 'on']);
+
+            expect(($this->editPage)())->toContain('value="on" checked');
+        });
+
+        it('says an Administrator always sees it', function () {
+            $this->max->update(['status' => 'Administrator']);
+
+            expect(($this->editPage)())->toContain('Administrators always see it');
+        });
+    });
+
+    describe('a Superuser POST of the feature flags', function () {
+        beforeEach(function () {
+            // The page runs in another process, so what this one remembers of the flag may be out of date.
+            $this->granted = function (): bool {
+                Feature::flushCache();
+                return UserFeatures::grantedTo(User::findOrFail($this->max->user_id), 'state-parliaments');
+            };
+            $this->post = fn (array $features, bool $submitted = true): array => [
+                'pg' => 'editother',
+                'u' => (string) $this->max->user_id,
+                'submitted' => 'true',
+                'token' => UserRoles::token($this->boss->user_id, $this->hash, 'user-edit:' . $this->max->user_id),
+                'firstname' => 'Max',
+                'lastname' => USER_EDIT_PAGE_LASTNAME,
+                'em' => 'max.usereditspec@example.test',
+                'status' => 'User',
+                'constituency' => '',
+                'features' => $features,
+            ] + ($submitted ? ['features_submitted' => 'true'] : []);
+        });
+
+        it('turns State parliaments on', function () {
+            $this->renderPage(USER_EDIT_PAGE, 'POST', [], ($this->post)(['state-parliaments' => 'on']), $this->cookies);
+
+            expect(($this->granted)())->toBeTrue();
+        });
+
+        it('turns it off when it is not ticked', function () {
+            UserFeatures::change($this->max, ['state-parliaments' => 'on']);
+            $this->renderPage(USER_EDIT_PAGE, 'POST', [], ($this->post)([]), $this->cookies);
+
+            expect(($this->granted)())->toBeFalse();
+        });
+
+        it('leaves it alone when the form had no flags', function () {
+            UserFeatures::change($this->max, ['state-parliaments' => 'on']);
+            $this->renderPage(USER_EDIT_PAGE, 'POST', [], ($this->post)([], false), $this->cookies);
+
+            expect(($this->granted)())->toBeTrue();
         });
     });
 
