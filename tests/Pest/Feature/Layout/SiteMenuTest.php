@@ -44,8 +44,10 @@ if (!class_exists('URL')) {
  *   The page key of the page being shown.
  * @param \DATA|null $data
  *   The page metadata, if not the real thing.
+ * @param bool $states
+ *   Whether the visitor can see the State parliaments feature.
  */
-function site_menu_html(bool $logged_in, bool $admin, string $page = 'home', ?DATA $data = null): string {
+function site_menu_html(bool $logged_in, bool $admin, string $page = 'home', ?DATA $data = null, bool $states = true): string {
     global $this_page, $DATA, $THEUSER;
     $this_page = $page;
     $DATA = $data ?? new DATA();
@@ -76,8 +78,19 @@ function site_menu_html(bool $logged_in, bool $admin, string $page = 'home', ?DA
 
     };
 
+    $menu = new class($states) extends PAGE {
+
+        public function __construct(private bool $states) {
+        }
+
+        protected function feature_enabled(string $feature): bool {
+            return $this->states;
+        }
+
+    };
+
     ob_start();
-    (new PAGE())->menu();
+    $menu->menu();
     return ob_get_clean();
 }
 
@@ -121,6 +134,10 @@ describe('PAGE::menu()', function () {
 
     it('links to the State parliaments page', function () {
         expect(site_menu_html(false, false))->toContain('<a href="/states/"');
+    });
+
+    it('leaves out the State parliaments tab when the feature is off', function () {
+        expect(site_menu_html(false, false, 'home', null, false))->not->toContain('<a href="/states/"');
     });
 
     it('underlines the State parliaments tab on its own page', function () {
