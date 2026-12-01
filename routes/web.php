@@ -12,6 +12,7 @@ use OpenAustralia\TWFY\Http\Controllers\EmailChangeController;
 use OpenAustralia\TWFY\Http\Controllers\MemberLookupController;
 use OpenAustralia\TWFY\Http\Controllers\RepresentativeController;
 use OpenAustralia\TWFY\Http\Controllers\SenatorController;
+use OpenAustralia\TWFY\Http\Controllers\StatesController;
 
 // Public pages skip the web group, so reading one starts no session. init.php already knows who is signed in.
 Route::withoutMiddleware('web')->group(function (): void {
@@ -25,6 +26,10 @@ Route::withoutMiddleware('web')->group(function (): void {
     Route::get('/senator/{file}', MemberLookupController::class)->where('file', $oldFiles)->name('senators.file');
     Route::get('/mp/{name}/{electorate?}', [RepresentativeController::class, 'show'])->name('representatives.show');
     Route::get('/senator/{name}/{state?}', [SenatorController::class, 'show'])->name('senators.show');
+    Route::get('/states', [StatesController::class, 'index'])->name('states.index');
+    Route::get('/states/nsw/{chamber}/{date}', [StatesController::class, 'show'])
+      ->where(['chamber' => 'assembly|council', 'date' => '\d{4}-\d{2}-\d{2}'])
+      ->name('states.nsw.show');
 });
 
 // Someone's own details and alerts. Only they can see them, and nobody's details are public.

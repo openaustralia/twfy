@@ -129,12 +129,6 @@ describe('PAGE::menu()', function () {
         expect($tab[0])->toContain('border-teal-400', 'aria-current="page"');
     });
 
-    it('has a page file for the State parliaments tab', function () {
-        $url = (new DATA())->page_metadata('states', 'url');
-
-        expect(file_exists(__DIR__ . '/../../../../www/docs/' . $url))->toBeTrue();
-    });
-
     describe('when the admin menu fails', function () {
         beforeEach(function () {
             $this->data = new class extends DATA {

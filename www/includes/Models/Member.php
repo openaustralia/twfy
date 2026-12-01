@@ -303,6 +303,13 @@ class Member extends Model {
     }
 
     /**
+     * The first letters of the first and last names, such as "GP", for a person with no photo.
+     */
+    protected function initials(): Attribute {
+        return Attribute::get(fn (): string => mb_strtoupper(mb_substr($this->display_first_name, 0, 1) . mb_substr($this->display_last_name, 0, 1)));
+    }
+
+    /**
      * The first and last names without a title, ready to show.
      */
     protected function shortName(): Attribute {
