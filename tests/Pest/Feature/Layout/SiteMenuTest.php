@@ -119,6 +119,22 @@ describe('PAGE::menu()', function () {
         expect($tab[0])->toContain($colour, 'aria-current="page"');
     })->with('member pages');
 
+    it('links to the State parliaments page', function () {
+        expect(site_menu_html(false, false))->toContain('<a href="/states/"');
+    });
+
+    it('underlines the State parliaments tab on its own page', function () {
+        preg_match('#<a href="/states/"[^>]*>#', site_menu_html(false, false, 'states'), $tab);
+
+        expect($tab[0])->toContain('border-teal-400', 'aria-current="page"');
+    });
+
+    it('has a page file for the State parliaments tab', function () {
+        $url = (new DATA())->page_metadata('states', 'url');
+
+        expect(file_exists(__DIR__ . '/../../../../www/docs/' . $url))->toBeTrue();
+    });
+
     describe('when the admin menu fails', function () {
         beforeEach(function () {
             $this->data = new class extends DATA {

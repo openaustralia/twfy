@@ -609,6 +609,7 @@ class PAGE {
             'hansard' => [],
             'mps' => [],
             'peers' => [],
+            'states' => [],
             'help' => []
         ];
 

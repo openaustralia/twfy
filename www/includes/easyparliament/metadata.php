@@ -455,6 +455,16 @@ class Metadata {
             'url' => 'senators/'
         ],
 
+        'states' => [
+            'menu' => [
+                'text' => 'State parliaments',
+                'title' => "Debates from state and territory parliaments"
+            ],
+            'title' => 'State parliaments',
+            'track' => true,
+            'url' => 'states/'
+        ],
+
         'mla' => [
             'title' => 'MLA',
             'track' => true,
