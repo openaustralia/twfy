@@ -74,8 +74,8 @@ never build HTML from data; shared table parts are anonymous components in `www/
 that folder to `shared/` (`linked_dirs` in the umbrella repo), which the infrastructure repo creates writable for `www-data`.
 
 Features not ready for everyone sit behind a flag, built on Laravel Pennant (`www/includes/Features/UserFeatures.php`,
-flags in the `features` table). A flag is off for everyone except Administrators and Superusers, who always see it, and
-people a Superuser has ticked it for on the edit page (`/user/?pg=editother&u=<id>`). Nothing is stored for a visitor
+flags in the `features` table). A flag is off for everyone, whatever their role, except people a Superuser has switched it on for on the
+edit page (`/user/?pg=editother&u=<id>`). Nothing is stored for a visitor
 who is not signed in. Gate a route with the `EnsureFeatureEnabled` middleware, which answers 404, and gate legacy
 output with `UserFeatures::enabledForCurrentUser()`. To launch a feature, take the check out of the code and remove the
 flag: Pennant's `activateForEveryone()` only changes rows that exist, so it is not a launch switch. Add a feature to

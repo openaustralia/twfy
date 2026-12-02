@@ -1,0 +1,178 @@
+<?php
+
+/**
+ * @file
+ * Loading a saved NSW sitting day into the database. The days are made up, with fictional people.
+ */
+
+require_once __DIR__ . '/../bootstrap.php';
+
+use Illuminate\Support\Facades\File;
+use OpenAustralia\TWFY\Models\Epobject;
+use OpenAustralia\TWFY\Models\Hansard;
+use OpenAustralia\TWFY\Models\Member;
+use OpenAustralia\TWFY\NswImport\NswChamber;
+use OpenAustralia\TWFY\NswImport\NswDayLoader;
+use OpenAustralia\TWFY\NswImport\NswMembers;
+use OpenAustralia\TWFY\XmlImport\HansardRowWriter;
+use OpenAustralia\TWFY\XmlImport\Messages;
+
+uses(TransactionalTestCase::class);
+
+const NSW_LOADER_DATE = '2026-03-05';
+
+/**
+ * A fragment with a heading and one speech by member 7.
+ */
+function nsw_loader_fragment(string $heading, string $text): string {
+    return '<hansard><chamber.xscript><fragment.data><proceeding><proceedinginfo><text>Bills</text></proceedinginfo>'
+      . '<topic><speech><talk.start><talker><id>7</id><name>Ms ADA EXAMPLE</name><electorate>Exampleton</electorate>'
+      . '</talker></talk.start></speech></topic></proceeding></fragment.data><fragment.text><body>'
+      . '<p class="SubDebate-H" xmlns="http://www.w3.org/1999/xhtml"><span>' . $heading . '</span></p>'
+      . '<p class="Normal-P" xmlns="http://www.w3.org/1999/xhtml"><span class="Normal-H">'
+      . '<span class="MemberSpeech-H" data-value="7">Ms ADA EXAMPLE</span><span class="GeneralBold-H"> (</span>'
+      . '<span class="Electorate-H">Exampleton</span><span class="GeneralBold-H">) (</span>'
+      . '<span class="Time-H">10:24</span><span class="HiddenTime-H">:27</span><span class="GeneralBold-H">):</span> '
+      . $text . '</span></p></body></fragment.text></chamber.xscript></hansard>';
+}
+
+/**
+ * Saves a day like fetch-nsw.rb does, with a topic for each fragment.
+ *
+ * @param string $directory
+ *   Where to save it.
+ * @param array<string, string> $fragments
+ *   Each topic's id and fragment.
+ */
+function nsw_loader_save_day(string $directory, array $fragments): void {
+    File::ensureDirectoryExists($directory . '/fragments');
+    File::put($directory . '/event.json', json_encode([
+        'date' => NSW_LOADER_DATE,
+        'Chamber' => 'Legislative Assembly',
+        'PdfDocId' => 'HANSARD-1-20',
+        'TocDocId' => 'HANSARD-1-10',
+        'Uncorrected' => true,
+    ]));
+    $topics = '';
+    foreach (array_keys($fragments) as $uid) {
+        $topics .= '<topic uid="' . $uid . '"><topicinfo><text>A topic</text></topicinfo></topic>';
+    }
+    File::put($directory . '/toc.xml', '<hansard.toc><proceeding><proceedinginfo><text>Bills</text></proceedinginfo>' . $topics . '</proceeding></hansard.toc>');
+    foreach ($fragments as $uid => $fragment) {
+        File::put($directory . '/fragments/' . $uid . '.xml', $fragment);
+    }
+}
+
+beforeEach(function () {
+    $this->directory = sys_get_temp_dir() . '/nsw-loader-spec-' . uniqid();
+    $this->loader = new NswDayLoader(new HansardRowWriter(new Messages(true), true), new NswMembers());
+    $this->items = fn (): int => Hansard::onDay(NswChamber::LegislativeAssembly->value, NSW_LOADER_DATE)->count();
+});
+
+afterEach(function () {
+    File::deleteDirectory($this->directory);
+});
+
+describe('NswDayLoader::load()', function () {
+    describe('with a day not loaded before', function () {
+        beforeEach(function () {
+            nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.'), 'B' => nsw_loader_fragment('Second bill', 'I agree.')]);
+            $this->result = $this->loader->load($this->directory);
+        });
+
+        it('writes a heading, a topic and a speech for each', function () {
+            expect($this->result['items'])->toBe(5);
+        });
+
+        it('stores them', function () {
+            expect(($this->items)())->toBe(5);
+        });
+
+        it('creates the speaker', function () {
+            expect(Member::find(NswMembers::memberId(7, NswChamber::LegislativeAssembly))->full_name)->toBe('Ms Ada Example');
+        });
+
+        it('counts the speaker once', function () {
+            expect($this->result['members'])->toBe(1);
+        });
+
+        it('removes nothing', function () {
+            expect($this->result['removed'])->toBe(0);
+        });
+
+        it('marks the items as a draft', function () {
+            expect(Hansard::onDay(NswChamber::LegislativeAssembly->value, NSW_LOADER_DATE)->where('proof', false)->count())->toBe(0);
+        });
+
+        it('links the speech to its speaker', function () {
+            expect(Hansard::onDay(NswChamber::LegislativeAssembly->value, NSW_LOADER_DATE)->where('htype', 12)->first()->speaker->constituency)->toBe('Exampleton');
+        });
+    });
+
+    describe('when the same day is loaded again', function () {
+        it('leaves the same items', function () {
+            nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.')]);
+            $this->loader->load($this->directory);
+            $this->loader->load($this->directory);
+
+            expect(($this->items)())->toBe(3);
+        });
+    });
+
+    describe('when a topic has gone from the day', function () {
+        beforeEach(function () {
+            nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.'), 'B' => nsw_loader_fragment('Second bill', 'I agree.')]);
+            $this->loader->load($this->directory);
+            File::deleteDirectory($this->directory);
+            nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.')]);
+            $this->result = $this->loader->load($this->directory);
+        });
+
+        it('removes its items', function () {
+            expect($this->result['removed'])->toBe(2);
+        });
+
+        it('keeps the other items', function () {
+            expect(($this->items)())->toBe(3);
+        });
+
+        it('removes the text of the items too', function () {
+            expect(Epobject::whereIn('epobject_id', Hansard::pluck('epobject_id'))->count())->toBe(3);
+        });
+    });
+
+    describe('when a topic\'s fragment was not saved', function () {
+        it('counts it as missing', function () {
+            nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.'), 'B' => nsw_loader_fragment('Second bill', 'I agree.')]);
+            File::delete($this->directory . '/fragments/B.xml');
+
+            expect($this->loader->load($this->directory)['missing'])->toBe(1);
+        });
+    });
+
+    describe('when a day fails part way', function () {
+        it('changes nothing', function () {
+            nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.')]);
+            File::put($this->directory . '/toc.xml', 'not xml');
+            $connection = Hansard::query()->getConnection();
+
+            try {
+                $connection->transaction(fn () => $this->loader->load($this->directory));
+            } catch (RuntimeException) {
+                // The load fails, and the transaction rolls it back.
+            }
+
+            expect(($this->items)())->toBe(0);
+        });
+    });
+});
+
+describe('NswDayLoader::describe()', function () {
+    describe('with a saved day', function () {
+        it('reads the chamber', function () {
+            nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.')]);
+
+            expect($this->loader->describe($this->directory)['chamber'])->toBe(NswChamber::LegislativeAssembly);
+        });
+    });
+});

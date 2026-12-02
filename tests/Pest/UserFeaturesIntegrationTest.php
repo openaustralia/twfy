@@ -43,9 +43,9 @@ describe('UserFeatures::enabledFor()', function () {
         });
     });
 
-    describe('with an Administrator or Superuser', function () {
-        it('is on', function (string $role) {
-            expect(UserFeatures::enabledFor(user_features_person($role), USER_FEATURES_FEATURE))->toBeTrue();
+    describe('with an Administrator or Superuser it was not turned on for', function () {
+        it('is off', function (string $role) {
+            expect(UserFeatures::enabledFor(user_features_person($role), USER_FEATURES_FEATURE))->toBeFalse();
         })->with(['Administrator', 'Superuser']);
     });
 
@@ -60,7 +60,7 @@ describe('UserFeatures::enabledFor()', function () {
 
     describe('with a feature that does not exist', function () {
         it('is off', function () {
-            expect(UserFeatures::enabledFor(user_features_person('Administrator'), 'nothing-like-it'))->toBeFalse();
+            expect(UserFeatures::enabledFor(user_features_person('User'), 'nothing-like-it'))->toBeFalse();
         });
     });
 });

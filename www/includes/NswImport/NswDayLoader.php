@@ -3,6 +3,7 @@
 namespace OpenAustralia\TWFY\NswImport;
 
 use OpenAustralia\TWFY\Enums\HansardType;
+use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\XmlImport\HansardRowWriter;
 
@@ -66,9 +67,12 @@ class NswDayLoader {
      * @param string $directory
      *   The day's folder, holding event.json, toc.xml and fragments/.
      *
-     * @return array{items: int, members: int, missing: int, extra: list<string>}
+     * @return array{items: int, members: int, missing: int, removed: int}
      *   How many items and members were written, how many fragments the table of contents lists that were not
-     *   saved, and the gids already stored for the day that this load did not write.
+     *   saved, and how many items stored for the day by an earlier load this one no longer has.
+     *
+     *   Those old items are deleted, so a day is replaced as a whole. Call this inside a transaction, so nobody sees
+     *   the day half replaced and a failure changes nothing.
      */
     public function load(string $directory): array {
         $day = $this->describe($directory);
@@ -82,8 +86,26 @@ class NswDayLoader {
             array_push($written, ...$this->write($fragment, $index + 1, $day, $memberIds));
         }
 
-        $stored = Hansard::onDay($day['chamber']->value, $day['date'])->pluck('gid')->all();
-        return ['items' => count($written), 'members' => count($memberIds), 'missing' => $missing, 'extra' => array_values(array_diff($stored, $written))];
+        return ['items' => count($written), 'members' => count($memberIds), 'missing' => $missing, 'removed' => $this->removeStale($day, $written)];
+    }
+
+    /**
+     * Deletes the day's stored items that a load did not write, and returns how many.
+     *
+     * @param array{date: string, chamber: \OpenAustralia\TWFY\NswImport\NswChamber, draft: bool, pdf: string} $day
+     *   The day's details.
+     * @param list<string> $written
+     *   The gids the load wrote.
+     */
+    private function removeStale(array $day, array $written): int {
+        $stale = Hansard::onDay($day['chamber']->value, $day['date'])
+          ->whereNotIn('gid', $written)
+          ->pluck('epobject_id');
+        foreach ($stale->chunk(500) as $ids) {
+            Hansard::whereIn('epobject_id', $ids)->delete();
+            Epobject::whereIn('epobject_id', $ids)->delete();
+        }
+        return $stale->count();
     }
 
     /**
@@ -218,11 +240,7 @@ class NswDayLoader {
      *   The topics.
      */
     private function topics(string $path): array {
-        $document = new \DOMDocument();
-        if (!@$document->load($path, LIBXML_NONET)) {
-            throw new \RuntimeException("Could not parse $path");
-        }
-        $xpath = new \DOMXPath($document);
+        $xpath = new \DOMXPath(Xml::load($path, true));
         $topics = [];
         foreach ($xpath->query('//proceeding') as $proceeding) {
             $name = trim((string) $xpath->evaluate('string(proceedinginfo/text)', $proceeding));

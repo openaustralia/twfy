@@ -57,6 +57,15 @@ function states_spec_person(string $role): User {
     ]);
 }
 
+/**
+ * An ordinary user a Superuser has turned State parliaments on for.
+ */
+function states_spec_enabled_person(): User {
+    $person = states_spec_person('User');
+    UserFeatures::change($person, [UserFeatures::STATE_PARLIAMENTS => 'on']);
+    return $person;
+}
+
 beforeEach(function () {
     MemberPageStubs::bind();
 
@@ -105,17 +114,23 @@ describe('GET /states', function () {
 
     describe('for a user it was turned on for', function () {
         it('answers 200', function () {
-            $person = states_spec_person('User');
-            UserFeatures::change($person, [UserFeatures::STATE_PARLIAMENTS => 'on']);
-            MemberPageStubs::visitor('', $person->user_id);
+            MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
 
             expect(MemberPageStubs::get('/states')->getStatusCode())->toBe(200);
         });
     });
 
-    describe('for an Administrator on the list', function () {
-        beforeEach(function () {
+    describe('for an Administrator it was not turned on for', function () {
+        it('answers 404', function () {
             MemberPageStubs::visitor('', states_spec_person('Administrator')->user_id);
+
+            expect(MemberPageStubs::get('/states')->getStatusCode())->toBe(404);
+        });
+    });
+
+    describe('for someone it was turned on for, on the list', function () {
+        beforeEach(function () {
+            MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
             $this->page = fn (): string => MemberPageStubs::get('/states')->getContent();
         });
 
@@ -148,9 +163,9 @@ describe('GET /states/nsw/{chamber}/{date}', function () {
         });
     });
 
-    describe('for an Administrator reading a day', function () {
+    describe('for someone it was turned on for, reading a day', function () {
         beforeEach(function () {
-            MemberPageStubs::visitor('', states_spec_person('Administrator')->user_id);
+            MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
             $this->page = fn (string $address = '/states/nsw/assembly/' . STATES_SPEC_DAY): string => MemberPageStubs::get($address)->getContent();
         });
 

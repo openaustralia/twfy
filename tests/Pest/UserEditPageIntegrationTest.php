@@ -148,6 +148,10 @@ describe('/user/ edit forms', function () {
             expect(($this->editPage)())->toContain('name="features[state-parliaments]"');
         });
 
+        it('has a save button of its own', function () {
+            expect(($this->editPage)())->toContain('value="Save features"');
+        });
+
         describe('when it is off for the user', function () {
             it('leaves the box unticked', function () {
                 expect(($this->editPage)())->not->toContain('value="on" checked');
@@ -163,10 +167,10 @@ describe('/user/ edit forms', function () {
         });
 
         describe('for an Administrator', function () {
-            it('says they always see it', function () {
+            it('offers the switch', function () {
                 $this->max->update(['status' => 'Administrator']);
 
-                expect(($this->editPage)())->toContain('Administrators always see it');
+                expect(($this->editPage)())->toContain('name="features[state-parliaments]"');
             });
         });
     });
@@ -178,21 +182,16 @@ describe('/user/ edit forms', function () {
                 Feature::flushCache();
                 return UserFeatures::grantedTo(User::findOrFail($this->max->user_id), 'state-parliaments');
             };
-            $this->submit = fn (array $features, bool $marker = true): array => $this->renderPage(USER_EDIT_PAGE, 'POST', [], [
+            $this->submit = fn (array $features, ?string $token = null): array => $this->renderPage(USER_EDIT_PAGE, 'POST', [], [
                 'pg' => 'editother',
                 'u' => (string) $this->max->user_id,
-                'submitted' => 'true',
-                'token' => UserRoles::token($this->boss->user_id, $this->hash, 'user-edit:' . $this->max->user_id),
-                'firstname' => 'Max',
-                'lastname' => USER_EDIT_PAGE_LASTNAME,
-                'em' => 'max.usereditspec@example.test',
-                'status' => 'User',
-                'constituency' => '',
+                'token' => $token ?? UserRoles::token($this->boss->user_id, $this->hash, 'user-edit:' . $this->max->user_id),
                 'features' => $features,
-            ] + ($marker ? ['features_submitted' => 'true'] : []), $this->cookies);
+                'features_submitted' => 'true',
+            ], $this->cookies);
         });
 
-        describe('with State parliaments ticked', function () {
+        describe('with State parliaments switched on', function () {
             it('turns it on', function () {
                 ($this->submit)(['state-parliaments' => 'on']);
 
@@ -200,7 +199,7 @@ describe('/user/ edit forms', function () {
             });
         });
 
-        describe('with State parliaments not ticked', function () {
+        describe('with State parliaments switched off', function () {
             it('turns it off', function () {
                 UserFeatures::change($this->max, ['state-parliaments' => 'on']);
                 ($this->submit)([]);
@@ -209,10 +208,23 @@ describe('/user/ edit forms', function () {
             });
         });
 
-        describe('without the flags marker', function () {
+        describe('with the wrong token', function () {
+            it('answers 403', function () {
+                expect(($this->submit)(['state-parliaments' => 'on'], 'wrong')['status'])->toBe(403);
+            });
+
+            it('leaves it alone', function () {
+                ($this->submit)(['state-parliaments' => 'on'], 'wrong');
+
+                expect(($this->granted)())->toBeFalse();
+            });
+        });
+
+        describe('from the details form', function () {
             it('leaves it alone', function () {
                 UserFeatures::change($this->max, ['state-parliaments' => 'on']);
-                ($this->submit)([], false);
+                $post = ($this->form)($this->max->user_id, ($this->tokenFor)($this->max->user_id));
+                $this->renderPage(USER_EDIT_PAGE, 'POST', [], $post, $this->cookies);
 
                 expect(($this->granted)())->toBeTrue();
             });

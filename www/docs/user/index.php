@@ -69,7 +69,7 @@ if ($pg == "join") {
 $who = $this_page == "otheruseredit" ? "the user's" : "your";
 
 
-if (get_http_var("submitted") == "true" && $this_page != "userjoin" && !edit_token_is_valid()) {
+if ((get_http_var("submitted") == "true" || isset($_POST['features_submitted'])) && $this_page != "userjoin" && !edit_token_is_valid()) {
     // Changing an existing user needs the token from the edit form, posted back here, so another site can't change a
     // user's details. Nothing the request sent is used or shown.
     http_response_code(403);
@@ -90,6 +90,24 @@ if (get_http_var("submitted") == "true" && $this_page != "userjoin" && !edit_tok
         $PAGE->error_message("Sorry, we couldn't check that this request came from your own form, so nothing was changed.");
     }
 
+    $PAGE->page_end();
+
+} elseif (isset($_POST['features_submitted'])) {
+    // The features form, which is separate from the details form. Only a Superuser can open the page it is on.
+    $feature_user = UserModel::find((int) edit_target_id());
+    $PAGE->page_start();
+    $PAGE->stripe_start();
+    if ($feature_user === null || $THEUSER->status() !== 'Superuser') {
+        http_response_code(404);
+        $PAGE->error_message("Sorry, we couldn't find that user.");
+    } else {
+        UserFeatures::change($feature_user, is_array($_POST['features'] ?? null) ? $_POST['features'] : []);
+        $PAGE->message([
+            'title' => 'Features updated',
+            'text' => 'The features have been updated. <a href="' . WEBPATH . 'user/?pg=editother&amp;u=' . $feature_user->user_id . '">Back to the user</a>.',
+        ]);
+    }
+    $PAGE->stripe_end();
     $PAGE->page_end();
 
 } elseif (get_http_var("submitted") == "true") {
@@ -148,14 +166,6 @@ if (get_http_var("submitted") == "true" && $this_page != "userjoin" && !edit_tok
     } else {
         // No errors so far, editing an existing user,
         // $this_page == "otheruseredit".
-
-        // Only a Superuser can open this form, and only they can turn features on for someone.
-        if (isset($_POST['features_submitted']) && $THEUSER->status() === 'Superuser') {
-            $feature_user = UserModel::find((int) $details["user_id"]);
-            if ($feature_user !== null) {
-                UserFeatures::change($feature_user, is_array($_POST['features'] ?? null) ? $_POST['features'] : []);
-            }
-        }
 
         update_user($details);
 
@@ -468,6 +478,38 @@ function update_user($details) {
 }
 
 /**
+ * The features a Superuser can turn on for a person, as its own form beside the details form.
+ *
+ * @param \OpenAustralia\TWFY\Models\User $user
+ *   The person being edited.
+ * @param string $action
+ *   Where the form posts to.
+ */
+function display_features_form(UserModel $user, string $action): void {
+    ?>
+    <form method="post" action="<?php echo $action; ?>" class="min-w-[18rem]">
+        <h2 class="!mt-0">Features</h2>
+        <p class="text-[15px] text-slate-700">Switch on what is not ready for everyone yet, for this person only.</p>
+        <?php foreach (UserFeatures::all() as $feature => $label) {
+            $id = 'feature-' . $feature;
+            ?>
+            <label class="flex items-center gap-3 mb-2 cursor-pointer" for="<?php echo htmlspecialchars($id); ?>">
+                <input type="checkbox" role="switch" class="peer sr-only" name="features[<?php echo htmlspecialchars($feature); ?>]" id="<?php echo htmlspecialchars($id); ?>" value="on"<?php echo UserFeatures::grantedTo($user, $feature) ? ' checked' : ''; ?>>
+                <span class="relative h-6 w-11 shrink-0 rounded-full bg-slate-400 transition-colors peer-checked:bg-teal-700 peer-focus-visible:ring-2 peer-focus-visible:ring-teal-700 peer-focus-visible:ring-offset-2 after:absolute after:content-[''] after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5" aria-hidden="true"></span>
+                <span><?php echo htmlspecialchars($label); ?></span>
+            </label>
+        <?php }
+        ?>
+        <input type="submit" class="submit" value="Save features">
+        <input type="hidden" name="features_submitted" value="true">
+        <input type="hidden" name="token" value="<?php echo htmlentities(edit_token()); ?>">
+        <input type="hidden" name="pg" value="editother">
+        <input type="hidden" name="u" value="<?php echo (int) $user->user_id; ?>">
+    </form>
+    <?php
+}
+
+/**
  *
  */
 function display_form($details = [], $errors = []) {
@@ -492,8 +534,11 @@ function display_form($details = [], $errors = []) {
 
     $ACTIONURL = new URL($this_page);
     $ACTIONURL->reset();
+    $features_user = $this_page == "otheruseredit" && $THEUSER->status() === 'Superuser' ? UserModel::find((int) ($details["user_id"] ?? 0)) : null;
     ?>
 
+    <div class="flex flex-wrap items-start gap-x-16 gap-y-8">
+    <div>
     <form method="post" action="<?php echo $ACTIONURL->generate(); ?>">
         <?php
         if ($this_page == "otheruseredit") {
@@ -677,28 +722,6 @@ function display_form($details = [], $errors = []) {
                     </select></span>
             </div>
 
-            <?php
-            $feature_user = $THEUSER->status() === 'Superuser' ? UserModel::find((int) ($details["user_id"] ?? 0)) : null;
-            if ($feature_user !== null) {
-                ?>
-                <div class="row">
-                    <span class="label">Features:</span>
-                    <span class="formw">
-                        <?php foreach (UserFeatures::all() as $feature => $label) {
-                            $id = 'feature-' . $feature;
-                            if (UserFeatures::seesEverything($feature_user)) {
-                                echo htmlspecialchars($label) . ': <small>on, as ' . htmlspecialchars((string) $feature_user->status) . 's always see it</small><br>';
-                                continue;
-                            }
-                            ?>
-                            <input type="checkbox" name="features[<?php echo htmlspecialchars($feature); ?>]" id="<?php echo htmlspecialchars($id); ?>" value="on"<?php echo UserFeatures::grantedTo($feature_user, $feature) ? ' checked' : ''; ?>>
-                            <label for="<?php echo htmlspecialchars($id); ?>"><?php echo htmlspecialchars($label); ?></label><br>
-                        <?php } ?>
-                        <input type="hidden" name="features_submitted" value="true">
-                    </span>
-                </div>
-            <?php } ?>
-
             <div class="row">
                 <span class="label"><label for="confirmed">Confirmed?</label></span>
                 <span class="formw"><input type="checkbox" name="confirmed[]" id="confirmed" value="true" <?php
@@ -775,6 +798,13 @@ function display_form($details = [], $errors = []) {
         ?>
 
     </form>
+    </div>
+    <?php
+    if ($features_user !== null) {
+        display_features_form($features_user, $ACTIONURL->generate());
+    }
+    ?>
+    </div>
     <?php
 
     if ($this_page == 'userjoin') {

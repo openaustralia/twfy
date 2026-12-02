@@ -8,9 +8,9 @@ use OpenAustralia\TWFY\Models\User;
 /**
  * Who can see what is not ready for everyone yet, built on Laravel Pennant.
  *
- * A feature is off unless someone is an Administrator or Superuser, who always see it so they can check it, or a
- * Superuser has turned it on for that person on the user's edit page. Pennant keeps those per-person choices in the
- * features table. Nothing is stored for a visitor who is not signed in.
+ * A feature is off for everyone, whatever their role, until a Superuser turns it on for that person on the user's
+ * edit page. Pennant keeps those per-person choices in the features table. Nothing is stored for a visitor who is not
+ * signed in.
  *
  * To launch a feature for everyone, take its check out of the code and remove the flag.
  */
@@ -51,7 +51,7 @@ class UserFeatures {
         if ($user === null || !array_key_exists($feature, self::all())) {
             return false;
         }
-        return self::seesEverything($user) || self::grantedTo($user, $feature);
+        return self::grantedTo($user, $feature);
     }
 
     /**
@@ -71,13 +71,6 @@ class UserFeatures {
      */
     public static function grantedTo(User $user, string $feature): bool {
         return Feature::for($user)->active($feature);
-    }
-
-    /**
-     * Whether a person always sees every feature, because they are an Administrator or Superuser.
-     */
-    public static function seesEverything(User $user): bool {
-        return in_array($user->status, ['Administrator', 'Superuser'], true);
     }
 
     /**

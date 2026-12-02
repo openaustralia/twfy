@@ -19,7 +19,7 @@ $db = getParlDB();
 
 // Get all the person ids we need feeds for...
 $q = $db->query("SELECT person_id, group_concat(member_id order by member_id separator ',') as member_ids
-			FROM member GROUP BY person_id HAVING max(left_house)='9999-12-31'");
+			FROM member WHERE house IN (1, 2) GROUP BY person_id HAVING max(left_house)='9999-12-31'");
 if ($q->rows() <= 0) {
     exit;
 }

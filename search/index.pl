@@ -103,7 +103,8 @@ if ($action ne "check") {
         unix_timestamp(hansard.created) as created, hpos
         from epobject, hansard
 	    left join member on hansard.speaker_id = member.member_id
-	    where epobject.epobject_id = hansard.epobject_id";
+	    where epobject.epobject_id = hansard.epobject_id
+	    and hansard.major < 200"; # State parliaments (major 200 and up) are not searchable yet
     if ($action eq "lastweek") {
         $query .= " and hdate > date_sub(curdate(), interval 7 day)";
     } if ($action eq "lastmonth") {

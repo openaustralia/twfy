@@ -39,11 +39,7 @@ class NswFragmentParser {
      *   a speaker (a member ID, or NULL when the markup gave none), a speakername and a time.
      */
     public function parse(string $xml): array {
-        $document = new \DOMDocument();
-        if (!@$document->loadXML($xml, LIBXML_NONET)) {
-            throw new \RuntimeException('Could not parse a NSW fragment');
-        }
-        $xpath = new \DOMXPath($document);
+        $xpath = new \DOMXPath(Xml::load($xml));
         $proceeding = $this->collapse((string) $xpath->evaluate('string(//fragment.data/proceeding/proceedinginfo/text)'));
 
         $items = [];

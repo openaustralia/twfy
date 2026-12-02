@@ -55,7 +55,7 @@ class LoadNswCommand extends Command {
     /**
      * What a load did, in a line.
      *
-     * @param array{items: int, members: int, missing: int, extra: list<string>} $result
+     * @param array{items: int, members: int, missing: int, removed: int} $result
      *   What the loader returned.
      */
     private function summary(array $result): string {
@@ -63,7 +63,7 @@ class LoadNswCommand extends Command {
             "{$result['items']} items",
             "{$result['members']} members",
             $result['missing'] > 0 ? "{$result['missing']} topics were not saved" : '',
-            $result['extra'] !== [] ? count($result['extra']) . ' stored items no longer in the Hansard' : '',
+            $result['removed'] > 0 ? "{$result['removed']} old items removed" : '',
         ]));
     }
 
