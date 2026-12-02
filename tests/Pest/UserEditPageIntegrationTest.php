@@ -139,6 +139,15 @@ describe('/user/ edit forms', function () {
         });
     });
 
+    describe('the security status on the form', function () {
+        it('selects the current status', function () {
+            $this->max->update(['status' => 'Moderator']);
+            $page = $this->renderPage(USER_EDIT_PAGE, 'GET', ['pg' => 'editother', 'u' => (string) $this->max->user_id], [], $this->cookies)['output'];
+
+            expect($page)->toContain('<option value="Moderator" selected>');
+        });
+    });
+
     describe('the feature flags on the form', function () {
         beforeEach(function () {
             $this->editPage = fn (): string => $this->renderPage(USER_EDIT_PAGE, 'GET', ['pg' => 'editother', 'u' => (string) $this->max->user_id], [], $this->cookies)['output'];
