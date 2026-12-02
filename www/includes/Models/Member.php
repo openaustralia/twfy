@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection as SupportCollection;
 use OpenAustralia\TWFY\Enums\House;
 use OpenAustralia\TWFY\Enums\MemberOrder;
+use OpenAustralia\TWFY\Parliament\MemberHouse;
 use OpenAustralia\TWFY\Parliament\MemberUrls;
 use OpenAustralia\TWFY\Support\StoredText;
 
@@ -122,14 +123,14 @@ class Member extends Model {
      *
      * @param \Illuminate\Database\Eloquent\Builder<Member> $query
      *   The query to narrow.
-     * @param \OpenAustralia\TWFY\Enums\House $house
+     * @param \OpenAustralia\TWFY\Parliament\MemberHouse $house
      *   The house.
      *
      * @return \Illuminate\Database\Eloquent\Builder<Member>
      *   The same query, limited to that house.
      */
-    public function scopeInHouse(Builder $query, House $house): Builder {
-        return $query->where('house', $house->value);
+    public function scopeInHouse(Builder $query, MemberHouse $house): Builder {
+        return $query->where('house', $house->number());
     }
 
     /**
@@ -287,7 +288,7 @@ class Member extends Model {
     /**
      * The members sitting in a house, one per person, with what a list shows about them.
      *
-     * @param \OpenAustralia\TWFY\Enums\House $house
+     * @param \OpenAustralia\TWFY\Parliament\MemberHouse $house
      *   The house.
      * @param \OpenAustralia\TWFY\Enums\MemberOrder $order
      *   How to sort them.
@@ -299,7 +300,7 @@ class Member extends Model {
      * @return \Illuminate\Database\Eloquent\Collection<int, Member>
      *   The members, in order.
      */
-    public static function sittingList(House $house, MemberOrder $order, string $search = '', ?string $party = null): Collection {
+    public static function sittingList(MemberHouse $house, MemberOrder $order, string $search = '', ?string $party = null): Collection {
         $query = static::query()
           ->inHouse($house)
           ->sitting()
@@ -314,16 +315,18 @@ class Member extends Model {
     }
 
     /**
-     * The parties of the members sitting in a house, A to Z. A presiding officer's code names their office, not a party.
+     * The parties of the members sitting in a house, A to Z. A presiding officer's code names their office, not a party, and
+     * a member whose party is not recorded has none.
      *
      * @return \Illuminate\Support\Collection<int, string>
      *   Party names.
      */
-    public static function sittingParties(House $house): SupportCollection {
+    public static function sittingParties(MemberHouse $house): SupportCollection {
         return static::query()
           ->inHouse($house)
           ->sitting()
           ->whereNotIn('party', array_keys(self::PRESIDING_OFFICERS))
+          ->where('party', '!=', '')
           ->distinct()
           ->orderBy('party')
           ->pluck('party');

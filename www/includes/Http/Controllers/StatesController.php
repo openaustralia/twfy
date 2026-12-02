@@ -5,9 +5,13 @@ namespace OpenAustralia\TWFY\Http\Controllers;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Carbon;
 use OpenAustralia\TWFY\Enums\State;
+use OpenAustralia\TWFY\Http\CsvDownload;
+use OpenAustralia\TWFY\Http\HouseTheme;
+use OpenAustralia\TWFY\Http\Requests\MemberListRequest;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\NswImport\NswChamber;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Pages for the state parliaments. New South Wales is the only one so far.
@@ -59,13 +63,34 @@ class StatesController {
     }
 
     /**
-     * The members now sitting in one NSW chamber.
+     * The members now sitting in one NSW chamber, which can be searched, filtered by party and sorted, as a page or, with
+     * ?f=csv, as a spreadsheet.
      */
-    public function members(string $chamber): View {
+    public function members(MemberListRequest $request, string $chamber): View|StreamedResponse {
         $nsw = NswChamber::fromSlug($chamber);
-        $members = Member::sitting()->where('house', $nsw->house())->orderBy('last_name')->orderBy('first_name')->get();
+        $order = $request->order();
+        $members = Member::sittingList($nsw, $order, $request->search(), $request->party());
 
-        return view('states.members', ['page' => 'states', 'chamber' => $nsw, 'members' => $members]);
+        if ($request->wantsCsv()) {
+            return CsvDownload::response(
+                'nsw-' . $nsw->slug() . '-members.csv',
+                ['Person ID', 'Name', 'Party', 'Electorate'],
+                $members->map(fn (Member $member): array => [$member->person_id, ucfirst($member->full_name), $member->party_label, $member->display_constituency]),
+            );
+        }
+
+        return view('states.members', [
+            'page' => 'states',
+            'house' => $nsw,
+            'theme' => HouseTheme::forState(State::NewSouthWales),
+            'members' => $members,
+            'order' => $order,
+            'search' => $request->search(),
+            'party' => $request->party(),
+            'parties' => Member::sittingParties($nsw),
+            'filters' => $request->filters(),
+            'orderParameters' => $request->orderParameters(),
+        ]);
     }
 
     /**

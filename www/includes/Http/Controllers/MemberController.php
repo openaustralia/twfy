@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection as SupportCollection;
 use OpenAustralia\TWFY\Enums\House;
+use OpenAustralia\TWFY\Http\CsvDownload;
 use OpenAustralia\TWFY\Http\HouseTheme;
 use OpenAustralia\TWFY\Http\Requests\MemberListRequest;
 use OpenAustralia\TWFY\Http\Visitor;
@@ -197,14 +198,7 @@ abstract class MemberController {
      *   The members, in order.
      */
     private function csv(Collection $members): StreamedResponse {
-        return response()->streamDownload(function () use ($members): void {
-            $output = fopen('php://output', 'w');
-            fputcsv($output, $this->csvHeadings(), escape: '');
-            foreach ($members as $member) {
-                fputcsv($output, $this->csvRow($member), escape: '');
-            }
-            fclose($output);
-        }, $this->csvName(), ['Content-Type' => 'text/csv;charset=UTF-8']);
+        return CsvDownload::response($this->csvName(), $this->csvHeadings(), $members->map(fn (Member $member): array => $this->csvRow($member)));
     }
 
 }

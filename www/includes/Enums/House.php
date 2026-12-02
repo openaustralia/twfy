@@ -2,13 +2,22 @@
 
 namespace OpenAustralia\TWFY\Enums;
 
+use OpenAustralia\TWFY\Parliament\MemberHouse;
+
 /**
  * The two houses of the Australian Parliament, as member.house numbers them.
  */
-enum House: int {
+enum House: int implements MemberHouse {
 
     case Representatives = 1;
     case Senate = 2;
+
+    /**
+     * The member.house number its members are stored under.
+     */
+    public function number(): int {
+        return $this->value;
+    }
 
     /**
      * The personinfo key counting the debates a member spoke in over the last year.

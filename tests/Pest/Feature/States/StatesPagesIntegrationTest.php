@@ -184,7 +184,7 @@ describe('GET /states/nsw/{chamber}', function () {
         it('lists the chamber\'s sitting days with a link to each', function () {
             $page = MemberPageStubs::get('/states/nsw/assembly')->getContent();
 
-            expect($page)->toContain('Legislative Assembly debates', 'Thursday 5 March 2026', '4 items', 'href="http://localhost/states/nsw/assembly/2026-03-05"');
+            expect($page)->toContain('New South Wales Legislative Assembly debates', 'Thursday 5 March 2026', '4 items', 'href="http://localhost/states/nsw/assembly/2026-03-05"');
         });
 
         it('says so when nothing is loaded for the chamber', function () {
@@ -210,13 +210,72 @@ describe('GET /states/nsw/{chamber}/members', function () {
         it('lists the members sitting in the chamber with their electorate', function () {
             $page = MemberPageStubs::get('/states/nsw/assembly/members')->getContent();
 
-            expect($page)->toContain('Legislative Assembly members', 'Mr Sam Sample', 'Testville');
+            expect($page)->toContain('Legislative Assembly', 'All New South Wales members', 'Mr Sam Sample', 'Testville');
+        });
+
+        it('colours the page in New South Wales\' colours', function () {
+            expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->toContain('bg-sky-800');
+        });
+
+        it('shows no profile links, as state members have no profile pages yet', function () {
+            expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->not->toContain('/mp/')->not->toContain('Positions');
+        });
+
+        it('links to the chamber\'s debates', function () {
+            expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->toContain('href="http://localhost/states/nsw/assembly"');
+        });
+
+        it('says "Not recorded" for a member with no party', function () {
+            expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->toContain('Not recorded');
+        });
+
+        it('shows the party of a member who has one', function () {
+            Member::where('member_id', 3999001)->update(['party' => 'Example Party']);
+
+            expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->toContain('Example Party')->not->toContain('Not recorded');
+        });
+
+        it('offers no empty party in the filter', function () {
+            expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->not->toContain('<option value=""></option>');
+        });
+
+        it('offers the list as a spreadsheet, keeping the chamber and the search in its address', function () {
+            $page = MemberPageStubs::get('/states/nsw/assembly/members?q=Sample')->getContent();
+
+            expect($page)->toContain('This data as a spreadsheet', 'Download CSV', 'href="/states/nsw/assembly/members?f=csv&amp;q=Sample"');
+        });
+
+        it('leaves the charity\'s appeal off the state pages', function () {
+            expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->not->toContain('run by a charity');
+        });
+
+        it('sends the spreadsheet', function () {
+            $response = MemberPageStubs::get('/states/nsw/assembly/members?f=csv');
+
+            expect($response->getStatusCode())->toBe(200)
+              ->and($response->headers->get('Content-Disposition'))->toContain('nsw-assembly-members.csv');
+            ob_start();
+            $response->sendContent();
+            $csv = ob_get_clean();
+            expect($csv)->toContain("\"Person ID\",Name,Party,Electorate\n3999000,\"Mr Sam Sample\",,Testville");
+        });
+
+        it('finds a member by name', function () {
+            expect(MemberPageStubs::get('/states/nsw/assembly/members?q=Sample')->getContent())->toContain('Mr Sam Sample');
+        });
+
+        it('says so when no member matches the search', function () {
+            expect(MemberPageStubs::get('/states/nsw/assembly/members?q=Nobody')->getContent())->toContain('No members match your search.');
+        });
+
+        it('keeps the chamber in the filter form\'s address', function () {
+            expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->toContain('action="/states/nsw/assembly/members"');
         });
 
         it('leaves out members of the other chamber', function () {
             expect(MemberPageStubs::get('/states/nsw/council/members')->getContent())
               ->not->toContain('Sam Sample')
-              ->toContain('No Legislative Council members have been loaded yet.');
+              ->toContain('There are no members to show.');
         });
 
         it('leaves out members who have left', function () {

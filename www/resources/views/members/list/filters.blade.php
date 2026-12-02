@@ -1,6 +1,6 @@
 @php($field = 'box-border min-h-[44px] w-full rounded border border-solid border-slate-400 bg-white px-3 py-2 text-base !text-slate-900')
 @php($label = 'text-[13px] font-semibold !text-slate-700')
-<form action="{{ route($route, [], false) }}" method="get" role="search" aria-label="Filter {{ strtolower($house->memberTitle()) }}s" class="flex flex-wrap items-end gap-x-4 gap-y-3 border-0 border-b-2 border-solid {{ $theme->rule }} pb-4">
+<form action="{{ route($route, $routeParameters ?? [], false) }}" method="get" role="search" aria-label="Filter {{ strtolower($house->memberTitle()) }}s" class="flex flex-wrap items-end gap-x-4 gap-y-3 border-0 border-b-2 border-solid {{ $theme->rule }} pb-4">
 @foreach ($orderParameters as $name => $value)
 <input type="hidden" name="{{ $name }}" value="{{ $value }}">
 @endforeach
@@ -26,7 +26,7 @@
 Filter
 </button>
 @if ($filters)
-<a href="{{ route($route, $orderParameters, false) }}" class="text-base font-semibold {{ $theme->link }} !underline">Clear filters</a>
+<a href="{{ route($route, ($routeParameters ?? []) + $orderParameters, false) }}" class="text-base font-semibold {{ $theme->link }} !underline">Clear filters</a>
 @endif
 </div>
 </form>

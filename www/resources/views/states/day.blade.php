@@ -4,7 +4,7 @@
 @section('content')
 <x-states.card>
 <div>
-<p class="text-sm font-semibold uppercase tracking-wide text-teal-700">
+<p class="text-lg font-bold uppercase tracking-wide text-teal-700">
 New South Wales
 <span aria-hidden="true" class="text-teal-700/50">&middot;</span>
 {{ $chamber }}
