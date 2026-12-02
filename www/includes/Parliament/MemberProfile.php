@@ -55,6 +55,9 @@ final class MemberProfile {
         if ($this->person->sitsIn(House::Senate)) {
             return 'Senator ' . $this->name() . ', ' . $constituency;
         }
+        if (!$this->isFederal()) {
+            return implode(', ', array_filter([$this->name(), $constituency, $this->person->latest()->memberHouse()->title()]));
+        }
 
         $title = $this->name();
         if ($this->person->latestTerm(House::Representatives)) {
@@ -72,11 +75,16 @@ final class MemberProfile {
      * The name as the page's heading, with "Senator" or "MP" for a sitting member.
      */
     public function heading(): string {
-        if ($this->person->sitsIn(House::Senate)) {
-            return 'Senator ' . $this->name();
-        }
+        $sitting = collect($this->person->houses())->first(fn (MemberHouse $house): bool => $this->person->sitsIn($house));
 
-        return $this->person->sitsIn(House::Representatives) ? $this->name() . ' MP' : $this->name();
+        return $sitting ? $sitting->styleName($this->name()) : $this->name();
+    }
+
+    /**
+     * Whether their latest term is in the Australian Parliament, so not in a state one.
+     */
+    private function isFederal(): bool {
+        return $this->person->latest()->memberHouse() instanceof House;
     }
 
     /**
@@ -84,8 +92,8 @@ final class MemberProfile {
      */
     public function office(): string {
         $term = $this->person->latest();
-        $house = House::from($term->house);
-        $office = ($house === House::Senate ? 'Senator' : 'MP') . ' for ' . $term->display_constituency;
+        $house = $term->memberHouse();
+        $office = $house->officeTitle() . ' for ' . $term->display_constituency;
 
         return $this->person->sitsIn($house) ? $office : "Former $office";
     }
@@ -125,7 +133,7 @@ final class MemberProfile {
      *   The date is a year alone for a Senate term only known to the year.
      */
     public function since(): ?array {
-        $house = House::from($this->person->latest()->house);
+        $house = $this->person->latest()->memberHouse();
         $history = new ServiceHistory($this->person);
         // A second seat, house or break in service each add a seat entry.
         $simple = $this->person->sitsIn($house) && count($history->seats()) === 1 && $history->partyNotice() === null;
@@ -191,7 +199,7 @@ final class MemberProfile {
      * Whether they sit now, so there will be speeches to email about.
      */
     public function canBeFollowed(): bool {
-        return $this->person->sitsIn(House::Representatives) || $this->person->sitsIn(House::Senate);
+        return collect($this->person->houses())->contains(fn (MemberHouse $house): bool => $house->hasAlerts() && $this->person->sitsIn($house));
     }
 
     /**

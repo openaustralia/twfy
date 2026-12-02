@@ -50,6 +50,33 @@ enum House: int implements MemberHouse {
     }
 
     /**
+     * {@inheritdoc}
+     */
+    public function styleName(string $name): string {
+        return match ($this) {
+            self::Representatives => "$name MP",
+            self::Senate => "Senator $name",
+        };
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function officeTitle(): string {
+        return match ($this) {
+            self::Representatives => 'MP',
+            self::Senate => 'Senator',
+        };
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function hasAlerts(): bool {
+        return true;
+    }
+
+    /**
      * The first part of the address of a member's profile.
      */
     public function profilePath(): string {

@@ -164,6 +164,7 @@ abstract class MemberController {
             'house' => $house,
             'theme' => HouseTheme::for($house),
             'memberTitle' => $house->memberTitle(),
+            'back' => ['url' => route($house === House::Senate ? 'senators.index' : 'representatives.index', [], false), 'label' => 'All ' . $house->memberTitle() . 's'],
             'facts' => $facts,
             'links' => MemberLinks::for($profile, $facts),
             'statistics' => new MemberStatistics($person, $facts),

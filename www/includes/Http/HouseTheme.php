@@ -4,6 +4,8 @@ namespace OpenAustralia\TWFY\Http;
 
 use OpenAustralia\TWFY\Enums\House;
 use OpenAustralia\TWFY\Enums\State;
+use OpenAustralia\TWFY\NswImport\NswChamber;
+use OpenAustralia\TWFY\Parliament\MemberHouse;
 
 /**
  * The classes that colour a house's pages: burgundy for the Senate, green and teal for the House, and each state's
@@ -33,7 +35,11 @@ final class HouseTheme {
     /**
      * A house's colours.
      */
-    public static function for(House $house): self {
+    public static function for(MemberHouse $house): self {
+        if ($house instanceof NswChamber) {
+            return self::forState(State::NewSouthWales);
+        }
+
         return match ($house) {
             House::Representatives => new self(
                 hero: 'bg-teal-900',

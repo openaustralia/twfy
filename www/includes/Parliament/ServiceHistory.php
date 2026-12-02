@@ -81,7 +81,7 @@ final class ServiceHistory {
         return $this->timeline($runs, fn (array $run): array => [
             $run['first']->display_constituency,
             $this->seatDetail($run['first'], $run['last']),
-            House::from($run['first']->house),
+            $run['first']->memberHouse(),
         ]);
     }
 
@@ -210,7 +210,7 @@ final class ServiceHistory {
     private function seatDetail(Member $first, Member $last): string {
         $how = array_filter([self::JOINED[$first->entered_reason] ?? null, self::LEFT[$last->left_reason] ?? null]);
 
-        return House::from($first->house)->title() . '.' . ($how ? ' ' . ucfirst(implode('; ', $how)) . '.' : '');
+        return $first->memberHouse()->title() . '.' . ($how ? ' ' . ucfirst(implode('; ', $how)) . '.' : '');
     }
 
 }

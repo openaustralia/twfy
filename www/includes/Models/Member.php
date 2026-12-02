@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection as SupportCollection;
 use OpenAustralia\TWFY\Enums\House;
 use OpenAustralia\TWFY\Enums\MemberOrder;
+use OpenAustralia\TWFY\Parliament\Houses;
 use OpenAustralia\TWFY\Parliament\MemberHouse;
 use OpenAustralia\TWFY\Parliament\MemberUrls;
 use OpenAustralia\TWFY\Support\StoredText;
@@ -116,6 +117,13 @@ class Member extends Model {
         return $this->hasMany(Moffice::class, 'person', 'person_id')
           ->current()
           ->orderBy('moffice_id');
+    }
+
+    /**
+     * The house this term is in, federal or state.
+     */
+    public function memberHouse(): MemberHouse {
+        return Houses::for($this->house);
     }
 
     /**

@@ -22,4 +22,19 @@ interface MemberHouse {
      */
     public function memberTitle(): string;
 
+    /**
+     * A sitting member's name as their profile's heading, such as "Senator Jane Citizen" or "Jane Citizen MP".
+     */
+    public function styleName(string $name): string;
+
+    /**
+     * What a member is a member "for", as in "MP for Wills" or "Senator for Victoria".
+     */
+    public function officeTitle(): string;
+
+    /**
+     * Whether people can sign up to be emailed when a member of this house speaks.
+     */
+    public function hasAlerts(): bool;
+
 }

@@ -23,6 +23,13 @@ enum NswChamber: int implements MemberHouse {
     }
 
     /**
+     * The chamber whose members are stored under a member.house number, or null for any other house.
+     */
+    public static function fromHouse(int $house): ?self {
+        return collect(self::cases())->first(fn (self $chamber): bool => $chamber->house() === $house);
+    }
+
+    /**
      * The member.house value for members of this chamber.
      */
     public function house(): int {
@@ -44,6 +51,27 @@ enum NswChamber: int implements MemberHouse {
      */
     public function memberTitle(): string {
         return 'Member';
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function styleName(string $name): string {
+        return $name;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function officeTitle(): string {
+        return 'Member';
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function hasAlerts(): bool {
+        return false;
     }
 
     /**
