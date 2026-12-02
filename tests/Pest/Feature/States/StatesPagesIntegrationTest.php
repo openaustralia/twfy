@@ -194,6 +194,17 @@ describe('GET /states/nsw/members/{nswId}', function () {
             expect(($this->page)())->toContain('Testville');
         });
 
+        it('says the start is unconfirmed when its date is not known', function () {
+            Member::where('member_id', 3999001)->update(['entered_house' => '1000-01-01']);
+            $page = ($this->page)();
+
+            expect($page)->toContain('Unconfirmed')->not->toContain('1 January 1000');
+        });
+
+        it('gives the start date when it is known', function () {
+            expect(($this->page)())->toContain('25 March 2023')->not->toContain('Unconfirmed');
+        });
+
         it('says the party is not recorded when it is not', function () {
             expect(($this->page)())->toContain('Not recorded');
         });

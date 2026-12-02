@@ -233,6 +233,14 @@ class Member extends Model {
     }
 
     /**
+     * Whether the start is not known: the table's placeholder of 1 January 1000, which a member starts with until their
+     * dates are filled in.
+     */
+    public function enteredDateUnknown(): bool {
+        return $this->entered_house->year === 1000;
+    }
+
+    /**
      * Whether the start is only known to the year. Some Senate terms are stored as 1 January.
      */
     public function enteredYearOnly(): bool {

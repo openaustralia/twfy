@@ -144,7 +144,11 @@ final class MemberProfile {
         $first = $this->person->firstTerm($house);
 
         $entered = $first->entered_house;
-        $date = $first->enteredYearOnly() ? (string) $entered->year : $entered->format(self::LONG_DATE);
+        $date = match (true) {
+            $first->enteredDateUnknown() => 'Unconfirmed',
+            $first->enteredYearOnly() => (string) $entered->year,
+            default => $entered->format(self::LONG_DATE),
+        };
 
         return ['date' => $date, 'reason' => $this->reason($first->entered_reason)];
     }
