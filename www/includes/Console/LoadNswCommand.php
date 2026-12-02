@@ -4,6 +4,7 @@ namespace OpenAustralia\TWFY\Console;
 
 use Illuminate\Console\Command;
 use OpenAustralia\TWFY\Models\Hansard;
+use OpenAustralia\TWFY\NswImport\NswDay;
 use OpenAustralia\TWFY\NswImport\NswDayLoader;
 use OpenAustralia\TWFY\NswImport\NswMembers;
 use OpenAustralia\TWFY\XmlImport\HansardRowWriter;
@@ -31,7 +32,7 @@ class LoadNswCommand extends Command {
           new NswMembers(),
         );
         $failed = 0;
-        $days = $this->days($this->argument('paths'), $loader, $failed);
+        $days = $this->days($this->argument('paths'), $failed);
         if ($days === [] && $failed === 0) {
             $this->components->error('No saved days found.');
             return self::FAILURE;
@@ -39,7 +40,7 @@ class LoadNswCommand extends Command {
 
         $connection = Hansard::query()->getConnection();
         foreach ($days as $directory => $day) {
-            $label = $day['date'] . ' ' . $day['chamber']->title();
+            $label = $day->label();
             try {
                 $result = $connection->transaction(fn (): array => $loader->load($directory));
             } catch (\Throwable $e) {
@@ -72,28 +73,26 @@ class LoadNswCommand extends Command {
      *
      * @param list<string> $paths
      *   Day folders, or folders holding them.
-     * @param \OpenAustralia\TWFY\NswImport\NswDayLoader $loader
-     *   Reads each day's details.
      * @param int $failed
      *   Counts the folders whose details could not be read, which are reported and left out.
      *
-     * @return array<string, array{date: string, chamber: \OpenAustralia\TWFY\NswImport\NswChamber, draft: bool, pdf: string}>
+     * @return array<string, \OpenAustralia\TWFY\NswImport\NswDay>
      *   Each day's folder and its details.
      */
-    private function days(array $paths, NswDayLoader $loader, int &$failed): array {
+    private function days(array $paths, int &$failed): array {
         $from = (string) $this->option('from');
         $to = (string) $this->option('to');
         $days = [];
         foreach (array_filter($paths, 'is_dir') as $path) {
             foreach (Finder::create()->files()->name('event.json')->in($path) as $file) {
                 try {
-                    $day = $loader->describe($file->getPath());
+                    $day = NswDay::fromDirectory($file->getPath());
                 } catch (\Throwable $e) {
                     $failed++;
                     $this->components->error($file->getPath() . ': ' . $e->getMessage());
                     continue;
                 }
-                if (($from === '' || $day['date'] >= $from) && ($to === '' || $day['date'] <= $to)) {
+                if (($from === '' || $day->date >= $from) && ($to === '' || $day->date <= $to)) {
                     $days[$file->getPath()] = $day;
                 }
             }

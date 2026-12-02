@@ -13,6 +13,7 @@ use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\NswImport\NswChamber;
+use OpenAustralia\TWFY\NswImport\NswDay;
 use OpenAustralia\TWFY\NswImport\NswDayLoader;
 use OpenAustralia\TWFY\NswImport\NswMembers;
 use OpenAustralia\TWFY\XmlImport\HansardRowWriter;
@@ -210,12 +211,12 @@ describe('NswDayLoader::load()', function () {
     });
 });
 
-describe('NswDayLoader::describe()', function () {
+describe('NswDay::fromDirectory()', function () {
     describe('with a saved day', function () {
         it('reads the chamber', function () {
             nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.')]);
 
-            expect($this->loader->describe($this->directory)['chamber'])->toBe(NswChamber::LegislativeAssembly);
+            expect(NswDay::fromDirectory($this->directory)->chamber)->toBe(NswChamber::LegislativeAssembly);
         });
     });
 });

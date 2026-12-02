@@ -46,22 +46,6 @@ class NswDayLoader {
     }
 
     /**
-     * The date and chamber of a saved day.
-     *
-     * @return array{date: string, chamber: \OpenAustralia\TWFY\NswImport\NswChamber, draft: bool, pdf: string}
-     *   The listing entry's details.
-     */
-    public function describe(string $directory): array {
-        $event = json_decode((string) file_get_contents($directory . '/event.json'), true, 512, JSON_THROW_ON_ERROR);
-        return [
-            'date' => $event['date'],
-            'chamber' => NswChamber::fromName($event['Chamber']),
-            'draft' => (bool) $event['Uncorrected'],
-            'pdf' => (string) $event['PdfDocId'],
-        ];
-    }
-
-    /**
      * Loads a day.
      *
      * @param string $directory
@@ -76,7 +60,7 @@ class NswDayLoader {
      *   replaced and a failure changes nothing.
      */
     public function load(string $directory): array {
-        $day = $this->describe($directory);
+        $day = NswDay::fromDirectory($directory);
         [$fragments, $missing] = $this->fragments($directory);
         $memberIds = $this->ensureMembers($fragments, $day);
 
@@ -96,13 +80,13 @@ class NswDayLoader {
     /**
      * Deletes the day's stored items that a load did not write, and returns how many.
      *
-     * @param array{date: string, chamber: \OpenAustralia\TWFY\NswImport\NswChamber, draft: bool, pdf: string} $day
+     * @param \OpenAustralia\TWFY\NswImport\NswDay $day
      *   The day's details.
      * @param list<string> $written
      *   The gids the load wrote.
      */
-    private function removeStale(array $day, array $written): int {
-        $stale = Hansard::onDay($day['chamber']->value, $day['date'])
+    private function removeStale(NswDay $day, array $written): int {
+        $stale = Hansard::onDay($day->chamber->value, $day->date)
           ->whereNotIn('gid', $written)
           ->pluck('epobject_id');
         foreach ($stale->chunk(500) as $ids) {
@@ -141,13 +125,13 @@ class NswDayLoader {
      *
      * @param array<int, array<string, mixed>> $fragments
      *   The parsed fragments.
-     * @param array{date: string, chamber: \OpenAustralia\TWFY\NswImport\NswChamber, draft: bool, pdf: string} $day
+     * @param \OpenAustralia\TWFY\NswImport\NswDay $day
      *   The day's details.
      *
      * @return array<int, int>
      *   Each NSW member ID's member_id.
      */
-    private function ensureMembers(array $fragments, array $day): array {
+    private function ensureMembers(array $fragments, NswDay $day): array {
         $speakers = [];
         foreach ($fragments as $fragment) {
             foreach ($fragment['speakers'] as $id => $speaker) {
@@ -157,7 +141,7 @@ class NswDayLoader {
         }
         $memberIds = [];
         foreach ($speakers as $id => $speaker) {
-            $memberIds[$id] = $this->members->ensure($id, $speaker['names'], $speaker['electorate'], $day['chamber'], $day['date']);
+            $memberIds[$id] = $this->members->ensure($id, $speaker['names'], $speaker['electorate'], $day->chamber, $day->date);
         }
         return $memberIds;
     }
@@ -169,7 +153,7 @@ class NswDayLoader {
      *   The parsed fragment.
      * @param int $topic
      *   The topic's place in the day, from 1.
-     * @param array{date: string, chamber: \OpenAustralia\TWFY\NswImport\NswChamber, draft: bool, pdf: string} $day
+     * @param \OpenAustralia\TWFY\NswImport\NswDay $day
      *   The day's details.
      * @param array<int, int> $memberIds
      *   Each NSW member ID's member_id.
@@ -177,28 +161,28 @@ class NswDayLoader {
      * @return list<string>
      *   The gids written.
      */
-    private function write(array $fragment, int $topic, array $day, array $memberIds): array {
+    private function write(array $fragment, int $topic, NswDay $day, array $memberIds): array {
         $gids = [];
         $save = function (string $html, HansardType $type, int $speaker = 0, ?string $time = null) use (&$gids, $topic, $day): int {
-            $gids[] = $gid = $day['chamber']->gidPrefix() . $day['date'] . '.' . $topic . '.' . (count($gids) + 1);
+            $gids[] = $gid = $day->chamber->gidPrefix() . $day->date . '.' . $topic . '.' . (count($gids) + 1);
             $isHeading = in_array($type, [HansardType::MajorHeading, HansardType::MinorHeading], true);
             return $this->writer->save($html, [
                 $gid,
                 $type->value,
                 $speaker,
-                $day['chamber']->value,
+                $day->chamber->value,
                 0,
                 $type === HansardType::MajorHeading ? 0 : $this->section,
                 $isHeading ? 0 : $this->subsection,
                 ++$this->hpos,
-                $day['date'],
+                $day->date,
                 $time,
-                self::PDF_URL . $day['pdf'],
-                $day['draft'] ? 1 : 0,
+                self::PDF_URL . $day->pdf,
+                $day->draft ? 1 : 0,
             ]);
         };
 
-        $proceeding = htmlspecialchars($fragment['proceeding'] !== '' ? $fragment['proceeding'] : 'Proceedings', ENT_NOQUOTES | ENT_SUBSTITUTE);
+        $proceeding = NswFragmentParser::escape($fragment['proceeding'] !== '' ? $fragment['proceeding'] : 'Proceedings');
         if ($this->isNewProceeding($proceeding)) {
             $this->section = $this->subsection = $save($proceeding, HansardType::MajorHeading);
         }
@@ -225,7 +209,7 @@ class NswDayLoader {
     private function saveSpeech(\Closure $save, array $item, array $memberIds): void {
         $speaker = $item['speaker'] === null ? 0 : $memberIds[$item['speaker']];
         $html = $speaker === 0
-          ? '<p class="unknownspeaker">' . htmlspecialchars($item['speakername'], ENT_NOQUOTES | ENT_SUBSTITUTE) . ':</p> ' . $item['html']
+          ? '<p class="unknownspeaker">' . NswFragmentParser::escape($item['speakername']) . ':</p> ' . $item['html']
           : $item['html'];
         $save($html, HansardType::Speech, $speaker, $item['time']);
     }

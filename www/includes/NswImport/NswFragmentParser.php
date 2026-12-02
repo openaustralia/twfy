@@ -225,19 +225,7 @@ class NswFragmentParser {
      * The text of a paragraph's first span of a class, or an empty string when it has none.
      */
     private function spanText(\DOMElement $paragraph, string $class): string {
-        return $this->collapse($this->firstSpan($paragraph, [$class])?->textContent ?? '');
-    }
-
-    /**
-     * The first span in a paragraph with one of the classes.
-     *
-     * @param \DOMElement $paragraph
-     *   The paragraph.
-     * @param list<string> $classes
-     *   The class names.
-     */
-    private function firstSpan(\DOMElement $paragraph, array $classes): ?\DOMElement {
-        return $this->spans($paragraph, $classes)[0] ?? null;
+        return $this->collapse($this->spans($paragraph, [$class])[0]?->textContent ?? '');
     }
 
     /**
@@ -323,7 +311,7 @@ class NswFragmentParser {
     /**
      * Text made safe to put in HTML.
      */
-    private function escape(string $text): string {
+    public static function escape(string $text): string {
         return htmlspecialchars($text, ENT_NOQUOTES | ENT_SUBSTITUTE);
     }
 

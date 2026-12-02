@@ -3,9 +3,9 @@
 namespace OpenAustralia\TWFY\Features;
 
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Laravel\Pennant\Feature;
 use Laravel\Pennant\PendingScopedFeatureInteraction;
+use OpenAustralia\TWFY\Models\FeatureSetting;
 use OpenAustralia\TWFY\Models\User;
 
 /**
@@ -23,11 +23,6 @@ use OpenAustralia\TWFY\Models\User;
 class UserFeatures {
 
     public const STATE_PARLIAMENTS = 'state-parliaments';
-
-    /**
-     * The scope the site's own value is saved under.
-     */
-    private const SITE = 'site';
 
     /**
      * Every feature, with what to call it.
@@ -79,21 +74,21 @@ class UserFeatures {
      * Whether a feature is on for the whole site.
      */
     public static function siteEnabled(string $feature): bool {
-        return self::stored($feature, self::SITE) === true;
+        return self::stored($feature, FeatureSetting::SITE) === true;
     }
 
     /**
      * Switches a feature on or off for the whole site.
      */
     public static function setSite(string $feature, bool $on): void {
-        self::save(Feature::for(self::SITE), $feature, $on);
+        self::save(Feature::for(FeatureSetting::SITE), $feature, $on);
     }
 
     /**
      * A person's own setting for a feature, or null when they follow the site.
      */
     public static function override(User $user, string $feature): ?bool {
-        return self::stored($feature, self::scopeOf($user->user_id));
+        return self::stored($feature, FeatureSetting::userScope($user->user_id));
     }
 
     /**
@@ -117,22 +112,17 @@ class UserFeatures {
      *   The settings, for people who still exist.
      */
     public static function overrides(): Collection {
-        $rows = DB::table('features')
-          ->whereIn('name', array_keys(self::all()))
-          ->where('scope', 'like', '%|%')
-          ->orderBy('name')
-          ->get()
-          ->filter(fn (object $row): bool => str_starts_with($row->scope, User::class . '|'));
-        $users = User::whereIn('user_id', $rows->map(fn (object $row): int => (int) substr($row->scope, strlen(User::class) + 1)))->get()->keyBy('user_id');
+        $settings = FeatureSetting::query()->ofUsers()->whereIn('name', array_keys(self::all()))->get();
+        $users = User::findMany($settings->pluck('user_id'))->keyBy('user_id');
 
-        return $rows
-          ->map(fn (object $row): ?array => ($user = $users->get((int) substr($row->scope, strlen(User::class) + 1))) === null ? null : [
-              'user' => $user,
-              'feature' => $row->name,
-              'label' => self::all()[$row->name],
-              'on' => json_decode($row->value) === true,
+        return $settings
+          ->filter(fn (FeatureSetting $setting): bool => $users->has($setting->user_id))
+          ->map(fn (FeatureSetting $setting): array => [
+              'user' => $users[$setting->user_id],
+              'feature' => $setting->name,
+              'label' => self::all()[$setting->name],
+              'on' => $setting->enabled,
           ])
-          ->filter()
           ->sortBy(fn (array $override): string => $override['label'] . ' ' . $override['user']->fullName())
           ->values();
     }
@@ -141,15 +131,7 @@ class UserFeatures {
      * The value saved for a feature and scope, or null when there is none.
      */
     private static function stored(string $feature, string $scope): ?bool {
-        $value = DB::table('features')->where('name', $feature)->where('scope', $scope)->value('value');
-        return $value === null ? null : json_decode($value) === true;
-    }
-
-    /**
-     * The scope Pennant saves a person's settings under.
-     */
-    private static function scopeOf(int $user_id): string {
-        return User::class . '|' . $user_id;
+        return FeatureSetting::for($feature, $scope)->first()?->enabled;
     }
 
     /**

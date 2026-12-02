@@ -17,11 +17,7 @@ enum NswChamber: int {
      * The chamber the NSW API calls this name.
      */
     public static function fromName(string $name): self {
-        return match ($name) {
-            'Legislative Assembly' => self::LegislativeAssembly,
-            'Legislative Council' => self::LegislativeCouncil,
-            default => throw new \InvalidArgumentException("Unknown NSW chamber '$name'"),
-        };
+        return self::firstWhere(fn (self $chamber): bool => $chamber->title() === $name, $name);
     }
 
     /**
@@ -68,12 +64,19 @@ enum NswChamber: int {
      * The chamber with a slug.
      */
     public static function fromSlug(string $slug): self {
-        foreach (self::cases() as $chamber) {
-            if ($chamber->slug() === $slug) {
-                return $chamber;
-            }
-        }
-        throw new \InvalidArgumentException("Unknown NSW chamber '$slug'");
+        return self::firstWhere(fn (self $chamber): bool => $chamber->slug() === $slug, $slug);
+    }
+
+    /**
+     * The first chamber that passes a test.
+     *
+     * @param \Closure(self): bool $matches
+     *   The test.
+     * @param string $given
+     *   What the caller looked the chamber up by, for the message when none match.
+     */
+    private static function firstWhere(\Closure $matches, string $given): self {
+        return collect(self::cases())->first($matches) ?? throw new \InvalidArgumentException("Unknown NSW chamber '$given'");
     }
 
     /**

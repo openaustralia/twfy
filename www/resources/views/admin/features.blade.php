@@ -1,9 +1,7 @@
 <x-admin.heading>Features</x-admin.heading>
 <x-admin.breadcrumbs :trail="[['Admin', '/admin/'], ['Features', null]]" />
 <x-admin.note class="max-w-3xl mb-4">A feature that is not ready for everyone is off until it is switched on. The site's setting applies to everyone, signed in or not. A person's own setting wins over it until it is removed. {{ $can_edit ? '' : 'Only a Superuser can change features.' }}</x-admin.note>
-@if ($result)
-<p role="status" class="rounded px-3 py-2 text-sm {{ $result['good'] ? 'bg-teal-100 text-teal-800' : 'bg-rose-100 text-rose-800' }}">{{ $result['text'] }}</p>
-@endif
+<x-admin.status :result="$result" />
 
 <x-admin.heading>The whole site</x-admin.heading>
 <x-admin.table :headings="['Feature', 'Setting']" empty="There are no features.">
@@ -17,7 +15,7 @@
 <input type="hidden" name="feature" value="{{ $feature['name'] }}">
 <input type="hidden" name="token" value="{{ $token }}">
 <x-admin.toggle name="state" :label="$feature['on'] ? 'On for everyone' : 'Off'" :checked="$feature['on']" />
-<button type="submit" class="rounded bg-teal-700 px-3 py-1 text-xs font-semibold !text-white hover:bg-teal-600">Save</button>
+<x-admin.button>Save</x-admin.button>
 </form>
 @else
 <x-admin.pill :colours="$feature['on'] ? 'bg-teal-100 text-teal-800' : 'bg-slate-100 text-slate-700'">{{ $feature['on'] ? 'On' : 'Off' }}</x-admin.pill>
@@ -48,7 +46,7 @@
 <option value="off">Off</option>
 </select>
 </label>
-<button type="submit" class="rounded bg-teal-700 px-3 py-1.5 text-sm font-semibold !text-white hover:bg-teal-600">Set for this person</button>
+<x-admin.button>Set for this person</x-admin.button>
 </form>
 @endif
 <x-admin.table :headings="['Name', 'Email', 'Feature', 'Setting', '']" empty="Nobody has their own setting.">
@@ -65,7 +63,7 @@
 <input type="hidden" name="user_id" value="{{ $override['id'] }}">
 <input type="hidden" name="feature" value="{{ $override['feature'] }}">
 <input type="hidden" name="token" value="{{ $token }}">
-<button type="submit" class="rounded border border-solid border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50">Remove</button>
+<x-admin.button variant="secondary">Remove</x-admin.button>
 </form>
 @endif
 </x-admin.cell>
