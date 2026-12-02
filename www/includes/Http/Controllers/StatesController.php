@@ -172,7 +172,7 @@ class StatesController {
             'loaded' => $state->isLoaded(),
             'houses' => $state === State::NewSouthWales
               ? array_map(fn (NswChamber $chamber): array => [
-                  'name' => $chamber->title(),
+                  'name' => $chamber->apiName(),
                   'debates' => route('states.nsw.debates', $chamber->slug()),
                   'members' => route('states.nsw.members', $chamber->slug()),
               ], NswChamber::cases())

@@ -19,7 +19,7 @@ enum NswChamber: int implements MemberHouse {
      * The chamber the NSW API calls this name.
      */
     public static function fromName(string $name): self {
-        return self::firstWhere(fn (self $chamber): bool => $chamber->title() === $name, $name);
+        return self::firstWhere(fn (self $chamber): bool => $chamber->apiName() === $name, $name);
     }
 
     /**
@@ -124,9 +124,16 @@ enum NswChamber: int implements MemberHouse {
     }
 
     /**
-     * The chamber's name.
+     * The chamber's name with its state, such as "New South Wales Legislative Assembly", for anywhere it stands alone.
      */
     public function title(): string {
+        return 'New South Wales ' . $this->apiName();
+    }
+
+    /**
+     * The chamber's name on its own, as the NSW Parliament's API and files give it.
+     */
+    public function apiName(): string {
         return match ($this) {
             self::LegislativeAssembly => 'Legislative Assembly',
             self::LegislativeCouncil => 'Legislative Council',

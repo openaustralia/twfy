@@ -2,7 +2,7 @@
     'route' => 'states.nsw.members',
     'routeParameters' => ['chamber' => $house->slug()],
     'heading' => 'All New South Wales members',
-    'lead' => 'Every member of the New South Wales ' . $house->title() . '.',
+    'lead' => 'Every member of the ' . $house->title() . '.',
     'area' => 'Electorate',
     'withPhotos' => false,
     'withDonate' => false,

@@ -187,7 +187,7 @@ describe('GET /states/nsw/members/{nswId}', function () {
         });
 
         it('names the member with the house and state', function () {
-            expect(($this->page)())->toContain('Mr Sam Sample', 'Legislative Assembly');
+            expect(($this->page)())->toContain('Mr Sam Sample', 'New South Wales Legislative Assembly');
         });
 
         it('shows their electorate', function () {
@@ -199,7 +199,7 @@ describe('GET /states/nsw/members/{nswId}', function () {
         });
 
         it('links back to the house\'s members', function () {
-            expect(($this->page)())->toContain('href="/states/nsw/assembly/members"', 'All Legislative Assembly members');
+            expect(($this->page)())->toContain('href="/states/nsw/assembly/members"', 'All New South Wales Legislative Assembly members');
         });
 
         it('shows their latest speech, with the topic, and links to where it was said', function () {
@@ -235,7 +235,7 @@ describe('GET /states/nsw/{chamber}', function () {
         });
 
         it('says so when nothing is loaded for the chamber', function () {
-            expect(MemberPageStubs::get('/states/nsw/council')->getContent())->toContain('No Legislative Council debates have been loaded yet.');
+            expect(MemberPageStubs::get('/states/nsw/council')->getContent())->toContain('No New South Wales Legislative Council debates have been loaded yet.');
         });
 
         it('answers 404 for a chamber that does not exist', function () {
@@ -257,7 +257,7 @@ describe('GET /states/nsw/{chamber}/members', function () {
         it('lists the members sitting in the chamber with their electorate', function () {
             $page = MemberPageStubs::get('/states/nsw/assembly/members')->getContent();
 
-            expect($page)->toContain('Legislative Assembly', 'All New South Wales members', 'Mr Sam Sample', 'Testville');
+            expect($page)->toContain('New South Wales Legislative Assembly', 'All New South Wales members', 'Mr Sam Sample', 'Testville');
         });
 
         it('colours the page in New South Wales\' colours', function () {

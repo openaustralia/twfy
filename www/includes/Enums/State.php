@@ -44,7 +44,7 @@ enum State: string {
      */
     public function houses(): array {
         return match ($this) {
-            self::NewSouthWales => array_map(fn (NswChamber $chamber): string => $chamber->title(), NswChamber::cases()),
+            self::NewSouthWales => array_map(fn (NswChamber $chamber): string => $chamber->apiName(), NswChamber::cases()),
             self::Victoria, self::WesternAustralia => ['Legislative Assembly', 'Legislative Council'],
             self::SouthAustralia, self::Tasmania => ['House of Assembly', 'Legislative Council'],
             self::Queensland, self::AustralianCapitalTerritory, self::NorthernTerritory => ['Legislative Assembly'],
