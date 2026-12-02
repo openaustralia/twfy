@@ -45,22 +45,44 @@ enum NswChamber: int {
     }
 
     /**
+     * The chamber as it appears in an address, such as "assembly".
+     */
+    public function slug(): string {
+        return match ($this) {
+            self::LegislativeAssembly => 'assembly',
+            self::LegislativeCouncil => 'council',
+        };
+    }
+
+    /**
+     * Every chamber's slug.
+     *
+     * @return list<string>
+     *   The slugs.
+     */
+    public static function slugs(): array {
+        return array_map(fn (self $chamber): string => $chamber->slug(), self::cases());
+    }
+
+    /**
+     * The chamber with a slug.
+     */
+    public static function fromSlug(string $slug): self {
+        foreach (self::cases() as $chamber) {
+            if ($chamber->slug() === $slug) {
+                return $chamber;
+            }
+        }
+        throw new \InvalidArgumentException("Unknown NSW chamber '$slug'");
+    }
+
+    /**
      * The chamber's name.
      */
     public function title(): string {
         return match ($this) {
             self::LegislativeAssembly => 'Legislative Assembly',
             self::LegislativeCouncil => 'Legislative Council',
-        };
-    }
-
-    /**
-     * What a member of this chamber is called.
-     */
-    public function memberTitle(): string {
-        return match ($this) {
-            self::LegislativeAssembly => 'MLA',
-            self::LegislativeCouncil => 'MLC',
         };
     }
 

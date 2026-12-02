@@ -2,10 +2,12 @@
 
 namespace OpenAustralia\TWFY\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
+use OpenAustralia\TWFY\Enums\HansardType;
 
 /**
  * Hansard Eloquent model.
@@ -67,6 +69,27 @@ class Hansard extends Model {
         'modified',
         'proof',
     ];
+
+    /**
+     * One house's items on a sitting day.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder<\OpenAustralia\TWFY\Models\Hansard> $query
+     *   The query.
+     * @param int $major
+     *   The house's hansard.major number.
+     * @param string $date
+     *   The sitting date, as YYYY-MM-DD.
+     */
+    public function scopeOnDay(Builder $query, int $major, string $date): Builder {
+        return $query->where('major', $major)->whereDate('hdate', $date);
+    }
+
+    /**
+     * The kind of item it is.
+     */
+    protected function type(): Attribute {
+        return Attribute::get(fn (): HansardType => HansardType::from($this->htype));
+    }
 
     /**
      * What to use as the item's id on a page: the end of its gid, such as "2026-11-19.3.2".

@@ -13,36 +13,28 @@ use OpenAustralia\TWFY\NswImport\NswChamber;
 class StatesController {
 
     /**
-     * The NSW chambers as they appear in an address.
-     *
-     * @var array<string, \OpenAustralia\TWFY\NswImport\NswChamber>
-     */
-    private const CHAMBERS = [
-        'assembly' => NswChamber::LegislativeAssembly,
-        'council' => NswChamber::LegislativeCouncil,
-    ];
-
-    /**
      * The State parliaments page, with the NSW sitting days loaded so far.
      */
     public function index(): View {
-        $rows = Hansard::query()
-          ->whereIn('major', array_map(fn (NswChamber $chamber): int => $chamber->value, self::CHAMBERS))
+        $days = Hansard::query()
+          ->whereIn('major', array_column(NswChamber::cases(), 'value'))
           ->selectRaw('hdate, major, COUNT(*) AS items')
           ->groupBy('hdate', 'major')
           ->orderByDesc('hdate')
-          ->get();
-
-        $days = $rows->groupBy(fn (Hansard $row): string => $row->hdate->toDateString())->map(function ($chambers, string $date): array {
-            $links = [];
-            foreach (self::CHAMBERS as $key => $chamber) {
-                $row = $chambers->firstWhere('major', $chamber->value);
-                if ($row !== null) {
-                    $links[] = ['name' => $chamber->title(), 'items' => (int) $row->items, 'url' => route('states.nsw.show', [$key, $date])];
-                }
-            }
-            return ['date' => Carbon::parse($date), 'chambers' => $links];
-        })->values();
+          ->get()
+          ->groupBy(fn (Hansard $row): string => $row->hdate->toDateString())
+          ->map(fn ($chambers, string $date): array => [
+              'date' => Carbon::parse($date),
+              'chambers' => collect(NswChamber::cases())
+                ->filter(fn (NswChamber $chamber): bool => $chambers->contains('major', $chamber->value))
+                ->map(fn (NswChamber $chamber): array => [
+                    'name' => $chamber->title(),
+                    'items' => (int) $chambers->firstWhere('major', $chamber->value)->items,
+                    'url' => route('states.nsw.show', [$chamber->slug(), $date]),
+                ])
+                ->values(),
+          ])
+          ->values();
 
         return view('states.index', ['page' => 'states', 'days' => $days]);
     }
@@ -51,16 +43,9 @@ class StatesController {
      * One NSW chamber's debates on a sitting day.
      */
     public function show(string $chamber, string $date): View {
-        $nsw = self::CHAMBERS[$chamber] ?? abort(404);
-        $items = Hansard::query()
-          ->with(['epobject', 'speaker'])
-          ->where('major', $nsw->value)
-          ->whereDate('hdate', $date)
-          ->orderBy('hpos')
-          ->get();
-        if ($items->isEmpty()) {
-            abort(404);
-        }
+        $nsw = NswChamber::fromSlug($chamber);
+        $items = Hansard::onDay($nsw->value, $date)->with(['epobject', 'speaker'])->orderBy('hpos')->get();
+        abort_if($items->isEmpty(), 404);
 
         return view('states.day', [
             'page' => 'states',

@@ -1,9 +1,8 @@
 @extends('layout.legacy')
+@use('OpenAustralia\TWFY\Enums\HansardType')
 
 @section('content')
-<div class="mx-auto max-w-[1280px] px-4 pb-12 pt-6 md:px-8">
-<div class="rounded-2xl bg-slate-50 p-3 md:p-6">
-<div class="space-y-8 rounded-2xl bg-white p-6 shadow-lg md:p-8">
+<x-states.card>
 <div>
 <p class="text-sm font-semibold uppercase tracking-wide text-teal-700">
 New South Wales
@@ -27,21 +26,19 @@ New South Wales
 @endif
 
 @foreach ($items as $item)
-@switch($item->htype)
-@case(10)
+@switch($item->type)
+@case(HansardType::MajorHeading)
 <h3 id="{{ $item->anchor }}" class="border-0 border-t border-solid border-slate-200 pt-6 text-2xl font-bold text-slate-900">{!! $item->epobject->body !!}</h3>
 @break
-@case(11)
+@case(HansardType::MinorHeading)
 <h4 id="{{ $item->anchor }}" class="text-xl font-semibold text-teal-700">{!! $item->epobject->body !!}</h4>
 @break
-@case(12)
+@case(HansardType::Speech)
 @include('states.speech', ['speech' => $item])
 @break
 @default
 @include('states.procedural', ['item' => $item])
 @endswitch
 @endforeach
-</div>
-</div>
-</div>
+</x-states.card>
 @endsection

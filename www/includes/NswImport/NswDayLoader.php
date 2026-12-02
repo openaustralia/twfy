@@ -2,6 +2,7 @@
 
 namespace OpenAustralia\TWFY\NswImport;
 
+use OpenAustralia\TWFY\Enums\HansardType;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\XmlImport\HansardRowWriter;
 
@@ -12,6 +13,19 @@ use OpenAustralia\TWFY\XmlImport\HansardRowWriter;
  * a day again updates the rows it made before.
  */
 class NswDayLoader {
+
+    private const PDF_URL = 'https://api.parliament.nsw.gov.au/api/hansard/search/daily/pdf/';
+
+    /**
+     * Where the next item goes: the ids of the heading it is under, its place in the day, and the last proceeding.
+     */
+    private int $section = 0;
+
+    private int $subsection = 0;
+
+    private int $hpos = 0;
+
+    private ?string $proceeding = null;
 
     /**
      * Creates the loader.
@@ -58,13 +72,29 @@ class NswDayLoader {
      */
     public function load(string $directory): array {
         $day = $this->describe($directory);
-        $chamber = $day['chamber'];
-        $date = $day['date'];
-        $source = 'https://api.parliament.nsw.gov.au/api/hansard/search/daily/pdf/' . $day['pdf'];
+        [$fragments, $missing] = $this->fragments($directory);
+        $memberIds = $this->ensureMembers($fragments, $day);
 
-        $parsed = [];
+        $this->section = $this->subsection = $this->hpos = 0;
+        $this->proceeding = null;
+        $written = [];
+        foreach ($fragments as $index => $fragment) {
+            array_push($written, ...$this->write($fragment, $index + 1, $day, $memberIds));
+        }
+
+        $stored = Hansard::onDay($day['chamber']->value, $day['date'])->pluck('gid')->all();
+        return ['items' => count($written), 'members' => count($memberIds), 'missing' => $missing, 'extra' => array_values(array_diff($stored, $written))];
+    }
+
+    /**
+     * Reads the day's fragments in the order the table of contents lists them.
+     *
+     * @return array{list<array<string, mixed>>, int}
+     *   The parsed fragments, and how many the table of contents lists that were not saved.
+     */
+    private function fragments(string $directory): array {
+        $fragments = [];
         $missing = 0;
-        $speakers = [];
         foreach ($this->topics($directory . '/toc.xml') as $topic) {
             $path = $directory . '/fragments/' . $topic['uid'] . '.xml';
             if (!is_file($path)) {
@@ -73,60 +103,112 @@ class NswDayLoader {
             }
             $fragment = $this->parser->parse((string) file_get_contents($path));
             $fragment['proceeding'] = $fragment['proceeding'] !== '' ? $fragment['proceeding'] : $topic['proceeding'];
-            $parsed[] = $fragment;
+            $fragments[] = $fragment;
+        }
+        return [$fragments, $missing];
+    }
+
+    /**
+     * Makes sure every speaker in the fragments has a member row.
+     *
+     * @param list<array<string, mixed>> $fragments
+     *   The parsed fragments.
+     * @param array{date: string, chamber: \OpenAustralia\TWFY\NswImport\NswChamber, draft: bool, pdf: string} $day
+     *   The day's details.
+     *
+     * @return array<int, int>
+     *   Each NSW member ID's member_id.
+     */
+    private function ensureMembers(array $fragments, array $day): array {
+        $speakers = [];
+        foreach ($fragments as $fragment) {
             foreach ($fragment['speakers'] as $id => $speaker) {
                 $speakers[$id]['names'] = array_merge($speakers[$id]['names'] ?? [], $speaker['names']);
                 $speakers[$id]['electorate'] = ($speakers[$id]['electorate'] ?? '') ?: $speaker['electorate'];
             }
         }
-
         $memberIds = [];
-        foreach ($speakers as $nswId => $speaker) {
-            $memberIds[$nswId] = $this->members->ensure($nswId, $speaker['names'], $speaker['electorate'], $chamber, $date);
+        foreach ($speakers as $id => $speaker) {
+            $memberIds[$id] = $this->members->ensure($id, $speaker['names'], $speaker['electorate'], $day['chamber'], $day['date']);
         }
+        return $memberIds;
+    }
 
-        $written = [];
-        $hpos = 0;
-        $section = 0;
-        $subsection = 0;
-        $lastProceeding = null;
-        $proof = $day['draft'] ? 1 : 0;
-        foreach ($parsed as $index => $fragment) {
-            $position = 0;
-            $save = function (string $html, int $type, int $speaker, ?string $time) use (&$written, &$hpos, &$position, $index, $chamber, $date, $source, $proof, &$section, &$subsection): int {
-                $position++;
-                $hpos++;
-                $gid = $chamber->gidPrefix() . $date . '.' . ($index + 1) . '.' . $position;
-                $written[] = $gid;
-                return $this->writer->save($html, [
-                    $gid, $type, $speaker, $chamber->value, 0, $type === 10 ? 0 : $section, $type === 10 || $type === 11 ? 0 : $subsection,
-                    $hpos, $date, $time, $source, $proof,
-                ]);
+    /**
+     * Saves one fragment's items, and returns their gids.
+     *
+     * @param array<string, mixed> $fragment
+     *   The parsed fragment.
+     * @param int $topic
+     *   The topic's place in the day, from 1.
+     * @param array{date: string, chamber: \OpenAustralia\TWFY\NswImport\NswChamber, draft: bool, pdf: string} $day
+     *   The day's details.
+     * @param array<int, int> $memberIds
+     *   Each NSW member ID's member_id.
+     *
+     * @return list<string>
+     *   The gids written.
+     */
+    private function write(array $fragment, int $topic, array $day, array $memberIds): array {
+        $gids = [];
+        $save = function (string $html, HansardType $type, int $speaker = 0, ?string $time = null) use (&$gids, $topic, $day): int {
+            $gids[] = $gid = $day['chamber']->gidPrefix() . $day['date'] . '.' . $topic . '.' . (count($gids) + 1);
+            $isHeading = in_array($type, [HansardType::MajorHeading, HansardType::MinorHeading], true);
+            return $this->writer->save($html, [
+                $gid,
+                $type->value,
+                $speaker,
+                $day['chamber']->value,
+                0,
+                $type === HansardType::MajorHeading ? 0 : $this->section,
+                $isHeading ? 0 : $this->subsection,
+                ++$this->hpos,
+                $day['date'],
+                $time,
+                self::PDF_URL . $day['pdf'],
+                $day['draft'] ? 1 : 0,
+            ]);
+        };
+
+        $proceeding = htmlspecialchars($fragment['proceeding'] !== '' ? $fragment['proceeding'] : 'Proceedings', ENT_NOQUOTES | ENT_SUBSTITUTE);
+        if ($this->isNewProceeding($proceeding)) {
+            $this->section = $this->subsection = $save($proceeding, HansardType::MajorHeading);
+        }
+        foreach ($fragment['items'] as $item) {
+            match ($item['kind']) {
+                'minor' => $this->subsection = $save($item['html'], HansardType::MinorHeading),
+                'procedural' => $save($item['html'], HansardType::Procedural),
+                default => $this->saveSpeech($save, $item, $memberIds),
             };
-
-            if ($fragment['proceeding'] !== $lastProceeding) {
-                $lastProceeding = $fragment['proceeding'];
-                $section = $subsection = $save(htmlspecialchars($lastProceeding !== '' ? $lastProceeding : 'Proceedings', ENT_NOQUOTES | ENT_SUBSTITUTE), 10, 0, null);
-            }
-            foreach ($fragment['items'] as $item) {
-                if ($item['kind'] === 'minor') {
-                    if ($item['html'] !== '') {
-                        $subsection = $save($item['html'], 11, 0, null);
-                    }
-                    continue;
-                }
-                if ($item['kind'] === 'procedural') {
-                    $save($item['html'], 13, 0, null);
-                    continue;
-                }
-                $speaker = $item['speaker'] === null ? 0 : $memberIds[$item['speaker']];
-                $html = $speaker === 0 ? '<p class="unknownspeaker">' . htmlspecialchars($item['speakername'], ENT_NOQUOTES | ENT_SUBSTITUTE) . ':</p> ' . $item['html'] : $item['html'];
-                $save($html, 12, $speaker, $item['time']);
-            }
         }
+        return $gids;
+    }
 
-        $stored = Hansard::query()->toBase()->where('hdate', $date)->where('major', $chamber->value)->pluck('gid')->all();
-        return ['items' => count($written), 'members' => count($memberIds), 'missing' => $missing, 'extra' => array_values(array_diff($stored, $written))];
+    /**
+     * Saves a speech, with its speaker's member_id, or with the name printed when the markup gave no member.
+     *
+     * @param \Closure $save
+     *   Saves an item.
+     * @param array<string, mixed> $item
+     *   The speech.
+     * @param array<int, int> $memberIds
+     *   Each NSW member ID's member_id.
+     */
+    private function saveSpeech(\Closure $save, array $item, array $memberIds): void {
+        $speaker = $item['speaker'] === null ? 0 : $memberIds[$item['speaker']];
+        $html = $speaker === 0
+          ? '<p class="unknownspeaker">' . htmlspecialchars($item['speakername'], ENT_NOQUOTES | ENT_SUBSTITUTE) . ':</p> ' . $item['html']
+          : $item['html'];
+        $save($html, HansardType::Speech, $speaker, $item['time']);
+    }
+
+    /**
+     * Whether a proceeding is not the one of the last topic written.
+     */
+    private function isNewProceeding(string $proceeding): bool {
+        $new = $proceeding !== $this->proceeding;
+        $this->proceeding = $proceeding;
+        return $new;
     }
 
     /**

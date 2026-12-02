@@ -6,6 +6,7 @@
  */
 
 use Illuminate\Support\Facades\Route;
+use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Http\Controllers\AccountAlertController;
 use OpenAustralia\TWFY\Http\Controllers\AccountController;
 use OpenAustralia\TWFY\Http\Controllers\EmailChangeController;
@@ -14,6 +15,7 @@ use OpenAustralia\TWFY\Http\Controllers\RepresentativeController;
 use OpenAustralia\TWFY\Http\Controllers\SenatorController;
 use OpenAustralia\TWFY\Http\Controllers\StatesController;
 use OpenAustralia\TWFY\Http\Middleware\EnsureFeatureEnabled;
+use OpenAustralia\TWFY\NswImport\NswChamber;
 
 // Public pages skip the web group, so reading one starts no session. init.php already knows who is signed in.
 Route::withoutMiddleware('web')->group(function (): void {
@@ -28,10 +30,11 @@ Route::withoutMiddleware('web')->group(function (): void {
     Route::get('/mp/{name}/{electorate?}', [RepresentativeController::class, 'show'])->name('representatives.show');
     Route::get('/senator/{name}/{state?}', [SenatorController::class, 'show'])->name('senators.show');
     // Not ready for everyone yet: only people with the feature turned on can see these.
-    Route::middleware(EnsureFeatureEnabled::class . ':state-parliaments')->group(function (): void {
+    Route::middleware(EnsureFeatureEnabled::class . ':' . UserFeatures::STATE_PARLIAMENTS)->group(function (): void {
         Route::get('/states', [StatesController::class, 'index'])->name('states.index');
         Route::get('/states/nsw/{chamber}/{date}', [StatesController::class, 'show'])
-          ->where(['chamber' => 'assembly|council', 'date' => '\d{4}-\d{2}-\d{2}'])
+          ->whereIn('chamber', NswChamber::slugs())
+          ->where('date', '\d{4}-\d{2}-\d{2}')
           ->name('states.nsw.show');
     });
 });

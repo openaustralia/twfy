@@ -32,80 +32,97 @@ function nsw_speech(string $time, string $seconds, string $text = 'I thank the H
 describe('NswFragmentParser::parse()', function () {
     beforeEach(function () {
         $this->parse = fn (string $paragraphs): array => (new NswFragmentParser())->parse(nsw_fragment($paragraphs));
+        $this->first = fn (string $paragraphs): array => ($this->parse)($paragraphs)['items'][0];
     });
 
-    it('reads the proceeding', function () {
-        expect(($this->parse)('')['proceeding'])->toBe('Bills');
+    describe('with no paragraphs', function () {
+        it('reads the proceeding', function () {
+            expect(($this->parse)('')['proceeding'])->toBe('Bills');
+        });
+
+        it('finds no items', function () {
+            expect(($this->parse)('')['items'])->toBe([]);
+        });
     });
 
-    it('reads that the text is a draft', function () {
-        expect(($this->parse)('')['draft'])->toBeTrue();
+    describe('with a speech', function () {
+        beforeEach(function () {
+            $this->result = ($this->parse)(nsw_speech('10:24', ':27'));
+        });
+
+        it('gives it the speaker', function () {
+            expect($this->result['items'][0]['speaker'])->toBe(7);
+        });
+
+        it('takes the speaker\'s heading off', function () {
+            expect($this->result['items'][0]['html'])->toBe('<p>I thank the House.</p>');
+        });
+
+        it('names the speaker in full', function () {
+            expect($this->result['speakers'][7]['names'])->toContain('Ms ADA EXAMPLE');
+        });
+
+        it('reads the electorate', function () {
+            expect($this->result['speakers'][7]['electorate'])->toBe('Exampleton');
+        });
     });
 
-    it('reads a speech\'s speaker', function () {
-        expect(($this->parse)(nsw_speech('10:24', ':27'))['items'][0]['speaker'])->toBe(7);
+    describe('with a time', function () {
+        it('reads it', function (string $time, string $seconds, ?string $expected) {
+            expect(($this->first)(nsw_speech($time, $seconds))['time'])->toBe($expected);
+        })->with([
+            'with seconds' => ['10:24', ':27', '10:24:27'],
+            'with seconds that are not' => ['12:07', ':79', '12:07:00'],
+            'that is not a time' => ['25:61', ':10', null],
+        ]);
     });
 
-    it('takes the speaker\'s heading off the text', function () {
-        expect(($this->parse)(nsw_speech('10:24', ':27'))['items'][0]['html'])->toBe('<p>I thank the House.</p>');
+    describe('with a second paragraph', function () {
+        it('joins it to the speech', function () {
+            $more = '<p class="Normal-P" xmlns="http://www.w3.org/1999/xhtml"><span class="Normal-H">And more.</span></p>';
+
+            expect(($this->first)(nsw_speech('10:24', ':27') . $more)['html'])->toBe('<p>I thank the House.</p><p>And more.</p>');
+        });
     });
 
-    it('reads a speech\'s time', function () {
-        expect(($this->parse)(nsw_speech('10:24', ':27'))['items'][0]['time'])->toBe('10:24:27');
+    describe('with an interjection', function () {
+        it('gives it the member in the anchor', function () {
+            $paragraphs = nsw_speech('10:24', ':27')
+              . '<a name="member" data-mode="member" data-value="9" xmlns="http://www.w3.org/1999/xhtml"/>'
+              . '<p class="Normal-P" xmlns="http://www.w3.org/1999/xhtml"><span class="Normal-H"><span class="MemberLower-H">Mr Bob Sample:</span> Hear, hear!</span></p>';
+
+            expect(($this->parse)($paragraphs)['items'][1]['speaker'])->toBe(9);
+        });
     });
 
-    it('treats seconds that are not seconds as none', function () {
-        expect(($this->parse)(nsw_speech('12:07', ':79'))['items'][0]['time'])->toBe('12:07:00');
+    describe('with a presiding officer', function () {
+        it('gives them the member in the anchor', function () {
+            $paragraphs = '<a name="member" data-mode="member" data-value="41" xmlns="http://www.w3.org/1999/xhtml"/>'
+              . '<p class="Normal-P" xmlns="http://www.w3.org/1999/xhtml"><span class="Normal-H"><span class="OfficeUpper-H">The SPEAKER:</span> Order!</span></p>';
+
+            expect(($this->first)($paragraphs)['speaker'])->toBe(41);
+        });
     });
 
-    it('treats a time that is not a time as none', function () {
-        expect(($this->parse)(nsw_speech('25:61', ':10'))['items'][0]['time'])->toBeNull();
+    describe('with a motion', function () {
+        it('keeps it as procedural text', function () {
+            $motion = '<p class="SmallAt1-P" xmlns="http://www.w3.org/1999/xhtml"><span class="SmallAt1-H">That the bill be read.</span></p>';
+
+            expect(($this->first)($motion)['kind'])->toBe('procedural');
+        });
     });
 
-    it('names the speaker in full from the structured part', function () {
-        expect(($this->parse)(nsw_speech('10:24', ':27'))['speakers'][7]['names'])->toContain('Ms ADA EXAMPLE');
+    describe('with markup characters', function () {
+        it('escapes them', function () {
+            expect(($this->first)(nsw_speech('10:24', ':27', 'Fish &amp; chips'))['html'])->toBe('<p>Fish &amp; chips</p>');
+        });
     });
 
-    it('reads the speaker\'s electorate', function () {
-        expect(($this->parse)(nsw_speech('10:24', ':27'))['speakers'][7]['electorate'])->toBe('Exampleton');
-    });
+    describe('with italic text', function () {
+        it('keeps the italics', function () {
+            $italic = '<p class="Normal-P" xmlns="http://www.w3.org/1999/xhtml"><span class="Normal-H">See <span class="NormalItalicsChar-H">Example v Sample</span>.</span></p>';
 
-    it('adds a following paragraph to the same speech', function () {
-        $items = ($this->parse)(nsw_speech('10:24', ':27') . '<p class="Normal-P" xmlns="http://www.w3.org/1999/xhtml"><span class="Normal-H">And more.</span></p>')['items'];
-
-        expect($items[0]['html'])->toBe('<p>I thank the House.</p><p>And more.</p>');
-    });
-
-    it('gives an interjection the member in the anchor before it', function () {
-        $paragraphs = nsw_speech('10:24', ':27')
-          . '<a name="member" data-mode="member" data-value="9" xmlns="http://www.w3.org/1999/xhtml"/>'
-          . '<p class="Normal-P" xmlns="http://www.w3.org/1999/xhtml"><span class="Normal-H"><span class="MemberLower-H">Mr Bob Sample:</span> Hear, hear!</span></p>';
-
-        expect(($this->parse)($paragraphs)['items'][1]['speaker'])->toBe(9);
-    });
-
-    it('reads a presiding officer from the office label', function () {
-        $paragraphs = '<a name="member" data-mode="member" data-value="41" xmlns="http://www.w3.org/1999/xhtml"/>'
-          . '<p class="Normal-P" xmlns="http://www.w3.org/1999/xhtml"><span class="Normal-H"><span class="OfficeUpper-H">The SPEAKER:</span> Order!</span></p>';
-
-        expect(($this->parse)($paragraphs)['items'][0]['speaker'])->toBe(41);
-    });
-
-    it('keeps a motion as procedural text', function () {
-        $items = ($this->parse)('<p class="SmallAt1-P" xmlns="http://www.w3.org/1999/xhtml"><span class="SmallAt1-H">That the bill be read.</span></p>')['items'];
-
-        expect($items[0]['kind'])->toBe('procedural');
-    });
-
-    it('escapes text that has markup characters', function () {
-        $items = ($this->parse)(nsw_speech('10:24', ':27', 'Fish &amp; chips'))['items'];
-
-        expect($items[0]['html'])->toBe('<p>Fish &amp; chips</p>');
-    });
-
-    it('keeps italic text as italics', function () {
-        $paragraphs = '<p class="Normal-P" xmlns="http://www.w3.org/1999/xhtml"><span class="Normal-H">See <span class="NormalItalicsChar-H">Example v Sample</span>.</span></p>';
-
-        expect(($this->parse)(nsw_speech('10:24', ':27') . $paragraphs)['items'][0]['html'])->toContain('<i>Example v Sample</i>');
+            expect(($this->first)(nsw_speech('10:24', ':27') . $italic)['html'])->toContain('<i>Example v Sample</i>');
+        });
     });
 });

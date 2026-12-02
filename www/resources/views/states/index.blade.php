@@ -1,9 +1,7 @@
 @extends('layout.legacy')
 
 @section('content')
-<div class="mx-auto max-w-[1280px] px-4 pb-12 pt-6 md:px-8">
-<div class="rounded-2xl bg-slate-50 p-3 md:p-6">
-<div class="space-y-8 rounded-2xl bg-white p-6 shadow-lg md:p-8">
+<x-states.card>
 <div>
 <h2 class="text-3xl font-bold leading-tight text-slate-900 md:text-4xl">State parliaments</h2>
 <div class="mt-3 max-w-3xl space-y-3 text-base leading-[1.75] text-slate-800">
@@ -28,7 +26,5 @@
 <p class="mt-4 text-base text-slate-800">No New South Wales debates have been loaded yet.</p>
 @endforelse
 </section>
-</div>
-</div>
-</div>
+</x-states.card>
 @endsection

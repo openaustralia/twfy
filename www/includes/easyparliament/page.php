@@ -638,7 +638,7 @@ class PAGE {
          */
 
         // Not ready for everyone yet.
-        if (!$this->feature_enabled('state-parliaments')) {
+        if (!$this->feature_enabled(UserFeatures::STATE_PARLIAMENTS)) {
             unset($items['states']);
         }
 

@@ -34,9 +34,8 @@ class NswFragmentParser {
      * @param string $xml
      *   The fragment, exactly as the API sent it.
      *
-     * @return array{proceeding: string, draft: bool, items: list<array<string, mixed>>, speakers: array<int, array{names: list<string>, electorate: string}>}
-     *   The proceeding the topic belongs to, whether the text is a draft, the items in order, and every speaker
-     *   seen. An item has a kind of 'minor' (a heading), 'speech' or 'procedural', and its html. A speech also has
+     * @return array{proceeding: string, items: list<array<string, mixed>>, speakers: array<int, array{names: list<string>, electorate: string}>}
+     *   The proceeding the topic belongs to, the items in order, and every speaker seen. An item has a kind of 'minor' (a heading), 'speech' or 'procedural', and its html. A speech also has
      *   a speaker (a member ID, or NULL when the markup gave none), a speakername and a time.
      */
     public function parse(string $xml): array {
@@ -46,7 +45,6 @@ class NswFragmentParser {
         }
         $xpath = new \DOMXPath($document);
         $proceeding = $this->collapse((string) $xpath->evaluate('string(//fragment.data/proceeding/proceedinginfo/text)'));
-        $draft = trim((string) $xpath->evaluate('string(//hansard.header/draft)')) === 'true';
 
         $items = [];
         $speakers = [];
@@ -84,7 +82,7 @@ class NswFragmentParser {
             $class = $node->getAttribute('class');
             if ($class === 'SubDebate-H' || $class === 'SubSubDebate-H') {
                 $this->flush($items, $speech, $procedural);
-                $items[] = ['kind' => 'minor', 'html' => htmlspecialchars($this->collapse($node->textContent), ENT_NOQUOTES | ENT_SUBSTITUTE)];
+                $items[] = ['kind' => 'minor', 'html' => $this->escape($this->collapse($node->textContent))];
                 continue;
             }
 
@@ -100,7 +98,7 @@ class NswFragmentParser {
                 $names = array_values(array_filter(array_map(fn (\DOMElement $span): string => rtrim($this->collapse($span->textContent), ': '), $nameSpans)));
                 $name = $names[0] ?? '';
                 if ($id !== null) {
-                    $this->record($speakers, $id, $names, $this->collapse($this->firstSpan($node, ['Electorate-H'])?->textContent ?? ''));
+                    $this->record($speakers, $id, $names, $this->spanText($node, 'Electorate-H'));
                 }
                 $speech = [
                     'kind' => 'speech',
@@ -117,7 +115,7 @@ class NswFragmentParser {
                 $this->flush($items, $speech, $procedural);
                 $procedural = ['kind' => 'procedural', 'html' => ''];
                 $text = $this->collapse(implode(' ', array_map(fn (\DOMNode $n): string => $n->textContent, iterator_to_array($xpath->query('.//text()', $node)))));
-                $this->appendParagraph($procedural, htmlspecialchars($text, ENT_NOQUOTES | ENT_SUBSTITUTE));
+                $this->appendParagraph($procedural, $this->escape($text));
                 continue;
             }
 
@@ -137,7 +135,7 @@ class NswFragmentParser {
         }
         $this->flush($items, $speech, $procedural);
 
-        return ['proceeding' => $proceeding, 'draft' => $draft, 'items' => $items, 'speakers' => $speakers];
+        return ['proceeding' => $proceeding, 'items' => $items, 'speakers' => $speakers];
     }
 
     /**
@@ -220,6 +218,13 @@ class NswFragmentParser {
     }
 
     /**
+     * The text of a paragraph's first span of a class, or an empty string when it has none.
+     */
+    private function spanText(\DOMElement $paragraph, string $class): string {
+        return $this->collapse($this->firstSpan($paragraph, [$class])?->textContent ?? '');
+    }
+
+    /**
      * The first span in a paragraph with one of the classes.
      *
      * @param \DOMElement $paragraph
@@ -228,24 +233,19 @@ class NswFragmentParser {
      *   The class names.
      */
     private function firstSpan(\DOMElement $paragraph, array $classes): ?\DOMElement {
-        foreach ($paragraph->getElementsByTagNameNS(self::XHTML, 'span') as $span) {
-            if (in_array($span->getAttribute('class'), $classes, true)) {
-                return $span;
-            }
-        }
-        return null;
+        return $this->spans($paragraph, $classes)[0] ?? null;
     }
 
     /**
      * The time a speech began, from the speaker's heading, as HH:MM:SS.
      */
     private function time(\DOMElement $paragraph): ?string {
-        $time = $this->collapse($this->firstSpan($paragraph, ['Time-H'])?->textContent ?? '');
+        $time = $this->spanText($paragraph, 'Time-H');
         if (!preg_match('/^(\d{1,2}):(\d\d)$/', $time, $match) || (int) $match[1] > 23 || (int) $match[2] > 59) {
             return null;
         }
         // The Hansard has printed seconds such as ":79", so anything that is not a second counts as none.
-        $seconds = $this->collapse($this->firstSpan($paragraph, ['HiddenTime-H'])?->textContent ?? '');
+        $seconds = $this->spanText($paragraph, 'HiddenTime-H');
         $seconds = preg_match('/^:?(\d\d)$/', $seconds, $second) && (int) $second[1] < 60 ? $second[1] : '00';
         return sprintf('%02d:%s:%s', (int) $match[1], $match[2], $seconds);
     }
@@ -277,7 +277,7 @@ class NswFragmentParser {
         $html = '';
         foreach ($node->childNodes as $child) {
             if ($child instanceof \DOMText) {
-                $html .= htmlspecialchars($child->wholeText === $child->data ? $child->data : $child->data, ENT_NOQUOTES | ENT_SUBSTITUTE);
+                $html .= $this->escape($child->data);
             } elseif ($child instanceof \DOMElement) {
                 $inner = $this->inline($child);
                 $html .= str_contains($child->getAttribute('class'), 'Italic') && trim($inner) !== '' ? '<i>' . $inner . '</i>' : $inner;
@@ -295,7 +295,7 @@ class NswFragmentParser {
         $names = [];
         $close = function () use (&$html, &$heading, &$names): void {
             if ($heading !== '' || $names !== []) {
-                $html .= '<p>' . htmlspecialchars(trim($heading . ': ' . implode('; ', $names), ': '), ENT_NOQUOTES | ENT_SUBSTITUTE) . '</p>';
+                $html .= '<p>' . $this->escape(trim($heading . ': ' . implode('; ', $names), ': ')) . '</p>';
             }
             $heading = '';
             $names = [];
@@ -314,6 +314,13 @@ class NswFragmentParser {
         }
         $close();
         return $html;
+    }
+
+    /**
+     * Text made safe to put in HTML.
+     */
+    private function escape(string $text): string {
+        return htmlspecialchars($text, ENT_NOQUOTES | ENT_SUBSTITUTE);
     }
 
     /**

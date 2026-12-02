@@ -8,6 +8,7 @@ use OpenAustralia\TWFY\NswImport\NswDayLoader;
 use OpenAustralia\TWFY\NswImport\NswMembers;
 use OpenAustralia\TWFY\XmlImport\HansardRowWriter;
 use OpenAustralia\TWFY\XmlImport\Messages;
+use Symfony\Component\Finder\Finder;
 
 /**
  * Loads NSW Hansard saved by the parser's fetch-nsw.rb into the database.
@@ -29,33 +30,41 @@ class LoadNswCommand extends Command {
           new HansardRowWriter(new Messages(false), !$this->output->isVerbose()),
           new NswMembers(),
         );
-        $days = $this->days((array) $this->argument('paths'), $loader);
+        $days = $this->days($this->argument('paths'), $loader);
         if ($days === []) {
-            $this->error('No saved days found.');
+            $this->components->error('No saved days found.');
             return self::FAILURE;
         }
 
         $failed = 0;
         $connection = Hansard::query()->getConnection();
         foreach ($days as $directory => $day) {
+            $label = $day['date'] . ' ' . $day['chamber']->title();
             try {
                 $result = $connection->transaction(fn (): array => $loader->load($directory));
             } catch (\Throwable $e) {
                 $failed++;
-                $this->error($day['date'] . ' ' . $day['chamber']->name . ': ' . $e->getMessage());
+                $this->components->error($label . ': ' . $e->getMessage());
                 continue;
             }
-            $this->line(sprintf(
-              '%s %s: %d items, %d members%s%s',
-              $day['date'],
-              $day['chamber']->name,
-              $result['items'],
-              $result['members'],
-              $result['missing'] > 0 ? ", {$result['missing']} topics were not saved" : '',
-              $result['extra'] !== [] ? ', ' . count($result['extra']) . ' stored items no longer in the Hansard' : ''
-            ));
+            $this->components->twoColumnDetail($label, $this->summary($result));
         }
         return $failed > 0 ? self::FAILURE : self::SUCCESS;
+    }
+
+    /**
+     * What a load did, in a line.
+     *
+     * @param array{items: int, members: int, missing: int, extra: list<string>} $result
+     *   What the loader returned.
+     */
+    private function summary(array $result): string {
+        return implode(', ', array_filter([
+            "{$result['items']} items",
+            "{$result['members']} members",
+            $result['missing'] > 0 ? "{$result['missing']} topics were not saved" : '',
+            $result['extra'] !== [] ? count($result['extra']) . ' stored items no longer in the Hansard' : '',
+        ]));
     }
 
     /**
@@ -73,22 +82,11 @@ class LoadNswCommand extends Command {
         $from = (string) $this->option('from');
         $to = (string) $this->option('to');
         $days = [];
-        foreach ($paths as $path) {
-            $files = is_file($path . '/event.json') ? [$path . '/event.json'] : [];
-            if (is_dir($path) && $files === []) {
-                $files = array_map(
-                  fn (\SplFileInfo $file): string => $file->getPathname(),
-                  array_filter(
-                    iterator_to_array(new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($path, \FilesystemIterator::SKIP_DOTS))),
-                    fn (\SplFileInfo $file): bool => $file->getFilename() === 'event.json'
-                  )
-                );
-            }
-            foreach ($files as $file) {
-                $directory = dirname($file);
-                $day = $loader->describe($directory);
+        foreach (array_filter($paths, 'is_dir') as $path) {
+            foreach (Finder::create()->files()->name('event.json')->in($path) as $file) {
+                $day = $loader->describe($file->getPath());
                 if (($from === '' || $day['date'] >= $from) && ($to === '' || $day['date'] <= $to)) {
-                    $days[$directory] = $day;
+                    $days[$file->getPath()] = $day;
                 }
             }
         }
