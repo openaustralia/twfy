@@ -142,16 +142,99 @@ describe('GET /states', function () {
             expect(($this->page)())->toContain('[top:states:]', '[bottom]');
         });
 
-        it('lists the day', function () {
-            expect(($this->page)())->toContain('Thursday 5 March 2026');
+        it('lists every state and territory', function () {
+            expect(($this->page)())->toContain(
+                'New South Wales', 'Victoria', 'Queensland', 'Western Australia', 'South Australia', 'Tasmania',
+                'Australian Capital Territory', 'Northern Territory',
+            );
         });
 
-        it('links to the chamber\'s debates', function () {
-            expect(($this->page)())->toContain('href="http://localhost/states/nsw/assembly/2026-03-05"');
+        it('names the houses of a state that has two', function () {
+            expect(($this->page)())->toContain('House of Assembly');
         });
 
-        it('counts the day\'s items', function () {
-            expect(($this->page)())->toContain('4 items');
+        it('links each NSW house to its debates and its members', function () {
+            expect(($this->page)())->toContain(
+                'href="http://localhost/states/nsw/assembly"',
+                'href="http://localhost/states/nsw/assembly/members"',
+                'href="http://localhost/states/nsw/council"',
+                'href="http://localhost/states/nsw/council/members"',
+            );
+        });
+
+        it('greys out the states that are not added yet, without links for their houses', function () {
+            $page = ($this->page)();
+
+            expect($page)->toContain('Not added yet', 'aria-disabled="true">Debates<', 'aria-disabled="true">Members<');
+            expect(substr_count($page, 'aria-disabled="true">Debates<'))->toBe(11);
+        });
+    });
+});
+
+describe('GET /states/nsw/{chamber}', function () {
+    it('answers 404 for a visitor who is signed out', function () {
+        expect(MemberPageStubs::get('/states/nsw/assembly')->getStatusCode())->toBe(404);
+    });
+
+    describe('for someone it was turned on for, listing a chamber\'s days', function () {
+        beforeEach(function () {
+            MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
+        });
+
+        it('lists the chamber\'s sitting days with a link to each', function () {
+            $page = MemberPageStubs::get('/states/nsw/assembly')->getContent();
+
+            expect($page)->toContain('Legislative Assembly debates', 'Thursday 5 March 2026', '4 items', 'href="http://localhost/states/nsw/assembly/2026-03-05"');
+        });
+
+        it('says so when nothing is loaded for the chamber', function () {
+            expect(MemberPageStubs::get('/states/nsw/council')->getContent())->toContain('No Legislative Council debates have been loaded yet.');
+        });
+
+        it('answers 404 for a chamber that does not exist', function () {
+            expect(MemberPageStubs::get('/states/nsw/senate')->getStatusCode())->toBe(404);
+        });
+    });
+});
+
+describe('GET /states/nsw/{chamber}/members', function () {
+    it('answers 404 for a visitor who is signed out', function () {
+        expect(MemberPageStubs::get('/states/nsw/assembly/members')->getStatusCode())->toBe(404);
+    });
+
+    describe('for someone it was turned on for, listing a chamber\'s members', function () {
+        beforeEach(function () {
+            MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
+        });
+
+        it('lists the members sitting in the chamber with their electorate', function () {
+            $page = MemberPageStubs::get('/states/nsw/assembly/members')->getContent();
+
+            expect($page)->toContain('Legislative Assembly members', 'Mr Sam Sample', 'Testville');
+        });
+
+        it('leaves out members of the other chamber', function () {
+            expect(MemberPageStubs::get('/states/nsw/council/members')->getContent())
+              ->not->toContain('Sam Sample')
+              ->toContain('No Legislative Council members have been loaded yet.');
+        });
+
+        it('leaves out members who have left', function () {
+            Member::create([
+                'member_id' => 3999002,
+                'house' => 3,
+                'title' => 'Ms',
+                'first_name' => 'Pat',
+                'last_name' => 'Present',
+                'constituency' => 'Otherton',
+                'entered_house' => '2023-03-25',
+                'left_house' => '9999-12-31',
+                'person_id' => 3999003,
+            ]);
+            Member::where('member_id', 3999001)->update(['left_house' => '2024-01-01']);
+            $page = MemberPageStubs::get('/states/nsw/assembly/members')->getContent();
+
+            expect($page)->not->toContain('Sam Sample')->toContain('Ms Pat Present');
         });
     });
 });
