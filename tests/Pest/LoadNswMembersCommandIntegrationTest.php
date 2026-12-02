@@ -15,7 +15,7 @@ use OpenAustralia\TWFY\NswImport\NswMembers;
 
 uses(TransactionalTestCase::class);
 
-const NSW_COMMAND_MEMBERS = "nsw id,name,chamber,electorate,party,date of election,type of election,date ceased to be a member,reason\n";
+const NSW_COMMAND_MEMBERS = "member id,nsw id,name,chamber,electorate,party,date of election,type of election,date ceased to be a member,reason\n";
 
 beforeEach(function () {
     $this->directory = sys_get_temp_dir() . '/nsw-members-command-' . uniqid();
@@ -35,7 +35,7 @@ afterEach(function () {
 describe('hansard:load-nsw-members', function () {
     describe('with good files', function () {
         beforeEach(function () {
-            ($this->files)("7,Ms,Ada,Example\n8,Mr,Bo,Sample\n", "7,Ada Example,Legislative Assembly,Exampleton,Example Party,25.3.2023,,,\n8,Bo Sample,Legislative Assembly,Sampleford,,,,,\n");
+            ($this->files)("7,Ms,Ada,Example\n8,Mr,Bo,Sample\n", "3000071,7,Ada Example,Legislative Assembly,Exampleton,Example Party,25.3.2023,,,\n3000081,8,Bo Sample,Legislative Assembly,Sampleford,,,,,\n");
             $this->exit = ($this->run)();
         });
 
@@ -54,9 +54,9 @@ describe('hansard:load-nsw-members', function () {
 
     describe('when run again after a change', function () {
         it('replaces the stored member', function () {
-            ($this->files)("7,Ms,Ada,Example\n", "7,Ada Example,Legislative Assembly,Exampleton,Old Party,,,,\n");
+            ($this->files)("7,Ms,Ada,Example\n", "3000071,7,Ada Example,Legislative Assembly,Exampleton,Old Party,,,,\n");
             ($this->run)();
-            ($this->files)("7,Ms,Ada,Example\n", "7,Ada Example,Legislative Assembly,Exampleton,New Party,,,,\n");
+            ($this->files)("7,Ms,Ada,Example\n", "3000071,7,Ada Example,Legislative Assembly,Exampleton,New Party,,,,\n");
             ($this->run)();
 
             expect(($this->member)(7)->party)->toBe('New Party');
@@ -65,7 +65,7 @@ describe('hansard:load-nsw-members', function () {
 
     describe('with a person who has no name yet', function () {
         beforeEach(function () {
-            ($this->files)("7,Ms,Ada,Example\n23,,,\n", "7,Ada Example,Legislative Assembly,Exampleton,,,,,\n23,,Legislative Assembly,,,,,,\n");
+            ($this->files)("7,Ms,Ada,Example\n23,,,\n", "3000071,7,Ada Example,Legislative Assembly,Exampleton,,,,,\n3000231,23,,Legislative Assembly,,,,,,\n");
             $this->exit = ($this->run)();
         });
 
@@ -84,7 +84,7 @@ describe('hansard:load-nsw-members', function () {
 
     describe('with a mistake in a file', function () {
         beforeEach(function () {
-            ($this->files)("7,Ms,Ada,Example\n", "7,Ada Example,Legislative Assembly,Exampleton,,,,,\n7,Ada Example,Legislative Council,,,,defeated,,\n");
+            ($this->files)("7,Ms,Ada,Example\n", "3000071,7,Ada Example,Legislative Assembly,Exampleton,,,,,\n3000072,7,Ada Example,Legislative Council,,,,defeated,,\n");
             $this->exit = ($this->run)();
         });
 

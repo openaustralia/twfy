@@ -40,10 +40,10 @@ class NswMembers {
     }
 
     /**
-     * Whether a member row exists for an NSW member, in either chamber.
+     * Whether the members files have a row for an NSW member that covers a sitting day.
      */
-    public function has(int $nswId): bool {
-        return Member::where('person_id', self::personId($nswId))->exists();
+    public function covers(int $nswId, string $date): bool {
+        return Member::where('person_id', self::personId($nswId))->coveringDate($date)->exists();
     }
 
     /**
@@ -53,7 +53,7 @@ class NswMembers {
      *   The member's period in a chamber.
      */
     public function save(NswStint $stint): Member {
-        $member = Member::firstOrNew(['member_id' => self::memberId($stint->nswId, $stint->chamber)]);
+        $member = Member::firstOrNew(['member_id' => $stint->memberId]);
         $member->fill([
             'house' => $stint->chamber->house(),
             'person_id' => self::personId($stint->nswId),
@@ -72,12 +72,13 @@ class NswMembers {
     }
 
     /**
-     * Returns the member_id to give a speaker's speech, making a row for the speaker if they have none.
+     * Returns the member_id to give a speaker's speech on a sitting day, making a row if the speaker has none.
      *
-     * A speech can be read out in the other chamber, so the speaker's row is the one for their own chamber, which is
-     * in the members files, and not always the chamber that sat. A member already stored is left as it is, as the
-     * files are where names and dates are kept. A speaker who is not in them gets a row from what the Hansard prints,
-     * in the chamber that sat, until someone adds them to the files.
+     * A person has a row for each period, so it is the one that covers the day, and the later one on a day a period
+     * ends and the next begins. A speech can be read out in the other chamber, so the row is not always for the
+     * chamber that sat. A member already stored is left as it is, as the files are where names and dates are kept. A
+     * speaker who has no row at all gets one from what the Hansard prints, until someone adds them to the files. One
+     * whose rows do not cover the day gets their latest row, and the loader reports them as missing from the files.
      *
      * @param int $nswId
      *   The NSW member ID.
@@ -88,15 +89,18 @@ class NswMembers {
      *   The electorate, or an empty string for a Legislative Council member.
      * @param \OpenAustralia\TWFY\NswImport\NswChamber $chamber
      *   The chamber that sat.
+     * @param string $date
+     *   The sitting date, as YYYY-MM-DD.
      */
-    public function ensure(int $nswId, array $names, string $electorate, NswChamber $chamber): int {
-        $stored = Member::where('person_id', self::personId($nswId))->orderByRaw('house = ? DESC', [$chamber->house()])->first();
+    public function ensure(int $nswId, array $names, string $electorate, NswChamber $chamber, string $date): int {
+        $person = Member::where('person_id', self::personId($nswId))->orderByDesc('entered_house');
+        $stored = (clone $person)->coveringDate($date)->first() ?? $person->first();
         if ($stored !== null) {
             return $stored->member_id;
         }
 
         $name = $this->name($names);
-        return $this->save(new NswStint($nswId, $chamber, $name['title'], $name['first'], $name['last'], $electorate, '', null, 'unknown', null, 'still_in_office'))->member_id;
+        return $this->save(new NswStint(self::memberId($nswId, $chamber), $nswId, $chamber, $name['title'], $name['first'], $name['last'], $electorate, '', null, 'unknown', null, 'still_in_office'))->member_id;
     }
 
     /**

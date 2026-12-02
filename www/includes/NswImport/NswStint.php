@@ -10,6 +10,8 @@ final readonly class NswStint {
     /**
      * Creates the stint.
      *
+     * @param int $memberId
+     *   The stint's own id, which is its member.member_id. A member has one for each period, as the federal files do.
      * @param int $nswId
      *   The member's id in the NSW Hansard.
      * @param \OpenAustralia\TWFY\NswImport\NswChamber $chamber
@@ -34,6 +36,7 @@ final readonly class NswStint {
      *   Why they left, one of member.left_reason's values.
      */
     public function __construct(
+      public int $memberId,
       public int $nswId,
       public NswChamber $chamber,
       public string $title,

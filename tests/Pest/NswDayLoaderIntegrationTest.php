@@ -114,13 +114,31 @@ describe('NswDayLoader::load()', function () {
 
     describe('with a speaker who is in the database', function () {
         beforeEach(function () {
-            (new NswMembers())->save(new NswStint(7, NswChamber::LegislativeAssembly, 'Ms', 'Adaline', 'Example', 'Exampleton', 'Example Party', null, 'unknown', null, 'still_in_office'));
+            (new NswMembers())->save(new NswStint(NswMembers::memberId(7, NswChamber::LegislativeAssembly), 7, NswChamber::LegislativeAssembly, 'Ms', 'Adaline', 'Example', 'Exampleton', 'Example Party', null, 'unknown', null, 'still_in_office'));
             nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.')]);
             $this->result = $this->loader->load($this->directory);
         });
 
         it('leaves their stored name alone', function () {
             expect(Member::find(NswMembers::memberId(7, NswChamber::LegislativeAssembly))->first_name)->toBe('Adaline');
+        });
+
+        it('lists no one as missing from the files', function () {
+            expect($this->result['unlisted'])->toBe([]);
+        });
+    });
+
+    describe('with a speaker who changed party that day', function () {
+        beforeEach(function () {
+            $members = new NswMembers();
+            $members->save(new NswStint(3009001, 7, NswChamber::LegislativeAssembly, 'Ms', 'Ada', 'Example', 'Exampleton', 'First Party', '2020-01-01', 'general_election', NSW_LOADER_DATE, 'changed_party'));
+            $members->save(new NswStint(3009002, 7, NswChamber::LegislativeAssembly, 'Ms', 'Ada', 'Example', 'Exampleton', 'Second Party', NSW_LOADER_DATE, 'changed_party', null, 'still_in_office'));
+            nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.')]);
+            $this->result = $this->loader->load($this->directory);
+        });
+
+        it('attributes the speech to the later stint', function () {
+            expect(Hansard::onDay(NswChamber::LegislativeAssembly->value, NSW_LOADER_DATE)->where('htype', 12)->first()->speaker_id)->toBe(3009002);
         });
 
         it('lists no one as missing from the files', function () {

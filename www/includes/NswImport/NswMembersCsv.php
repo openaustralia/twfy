@@ -41,22 +41,22 @@ class NswMembersCsv {
     public function read(string $directory): array {
         $people = $this->people($directory . '/people.csv');
         $stints = [];
-        $seen = [];
-        foreach ($this->rows($directory . '/members.csv', ['nsw id', 'name', 'chamber', 'electorate', 'party', 'date of election', 'type of election', 'date ceased to be a member', 'reason']) as $line => $row) {
+        $memberIds = [];
+        foreach ($this->rows($directory . '/members.csv', ['member id', 'nsw id', 'name', 'chamber', 'electorate', 'party', 'date of election', 'type of election', 'date ceased to be a member', 'reason']) as $line => $row) {
             $where = "members.csv line $line";
+            $memberId = $this->id($row['member id'], $where, 'member id');
+            if (isset($memberIds[$memberId])) {
+                throw new \RuntimeException("$where: member id $memberId is already used on line {$memberIds[$memberId]}");
+            }
+            $memberIds[$memberId] = $line;
             $id = $this->id($row['nsw id'], $where);
             $person = $people[$id] ?? throw new \RuntimeException("$where: nsw id $id is not in people.csv");
             $this->checkName($row['name'], $person, $id, $where);
-            $chamber = $this->chamber($row['chamber'], $where);
-            // The member's id comes from the NSW id and the chamber, so there is room for one stint in each chamber.
-            if (isset($seen[$id][$chamber->value])) {
-                throw new \RuntimeException("$where: nsw id $id has more than one row for the {$chamber->title()}");
-            }
-            $seen[$id][$chamber->value] = true;
             $left = $this->date($row['date ceased to be a member'], $where);
-            $stints[] = new NswStint(
+            $stints[$line] = new NswStint(
+              $memberId,
               $id,
-              $chamber,
+              $this->chamber($row['chamber'], $where),
               $person['title'],
               $person['first name'],
               $person['last name'],
@@ -68,7 +68,8 @@ class NswMembersCsv {
               $this->reason($row['reason'], self::LEFT_REASONS, $left === null ? 'still_in_office' : 'unknown', $where),
             );
         }
-        return $stints;
+        $this->checkOverlaps($stints);
+        return array_values($stints);
     }
 
     /**
@@ -123,6 +124,27 @@ class NswMembersCsv {
     }
 
     /**
+     * Checks that no person has two stints at once.
+     *
+     * A stint ends on the day the next begins, as when someone changes party, so periods that only meet at a date are
+     * fine. A blank start or end counts as unbounded, so two stints with no dates for one person overlap.
+     *
+     * @param array<int, \OpenAustralia\TWFY\NswImport\NswStint> $stints
+     *   The stints, by the line they are on.
+     */
+    private function checkOverlaps(array $stints): void {
+        $byPerson = [];
+        foreach ($stints as $line => $stint) {
+            foreach ($byPerson[$stint->nswId] ?? [] as $earlierLine => $earlier) {
+                if (($stint->entered ?? '') < ($earlier->left ?? '9999-12-31') && ($earlier->entered ?? '') < ($stint->left ?? '9999-12-31')) {
+                    throw new \RuntimeException("members.csv line $line: nsw id {$stint->nswId} is a member at the same time on line $earlierLine");
+                }
+            }
+            $byPerson[$stint->nswId][$line] = $stint;
+        }
+    }
+
+    /**
      * Checks that the name written beside an id in members.csv is the person's in people.csv.
      *
      * The name is only there to make the file readable, but it catches an id typed wrongly, which would otherwise give
@@ -145,10 +167,10 @@ class NswMembersCsv {
     }
 
     /**
-     * An NSW id.
+     * An id, such as an NSW id or a member id.
      */
-    private function id(string $text, string $where): int {
-        return ctype_digit($text) && $text !== '' ? (int) $text : throw new \RuntimeException("$where: '$text' is not an nsw id");
+    private function id(string $text, string $where, string $what = 'nsw id'): int {
+        return ctype_digit($text) && $text !== '' ? (int) $text : throw new \RuntimeException("$where: '$text' is not a number in the $what column");
     }
 
     /**

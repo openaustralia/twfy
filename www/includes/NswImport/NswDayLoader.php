@@ -143,10 +143,10 @@ class NswDayLoader {
         }
         $memberIds = $unlisted = [];
         foreach ($speakers as $id => $speaker) {
-            if (!$this->members->has($id)) {
+            if (!$this->members->covers($id, $day->date)) {
                 $unlisted[] = $id;
             }
-            $memberIds[$id] = $this->members->ensure($id, $speaker['names'], $speaker['electorate'], $day->chamber);
+            $memberIds[$id] = $this->members->ensure($id, $speaker['names'], $speaker['electorate'], $day->chamber, $day->date);
         }
         return [$memberIds, $unlisted];
     }

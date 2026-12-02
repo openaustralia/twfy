@@ -149,6 +149,23 @@ class Member extends Model {
     }
 
     /**
+     * Terms that cover a date, counting the days they start and end.
+     *
+     * A term that ends on a date and one that starts the same day, as when a member changes party, both cover it.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder<Member> $query
+     *   The query to narrow.
+     * @param string $date
+     *   The date, as YYYY-MM-DD.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<Member>
+     *   The same query, limited to terms that cover the date.
+     */
+    public function scopeCoveringDate(Builder $query, string $date): Builder {
+        return $query->where('entered_house', '<=', $date)->where('left_house', '>=', $date);
+    }
+
+    /**
      * Terms still running: those ending on the latest date in the table, which is 9999-12-31 while members sit.
      *
      * @param \Illuminate\Database\Eloquent\Builder<Member> $query
