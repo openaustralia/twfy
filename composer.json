@@ -53,5 +53,12 @@
         "vimeo/psalm": "^6.16",
         "pestphp/pest": "^3.8.7",
         "phpunit/phpcov": "^10"
+    },
+    "extra": {
+        "laravel": {
+            "dont-discover": [
+                "laravel/pennant"
+            ]
+        }
     }
 }
