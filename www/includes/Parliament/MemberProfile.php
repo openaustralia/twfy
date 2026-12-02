@@ -84,7 +84,7 @@ final class MemberProfile {
      * Whether their latest term is in the Australian Parliament, so not in a state one.
      */
     private function isFederal(): bool {
-        return $this->person->latest()->memberHouse() instanceof House;
+        return $this->person->latest()->memberHouse()->state() === null;
     }
 
     /**

@@ -2,6 +2,8 @@
 
 namespace OpenAustralia\TWFY\NswImport;
 
+use OpenAustralia\TWFY\Enums\State;
+use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Parliament\MemberHouse;
 
 /**
@@ -72,6 +74,20 @@ enum NswChamber: int implements MemberHouse {
      */
     public function hasAlerts(): bool {
         return false;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function state(): ?State {
+        return State::NewSouthWales;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function profileUrl(Member $member): string {
+        return route('states.nsw.member', NswMembers::nswId($member->person_id), false);
     }
 
     /**

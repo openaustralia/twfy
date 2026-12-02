@@ -2,6 +2,9 @@
 
 namespace OpenAustralia\TWFY\Parliament;
 
+use OpenAustralia\TWFY\Enums\State;
+use OpenAustralia\TWFY\Models\Member;
+
 /**
  * A house members sit in, federal or state, as the pages that list its members need to know it.
  */
@@ -36,5 +39,15 @@ interface MemberHouse {
      * Whether people can sign up to be emailed when a member of this house speaks.
      */
     public function hasAlerts(): bool;
+
+    /**
+     * The state the house belongs to, or null for a house of the Australian Parliament.
+     */
+    public function state(): ?State;
+
+    /**
+     * The address of the profile of a member's term in this house.
+     */
+    public function profileUrl(Member $member): string;
 
 }

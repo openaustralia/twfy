@@ -10,11 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection as SupportCollection;
 use OpenAustralia\TWFY\Enums\House;
 use OpenAustralia\TWFY\Enums\MemberOrder;
-use OpenAustralia\TWFY\NswImport\NswChamber;
-use OpenAustralia\TWFY\NswImport\NswMembers;
 use OpenAustralia\TWFY\Parliament\Houses;
 use OpenAustralia\TWFY\Parliament\MemberHouse;
-use OpenAustralia\TWFY\Parliament\MemberUrls;
 use OpenAustralia\TWFY\Support\StoredText;
 
 /**
@@ -426,9 +423,7 @@ class Member extends Model {
      * The address of this member's profile. Titles are left out, as the profile is found by name.
      */
     protected function profileUrl(): Attribute {
-        return Attribute::get(fn (): string => $this->memberHouse() instanceof NswChamber
-          ? route('states.nsw.member', NswMembers::nswId($this->person_id), false)
-          : MemberUrls::profile(House::from($this->house), "$this->first_name $this->last_name", $this->constituency));
+        return Attribute::get(fn (): string => $this->memberHouse()->profileUrl($this));
     }
 
     /**

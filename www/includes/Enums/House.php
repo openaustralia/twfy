@@ -2,7 +2,9 @@
 
 namespace OpenAustralia\TWFY\Enums;
 
+use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Parliament\MemberHouse;
+use OpenAustralia\TWFY\Parliament\MemberUrls;
 
 /**
  * The two houses of the Australian Parliament, as member.house numbers them.
@@ -74,6 +76,20 @@ enum House: int implements MemberHouse {
      */
     public function hasAlerts(): bool {
         return true;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function state(): ?State {
+        return null;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function profileUrl(Member $member): string {
+        return MemberUrls::profile($this, "$member->first_name $member->last_name", $member->constituency);
     }
 
     /**

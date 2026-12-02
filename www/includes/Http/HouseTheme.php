@@ -4,7 +4,6 @@ namespace OpenAustralia\TWFY\Http;
 
 use OpenAustralia\TWFY\Enums\House;
 use OpenAustralia\TWFY\Enums\State;
-use OpenAustralia\TWFY\NswImport\NswChamber;
 use OpenAustralia\TWFY\Parliament\MemberHouse;
 
 /**
@@ -36,8 +35,8 @@ final class HouseTheme {
      * A house's colours.
      */
     public static function for(MemberHouse $house): self {
-        if ($house instanceof NswChamber) {
-            return self::forState(State::NewSouthWales);
+        if ($state = $house->state()) {
+            return self::forState($state);
         }
 
         return match ($house) {
