@@ -31,50 +31,65 @@ afterEach(function () {
 });
 
 describe('UserFeatures::enabledFor()', function () {
-    it('is off for a visitor who is not signed in', function () {
-        expect(UserFeatures::enabledFor(null, USER_FEATURES_FEATURE))->toBeFalse();
+    describe('without a user', function () {
+        it('is off', function () {
+            expect(UserFeatures::enabledFor(null, USER_FEATURES_FEATURE))->toBeFalse();
+        });
     });
 
-    it('is off for an ordinary user', function () {
-        expect(UserFeatures::enabledFor(user_features_person('User'), USER_FEATURES_FEATURE))->toBeFalse();
+    describe('with an ordinary user', function () {
+        it('is off', function () {
+            expect(UserFeatures::enabledFor(user_features_person('User'), USER_FEATURES_FEATURE))->toBeFalse();
+        });
     });
 
-    it('is on for an Administrator', function (string $role) {
-        expect(UserFeatures::enabledFor(user_features_person($role), USER_FEATURES_FEATURE))->toBeTrue();
-    })->with(['Administrator', 'Superuser']);
-
-    it('is on for a user it was turned on for', function () {
-        $person = user_features_person('User');
-        UserFeatures::change($person, [USER_FEATURES_FEATURE => 'on']);
-
-        expect(UserFeatures::enabledFor($person, USER_FEATURES_FEATURE))->toBeTrue();
+    describe('with an Administrator or Superuser', function () {
+        it('is on', function (string $role) {
+            expect(UserFeatures::enabledFor(user_features_person($role), USER_FEATURES_FEATURE))->toBeTrue();
+        })->with(['Administrator', 'Superuser']);
     });
 
-    it('is off for a feature that does not exist', function () {
-        expect(UserFeatures::enabledFor(user_features_person('Administrator'), 'nothing-like-it'))->toBeFalse();
+    describe('when it was turned on for the user', function () {
+        it('is on', function () {
+            $person = user_features_person('User');
+            UserFeatures::change($person, [USER_FEATURES_FEATURE => 'on']);
+
+            expect(UserFeatures::enabledFor($person, USER_FEATURES_FEATURE))->toBeTrue();
+        });
+    });
+
+    describe('with a feature that does not exist', function () {
+        it('is off', function () {
+            expect(UserFeatures::enabledFor(user_features_person('Administrator'), 'nothing-like-it'))->toBeFalse();
+        });
     });
 });
 
 describe('UserFeatures::change()', function () {
-    it('turns a feature off when it is not chosen', function () {
-        $person = user_features_person('User');
-        UserFeatures::change($person, [USER_FEATURES_FEATURE => 'on']);
-        UserFeatures::change($person, []);
+    describe('when the feature is not chosen', function () {
+        it('turns it off', function () {
+            $person = user_features_person('User');
+            UserFeatures::change($person, [USER_FEATURES_FEATURE => 'on']);
+            UserFeatures::change($person, []);
 
-        expect(UserFeatures::grantedTo($person, USER_FEATURES_FEATURE))->toBeFalse();
+            expect(UserFeatures::grantedTo($person, USER_FEATURES_FEATURE))->toBeFalse();
+        });
     });
 
-    it('ignores a value that is not on', function () {
-        $person = user_features_person('User');
-        UserFeatures::change($person, [USER_FEATURES_FEATURE => 'yes']);
+    describe('with a value that is not on', function () {
+        it('leaves it off', function () {
+            $person = user_features_person('User');
+            UserFeatures::change($person, [USER_FEATURES_FEATURE => 'yes']);
 
-        expect(UserFeatures::grantedTo($person, USER_FEATURES_FEATURE))->toBeFalse();
+            expect(UserFeatures::grantedTo($person, USER_FEATURES_FEATURE))->toBeFalse();
+        });
     });
 
-    it('ignores a feature that does not exist', function () {
-        $person = user_features_person('User');
-        UserFeatures::change($person, ['nothing-like-it' => 'on']);
+    describe('with a feature that does not exist', function () {
+        it('stores nothing', function () {
+            UserFeatures::change(user_features_person('User'), ['nothing-like-it' => 'on']);
 
-        expect(DB::table('features')->where('name', 'nothing-like-it')->count())->toBe(0);
+            expect(DB::table('features')->where('name', 'nothing-like-it')->count())->toBe(0);
+        });
     });
 });

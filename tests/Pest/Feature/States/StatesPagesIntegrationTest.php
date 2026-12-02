@@ -1,0 +1,219 @@
+<?php
+
+/**
+ * @file
+ * The State parliaments pages at /states, through Laravel's routes. Uses fictional people and made-up debates.
+ */
+
+require_once __DIR__ . '/../../../bootstrap.php';
+require_once __DIR__ . '/../../Support/MemberPageStubs.php';
+
+use OpenAustralia\TWFY\Features\UserFeatures;
+use OpenAustralia\TWFY\Models\Epobject;
+use OpenAustralia\TWFY\Models\Hansard;
+use OpenAustralia\TWFY\Models\Member;
+use OpenAustralia\TWFY\Models\User;
+
+uses(TransactionalTestCase::class);
+
+const STATES_SPEC_DAY = '2026-03-05';
+
+/**
+ * Saves one item of a day's debates, and returns it.
+ *
+ * @param array<string, mixed> $row
+ *   Anything to set on the hansard row.
+ */
+function states_spec_item(string $body, int $position, array $row = []): Hansard {
+    $text = Epobject::create(['title' => '', 'body' => $body, 'type' => 1]);
+
+    return Hansard::create($row + [
+        'epobject_id' => $text->epobject_id,
+        'gid' => 'uk.org.publicwhip/nswla/' . STATES_SPEC_DAY . '.1.' . $position,
+        'htype' => 10,
+        'speaker_id' => 0,
+        'major' => 201,
+        'minor' => 0,
+        'section_id' => 0,
+        'subsection_id' => 0,
+        'hpos' => $position,
+        'hdate' => STATES_SPEC_DAY,
+        'htime' => null,
+        'source_url' => '',
+        'proof' => false,
+    ]);
+}
+
+/**
+ * A person with a role.
+ */
+function states_spec_person(string $role): User {
+    return User::create([
+        'firstname' => 'Ada',
+        'lastname' => 'Statesspec',
+        'email' => strtolower($role) . '.statesspec@example.test',
+        'status' => $role,
+        'password' => 'a-hash',
+    ]);
+}
+
+beforeEach(function () {
+    MemberPageStubs::bind();
+
+    Member::create([
+        'member_id' => 3999001,
+        'house' => 3,
+        'title' => 'Mr',
+        'first_name' => 'Sam',
+        'last_name' => 'Sample',
+        'constituency' => 'Testville',
+        'entered_house' => '2023-03-25',
+        'left_house' => '9999-12-31',
+        'person_id' => 3999000,
+    ]);
+    $bills = states_spec_item('Bills', 1);
+    $bill = states_spec_item('Example Bill 2026', 2, ['htype' => 11, 'section_id' => $bills->epobject_id]);
+    states_spec_item('<p>I thank the House.</p>', 3, [
+        'htype' => 12,
+        'speaker_id' => 3999001,
+        'section_id' => $bills->epobject_id,
+        'subsection_id' => $bill->epobject_id,
+        'htime' => '10:24:27',
+    ]);
+    states_spec_item('<p>Motion agreed to.</p>', 4, ['htype' => 13, 'section_id' => $bills->epobject_id, 'subsection_id' => $bill->epobject_id]);
+});
+
+afterEach(function () {
+    MemberPageStubs::restoreVisitor();
+    laravel_spec_new_request();
+});
+
+describe('GET /states', function () {
+    describe('for a visitor who is signed out on the list', function () {
+        it('answers 404', function () {
+            expect(MemberPageStubs::get('/states')->getStatusCode())->toBe(404);
+        });
+    });
+
+    describe('for an ordinary user', function () {
+        it('answers 404', function () {
+            MemberPageStubs::visitor('', states_spec_person('User')->user_id);
+
+            expect(MemberPageStubs::get('/states')->getStatusCode())->toBe(404);
+        });
+    });
+
+    describe('for a user it was turned on for', function () {
+        it('answers 200', function () {
+            $person = states_spec_person('User');
+            UserFeatures::change($person, [UserFeatures::STATE_PARLIAMENTS => 'on']);
+            MemberPageStubs::visitor('', $person->user_id);
+
+            expect(MemberPageStubs::get('/states')->getStatusCode())->toBe(200);
+        });
+    });
+
+    describe('for an Administrator on the list', function () {
+        beforeEach(function () {
+            MemberPageStubs::visitor('', states_spec_person('Administrator')->user_id);
+            $this->page = fn (): string => MemberPageStubs::get('/states')->getContent();
+        });
+
+        it('answers 200', function () {
+            expect(MemberPageStubs::get('/states')->getStatusCode())->toBe(200);
+        });
+
+        it('draws the page in the site layout', function () {
+            expect(($this->page)())->toContain('[top:states:]', '[bottom]');
+        });
+
+        it('lists the day', function () {
+            expect(($this->page)())->toContain('Thursday 5 March 2026');
+        });
+
+        it('links to the chamber\'s debates', function () {
+            expect(($this->page)())->toContain('href="http://localhost/states/nsw/assembly/2026-03-05"');
+        });
+
+        it('counts the day\'s items', function () {
+            expect(($this->page)())->toContain('4 items');
+        });
+    });
+});
+
+describe('GET /states/nsw/{chamber}/{date}', function () {
+    describe('for a visitor who is signed out', function () {
+        it('answers 404', function () {
+            expect(MemberPageStubs::get('/states/nsw/assembly/' . STATES_SPEC_DAY)->getStatusCode())->toBe(404);
+        });
+    });
+
+    describe('for an Administrator reading a day', function () {
+        beforeEach(function () {
+            MemberPageStubs::visitor('', states_spec_person('Administrator')->user_id);
+            $this->page = fn (string $address = '/states/nsw/assembly/' . STATES_SPEC_DAY): string => MemberPageStubs::get($address)->getContent();
+        });
+
+        it('answers 200', function () {
+            expect(MemberPageStubs::get('/states/nsw/assembly/' . STATES_SPEC_DAY)->getStatusCode())->toBe(200);
+        });
+
+        it('shows the chamber', function () {
+            expect(($this->page)())->toContain('Legislative Assembly');
+        });
+
+        it('shows the heading', function () {
+            expect(($this->page)())->toContain('Example Bill 2026');
+        });
+
+        it('names the speaker with their electorate', function () {
+            expect(($this->page)())->toContain('Mr Sam Sample', '(Testville)');
+        });
+
+        it('shows the speaker\'s initials', function () {
+            expect(($this->page)())->toContain('>SS<');
+        });
+
+        it('shows what was said', function () {
+            expect(($this->page)())->toContain('I thank the House.');
+        });
+
+        it('shows when it was said', function () {
+            expect(($this->page)())->toContain('10:24 am');
+        });
+
+        it('shows procedural text', function () {
+            expect(($this->page)())->toContain('Motion agreed to.');
+        });
+
+        it('has no draft notice for a final transcript', function () {
+            expect(($this->page)())->not->toContain('proof (draft) Hansard');
+        });
+
+        describe('when the transcript is a draft', function () {
+            it('says so', function () {
+                Hansard::where('hdate', STATES_SPEC_DAY)->update(['proof' => true]);
+
+                expect(($this->page)())->toContain('proof (draft) Hansard');
+            });
+        });
+
+        describe('with a day nothing is loaded for', function () {
+            it('answers 404', function () {
+                expect(MemberPageStubs::get('/states/nsw/assembly/2026-03-06')->getStatusCode())->toBe(404);
+            });
+        });
+
+        describe('with the other chamber', function () {
+            it('answers 404 when nothing is loaded for it', function () {
+                expect(MemberPageStubs::get('/states/nsw/council/' . STATES_SPEC_DAY)->getStatusCode())->toBe(404);
+            });
+        });
+
+        describe('with a chamber that does not exist', function () {
+            it('answers 404', function () {
+                expect(MemberPageStubs::get('/states/nsw/senate/' . STATES_SPEC_DAY)->getStatusCode())->toBe(404);
+            });
+        });
+    });
+});

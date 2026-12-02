@@ -132,18 +132,22 @@ describe('PAGE::menu()', function () {
         expect($tab[0])->toContain($colour, 'aria-current="page"');
     })->with('member pages');
 
-    it('links to the State parliaments page', function () {
-        expect(site_menu_html(false, false))->toContain('<a href="/states/"');
+    describe('when the State parliaments feature is on', function () {
+        it('links to its page', function () {
+            expect(site_menu_html(false, false))->toContain('<a href="/states/"');
+        });
+
+        it('underlines the tab on its own page', function () {
+            preg_match('#<a href="/states/"[^>]*>#', site_menu_html(false, false, 'states'), $tab);
+
+            expect($tab[0])->toContain('border-teal-400', 'aria-current="page"');
+        });
     });
 
-    it('leaves out the State parliaments tab when the feature is off', function () {
-        expect(site_menu_html(false, false, 'home', null, false))->not->toContain('<a href="/states/"');
-    });
-
-    it('underlines the State parliaments tab on its own page', function () {
-        preg_match('#<a href="/states/"[^>]*>#', site_menu_html(false, false, 'states'), $tab);
-
-        expect($tab[0])->toContain('border-teal-400', 'aria-current="page"');
+    describe('when the State parliaments feature is off', function () {
+        it('leaves out the tab', function () {
+            expect(site_menu_html(false, false, 'home', null, false))->not->toContain('<a href="/states/"');
+        });
     });
 
     describe('when the admin menu fails', function () {

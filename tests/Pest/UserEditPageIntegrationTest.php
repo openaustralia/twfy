@@ -139,41 +139,46 @@ describe('/user/ edit forms', function () {
         });
     });
 
-    describe('the feature flags on the other-user edit form', function () {
+    describe('the feature flags on the form', function () {
         beforeEach(function () {
-            $this->form = fn (): array => ['pg' => 'editother', 'u' => (string) $this->max->user_id];
-            $this->editPage = fn (): string => $this->renderPage(USER_EDIT_PAGE, 'GET', ($this->form)(), [], $this->cookies)['output'];
+            $this->editPage = fn (): string => $this->renderPage(USER_EDIT_PAGE, 'GET', ['pg' => 'editother', 'u' => (string) $this->max->user_id], [], $this->cookies)['output'];
         });
 
-        it('offers State parliaments to a Superuser', function () {
+        it('offers State parliaments', function () {
             expect(($this->editPage)())->toContain('name="features[state-parliaments]"');
         });
 
-        it('shows it unticked until it is turned on', function () {
-            expect(($this->editPage)())->not->toContain('value="on" checked');
+        describe('when it is off for the user', function () {
+            it('leaves the box unticked', function () {
+                expect(($this->editPage)())->not->toContain('value="on" checked');
+            });
         });
 
-        it('shows it ticked once it is turned on', function () {
-            UserFeatures::change($this->max, ['state-parliaments' => 'on']);
+        describe('when it is on for the user', function () {
+            it('ticks the box', function () {
+                UserFeatures::change($this->max, ['state-parliaments' => 'on']);
 
-            expect(($this->editPage)())->toContain('value="on" checked');
+                expect(($this->editPage)())->toContain('value="on" checked');
+            });
         });
 
-        it('says an Administrator always sees it', function () {
-            $this->max->update(['status' => 'Administrator']);
+        describe('for an Administrator', function () {
+            it('says they always see it', function () {
+                $this->max->update(['status' => 'Administrator']);
 
-            expect(($this->editPage)())->toContain('Administrators always see it');
+                expect(($this->editPage)())->toContain('Administrators always see it');
+            });
         });
     });
 
-    describe('a Superuser POST of the feature flags', function () {
+    describe('the feature flags posted', function () {
         beforeEach(function () {
             // The page runs in another process, so what this one remembers of the flag may be out of date.
             $this->granted = function (): bool {
                 Feature::flushCache();
                 return UserFeatures::grantedTo(User::findOrFail($this->max->user_id), 'state-parliaments');
             };
-            $this->post = fn (array $features, bool $submitted = true): array => [
+            $this->submit = fn (array $features, bool $marker = true): array => $this->renderPage(USER_EDIT_PAGE, 'POST', [], [
                 'pg' => 'editother',
                 'u' => (string) $this->max->user_id,
                 'submitted' => 'true',
@@ -184,27 +189,33 @@ describe('/user/ edit forms', function () {
                 'status' => 'User',
                 'constituency' => '',
                 'features' => $features,
-            ] + ($submitted ? ['features_submitted' => 'true'] : []);
+            ] + ($marker ? ['features_submitted' => 'true'] : []), $this->cookies);
         });
 
-        it('turns State parliaments on', function () {
-            $this->renderPage(USER_EDIT_PAGE, 'POST', [], ($this->post)(['state-parliaments' => 'on']), $this->cookies);
+        describe('with State parliaments ticked', function () {
+            it('turns it on', function () {
+                ($this->submit)(['state-parliaments' => 'on']);
 
-            expect(($this->granted)())->toBeTrue();
+                expect(($this->granted)())->toBeTrue();
+            });
         });
 
-        it('turns it off when it is not ticked', function () {
-            UserFeatures::change($this->max, ['state-parliaments' => 'on']);
-            $this->renderPage(USER_EDIT_PAGE, 'POST', [], ($this->post)([]), $this->cookies);
+        describe('with State parliaments not ticked', function () {
+            it('turns it off', function () {
+                UserFeatures::change($this->max, ['state-parliaments' => 'on']);
+                ($this->submit)([]);
 
-            expect(($this->granted)())->toBeFalse();
+                expect(($this->granted)())->toBeFalse();
+            });
         });
 
-        it('leaves it alone when the form had no flags', function () {
-            UserFeatures::change($this->max, ['state-parliaments' => 'on']);
-            $this->renderPage(USER_EDIT_PAGE, 'POST', [], ($this->post)([], false), $this->cookies);
+        describe('without the flags marker', function () {
+            it('leaves it alone', function () {
+                UserFeatures::change($this->max, ['state-parliaments' => 'on']);
+                ($this->submit)([], false);
 
-            expect(($this->granted)())->toBeTrue();
+                expect(($this->granted)())->toBeTrue();
+            });
         });
     });
 
