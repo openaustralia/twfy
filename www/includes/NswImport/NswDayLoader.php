@@ -82,8 +82,8 @@ class NswDayLoader {
         $this->section = $this->subsection = $this->hpos = 0;
         $this->proceeding = null;
         $written = [];
-        foreach ($fragments as $index => $fragment) {
-            array_push($written, ...$this->write($fragment, $index + 1, $day, $memberIds));
+        foreach ($fragments as $position => $fragment) {
+            array_push($written, ...$this->write($fragment, $position, $day, $memberIds));
         }
 
         return ['items' => count($written), 'members' => count($memberIds), 'missing' => $missing, 'removed' => $this->removeStale($day, $written)];
@@ -111,13 +111,15 @@ class NswDayLoader {
     /**
      * Reads the day's fragments in the order the table of contents lists them.
      *
-     * @return array{list<array<string, mixed>>, int}
-     *   The parsed fragments, and how many the table of contents lists that were not saved.
+     * @return array{array<int, array<string, mixed>>, int}
+     *   The parsed fragments, each at its topic's position in the table of contents (from 1), and how many the
+     *   table of contents lists that were not saved. A topic keeps its position when an earlier one is missing, so
+     *   its items keep their gids when that one is saved later.
      */
     private function fragments(string $directory): array {
         $fragments = [];
         $missing = 0;
-        foreach ($this->topics($directory . '/toc.xml') as $topic) {
+        foreach ($this->topics($directory . '/toc.xml') as $index => $topic) {
             $path = $directory . '/fragments/' . $topic['uid'] . '.xml';
             if (!is_file($path)) {
                 $missing++;
@@ -125,7 +127,7 @@ class NswDayLoader {
             }
             $fragment = $this->parser->parse((string) file_get_contents($path));
             $fragment['proceeding'] = $fragment['proceeding'] !== '' ? $fragment['proceeding'] : $topic['proceeding'];
-            $fragments[] = $fragment;
+            $fragments[$index + 1] = $fragment;
         }
         return [$fragments, $missing];
     }
@@ -133,7 +135,7 @@ class NswDayLoader {
     /**
      * Makes sure every speaker in the fragments has a member row.
      *
-     * @param list<array<string, mixed>> $fragments
+     * @param array<int, array<string, mixed>> $fragments
      *   The parsed fragments.
      * @param array{date: string, chamber: \OpenAustralia\TWFY\NswImport\NswChamber, draft: bool, pdf: string} $day
      *   The day's details.

@@ -30,13 +30,13 @@ class LoadNswCommand extends Command {
           new HansardRowWriter(new Messages(false), !$this->output->isVerbose()),
           new NswMembers(),
         );
-        $days = $this->days($this->argument('paths'), $loader);
-        if ($days === []) {
+        $failed = 0;
+        $days = $this->days($this->argument('paths'), $loader, $failed);
+        if ($days === [] && $failed === 0) {
             $this->components->error('No saved days found.');
             return self::FAILURE;
         }
 
-        $failed = 0;
         $connection = Hansard::query()->getConnection();
         foreach ($days as $directory => $day) {
             $label = $day['date'] . ' ' . $day['chamber']->title();
@@ -74,17 +74,25 @@ class LoadNswCommand extends Command {
      *   Day folders, or folders holding them.
      * @param \OpenAustralia\TWFY\NswImport\NswDayLoader $loader
      *   Reads each day's details.
+     * @param int $failed
+     *   Counts the folders whose details could not be read, which are reported and left out.
      *
      * @return array<string, array{date: string, chamber: \OpenAustralia\TWFY\NswImport\NswChamber, draft: bool, pdf: string}>
      *   Each day's folder and its details.
      */
-    private function days(array $paths, NswDayLoader $loader): array {
+    private function days(array $paths, NswDayLoader $loader, int &$failed): array {
         $from = (string) $this->option('from');
         $to = (string) $this->option('to');
         $days = [];
         foreach (array_filter($paths, 'is_dir') as $path) {
             foreach (Finder::create()->files()->name('event.json')->in($path) as $file) {
-                $day = $loader->describe($file->getPath());
+                try {
+                    $day = $loader->describe($file->getPath());
+                } catch (\Throwable $e) {
+                    $failed++;
+                    $this->components->error($file->getPath() . ': ' . $e->getMessage());
+                    continue;
+                }
                 if (($from === '' || $day['date'] >= $from) && ($to === '' || $day['date'] <= $to)) {
                     $days[$file->getPath()] = $day;
                 }
