@@ -205,6 +205,10 @@ describe('GET /states/nsw/members/{nswId}', function () {
             expect(($this->page)())->toContain('25 March 2023')->not->toContain('Unconfirmed');
         });
 
+        it('is as wide as the federal profile', function () {
+            expect(($this->page)())->toContain('mx-auto w-full max-w-[1280px]');
+        });
+
         it('says the party is not recorded when it is not', function () {
             expect(($this->page)())->toContain('Not recorded');
         });
@@ -269,6 +273,10 @@ describe('GET /states/nsw/{chamber}/members', function () {
             $page = MemberPageStubs::get('/states/nsw/assembly/members')->getContent();
 
             expect($page)->toContain('New South Wales Legislative Assembly', 'All New South Wales members', 'Mr Sam Sample', 'Testville');
+        });
+
+        it('is as wide as the federal list', function () {
+            expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->toContain('mx-auto w-full max-w-[1280px]');
         });
 
         it('colours the page in New South Wales\' colours', function () {

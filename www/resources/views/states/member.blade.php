@@ -1,7 +1,7 @@
 @extends('layout.legacy')
 
 @section('content')
-<div class="mx-auto max-w-[1280px] px-4 pb-12 pt-4 md:px-8">
+<div class="mx-auto w-full max-w-[1280px] px-4 pb-12 pt-4 md:px-8">
 @include('members.show.summary')
 <div class="min-w-0 space-y-8">
 <x-members.section id="hansard" title="Most recent appearances in parliament">
