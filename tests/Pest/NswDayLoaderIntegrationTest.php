@@ -7,6 +7,7 @@
 
 require_once __DIR__ . '/../bootstrap.php';
 
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Hansard;
@@ -150,6 +151,48 @@ describe('NswDayLoader::load()', function () {
         });
     });
 
+    describe('when a missing topic\'s fragment is saved later', function () {
+        beforeEach(function () {
+            $this->thirdGid = fn (): string => Hansard::onDay(NswChamber::LegislativeAssembly->value, NSW_LOADER_DATE)->with('epobject')->get()
+              ->first(fn (Hansard $item): bool => str_contains((string) $item->epobject->body, 'I third.'))->gid;
+            nsw_loader_save_day($this->directory, [
+                'A' => nsw_loader_fragment('First bill', 'I move.'),
+                'B' => nsw_loader_fragment('Second bill', 'I agree.'),
+                'C' => nsw_loader_fragment('Third bill', 'I third.'),
+            ]);
+            File::delete($this->directory . '/fragments/B.xml');
+            $this->loader->load($this->directory);
+            $this->before = ($this->thirdGid)();
+            File::put($this->directory . '/fragments/B.xml', nsw_loader_fragment('Second bill', 'I agree.'));
+            $this->loader->load($this->directory);
+        });
+
+        it('keeps the later topic\'s gid', function () {
+            expect(($this->thirdGid)())->toBe($this->before);
+        });
+
+        it('leaves no old items behind', function () {
+            expect(($this->items)())->toBe(7);
+        });
+    });
+
+    describe('when a stored topic\'s fragment is not saved', function () {
+        beforeEach(function () {
+            nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.'), 'B' => nsw_loader_fragment('Second bill', 'I agree.')]);
+            $this->loader->load($this->directory);
+            File::delete($this->directory . '/fragments/B.xml');
+            $this->result = $this->loader->load($this->directory);
+        });
+
+        it('keeps its items', function () {
+            expect(($this->items)())->toBe(5);
+        });
+
+        it('removes nothing', function () {
+            expect($this->result['removed'])->toBe(0);
+        });
+    });
+
     describe('when a day fails part way', function () {
         it('changes nothing', function () {
             nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.')]);
@@ -173,6 +216,25 @@ describe('NswDayLoader::describe()', function () {
             nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.')]);
 
             expect($this->loader->describe($this->directory)['chamber'])->toBe(NswChamber::LegislativeAssembly);
+        });
+    });
+});
+
+describe('hansard:load-nsw', function () {
+    describe('with a folder it cannot read beside a good day', function () {
+        beforeEach(function () {
+            nsw_loader_save_day($this->directory . '/good', ['A' => nsw_loader_fragment('First bill', 'I move.')]);
+            File::ensureDirectoryExists($this->directory . '/bad');
+            File::put($this->directory . '/bad/event.json', 'not json');
+            $this->exit = Artisan::call('hansard:load-nsw', ['paths' => [$this->directory]]);
+        });
+
+        it('still loads the good day', function () {
+            expect(($this->items)())->toBe(3);
+        });
+
+        it('fails the command', function () {
+            expect($this->exit)->toBe(1);
         });
     });
 });

@@ -112,6 +112,14 @@ describe('NswFragmentParser::parse()', function () {
         });
     });
 
+    describe('with a speaker\'s heading and no text, then a motion', function () {
+        it('makes no empty speech', function () {
+            $motion = '<p class="SmallAt1-P" xmlns="http://www.w3.org/1999/xhtml"><span class="SmallAt1-H">That the bill be read.</span></p>';
+
+            expect(array_column(($this->parse)(nsw_speech('10:24', ':27', '') . $motion)['items'], 'kind'))->toBe(['procedural']);
+        });
+    });
+
     describe('with markup characters', function () {
         it('escapes them', function () {
             expect(($this->first)(nsw_speech('10:24', ':27', 'Fish &amp; chips'))['html'])->toBe('<p>Fish &amp; chips</p>');

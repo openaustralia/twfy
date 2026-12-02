@@ -122,10 +122,7 @@ class NswFragmentParser {
 
             // Anything else is not a member speaking: a motion, a note such as "The House divided", or text with no
             // speaker.
-            if ($speech !== null) {
-                $items[] = $speech;
-                $speech = null;
-            }
+            $this->flushItem($items, $speech);
             $procedural ??= ['kind' => 'procedural', 'html' => ''];
             $this->appendParagraph($procedural, $this->bodyHtml($node, false));
         }
@@ -145,12 +142,23 @@ class NswFragmentParser {
      *   The open procedural item.
      */
     private function flush(array &$items, ?array &$speech, ?array &$procedural): void {
-        foreach ([&$speech, &$procedural] as &$open) {
-            if ($open !== null && $open['html'] !== '') {
-                $items[] = $open;
-            }
-            $open = null;
+        $this->flushItem($items, $speech);
+        $this->flushItem($items, $procedural);
+    }
+
+    /**
+     * Adds an open item to the items unless it is empty, and clears it.
+     *
+     * @param list<array<string, mixed>> $items
+     *   The items so far.
+     * @param array<string, mixed>|null $open
+     *   The open item.
+     */
+    private function flushItem(array &$items, ?array &$open): void {
+        if ($open !== null && $open['html'] !== '') {
+            $items[] = $open;
         }
+        $open = null;
     }
 
     /**
