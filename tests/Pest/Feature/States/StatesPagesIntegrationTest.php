@@ -480,8 +480,17 @@ describe('GET /states/nsw/{chamber}/{date}/{topic}', function () {
                 $other = fn (int $topic, string $title, int $position) => Hansard::create([
                     'epobject_id' => Epobject::create(['title' => '', 'body' => $title, 'type' => 1])->epobject_id,
                     'gid' => 'uk.org.publicwhip/nswla/' . STATES_SPEC_DAY . '.' . $topic . '.1',
-                    'htype' => 11, 'speaker_id' => 0, 'major' => 201, 'minor' => 0, 'section_id' => 0, 'subsection_id' => 0,
-                    'hpos' => $position, 'hdate' => STATES_SPEC_DAY, 'htime' => null, 'source_url' => '', 'proof' => false,
+                    'htype' => 11,
+                    'speaker_id' => 0,
+                    'major' => 201,
+                    'minor' => 0,
+                    'section_id' => 0,
+                    'subsection_id' => 0,
+                    'hpos' => $position,
+                    'hdate' => STATES_SPEC_DAY,
+                    'htime' => null,
+                    'source_url' => '',
+                    'proof' => false,
                 ]);
                 $other(2, 'Second topic', 10);
             });
