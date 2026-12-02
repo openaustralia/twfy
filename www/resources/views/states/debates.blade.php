@@ -2,15 +2,11 @@
 
 @section('content')
 <x-states.card>
-<div>
-<h2 class="text-3xl font-bold leading-tight text-slate-900 md:text-4xl">{{ $chamber->title() }} debates</h2>
-<div class="mt-3 flex items-center gap-4 text-sm text-slate-600">
+<x-states.header :title="$chamber->title() . ' debates'">
 <a href="{{ route('states.index') }}" class="!text-slate-600 !no-underline hover:!text-teal-700">State parliaments</a>
 <span aria-hidden="true">&middot;</span>
 <a href="{{ route('states.nsw.members', $chamber->slug()) }}" class="!text-slate-600 !no-underline hover:!text-teal-700">Members</a>
-</div>
-<hr class="mt-4 border-0 border-t border-slate-200">
-</div>
+</x-states.header>
 
 <section aria-label="Sitting days">
 @forelse ($days as $day)

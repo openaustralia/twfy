@@ -3,15 +3,9 @@
 
 @section('content')
 <x-states.card>
-<div>
-<p class="text-lg font-bold uppercase tracking-wide text-teal-700">{{ $chamber->title() }}</p>
-<p class="mt-1 text-base font-semibold text-slate-600">{{ $entry['section'] }}</p>
-<h2 class="text-3xl font-bold leading-tight text-slate-900 md:text-4xl">{{ $entry['title'] }}</h2>
-<div class="mt-3 flex items-center gap-4 text-sm text-slate-600">
+<x-states.header :eyebrow="$chamber->title()" :section="$entry['section']" :title="$entry['title']">
 <a href="{{ $dayUrl }}" class="!text-slate-600 !no-underline hover:!text-teal-700" title="See everything debated this day">{{ $date->format('l j F Y') }}</a>
-</div>
-<hr class="mt-4 border-0 border-t border-slate-200">
-</div>
+</x-states.header>
 
 @if ($isProof)
 @include('hansard.proof-notice')
