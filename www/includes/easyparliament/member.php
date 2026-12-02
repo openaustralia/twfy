@@ -245,7 +245,8 @@ class MEMBER {
             $constituency = $normalised;
         }
 
-        $person_id = MemberModel::where('constituency', $constituency)
+        $person_id = MemberModel::federal()
+          ->where('constituency', $constituency)
           ->where('left_reason', 'still_in_office')
           ->value('person_id');
 
@@ -253,7 +254,8 @@ class MEMBER {
             return $person_id;
         }
 
-        $person_id = MemberModel::where('constituency', $constituency)
+        $person_id = MemberModel::federal()
+          ->where('constituency', $constituency)
           ->orderBy('left_house', 'desc')
           ->value('person_id');
 
@@ -270,7 +272,7 @@ class MEMBER {
             return false;
         }
 
-        $query = MemberModel::query()
+        $query = MemberModel::federal()
           ->select('person_id', 'constituency', 'left_house')
           ->distinct();
 

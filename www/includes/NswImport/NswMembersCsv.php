@@ -1,0 +1,220 @@
+<?php
+
+namespace OpenAustralia\TWFY\NswImport;
+
+/**
+ * Reads the parser's data/nsw/people.csv and members.csv into stints, and checks them.
+ *
+ * The files are kept by hand, so a mistake is named by file and line, and nothing is read past it.
+ */
+class NswMembersCsv {
+
+    /**
+     * The values member.entered_reason accepts.
+     */
+    private const ENTERED_REASONS = [
+        'unknown', 'general_election', 'by_election', 'changed_party', 'reinstated', 'appointed', 'devolution',
+        'election', 'accession', 'regional_election', 'replaced_in_region', 'became_presiding_officer',
+    ];
+
+    /**
+     * The values member.left_reason accepts.
+     */
+    private const LEFT_REASONS = [
+        'unknown', 'still_in_office', 'general_election', 'general_election_standing', 'general_election_not_standing',
+        'changed_party', 'died', 'declared_void', 'resigned', 'disqualified', 'became_peer', 'devolution',
+        'dissolution', 'retired', 'regional_election', 'became_presiding_officer',
+    ];
+
+    /**
+     * Reads both files in a folder.
+     *
+     * @param string $directory
+     *   The folder holding people.csv and members.csv.
+     *
+     * @return list<\OpenAustralia\TWFY\NswImport\NswStint>
+     *   Each stint, with its person's name.
+     *
+     * @throws \RuntimeException
+     *   When a file is missing or has a mistake. The message says where.
+     */
+    public function read(string $directory): array {
+        $people = $this->people($directory . '/people.csv');
+        $stints = [];
+        $memberIds = [];
+        foreach ($this->rows($directory . '/members.csv', ['member id', 'nsw id', 'name', 'chamber', 'electorate', 'party', 'date of election', 'type of election', 'date ceased to be a member', 'reason']) as $line => $row) {
+            $where = "members.csv line $line";
+            $memberId = $this->id($row['member id'], $where, 'member id');
+            if (isset($memberIds[$memberId])) {
+                throw new \RuntimeException("$where: member id $memberId is already used on line {$memberIds[$memberId]}");
+            }
+            $memberIds[$memberId] = $line;
+            $id = $this->id($row['nsw id'], $where);
+            $person = $people[$id] ?? throw new \RuntimeException("$where: nsw id $id is not in people.csv");
+            $this->checkName($row['name'], $person, $id, $where);
+            $left = $this->date($row['date ceased to be a member'], $where);
+            $stints[$line] = new NswStint(
+              $memberId,
+              $id,
+              $this->chamber($row['chamber'], $where),
+              $person['title'],
+              $person['first name'],
+              $person['last name'],
+              $row['electorate'],
+              $row['party'],
+              $this->date($row['date of election'], $where),
+              $this->reason($row['type of election'], self::ENTERED_REASONS, 'unknown', $where),
+              $left,
+              $this->reason($row['reason'], self::LEFT_REASONS, $left === null ? 'still_in_office' : 'unknown', $where),
+            );
+        }
+        $this->checkOverlaps($stints);
+        return array_values($stints);
+    }
+
+    /**
+     * Reads people.csv.
+     *
+     * @return array<int, array<string, string>>
+     *   Each person's row, by NSW id.
+     */
+    private function people(string $path): array {
+        $people = [];
+        foreach ($this->rows($path, ['nsw id', 'title', 'first name', 'last name']) as $line => $row) {
+            $id = $this->id($row['nsw id'], "people.csv line $line");
+            if (isset($people[$id])) {
+                throw new \RuntimeException("people.csv line $line: nsw id $id is listed twice");
+            }
+            $people[$id] = $row;
+        }
+        return $people;
+    }
+
+    /**
+     * The rows of a CSV file, by line number, keyed by the header.
+     *
+     * @param string $path
+     *   The file.
+     * @param list<string> $columns
+     *   The columns it must have. Others are ignored, and the order does not matter.
+     *
+     * @return \Generator<int, array<string, string>>
+     *   Each row, with blank lines left out.
+     */
+    private function rows(string $path, array $columns): \Generator {
+        if (!is_readable($path)) {
+            throw new \RuntimeException("Can't read $path");
+        }
+        $file = fopen($path, 'r');
+        try {
+            $header = array_map(fn (?string $name): string => strtolower(trim((string) $name)), (array) fgetcsv($file, escape: ''));
+            if (array_diff($columns, $header) !== []) {
+                throw new \RuntimeException(basename($path) . ' needs the columns: ' . implode(', ', $columns));
+            }
+            for ($line = 2; ($fields = fgetcsv($file, escape: '')) !== false; $line++) {
+                if ($fields === [null]) {
+                    continue;
+                }
+                yield $line => array_combine($header, array_map('trim', array_pad($fields, count($header), '')));
+            }
+        }
+        finally {
+            fclose($file);
+        }
+    }
+
+    /**
+     * Checks that no person has two stints at once.
+     *
+     * A stint ends on the day the next begins, as when someone changes party, so periods that only meet at a date are
+     * fine. A blank start or end counts as unbounded, so two stints with no dates for one person overlap.
+     *
+     * @param array<int, \OpenAustralia\TWFY\NswImport\NswStint> $stints
+     *   The stints, by the line they are on.
+     */
+    private function checkOverlaps(array $stints): void {
+        $byPerson = [];
+        foreach ($stints as $line => $stint) {
+            foreach ($byPerson[$stint->nswId] ?? [] as $earlierLine => $earlier) {
+                if (($stint->entered ?? '') < ($earlier->left ?? '9999-12-31') && ($earlier->entered ?? '') < ($stint->left ?? '9999-12-31')) {
+                    throw new \RuntimeException("members.csv line $line: nsw id {$stint->nswId} is a member at the same time on line $earlierLine");
+                }
+            }
+            $byPerson[$stint->nswId][$line] = $stint;
+        }
+    }
+
+    /**
+     * Checks that the name written beside an id in members.csv is the person's in people.csv.
+     *
+     * The name is only there to make the file readable, but it catches an id typed wrongly, which would otherwise give
+     * a party or a date to the wrong person.
+     *
+     * @param string $written
+     *   The name on the members.csv line.
+     * @param array<string, string> $person
+     *   The person's row in people.csv.
+     * @param int $id
+     *   The NSW id.
+     * @param string $where
+     *   The file and line, for the message.
+     */
+    private function checkName(string $written, array $person, int $id, string $where): void {
+        $expected = trim($person['first name'] . ' ' . $person['last name']);
+        if (mb_strtolower($written) !== mb_strtolower($expected)) {
+            throw new \RuntimeException("$where: the name '$written' is not nsw id $id's name in people.csv, '$expected'");
+        }
+    }
+
+    /**
+     * An id, such as an NSW id or a member id.
+     */
+    private function id(string $text, string $where, string $what = 'nsw id'): int {
+        return ctype_digit($text) && $text !== '' ? (int) $text : throw new \RuntimeException("$where: '$text' is not a number in the $what column");
+    }
+
+    /**
+     * A chamber, as the NSW API names it.
+     */
+    private function chamber(string $text, string $where): NswChamber {
+        try {
+            return NswChamber::fromName($text);
+        }
+        catch (\InvalidArgumentException) {
+            throw new \RuntimeException("$where: '$text' is not Legislative Assembly or Legislative Council");
+        }
+    }
+
+    /**
+     * A date written d.m.yyyy, as YYYY-MM-DD, or null when it is blank.
+     */
+    private function date(string $text, string $where): ?string {
+        if ($text === '') {
+            return null;
+        }
+        if (!preg_match('/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/', $text, $match) || !checkdate((int) $match[2], (int) $match[1], (int) $match[3])) {
+            throw new \RuntimeException("$where: '$text' is not a date written d.m.yyyy");
+        }
+        return sprintf('%04d-%02d-%02d', $match[3], $match[2], $match[1]);
+    }
+
+    /**
+     * A reason, which can be blank.
+     *
+     * @param string $text
+     *   What the file says.
+     * @param list<string> $allowed
+     *   The values the database accepts.
+     * @param string $default
+     *   What a blank reason means.
+     * @param string $where
+     *   The file and line, for the message when the reason is not allowed.
+     */
+    private function reason(string $text, array $allowed, string $default, string $where): string {
+        if ($text === '') {
+            return $default;
+        }
+        return in_array($text, $allowed, true) ? $text : throw new \RuntimeException("$where: '$text' is not one of " . implode(', ', $allowed));
+    }
+
+}

@@ -1,0 +1,105 @@
+<?php
+
+namespace OpenAustralia\TWFY\Console;
+
+use Illuminate\Console\Command;
+use OpenAustralia\TWFY\Models\Hansard;
+use OpenAustralia\TWFY\NswImport\NswDay;
+use OpenAustralia\TWFY\NswImport\NswDayLoader;
+use OpenAustralia\TWFY\NswImport\NswMembers;
+use OpenAustralia\TWFY\XmlImport\HansardRowWriter;
+use OpenAustralia\TWFY\XmlImport\Messages;
+use Symfony\Component\Finder\Finder;
+
+/**
+ * Loads NSW Hansard saved by the parser's fetch-nsw.rb into the database.
+ */
+class LoadNswCommand extends Command {
+
+    protected $signature = 'hansard:load-nsw
+        {paths* : A saved day folder under orig/, or any folder that holds some}
+        {--from= : Only load days on or after this date (YYYY-MM-DD)}
+        {--to= : Only load days on or before this date (YYYY-MM-DD)}';
+
+    protected $description = 'Loads NSW Hansard saved by fetch-nsw.rb into the database';
+
+    /**
+     * Loads each day, oldest first. A day that fails is rolled back and reported, and the rest still load.
+     */
+    public function handle(): int {
+        $loader = new NswDayLoader(
+          new HansardRowWriter(new Messages(false), !$this->output->isVerbose()),
+          new NswMembers(),
+        );
+        $failed = 0;
+        $days = $this->days($this->argument('paths'), $failed);
+        if ($days === [] && $failed === 0) {
+            $this->components->error('No saved days found.');
+            return self::FAILURE;
+        }
+
+        $connection = Hansard::query()->getConnection();
+        foreach ($days as $directory => $day) {
+            $label = $day->label();
+            try {
+                $result = $connection->transaction(fn (): array => $loader->load($directory));
+            } catch (\Throwable $e) {
+                $failed++;
+                $this->components->error($label . ': ' . $e->getMessage());
+                continue;
+            }
+            $this->components->twoColumnDetail($label, $this->summary($result));
+        }
+        return $failed > 0 ? self::FAILURE : self::SUCCESS;
+    }
+
+    /**
+     * What a load did, in a line.
+     *
+     * @param array{items: int, members: int, missing: int, removed: int, unlisted: list<int>} $result
+     *   What the loader returned.
+     */
+    private function summary(array $result): string {
+        return implode(', ', array_filter([
+            "{$result['items']} items",
+            "{$result['members']} members",
+            $result['unlisted'] !== [] ? count($result['unlisted']) . ' not in the members files (' . implode(', ', $result['unlisted']) . ')' : '',
+            $result['missing'] > 0 ? "{$result['missing']} topics were not saved" : '',
+            $result['removed'] > 0 ? "{$result['removed']} old items removed" : '',
+        ]));
+    }
+
+    /**
+     * The saved days under the given paths in the date range, oldest first.
+     *
+     * @param list<string> $paths
+     *   Day folders, or folders holding them.
+     * @param int $failed
+     *   Counts the folders whose details could not be read, which are reported and left out.
+     *
+     * @return array<string, \OpenAustralia\TWFY\NswImport\NswDay>
+     *   Each day's folder and its details.
+     */
+    private function days(array $paths, int &$failed): array {
+        $from = (string) $this->option('from');
+        $to = (string) $this->option('to');
+        $days = [];
+        foreach (array_filter($paths, 'is_dir') as $path) {
+            foreach (Finder::create()->files()->name('event.json')->in($path) as $file) {
+                try {
+                    $day = NswDay::fromDirectory($file->getPath());
+                } catch (\Throwable $e) {
+                    $failed++;
+                    $this->components->error($file->getPath() . ': ' . $e->getMessage());
+                    continue;
+                }
+                if (($from === '' || $day->date >= $from) && ($to === '' || $day->date <= $to)) {
+                    $days[$file->getPath()] = $day;
+                }
+            }
+        }
+        uasort($days, fn (NswDay $a, NswDay $b): int => [$a->date, $a->chamber->value] <=> [$b->date, $b->chamber->value]);
+        return $days;
+    }
+
+}

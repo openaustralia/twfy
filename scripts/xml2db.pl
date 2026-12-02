@@ -804,7 +804,8 @@ sub add_mps_and_peers {
 }
 
 sub check_member_ids {
-        my $q = $dbh->prepare("SELECT member_id FROM member");
+        # State parliaments' members (houses 3 and up) come from their own files, not these.
+        my $q = $dbh->prepare("SELECT member_id FROM member WHERE house IN (1, 2)");
         $q->execute();
         while (my @row = $q->fetchrow_array) {
                 print "Member $row[0] in DB, not in XML\n" if (!$member_ids{$row[0]});

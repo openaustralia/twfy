@@ -4,6 +4,7 @@
  * @file
  */
 
+use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Models\User as UserModel;
 use OpenAustralia\TWFY\Parliament\MemberFacts;
 use OpenAustralia\TWFY\Parliament\MemberLinks;
@@ -596,7 +597,23 @@ class PAGE {
     }
 
     /**
+     * Whether the person using the site can see a feature that is not ready for everyone.
      *
+     * A failure counts as no, so a broken check cannot take a page down.
+     */
+    protected function feature_enabled(string $feature): bool {
+        try {
+            // Laravel has to be running for the check to reach Pennant.
+            twfy_laravel();
+            return UserFeatures::enabledForCurrentUser($feature);
+        } catch (\Throwable $e) {
+            error_log('The feature check for ' . $feature . ' failed: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * The main menu.
      */
     public function menu() {
         global $this_page, $DATA, $THEUSER;
@@ -609,6 +626,7 @@ class PAGE {
             'hansard' => [],
             'mps' => [],
             'peers' => [],
+            'states' => [],
             'help' => []
         ];
 
@@ -618,6 +636,11 @@ class PAGE {
          * $items['yourmp'] = array ('yourmp_recent');
          * }
          */
+
+        // Not ready for everyone yet.
+        if (!$this->feature_enabled(UserFeatures::STATE_PARLIAMENTS)) {
+            unset($items['states']);
+        }
 
         $top_links = [];
         $bottom_links = [];
@@ -2926,7 +2949,7 @@ class PAGE {
         foreach ([
             null => ['admin_home'],
             'Reports' => ['admin_searchlogs', 'admin_popularsearches', 'admin_failedsearches', 'admin_statistics', 'admin_api_keys', 'admin_downloads', 'admin_proof'],
-            'Admin' => ['admin_users', 'admin_alerts', 'admin_glossary', 'admin_glossary_pending'],
+            'Admin' => ['admin_users', 'admin_features', 'admin_alerts', 'admin_glossary', 'admin_glossary_pending'],
         ] as $heading => $pages) {
             $sections[] = [
                 'heading' => $heading === '' ? null : $heading,
