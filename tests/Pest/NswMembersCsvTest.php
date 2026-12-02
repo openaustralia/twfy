@@ -10,9 +10,10 @@ use OpenAustralia\TWFY\NswImport\NswChamber;
 use OpenAustralia\TWFY\NswImport\NswMembersCsv;
 
 const NSW_CSV_PEOPLE = "nsw id,title,first name,last name\n7,Ms,Ada,Example\n9,The Hon,Bo,Sample\n";
-const NSW_CSV_MEMBERS = "nsw id,chamber,electorate,party,date of election,type of election,date ceased to be a member,reason\n"
-  . "7,Legislative Assembly,Exampleton,Example Party,25.3.2023,by_election,,\n"
-  . "9,Legislative Council,,,,,1.4.2024,resigned\n";
+const NSW_CSV_HEADER = "nsw id,name,chamber,electorate,party,date of election,type of election,date ceased to be a member,reason\n";
+const NSW_CSV_MEMBERS = NSW_CSV_HEADER
+  . "7,Ada Example,Legislative Assembly,Exampleton,Example Party,25.3.2023,by_election,,\n"
+  . "9,Bo Sample,Legislative Council,,,,,1.4.2024,resigned\n";
 
 beforeEach(function () {
     $this->directory = sys_get_temp_dir() . '/nsw-csv-spec-' . uniqid();
@@ -23,7 +24,7 @@ beforeEach(function () {
     };
     $this->read = fn (): array => (new NswMembersCsv())->read($this->directory);
     $this->readRows = function (string $rows): array {
-        ($this->write)(NSW_CSV_PEOPLE, "nsw id,chamber,electorate,party,date of election,type of election,date ceased to be a member,reason\n" . $rows);
+        ($this->write)(NSW_CSV_PEOPLE, NSW_CSV_HEADER . $rows);
         return ($this->read)();
     };
 });
@@ -74,7 +75,7 @@ describe('NswMembersCsv::read()', function () {
 
     describe('with the columns in another order', function () {
         it('still reads them', function () {
-            ($this->write)("last name,first name,title,nsw id\n\nExample,Ada,Ms,7\n", "chamber,nsw id,electorate,party,date of election,type of election,date ceased to be a member,reason\nLegislative Assembly,7,Exampleton,,,,,\n");
+            ($this->write)("last name,first name,title,nsw id\n\nExample,Ada,Ms,7\n", "chamber,nsw id,name,electorate,party,date of election,type of election,date ceased to be a member,reason\nLegislative Assembly,7,Ada Example,Exampleton,,,,,\n");
 
             expect(($this->read)()[0]->last)->toBe('Example');
         });
@@ -82,31 +83,39 @@ describe('NswMembersCsv::read()', function () {
 
     describe('with a mistake', function () {
         it('names an id missing from people.csv', function () {
-            expect(fn () => ($this->readRows)("8,Legislative Assembly,,,,,,\n"))->toThrow(RuntimeException::class, 'members.csv line 2: nsw id 8 is not in people.csv');
+            expect(fn () => ($this->readRows)("8,Nobody,Legislative Assembly,,,,,,\n"))->toThrow(RuntimeException::class, 'members.csv line 2: nsw id 8 is not in people.csv');
         });
 
         it('names a date not written d.m.yyyy', function () {
-            expect(fn () => ($this->readRows)("7,Legislative Assembly,,,2023-03-25,,,\n"))->toThrow(RuntimeException::class, "'2023-03-25' is not a date written d.m.yyyy");
+            expect(fn () => ($this->readRows)("7,Ada Example,Legislative Assembly,,,2023-03-25,,,\n"))->toThrow(RuntimeException::class, "'2023-03-25' is not a date written d.m.yyyy");
         });
 
         it('names a date that does not exist', function () {
-            expect(fn () => ($this->readRows)("7,Legislative Assembly,,,31.2.2023,,,\n"))->toThrow(RuntimeException::class, "'31.2.2023' is not a date");
+            expect(fn () => ($this->readRows)("7,Ada Example,Legislative Assembly,,,31.2.2023,,,\n"))->toThrow(RuntimeException::class, "'31.2.2023' is not a date");
         });
 
         it('names a reason it does not accept', function () {
-            expect(fn () => ($this->readRows)("7,Legislative Assembly,,,,defeated,,\n"))->toThrow(RuntimeException::class, "'defeated' is not one of");
+            expect(fn () => ($this->readRows)("7,Ada Example,Legislative Assembly,,,,defeated,,\n"))->toThrow(RuntimeException::class, "'defeated' is not one of");
         });
 
         it('names a chamber it does not know', function () {
-            expect(fn () => ($this->readRows)("7,House of Examples,,,,,,\n"))->toThrow(RuntimeException::class, "'House of Examples' is not Legislative Assembly");
+            expect(fn () => ($this->readRows)("7,Ada Example,House of Examples,,,,,,\n"))->toThrow(RuntimeException::class, "'House of Examples' is not Legislative Assembly");
         });
 
         it('names an id that is not a number', function () {
-            expect(fn () => ($this->readRows)("seven,Legislative Assembly,,,,,,\n"))->toThrow(RuntimeException::class, "'seven' is not an nsw id");
+            expect(fn () => ($this->readRows)("seven,Ada Example,Legislative Assembly,,,,,,\n"))->toThrow(RuntimeException::class, "'seven' is not an nsw id");
         });
 
         it('refuses two rows for one chamber', function () {
-            expect(fn () => ($this->readRows)("7,Legislative Assembly,,,,,,\n7,Legislative Assembly,,,,,,\n"))->toThrow(RuntimeException::class, 'more than one row for the Legislative Assembly');
+            expect(fn () => ($this->readRows)("7,Ada Example,Legislative Assembly,,,,,,\n7,Ada Example,Legislative Assembly,,,,,,\n"))->toThrow(RuntimeException::class, 'more than one row for the Legislative Assembly');
+        });
+
+        it('names a name that is not the person\'s', function () {
+            expect(fn () => ($this->readRows)("7,Bo Sample,Legislative Assembly,,,,,,\n"))->toThrow(RuntimeException::class, "the name 'Bo Sample' is not nsw id 7's name in people.csv, 'Ada Example'");
+        });
+
+        it('ignores the case of a name', function () {
+            expect(($this->readRows)("7,ADA EXAMPLE,Legislative Assembly,,,,,,\n"))->toHaveCount(1);
         });
 
         it('refuses a person listed twice', function () {

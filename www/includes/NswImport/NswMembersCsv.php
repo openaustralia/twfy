@@ -42,10 +42,11 @@ class NswMembersCsv {
         $people = $this->people($directory . '/people.csv');
         $stints = [];
         $seen = [];
-        foreach ($this->rows($directory . '/members.csv', ['nsw id', 'chamber', 'electorate', 'party', 'date of election', 'type of election', 'date ceased to be a member', 'reason']) as $line => $row) {
+        foreach ($this->rows($directory . '/members.csv', ['nsw id', 'name', 'chamber', 'electorate', 'party', 'date of election', 'type of election', 'date ceased to be a member', 'reason']) as $line => $row) {
             $where = "members.csv line $line";
             $id = $this->id($row['nsw id'], $where);
             $person = $people[$id] ?? throw new \RuntimeException("$where: nsw id $id is not in people.csv");
+            $this->checkName($row['name'], $person, $id, $where);
             $chamber = $this->chamber($row['chamber'], $where);
             // The member's id comes from the NSW id and the chamber, so there is room for one stint in each chamber.
             if (isset($seen[$id][$chamber->value])) {
@@ -118,6 +119,28 @@ class NswMembersCsv {
         }
         finally {
             fclose($file);
+        }
+    }
+
+    /**
+     * Checks that the name written beside an id in members.csv is the person's in people.csv.
+     *
+     * The name is only there to make the file readable, but it catches an id typed wrongly, which would otherwise give
+     * a party or a date to the wrong person.
+     *
+     * @param string $written
+     *   The name on the members.csv line.
+     * @param array<string, string> $person
+     *   The person's row in people.csv.
+     * @param int $id
+     *   The NSW id.
+     * @param string $where
+     *   The file and line, for the message.
+     */
+    private function checkName(string $written, array $person, int $id, string $where): void {
+        $expected = trim($person['first name'] . ' ' . $person['last name']);
+        if (mb_strtolower($written) !== mb_strtolower($expected)) {
+            throw new \RuntimeException("$where: the name '$written' is not nsw id $id's name in people.csv, '$expected'");
         }
     }
 
