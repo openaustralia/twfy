@@ -111,20 +111,10 @@ enum NswChamber: int implements MemberHouse {
     }
 
     /**
-     * Every chamber's slug.
-     *
-     * @return list<string>
-     *   The slugs.
+     * The chamber with a slug, or null when there is none.
      */
-    public static function slugs(): array {
-        return array_map(fn (self $chamber): string => $chamber->slug(), self::cases());
-    }
-
-    /**
-     * The chamber with a slug.
-     */
-    public static function fromSlug(string $slug): self {
-        return self::firstWhere(fn (self $chamber): bool => $chamber->slug() === $slug, $slug);
+    public static function tryFromSlug(string $slug): ?self {
+        return collect(self::cases())->first(fn (self $chamber): bool => $chamber->slug() === $slug);
     }
 
     /**
