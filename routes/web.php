@@ -35,6 +35,9 @@ Route::withoutMiddleware('web')->group(function (): void {
         Route::get('/states/nsw/members/{nswId}', [StatesController::class, 'member'])
           ->whereNumber('nswId')
           ->name('states.nsw.member');
+        Route::get('/states/nsw/members/{nswId}/feed', [StatesController::class, 'feed'])
+          ->whereNumber('nswId')
+          ->name('states.nsw.member.feed');
         Route::get('/states/nsw/{chamber}', [StatesController::class, 'debates'])
           ->whereIn('chamber', NswChamber::slugs())
           ->name('states.nsw.debates');

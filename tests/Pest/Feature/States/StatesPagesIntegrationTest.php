@@ -13,6 +13,7 @@ use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Models\User;
+use Symfony\Component\HttpFoundation\Response;
 
 uses(TransactionalTestCase::class);
 
@@ -194,6 +195,18 @@ describe('GET /states/nsw/members/{nswId}', function () {
             expect(($this->page)())->toContain('Testville');
         });
 
+        it('is as wide as the federal profile', function () {
+            expect(($this->page)())->toContain('mx-auto w-full max-w-[1280px]');
+        });
+
+        it('asks for donations in a box on the right, as the federal profile does', function () {
+            expect(($this->page)())->toContain('Did you know this site is run by a charity?', 'lg:w-80');
+        });
+
+        it('asks journalists to cite the site, as the federal profile does', function () {
+            expect(($this->page)())->toContain('Journalist?', 'cite OpenAustralia.org');
+        });
+
         it('says the start is unconfirmed when its date is not known', function () {
             Member::where('member_id', 3999001)->update(['entered_house' => '1000-01-01']);
             $page = ($this->page)();
@@ -205,8 +218,23 @@ describe('GET /states/nsw/members/{nswId}', function () {
             expect(($this->page)())->toContain('25 March 2023')->not->toContain('Unconfirmed');
         });
 
-        it('is as wide as the federal profile', function () {
-            expect(($this->page)())->toContain('mx-auto w-full max-w-[1280px]');
+        it('links to the member\'s RSS feed', function () {
+            expect(($this->page)())->toContain('href="/states/nsw/members/999000/feed"', 'RSS feed');
+        });
+
+        it('leaves out the speaking chart with only one year of speeches', function () {
+            expect(($this->page)())->not->toContain('Speaking in Hansard');
+        });
+
+        it('draws the speaking chart once they have spoken in two years', function () {
+            states_spec_item('<p>Earlier.</p>', 5, [
+                'htype' => 12,
+                'speaker_id' => 3999001,
+                'hdate' => '2025-06-01',
+                'gid' => 'uk.org.publicwhip/nswla/2025-06-01.1.1',
+            ]);
+
+            expect(($this->page)())->toContain('Speaking in Hansard');
         });
 
         it('says the party is not recorded when it is not', function () {
@@ -229,6 +257,43 @@ describe('GET /states/nsw/members/{nswId}', function () {
 
         it('answers 404 for a member who does not exist', function () {
             expect(MemberPageStubs::get('/states/nsw/members/1')->getStatusCode())->toBe(404);
+        });
+    });
+});
+
+describe('GET /states/nsw/members/{nswId}/feed', function () {
+    it('answers 404 for a visitor who is signed out', function () {
+        expect(MemberPageStubs::get('/states/nsw/members/999000/feed')->getStatusCode())->toBe(404);
+    });
+
+    describe('for someone it was turned on for, reading the feed', function () {
+        beforeEach(function () {
+            MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
+            $this->feed = fn (): Response => MemberPageStubs::get('/states/nsw/members/999000/feed');
+        });
+
+        it('is RSS', function () {
+            expect(($this->feed)()->headers->get('Content-Type'))->toContain('application/rss+xml');
+        });
+
+        it('is well-formed XML', function () {
+            expect(simplexml_load_string(($this->feed)()->getContent()))->not->toBeFalse();
+        });
+
+        it('names the member in the channel title', function () {
+            expect(($this->feed)()->getContent())->toContain('Mr Sam Sample');
+        });
+
+        it('has an item for their speech, with its topic and a link to where it was said', function () {
+            expect(($this->feed)()->getContent())->toContain('Example Bill 2026', 'I thank the House.', 'http://localhost/states/nsw/assembly/2026-03-05/1#2026-03-05.1.3');
+        });
+
+        it('dates the item in Sydney time', function () {
+            expect(($this->feed)()->getContent())->toContain('Thu, 05 Mar 2026 10:24:27 +1100');
+        });
+
+        it('answers 404 for a member who does not exist', function () {
+            expect(MemberPageStubs::get('/states/nsw/members/1/feed')->getStatusCode())->toBe(404);
         });
     });
 });

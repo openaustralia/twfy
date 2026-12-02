@@ -19,6 +19,8 @@ use OpenAustralia\TWFY\NswImport\NswMembers;
 use OpenAustralia\TWFY\Parliament\MemberProfile;
 use OpenAustralia\TWFY\Parliament\Person;
 use OpenAustralia\TWFY\Parliament\ServiceHistory;
+use OpenAustralia\TWFY\Parliament\SpeakingRecord;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -137,41 +139,78 @@ class StatesController {
      * One NSW member's profile, found by the id the NSW Parliament gives them, with their latest speeches.
      */
     public function member(int $nswId): View {
-        $person = Person::find(NswMembers::personId($nswId));
-        abort_if($person === null || !$person->latest()->memberHouse() instanceof NswChamber, 404);
-
+        $person = $this->person($nswId);
         $house = $person->latest()->memberHouse();
         $profile = new MemberProfile($person);
 
         return view('states.member', [
             'page' => 'states',
-            // The legacy layout prints the title as it is.
-            'metadata' => ['subtitle' => e($profile->pageTitle())],
+            // The legacy layout prints the title as it is, and builds the feed's link from a path with no leading slash.
+            'metadata' => ['subtitle' => e($profile->pageTitle()), 'rss' => ltrim(route('states.nsw.member.feed', $nswId, false), '/')],
             'profile' => $profile,
             'history' => new ServiceHistory($person),
             'person' => $person,
             'house' => $house,
             'theme' => HouseTheme::for($house),
             'photo' => null,
+            'speaking' => SpeakingRecord::for($person),
+            'feed' => route('states.nsw.member.feed', $nswId, false),
             'back' => ['url' => route('states.nsw.members', $house->slug(), false), 'label' => 'All ' . $house->title() . ' members'],
             'speeches' => $this->recentSpeeches($person),
         ]);
     }
 
     /**
+     * One NSW member's latest speeches as an RSS feed.
+     */
+    public function feed(int $nswId): Response {
+        $person = $this->person($nswId);
+        $profile = new MemberProfile($person);
+        $items = $this->recentSpeeches($person, 20)->map(fn (array $speech): array => [
+            'title' => $speech['title'],
+            'extract' => $speech['extract'],
+            'link' => url($speech['url']),
+            'published' => Carbon::parse($speech['iso'] . ' ' . ($speech['time'] ?: '00:00:00'), 'Australia/Sydney')->toRfc2822String(),
+        ]);
+        $xml = view('states.feed', [
+            'title' => $profile->name() . "'s recent appearances (OpenAustralia.org)",
+            'link' => url($person->latest()->profile_url),
+            'self' => url(route('states.nsw.member.feed', $nswId, false)),
+            'items' => $items,
+        ])->render();
+
+        return response($xml, 200, ['Content-Type' => 'application/rss+xml; charset=UTF-8']);
+    }
+
+    /**
+     * The NSW member with an id the NSW Parliament gives, who must have sat in a NSW chamber.
+     */
+    private function person(int $nswId): Person {
+        $person = Person::find(NswMembers::personId($nswId));
+        abort_if($person === null || !$person->latest()->memberHouse() instanceof NswChamber, 404);
+
+        return $person;
+    }
+
+    /**
      * A person's latest speeches, each with a link to where it was said, the topic and an extract.
      *
-     * @return \Illuminate\Support\Collection<int, array{url: string, title: string, date: string, iso: string, extract: string}>
+     * @param \OpenAustralia\TWFY\Parliament\Person $person
+     *   The person.
+     * @param int $limit
+     *   How many speeches.
+     *
+     * @return \Illuminate\Support\Collection<int, array{url: string, title: string, date: string, iso: string, time: string|null, extract: string}>
      *   The title and extract are HTML, escaped.
      */
-    private function recentSpeeches(Person $person): Collection {
+    private function recentSpeeches(Person $person, int $limit = 5): Collection {
         $speeches = Hansard::query()
           ->whereIn('speaker_id', $person->terms->pluck('member_id'))
           ->where('htype', HansardType::Speech->value)
           ->with('epobject')
           ->orderByDesc('hdate')
           ->orderByDesc('hpos')
-          ->limit(5)
+          ->limit($limit)
           ->get();
         $topic = fn (Hansard $speech): int => $speech->subsection_id ?: $speech->section_id;
         $titles = Epobject::whereIn('epobject_id', $speeches->map($topic)->filter()->unique())->pluck('body', 'epobject_id');
@@ -181,6 +220,7 @@ class StatesController {
             'title' => e($this->plainText((string) ($titles[$topic($speech)] ?? 'Debate'))),
             'date' => $speech->hdate->format(MemberProfile::SHORT_DATE),
             'iso' => $speech->hdate->toDateString(),
+            'time' => $speech->htime,
             'extract' => e(Str::limit($this->plainText((string) $speech->epobject->body), 300)),
         ]);
     }
