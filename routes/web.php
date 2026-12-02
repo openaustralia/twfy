@@ -45,6 +45,11 @@ Route::withoutMiddleware('web')->group(function (): void {
           ->whereIn('chamber', NswChamber::slugs())
           ->where('date', '\d{4}-\d{2}-\d{2}')
           ->name('states.nsw.show');
+        Route::get('/states/nsw/{chamber}/{date}/{topic}', [StatesController::class, 'topic'])
+          ->whereIn('chamber', NswChamber::slugs())
+          ->where('date', '\d{4}-\d{2}-\d{2}')
+          ->whereNumber('topic')
+          ->name('states.nsw.topic');
     });
 });
 

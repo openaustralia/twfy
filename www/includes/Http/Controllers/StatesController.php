@@ -34,18 +34,50 @@ class StatesController {
     }
 
     /**
-     * One NSW chamber's debates on a sitting day.
+     * One NSW chamber's sitting day as a contents list: its proceedings, each with the topics debated under it.
      */
     public function show(string $chamber, string $date): View {
         $nsw = NswChamber::fromSlug($chamber);
-        $items = Hansard::onDay($nsw->value, $date)->with(['epobject', 'speaker'])->orderBy('hpos')->get();
-        abort_if($items->isEmpty(), 404);
+        $outline = $this->outline($nsw, $date);
+        abort_if($outline->isEmpty(), 404);
 
         return view('states.day', [
             'page' => 'states',
-            'chamber' => $nsw->title(),
+            'chamber' => $nsw,
             'date' => Carbon::parse($date),
-            'items' => $items,
+            'proceedings' => $outline->groupBy('sectionId')->map(fn (Collection $topics): array => [
+                'name' => $topics->first()['section'],
+                'topics' => $topics->map(fn (array $topic): array => $topic + ['url' => $this->topicUrl($nsw, $date, $topic['number'])])->all(),
+            ])->values(),
+            'isProof' => Hansard::onDay($nsw->value, $date)->where('proof', true)->exists(),
+        ]);
+    }
+
+    /**
+     * One topic of a NSW chamber's sitting day, with its speeches, and links to the topics either side of it.
+     */
+    public function topic(string $chamber, string $date, int $topic): View {
+        $nsw = NswChamber::fromSlug($chamber);
+        $outline = $this->outline($nsw, $date);
+        $position = $outline->search(fn (array $entry): bool => $entry['number'] === $topic);
+        abort_if($position === false, 404);
+
+        $items = Hansard::onDay($nsw->value, $date)
+          ->where('gid', 'like', $nsw->gidPrefix() . $date . '.' . $topic . '.%')
+          ->with(['epobject', 'speaker'])
+          ->orderBy('hpos')
+          ->get();
+        $link = fn (?array $entry): ?array => $entry ? ['title' => $entry['title'], 'url' => $this->topicUrl($nsw, $date, $entry['number'])] : null;
+
+        return view('states.topic', [
+            'page' => 'states',
+            'chamber' => $nsw,
+            'date' => Carbon::parse($date),
+            'dayUrl' => route('states.nsw.show', [$nsw->slug(), $date], false),
+            'entry' => $outline[$position],
+            'previous' => $link($outline->get($position - 1)),
+            'next' => $link($outline->get($position + 1)),
+            'items' => $items->reject(fn (Hansard $item): bool => $item->type === HansardType::MajorHeading),
             'isProof' => $items->contains('proof', true),
         ]);
     }
@@ -145,12 +177,50 @@ class StatesController {
         $titles = Epobject::whereIn('epobject_id', $speeches->map($topic)->filter()->unique())->pluck('body', 'epobject_id');
 
         return $speeches->map(fn (Hansard $speech): array => [
-            'url' => route('states.nsw.show', [NswChamber::from($speech->major)->slug(), $speech->hdate->toDateString()], false) . '#' . $speech->anchor,
+            'url' => $this->topicUrl(NswChamber::from($speech->major), $speech->hdate->toDateString(), $speech->topic) . '#' . $speech->anchor,
             'title' => e($this->plainText((string) ($titles[$topic($speech)] ?? 'Debate'))),
             'date' => $speech->hdate->format(MemberProfile::SHORT_DATE),
             'iso' => $speech->hdate->toDateString(),
             'extract' => e(Str::limit($this->plainText((string) $speech->epobject->body), 300)),
         ]);
+    }
+
+    /**
+     * The topics of a sitting day in order, each with the proceeding it belongs to, its title and how many speeches it has.
+     *
+     * A topic's title is its first heading, or its proceeding's name when it has none.
+     *
+     * @return \Illuminate\Support\Collection<int, array{number: int, sectionId: int, section: string, title: string, speeches: int}>
+     *   The topics, in the order they were debated.
+     */
+    private function outline(NswChamber $nsw, string $date): Collection {
+        $rows = Hansard::onDay($nsw->value, $date)
+          ->select(['epobject_id', 'gid', 'htype', 'section_id'])
+          ->orderBy('hpos')
+          ->get();
+        $headings = $rows->filter(fn (Hansard $row): bool => in_array($row->type, [HansardType::MajorHeading, HansardType::MinorHeading], true))->pluck('epobject_id');
+        $bodies = Epobject::whereIn('epobject_id', $headings)->pluck('body', 'epobject_id');
+        $text = fn (?int $id): string => $id ? $this->plainText((string) ($bodies[$id] ?? '')) : '';
+
+        return $rows->groupBy(fn (Hansard $row): int => $row->topic)->map(function (Collection $items, int $number) use ($text): array {
+            $sectionId = $items->first(fn (Hansard $row): bool => $row->type === HansardType::MajorHeading)?->epobject_id ?? $items->first()->section_id;
+            $minor = $items->first(fn (Hansard $row): bool => $row->type === HansardType::MinorHeading)?->epobject_id;
+
+            return [
+                'number' => $number,
+                'sectionId' => $sectionId,
+                'section' => $text($sectionId) ?: 'Proceedings',
+                'title' => $text($minor) ?: $text($sectionId) ?: 'Proceedings',
+                'speeches' => $items->where('htype', HansardType::Speech->value)->count(),
+            ];
+        })->values();
+    }
+
+    /**
+     * The address of one topic of a sitting day.
+     */
+    private function topicUrl(NswChamber $nsw, string $date, int $topic): string {
+        return route('states.nsw.topic', [$nsw->slug(), $date, $topic], false);
     }
 
     /**
