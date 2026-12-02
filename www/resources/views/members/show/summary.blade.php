@@ -30,7 +30,7 @@
 <dl class="!mx-0 !mb-5 !mt-4 flex flex-wrap gap-x-10 gap-y-3">
 <div>
 <dt class="{{ $label }}">Party</dt>
-<dd class="!m-0 text-lg font-semibold">{{ $profile->party() }}</dd>
+<dd class="!m-0 text-lg font-semibold">{{ $profile->party() ?: 'Not recorded' }}</dd>
 </div>
 <div>
 <dt class="{{ $label }}">{{ $sitting ? 'Represents' : 'Represented' }}</dt>

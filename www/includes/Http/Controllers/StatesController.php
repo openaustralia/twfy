@@ -4,13 +4,21 @@ namespace OpenAustralia\TWFY\Http\Controllers;
 
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+use OpenAustralia\TWFY\Enums\HansardType;
 use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Http\CsvDownload;
 use OpenAustralia\TWFY\Http\HouseTheme;
 use OpenAustralia\TWFY\Http\Requests\MemberListRequest;
+use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\NswImport\NswChamber;
+use OpenAustralia\TWFY\NswImport\NswMembers;
+use OpenAustralia\TWFY\Parliament\MemberProfile;
+use OpenAustralia\TWFY\Parliament\Person;
+use OpenAustralia\TWFY\Parliament\ServiceHistory;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -91,6 +99,65 @@ class StatesController {
             'filters' => $request->filters(),
             'orderParameters' => $request->orderParameters(),
         ]);
+    }
+
+    /**
+     * One NSW member's profile, found by the id the NSW Parliament gives them, with their latest speeches.
+     */
+    public function member(int $nswId): View {
+        $person = Person::find(NswMembers::personId($nswId));
+        abort_if($person === null || !$person->latest()->memberHouse() instanceof NswChamber, 404);
+
+        $house = $person->latest()->memberHouse();
+        $profile = new MemberProfile($person);
+
+        return view('states.member', [
+            'page' => 'states',
+            // The legacy layout prints the title as it is.
+            'metadata' => ['subtitle' => e($profile->pageTitle())],
+            'profile' => $profile,
+            'history' => new ServiceHistory($person),
+            'person' => $person,
+            'house' => $house,
+            'theme' => HouseTheme::for($house),
+            'photo' => null,
+            'back' => ['url' => route('states.nsw.members', $house->slug(), false), 'label' => 'All ' . $house->title() . ' members'],
+            'speeches' => $this->recentSpeeches($person),
+        ]);
+    }
+
+    /**
+     * A person's latest speeches, each with a link to where it was said, the topic and an extract.
+     *
+     * @return \Illuminate\Support\Collection<int, array{url: string, title: string, date: string, iso: string, extract: string}>
+     *   The title and extract are HTML, escaped.
+     */
+    private function recentSpeeches(Person $person): Collection {
+        $speeches = Hansard::query()
+          ->whereIn('speaker_id', $person->terms->pluck('member_id'))
+          ->where('htype', HansardType::Speech->value)
+          ->with('epobject')
+          ->orderByDesc('hdate')
+          ->orderByDesc('hpos')
+          ->limit(5)
+          ->get();
+        $topic = fn (Hansard $speech): int => $speech->subsection_id ?: $speech->section_id;
+        $titles = Epobject::whereIn('epobject_id', $speeches->map($topic)->filter()->unique())->pluck('body', 'epobject_id');
+
+        return $speeches->map(fn (Hansard $speech): array => [
+            'url' => route('states.nsw.show', [NswChamber::from($speech->major)->slug(), $speech->hdate->toDateString()], false) . '#' . $speech->anchor,
+            'title' => e($this->plainText((string) ($titles[$topic($speech)] ?? 'Debate'))),
+            'date' => $speech->hdate->format(MemberProfile::SHORT_DATE),
+            'iso' => $speech->hdate->toDateString(),
+            'extract' => e(Str::limit($this->plainText((string) $speech->epobject->body), 300)),
+        ]);
+    }
+
+    /**
+     * Stored HTML as plain text.
+     */
+    private function plainText(string $html): string {
+        return trim((string) preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($html))));
     }
 
     /**

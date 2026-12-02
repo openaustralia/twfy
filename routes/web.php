@@ -32,6 +32,9 @@ Route::withoutMiddleware('web')->group(function (): void {
     // Not ready for everyone yet: only people with the feature turned on can see these.
     Route::middleware(EnsureFeatureEnabled::class . ':' . UserFeatures::STATE_PARLIAMENTS)->group(function (): void {
         Route::get('/states', [StatesController::class, 'index'])->name('states.index');
+        Route::get('/states/nsw/members/{nswId}', [StatesController::class, 'member'])
+          ->whereNumber('nswId')
+          ->name('states.nsw.member');
         Route::get('/states/nsw/{chamber}', [StatesController::class, 'debates'])
           ->whereIn('chamber', NswChamber::slugs())
           ->name('states.nsw.debates');

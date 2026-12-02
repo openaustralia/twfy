@@ -40,6 +40,13 @@ class NswMembers {
     }
 
     /**
+     * The NSW member id of a person_id made by personId().
+     */
+    public static function nswId(int $personId): int {
+        return $personId - self::OFFSET;
+    }
+
+    /**
      * Whether the members files have a row for an NSW member that covers a sitting day.
      */
     public function covers(int $nswId, string $date): bool {
