@@ -58,8 +58,7 @@ class NswMembers {
                 'person_id' => self::personId($nswId),
             ]);
         }
-        // Only a person's name replaces what is stored, so an office never overwrites one.
-        if (!$member->exists || $name['person']) {
+        if (!$member->exists || $this->replacesName($member, $name)) {
             $member->fill(['title' => $name['title'], 'first_name' => $name['first'], 'last_name' => $name['last']]);
         }
         if ($electorate !== '' && ($member->constituency ?? '') === '') {
@@ -71,6 +70,21 @@ class NswMembers {
         $member->save();
 
         return $member->member_id;
+    }
+
+    /**
+     * Whether a printed name should replace the one stored.
+     *
+     * An office never replaces a person's name, and a shorter form, such as a surname alone, never takes away a first
+     * name already stored.
+     *
+     * @param \OpenAustralia\TWFY\Models\Member $member
+     *   The stored member.
+     * @param array{person: bool, title: string, first: string, last: string} $name
+     *   The printed name's parts.
+     */
+    private function replacesName(Member $member, array $name): bool {
+        return $name['person'] && ($name['first'] !== '' || ($member->first_name ?? '') === '');
     }
 
     /**
