@@ -51,9 +51,10 @@ class NswDayLoader {
      * @param string $directory
      *   The day's folder, holding event.json, toc.xml and fragments/.
      *
-     * @return array{items: int, members: int, missing: int, removed: int}
+     * @return array{items: int, members: int, missing: int, removed: int, unlisted: list<int>}
      *   How many items and members were written, how many fragments the table of contents lists that were not
-     *   saved, and how many items stored for the day by an earlier load this one no longer has.
+     *   saved, how many items stored for the day by an earlier load this one no longer has, and the NSW IDs of the
+     *   speakers who were not in the database yet.
      *
      *   Those old items are deleted, so a day is replaced as a whole, unless a topic's fragment was not saved or
      *   nothing was written, when nothing is deleted. Call this inside a transaction, so nobody sees the day half
@@ -62,7 +63,7 @@ class NswDayLoader {
     public function load(string $directory): array {
         $day = NswDay::fromDirectory($directory);
         [$fragments, $missing] = $this->fragments($directory);
-        $memberIds = $this->ensureMembers($fragments, $day);
+        [$memberIds, $unlisted] = $this->ensureMembers($fragments, $day);
 
         $this->section = $this->subsection = $this->hpos = 0;
         $this->proceeding = null;
@@ -74,7 +75,7 @@ class NswDayLoader {
         // A load that is short of topics must not delete what an earlier, fuller load stored for them.
         $removed = $missing === 0 && $written !== [] ? $this->removeStale($day, $written) : 0;
 
-        return ['items' => count($written), 'members' => count($memberIds), 'missing' => $missing, 'removed' => $removed];
+        return ['items' => count($written), 'members' => count($memberIds), 'missing' => $missing, 'removed' => $removed, 'unlisted' => $unlisted];
     }
 
     /**
@@ -128,8 +129,9 @@ class NswDayLoader {
      * @param \OpenAustralia\TWFY\NswImport\NswDay $day
      *   The day's details.
      *
-     * @return array<int, int>
-     *   Each NSW member ID's member_id.
+     * @return array{array<int, int>, list<int>}
+     *   Each NSW member ID's member_id, and the NSW IDs of the speakers who were not in the database and so got a row
+     *   made from the Hansard.
      */
     private function ensureMembers(array $fragments, NswDay $day): array {
         $speakers = [];
@@ -139,11 +141,14 @@ class NswDayLoader {
                 $speakers[$id]['electorate'] = ($speakers[$id]['electorate'] ?? '') ?: $speaker['electorate'];
             }
         }
-        $memberIds = [];
+        $memberIds = $unlisted = [];
         foreach ($speakers as $id => $speaker) {
-            $memberIds[$id] = $this->members->ensure($id, $speaker['names'], $speaker['electorate'], $day->chamber, $day->date);
+            if (!$this->members->has($id)) {
+                $unlisted[] = $id;
+            }
+            $memberIds[$id] = $this->members->ensure($id, $speaker['names'], $speaker['electorate'], $day->chamber);
         }
-        return $memberIds;
+        return [$memberIds, $unlisted];
     }
 
     /**

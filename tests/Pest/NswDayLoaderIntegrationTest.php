@@ -16,6 +16,7 @@ use OpenAustralia\TWFY\NswImport\NswChamber;
 use OpenAustralia\TWFY\NswImport\NswDay;
 use OpenAustralia\TWFY\NswImport\NswDayLoader;
 use OpenAustralia\TWFY\NswImport\NswMembers;
+use OpenAustralia\TWFY\NswImport\NswStint;
 use OpenAustralia\TWFY\XmlImport\HansardRowWriter;
 use OpenAustralia\TWFY\XmlImport\Messages;
 
@@ -90,7 +91,7 @@ describe('NswDayLoader::load()', function () {
             expect(($this->items)())->toBe(5);
         });
 
-        it('creates the speaker', function () {
+        it('makes a row for the speaker', function () {
             expect(Member::find(NswMembers::memberId(7, NswChamber::LegislativeAssembly))->full_name)->toBe('Ms Ada Example');
         });
 
@@ -108,6 +109,30 @@ describe('NswDayLoader::load()', function () {
 
         it('links the speech to its speaker', function () {
             expect(Hansard::onDay(NswChamber::LegislativeAssembly->value, NSW_LOADER_DATE)->where('htype', 12)->first()->speaker->constituency)->toBe('Exampleton');
+        });
+    });
+
+    describe('with a speaker who is in the database', function () {
+        beforeEach(function () {
+            (new NswMembers())->save(new NswStint(7, NswChamber::LegislativeAssembly, 'Ms', 'Adaline', 'Example', 'Exampleton', 'Example Party', null, 'unknown', null, 'still_in_office'));
+            nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.')]);
+            $this->result = $this->loader->load($this->directory);
+        });
+
+        it('leaves their stored name alone', function () {
+            expect(Member::find(NswMembers::memberId(7, NswChamber::LegislativeAssembly))->first_name)->toBe('Adaline');
+        });
+
+        it('lists no one as missing from the files', function () {
+            expect($this->result['unlisted'])->toBe([]);
+        });
+    });
+
+    describe('with a speaker who is not in the database', function () {
+        it('lists them as missing from the files', function () {
+            nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.')]);
+
+            expect($this->loader->load($this->directory)['unlisted'])->toBe([7]);
         });
     });
 
@@ -218,6 +243,37 @@ describe('NswDay::fromDirectory()', function () {
 
             expect(NswDay::fromDirectory($this->directory)->chamber)->toBe(NswChamber::LegislativeAssembly);
         });
+    });
+});
+
+describe('hansard:load-nsw with two days', function () {
+    beforeEach(function () {
+        nsw_loader_save_day($this->directory . '/later', ['A' => nsw_loader_fragment('First bill', 'I move.')]);
+        File::put($this->directory . '/later/event.json', json_encode([
+            'date' => '2026-03-12',
+'Chamber' => 'Legislative Council',
+'PdfDocId' => 'HANSARD-2-20',
+'TocDocId' => 'HANSARD-2-10',
+'Uncorrected' => false,
+        ]));
+        nsw_loader_save_day($this->directory . '/earlier', ['A' => nsw_loader_fragment('First bill', 'I move.')]);
+        $this->exit = Artisan::call('hansard:load-nsw', ['paths' => [$this->directory]]);
+    });
+
+    it('loads both', function () {
+        expect($this->exit)->toBe(0);
+    });
+
+    it('loads the earlier day first', function () {
+        $output = Artisan::output();
+
+        expect(strpos($output, '2026-03-05'))->toBeLessThan(strpos($output, '2026-03-12'));
+    });
+
+    it('loads only the days in the range', function () {
+        Artisan::call('hansard:load-nsw', ['paths' => [$this->directory], '--from' => '2026-03-10']);
+
+        expect(Artisan::output())->not->toContain('2026-03-05');
     });
 });
 

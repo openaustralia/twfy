@@ -56,13 +56,14 @@ class LoadNswCommand extends Command {
     /**
      * What a load did, in a line.
      *
-     * @param array{items: int, members: int, missing: int, removed: int} $result
+     * @param array{items: int, members: int, missing: int, removed: int, unlisted: list<int>} $result
      *   What the loader returned.
      */
     private function summary(array $result): string {
         return implode(', ', array_filter([
             "{$result['items']} items",
             "{$result['members']} members",
+            $result['unlisted'] !== [] ? count($result['unlisted']) . ' not in the members files (' . implode(', ', $result['unlisted']) . ')' : '',
             $result['missing'] > 0 ? "{$result['missing']} topics were not saved" : '',
             $result['removed'] > 0 ? "{$result['removed']} old items removed" : '',
         ]));
@@ -97,7 +98,7 @@ class LoadNswCommand extends Command {
                 }
             }
         }
-        uasort($days, fn (array $a, array $b): int => [$a['date'], $a['chamber']->value] <=> [$b['date'], $b['chamber']->value]);
+        uasort($days, fn (NswDay $a, NswDay $b): int => [$a->date, $a->chamber->value] <=> [$b->date, $b->chamber->value]);
         return $days;
     }
 

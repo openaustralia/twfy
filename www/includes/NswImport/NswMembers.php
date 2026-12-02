@@ -16,6 +16,16 @@ class NswMembers {
     private const OFFSET = 3000000;
 
     /**
+     * The date member.entered_house holds when it is not known, which is the column's default.
+     */
+    private const UNKNOWN_ENTERED = '1000-01-01';
+
+    /**
+     * The date member.left_house holds for someone still in the chamber.
+     */
+    private const STILL_IN_OFFICE = '9999-12-31';
+
+    /**
      * The member_id of a NSW member's term in a chamber.
      */
     public static function memberId(int $nswId, NswChamber $chamber): int {
@@ -30,7 +40,44 @@ class NswMembers {
     }
 
     /**
-     * Makes sure a member row exists for a speaker, and returns its member_id.
+     * Whether a member row exists for an NSW member, in either chamber.
+     */
+    public function has(int $nswId): bool {
+        return Member::where('person_id', self::personId($nswId))->exists();
+    }
+
+    /**
+     * Saves a member from the members files, replacing what is stored for them.
+     *
+     * @param \OpenAustralia\TWFY\NswImport\NswStint $stint
+     *   The member's period in a chamber.
+     */
+    public function save(NswStint $stint): Member {
+        $member = Member::firstOrNew(['member_id' => self::memberId($stint->nswId, $stint->chamber)]);
+        $member->fill([
+            'house' => $stint->chamber->house(),
+            'person_id' => self::personId($stint->nswId),
+            'title' => $stint->title,
+            'first_name' => $stint->first,
+            'last_name' => $stint->last,
+            'constituency' => $stint->electorate,
+            'party' => $stint->party,
+            'entered_house' => $stint->entered ?? self::UNKNOWN_ENTERED,
+            'left_house' => $stint->left ?? self::STILL_IN_OFFICE,
+            'entered_reason' => $stint->enteredReason,
+            'left_reason' => $stint->leftReason,
+        ])->save();
+
+        return $member;
+    }
+
+    /**
+     * Returns the member_id to give a speaker's speech, making a row for the speaker if they have none.
+     *
+     * A speech can be read out in the other chamber, so the speaker's row is the one for their own chamber, which is
+     * in the members files, and not always the chamber that sat. A member already stored is left as it is, as the
+     * files are where names and dates are kept. A speaker who is not in them gets a row from what the Hansard prints,
+     * in the chamber that sat, until someone adds them to the files.
      *
      * @param int $nswId
      *   The NSW member ID.
@@ -40,51 +87,16 @@ class NswMembers {
      * @param string $electorate
      *   The electorate, or an empty string for a Legislative Council member.
      * @param \OpenAustralia\TWFY\NswImport\NswChamber $chamber
-     *   The chamber the member spoke in.
-     * @param string $date
-     *   The sitting date, as YYYY-MM-DD.
+     *   The chamber that sat.
      */
-    public function ensure(int $nswId, array $names, string $electorate, NswChamber $chamber, string $date): int {
+    public function ensure(int $nswId, array $names, string $electorate, NswChamber $chamber): int {
+        $stored = Member::where('person_id', self::personId($nswId))->orderByRaw('house = ? DESC', [$chamber->house()])->first();
+        if ($stored !== null) {
+            return $stored->member_id;
+        }
+
         $name = $this->name($names);
-        $member = Member::firstOrNew(['member_id' => self::memberId($nswId, $chamber)]);
-
-        if (!$member->exists) {
-            $member->fill([
-                'house' => $chamber->house(),
-                'party' => '',
-                'left_house' => '9999-12-31',
-                'entered_reason' => 'unknown',
-                'left_reason' => 'still_in_office',
-                'person_id' => self::personId($nswId),
-            ]);
-        }
-        if (!$member->exists || $this->replacesName($member, $name)) {
-            $member->fill(['title' => $name['title'], 'first_name' => $name['first'], 'last_name' => $name['last']]);
-        }
-        if ($electorate !== '' && ($member->constituency ?? '') === '') {
-            $member->constituency = $electorate;
-        }
-        if (!$member->exists || $date < $member->entered_house->toDateString()) {
-            $member->entered_house = $date;
-        }
-        $member->save();
-
-        return $member->member_id;
-    }
-
-    /**
-     * Whether a printed name should replace the one stored.
-     *
-     * An office never replaces a person's name, and a shorter form, such as a surname alone, never takes away a first
-     * name already stored.
-     *
-     * @param \OpenAustralia\TWFY\Models\Member $member
-     *   The stored member.
-     * @param array{person: bool, title: string, first: string, last: string} $name
-     *   The printed name's parts.
-     */
-    private function replacesName(Member $member, array $name): bool {
-        return $name['person'] && ($name['first'] !== '' || ($member->first_name ?? '') === '');
+        return $this->save(new NswStint($nswId, $chamber, $name['title'], $name['first'], $name['last'], $electorate, '', null, 'unknown', null, 'still_in_office'))->member_id;
     }
 
     /**
