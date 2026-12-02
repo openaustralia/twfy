@@ -73,13 +73,14 @@ never build HTML from data; shared table parts are anonymous components in `www/
 `config/view.php` compiles views into `storage/framework/views`. Apache can't write into a release, so Capistrano links
 that folder to `shared/` (`linked_dirs` in the umbrella repo), which the infrastructure repo creates writable for `www-data`.
 
-Features not ready for everyone sit behind a flag, built on Laravel Pennant (`www/includes/Features/UserFeatures.php`,
-flags in the `features` table). A flag is off for everyone, whatever their role, except people a Superuser has switched it on for on the
-edit page (`/user/?pg=editother&u=<id>`). Nothing is stored for a visitor
-who is not signed in. Gate a route with the `EnsureFeatureEnabled` middleware, which answers 404, and gate legacy
-output with `UserFeatures::enabledForCurrentUser()`. To launch a feature, take the check out of the code and remove the
-flag: Pennant's `activateForEveryone()` only changes rows that exist, so it is not a launch switch. Add a feature to
-`UserFeatures::all()`.
+Features not ready for everyone sit behind a flag, built on Laravel Pennant's `features` table
+(`www/includes/Features/UserFeatures.php`). A flag is off until a Superuser switches it on for the whole site on the
+admin Features page (`/admin/features.php`). That page can also set it on or off for one person by email, which wins
+over the site's setting until it is removed, and lists only the people who have such a setting. Read flags with
+`UserFeatures`, never Pennant's `Feature::active()`: Pennant saves a value for everyone it checks. Gate a route with
+the `EnsureFeatureEnabled` middleware, which answers 404, and gate legacy output with
+`UserFeatures::enabledForCurrentUser()`. To launch a feature, take the check out of the code and remove the flag. Add a
+feature to `UserFeatures::all()`.
 
 ## Database access
 

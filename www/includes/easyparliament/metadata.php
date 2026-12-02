@@ -182,6 +182,12 @@ class Metadata {
             'parent' => 'admin',
             'url' => 'admin/users.php'
         ],
+        'admin_features' => [
+            'title' => 'Features',
+            'icon' => 'flag',
+            'parent' => 'admin',
+            'url' => 'admin/features.php'
+        ],
 
         // Added by Richard Allan for email alert functions.
 

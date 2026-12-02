@@ -2,94 +2,147 @@
 
 /**
  * @file
- * Who can see a feature that is not ready for everyone. Uses fictional people.
+ * Which features are on, for the whole site and for a person. Uses fictional people.
  */
+
+require_once __DIR__ . '/../bootstrap.php';
 
 use Illuminate\Support\Facades\DB;
 use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Models\User;
 
+uses(TransactionalTestCase::class);
+
 const USER_FEATURES_FEATURE = 'state-parliaments';
 
-/**
- * A person with a role.
- */
-function user_features_person(string $role): User {
-    return User::create([
-        'firstname' => 'Ada',
-        'lastname' => 'Featurespec',
-        'email' => strtolower($role) . '.featurespec@example.test',
-        'status' => $role,
-        'password' => 'a-hash',
-    ]);
-}
-
-afterEach(function () {
-    $scopes = User::where('lastname', 'Featurespec')->pluck('user_id')->map(fn (int $id): string => User::class . '|' . $id);
-    DB::table('features')->whereIn('scope', $scopes)->delete();
-    User::where('lastname', 'Featurespec')->delete();
+beforeEach(function () {
+    $this->person = User::create(['firstname' => 'Ada', 'lastname' => 'Featurespec', 'email' => 'ada.featurespec@example.test', 'status' => 'User', 'password' => 'a-hash']);
 });
 
 describe('UserFeatures::enabledFor()', function () {
-    describe('without a user', function () {
-        it('is off', function () {
+    describe('with nothing switched on', function () {
+        it('is off for a visitor', function () {
+            expect(UserFeatures::enabledFor(null, USER_FEATURES_FEATURE))->toBeFalse();
+        });
+
+        it('is off for a person', function () {
+            expect(UserFeatures::enabledFor($this->person, USER_FEATURES_FEATURE))->toBeFalse();
+        });
+
+        it('is off for a Superuser', function () {
+            $this->person->update(['status' => 'Superuser']);
+
+            expect(UserFeatures::enabledFor($this->person, USER_FEATURES_FEATURE))->toBeFalse();
+        });
+
+        it('saves nothing for the person who asked', function () {
+            UserFeatures::enabledFor($this->person, USER_FEATURES_FEATURE);
+
+            expect(DB::table('features')->count())->toBe(0);
+        });
+    });
+
+    describe('with the site switched on', function () {
+        beforeEach(function () {
+            UserFeatures::setSite(USER_FEATURES_FEATURE, true);
+        });
+
+        it('is on for a visitor', function () {
+            expect(UserFeatures::enabledFor(null, USER_FEATURES_FEATURE))->toBeTrue();
+        });
+
+        it('is on for a person', function () {
+            expect(UserFeatures::enabledFor($this->person, USER_FEATURES_FEATURE))->toBeTrue();
+        });
+
+        it('is off for a person it was set off for', function () {
+            UserFeatures::setOverride($this->person, USER_FEATURES_FEATURE, false);
+
+            expect(UserFeatures::enabledFor($this->person, USER_FEATURES_FEATURE))->toBeFalse();
+        });
+
+        it('follows the site again when the setting is removed', function () {
+            UserFeatures::setOverride($this->person, USER_FEATURES_FEATURE, false);
+            UserFeatures::removeOverride($this->person, USER_FEATURES_FEATURE);
+
+            expect(UserFeatures::enabledFor($this->person, USER_FEATURES_FEATURE))->toBeTrue();
+        });
+    });
+
+    describe('with the site switched off', function () {
+        it('is on for a person it was set on for', function () {
+            UserFeatures::setOverride($this->person, USER_FEATURES_FEATURE, true);
+
+            expect(UserFeatures::enabledFor($this->person, USER_FEATURES_FEATURE))->toBeTrue();
+        });
+
+        it('is still off for a visitor', function () {
+            UserFeatures::setOverride($this->person, USER_FEATURES_FEATURE, true);
+
             expect(UserFeatures::enabledFor(null, USER_FEATURES_FEATURE))->toBeFalse();
         });
     });
 
-    describe('with an ordinary user', function () {
-        it('is off', function () {
-            expect(UserFeatures::enabledFor(user_features_person('User'), USER_FEATURES_FEATURE))->toBeFalse();
-        });
-    });
-
-    describe('with an Administrator or Superuser it was not turned on for', function () {
-        it('is off', function (string $role) {
-            expect(UserFeatures::enabledFor(user_features_person($role), USER_FEATURES_FEATURE))->toBeFalse();
-        })->with(['Administrator', 'Superuser']);
-    });
-
-    describe('when it was turned on for the user', function () {
-        it('is on', function () {
-            $person = user_features_person('User');
-            UserFeatures::change($person, [USER_FEATURES_FEATURE => 'on']);
-
-            expect(UserFeatures::enabledFor($person, USER_FEATURES_FEATURE))->toBeTrue();
-        });
-    });
-
     describe('with a feature that does not exist', function () {
         it('is off', function () {
-            expect(UserFeatures::enabledFor(user_features_person('User'), 'nothing-like-it'))->toBeFalse();
+            UserFeatures::setOverride($this->person, 'nothing-like-it', true);
+
+            expect(UserFeatures::enabledFor($this->person, 'nothing-like-it'))->toBeFalse();
+        });
+
+        it('saves nothing', function () {
+            UserFeatures::setOverride($this->person, 'nothing-like-it', true);
+
+            expect(DB::table('features')->where('name', 'nothing-like-it')->count())->toBe(0);
         });
     });
 });
 
-describe('UserFeatures::change()', function () {
-    describe('when the feature is not chosen', function () {
+describe('UserFeatures::setSite()', function () {
+    describe('switching it off again', function () {
         it('turns it off', function () {
-            $person = user_features_person('User');
-            UserFeatures::change($person, [USER_FEATURES_FEATURE => 'on']);
-            UserFeatures::change($person, []);
+            UserFeatures::setSite(USER_FEATURES_FEATURE, true);
+            UserFeatures::setSite(USER_FEATURES_FEATURE, false);
 
-            expect(UserFeatures::grantedTo($person, USER_FEATURES_FEATURE))->toBeFalse();
+            expect(UserFeatures::siteEnabled(USER_FEATURES_FEATURE))->toBeFalse();
+        });
+    });
+});
+
+describe('UserFeatures::overrides()', function () {
+    describe('with nobody given a setting', function () {
+        it('lists no one', function () {
+            UserFeatures::setSite(USER_FEATURES_FEATURE, true);
+
+            expect(UserFeatures::overrides())->toBeEmpty();
         });
     });
 
-    describe('with a value that is not on', function () {
-        it('leaves it off', function () {
-            $person = user_features_person('User');
-            UserFeatures::change($person, [USER_FEATURES_FEATURE => 'yes']);
+    describe('with a person given a setting', function () {
+        beforeEach(function () {
+            UserFeatures::setOverride($this->person, USER_FEATURES_FEATURE, true);
+            $this->overrides = UserFeatures::overrides();
+        });
 
-            expect(UserFeatures::grantedTo($person, USER_FEATURES_FEATURE))->toBeFalse();
+        it('lists them once', function () {
+            expect($this->overrides)->toHaveCount(1);
+        });
+
+        it('says who', function () {
+            expect($this->overrides->first()['user']->user_id)->toBe($this->person->user_id);
+        });
+
+        it('says what the setting is', function () {
+            expect($this->overrides->first()['on'])->toBeTrue();
         });
     });
 
-    describe('with a feature that does not exist', function () {
-        it('stores nothing', function () {
-            UserFeatures::change(user_features_person('User'), ['nothing-like-it' => 'on']);
+    describe('with a setting removed', function () {
+        it('lists no one', function () {
+            UserFeatures::setOverride($this->person, USER_FEATURES_FEATURE, true);
+            UserFeatures::removeOverride($this->person, USER_FEATURES_FEATURE);
 
-            expect(DB::table('features')->where('name', 'nothing-like-it')->count())->toBe(0);
+            expect(UserFeatures::overrides())->toBeEmpty();
         });
     });
 });

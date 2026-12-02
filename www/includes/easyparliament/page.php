@@ -2949,7 +2949,7 @@ class PAGE {
         foreach ([
             null => ['admin_home'],
             'Reports' => ['admin_searchlogs', 'admin_popularsearches', 'admin_failedsearches', 'admin_statistics', 'admin_api_keys', 'admin_downloads', 'admin_proof'],
-            'Admin' => ['admin_users', 'admin_alerts', 'admin_glossary', 'admin_glossary_pending'],
+            'Admin' => ['admin_users', 'admin_features', 'admin_alerts', 'admin_glossary', 'admin_glossary_pending'],
         ] as $heading => $pages) {
             $sections[] = [
                 'heading' => $heading === '' ? null : $heading,

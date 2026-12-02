@@ -62,7 +62,7 @@ function states_spec_person(string $role): User {
  */
 function states_spec_enabled_person(): User {
     $person = states_spec_person('User');
-    UserFeatures::change($person, [UserFeatures::STATE_PARLIAMENTS => 'on']);
+    UserFeatures::setOverride($person, UserFeatures::STATE_PARLIAMENTS, true);
     return $person;
 }
 
