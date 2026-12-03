@@ -8,8 +8,6 @@
 /**
  * The PHP files under www/ that mention a call.
  *
- * Skips docs/mp/mobile.php, which still calls them and is being removed (openaustralia/openaustralia#943).
- *
  * @return list<string>
  *   Their paths, relative to www/.
  */
@@ -18,7 +16,7 @@ function files_calling(string $call): array {
     $found = [];
     foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($www, FilesystemIterator::SKIP_DOTS)) as $file) {
         $path = $file->getPathname();
-        if ($file->getExtension() !== 'php' || str_ends_with($path, 'docs/mp/mobile.php')) {
+        if ($file->getExtension() !== 'php') {
             continue;
         }
         if (str_contains((string) file_get_contents($path), $call)) {
