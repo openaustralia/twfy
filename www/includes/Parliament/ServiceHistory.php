@@ -81,7 +81,7 @@ final class ServiceHistory {
         return $this->timeline($runs, fn (array $run): array => [
             $run['first']->display_constituency,
             $this->seatDetail($run['first'], $run['last']),
-            House::from($run['first']->house),
+            $run['first']->memberHouse(),
         ]);
     }
 
@@ -151,7 +151,11 @@ final class ServiceHistory {
             }
             [$name, $detail, $house] = $describe($run);
             $current = $run['end']->toDateString() === Member::NO_END_DATE;
-            $start = $run['first']->enteredYearOnly() ? (string) $run['start']->year : null;
+            $start = match (true) {
+                $run['first']->enteredDateUnknown() => 'Unconfirmed',
+                $run['first']->enteredYearOnly() => (string) $run['start']->year,
+                default => null,
+            };
             $entries[] = [
                 'name' => $name,
                 'dates' => $this->span($run['start'], $current ? null : $run['end'], $start),
@@ -168,7 +172,7 @@ final class ServiceHistory {
 
     /**
      * Dates and how long they cover, such as "1 Jul 2005 to 8 Aug 2013 (8 years)". No end means now. A start given as
-     * text is too vague to measure from.
+     * text, such as a year alone or "Unconfirmed", is too vague to measure from.
      */
     private function span(Carbon $start, ?Carbon $end, ?string $startAs = null): string {
         $dates = ($startAs ?? $this->shortDate($start)) . ' to ' . ($end ? $this->shortDate($end) : 'present');
@@ -210,7 +214,7 @@ final class ServiceHistory {
     private function seatDetail(Member $first, Member $last): string {
         $how = array_filter([self::JOINED[$first->entered_reason] ?? null, self::LEFT[$last->left_reason] ?? null]);
 
-        return House::from($first->house)->title() . '.' . ($how ? ' ' . ucfirst(implode('; ', $how)) . '.' : '');
+        return $first->memberHouse()->title() . '.' . ($how ? ' ' . ucfirst(implode('; ', $how)) . '.' : '');
     }
 
 }

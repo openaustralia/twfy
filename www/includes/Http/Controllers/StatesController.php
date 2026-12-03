@@ -3,57 +3,31 @@
 namespace OpenAustralia\TWFY\Http\Controllers;
 
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Carbon;
-use OpenAustralia\TWFY\Models\Hansard;
+use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\NswImport\NswChamber;
 
 /**
- * Pages for the state parliaments. New South Wales is the only one so far.
+ * The State parliaments page. New South Wales is the only parliament with anything loaded so far.
  */
 class StatesController {
 
     /**
-     * The State parliaments page, with the NSW sitting days loaded so far.
+     * Every state and territory with its houses. A house of a state with debates loaded links to its debates and members.
      */
     public function index(): View {
-        $days = Hansard::query()
-          ->whereIn('major', array_column(NswChamber::cases(), 'value'))
-          ->selectRaw('hdate, major, COUNT(*) AS items')
-          ->groupBy('hdate', 'major')
-          ->orderByDesc('hdate')
-          ->get()
-          ->groupBy(fn (Hansard $row): string => $row->hdate->toDateString())
-          ->map(fn ($chambers, string $date): array => [
-              'date' => Carbon::parse($date),
-              'chambers' => collect(NswChamber::cases())
-                ->filter(fn (NswChamber $chamber): bool => $chambers->contains('major', $chamber->value))
-                ->map(fn (NswChamber $chamber): array => [
-                    'name' => $chamber->title(),
-                    'items' => (int) $chambers->firstWhere('major', $chamber->value)->items,
-                    'url' => route('states.nsw.show', [$chamber->slug(), $date]),
-                ])
-                ->values(),
-          ])
-          ->values();
+        $states = array_map(fn (State $state): array => [
+            'name' => $state->title(),
+            'loaded' => $state->isLoaded(),
+            'houses' => $state === State::NewSouthWales
+              ? array_map(fn (NswChamber $chamber): array => [
+                  'name' => $chamber->apiName(),
+                  'debates' => route('states.nsw.debates', $chamber->slug()),
+                  'members' => route('states.nsw.members', $chamber->slug()),
+              ], NswChamber::cases())
+              : array_map(fn (string $house): array => ['name' => $house, 'debates' => null, 'members' => null], $state->houses()),
+        ], State::cases());
 
-        return view('states.index', ['page' => 'states', 'days' => $days]);
-    }
-
-    /**
-     * One NSW chamber's debates on a sitting day.
-     */
-    public function show(string $chamber, string $date): View {
-        $nsw = NswChamber::fromSlug($chamber);
-        $items = Hansard::onDay($nsw->value, $date)->with(['epobject', 'speaker'])->orderBy('hpos')->get();
-        abort_if($items->isEmpty(), 404);
-
-        return view('states.day', [
-            'page' => 'states',
-            'chamber' => $nsw->title(),
-            'date' => Carbon::parse($date),
-            'items' => $items,
-            'isProof' => $items->contains('proof', true),
-        ]);
+        return view('states.index', ['page' => 'states', 'states' => $states]);
     }
 
 }

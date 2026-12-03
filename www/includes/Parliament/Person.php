@@ -7,7 +7,7 @@ use OpenAustralia\TWFY\Enums\House;
 use OpenAustralia\TWFY\Models\Member;
 
 /**
- * Someone who has sat in parliament, made of their rows in the member table, one for each term.
+ * Someone who has sat in parliament, federal or state, made of their rows in the member table, one for each term.
  */
 final class Person {
 
@@ -23,14 +23,14 @@ final class Person {
     }
 
     /**
-     * The person with this id, if they have sat in either house.
+     * The person with this id, if they have sat in any house.
      */
     public static function find(int $id): ?self {
         return self::findMany([$id])->get($id);
     }
 
     /**
-     * The people with these ids who have sat in either house, found in one query.
+     * The people with these ids who have sat in any house, found in one query.
      *
      * @param iterable<int> $ids
      *   The person ids.
@@ -41,7 +41,6 @@ final class Person {
     public static function findMany(iterable $ids): Collection {
         $terms = Member::query()
           ->whereIn('person_id', collect($ids)->unique()->values()->all())
-          ->whereIn('house', array_column(House::cases(), 'value'))
           ->orderByDesc('left_house')
           ->orderByDesc('house')
           ->get();
@@ -86,31 +85,31 @@ final class Person {
     /**
      * The houses they have sat in, the one they left last first.
      *
-     * @return list<\OpenAustralia\TWFY\Enums\House>
+     * @return list<\OpenAustralia\TWFY\Parliament\MemberHouse>
      *   Each house once.
      */
     public function houses(): array {
-        return $this->terms->pluck('house')->unique()->map(fn (int $house): House => House::from($house))->values()->all();
+        return $this->terms->pluck('house')->unique()->map(fn (int $house): MemberHouse => Houses::for($house))->values()->all();
     }
 
     /**
      * Their latest term in a house.
      */
-    public function latestTerm(House $house): ?Member {
-        return $this->terms->firstWhere('house', $house->value);
+    public function latestTerm(MemberHouse $house): ?Member {
+        return $this->terms->firstWhere('house', $house->number());
     }
 
     /**
      * Their earliest term in a house.
      */
-    public function firstTerm(House $house): ?Member {
-        return $this->terms->where('house', $house->value)->sortBy('entered_house')->first();
+    public function firstTerm(MemberHouse $house): ?Member {
+        return $this->terms->where('house', $house->number())->sortBy('entered_house')->first();
     }
 
     /**
      * Whether they sit in a house now.
      */
-    public function sitsIn(House $house): bool {
+    public function sitsIn(MemberHouse $house): bool {
         return $this->latestTerm($house)?->isSitting() ?? false;
     }
 

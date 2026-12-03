@@ -1,0 +1,84 @@
+<?php
+
+namespace OpenAustralia\TWFY\Http\Controllers;
+
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use OpenAustralia\TWFY\Enums\HansardType;
+use OpenAustralia\TWFY\Models\Hansard;
+use OpenAustralia\TWFY\NswImport\NswChamber;
+use OpenAustralia\TWFY\States\DayOutline;
+
+/**
+ * The debates of a NSW chamber: its sitting days, a day's contents, and each topic.
+ */
+class NswDebatesController {
+
+    /**
+     * One chamber's loaded sitting days, newest first.
+     */
+    public function index(NswChamber $chamber): View {
+        $days = Hansard::query()
+          ->where('major', $chamber->value)
+          ->selectRaw('hdate, COUNT(*) AS items')
+          ->groupBy('hdate')
+          ->orderByDesc('hdate')
+          ->get()
+          ->map(fn (Hansard $row): array => [
+              'date' => $row->hdate,
+              'items' => (int) $row->items,
+              'url' => route('states.nsw.show', [$chamber->slug(), $row->hdate->toDateString()]),
+          ]);
+
+        return view('states.debates', ['page' => 'states', 'chamber' => $chamber, 'days' => $days]);
+    }
+
+    /**
+     * A sitting day as a contents list: its proceedings, each with the topics debated under it.
+     */
+    public function show(NswChamber $chamber, Carbon $date): View {
+        $outline = DayOutline::for($chamber, $date);
+        abort_if($outline->isEmpty(), 404);
+
+        return view('states.day', [
+            'page' => 'states',
+            'chamber' => $chamber,
+            'date' => $date,
+            'proceedings' => $outline->groupBy('sectionId')->map(fn (Collection $topics): array => [
+                'name' => $topics->first()['section'],
+                'topics' => $topics->map(fn (array $topic): array => $topic + ['url' => DayOutline::topicUrl($chamber, $date, $topic['number'])])->all(),
+            ])->values(),
+            'isProof' => Hansard::onDay($chamber->value, $date->toDateString())->where('proof', true)->exists(),
+        ]);
+    }
+
+    /**
+     * One topic of a sitting day, with its speeches, and links to the topics either side of it.
+     */
+    public function topic(NswChamber $chamber, Carbon $date, int $topic): View {
+        $outline = DayOutline::for($chamber, $date);
+        $position = $outline->search(fn (array $entry): bool => $entry['number'] === $topic);
+        abort_if($position === false, 404);
+
+        $items = Hansard::onDay($chamber->value, $date->toDateString())
+          ->where('gid', 'like', $chamber->gidPrefix() . $date->toDateString() . '.' . $topic . '.%')
+          ->with(['epobject', 'speaker'])
+          ->orderBy('hpos')
+          ->get();
+        $link = fn (?array $entry): ?array => $entry ? ['title' => $entry['title'], 'url' => DayOutline::topicUrl($chamber, $date, $entry['number'])] : null;
+
+        return view('states.topic', [
+            'page' => 'states',
+            'chamber' => $chamber,
+            'date' => $date,
+            'dayUrl' => route('states.nsw.show', [$chamber->slug(), $date->toDateString()], false),
+            'entry' => $outline[$position],
+            'previous' => $link($outline->get($position - 1)),
+            'next' => $link($outline->get($position + 1)),
+            'items' => $items->reject(fn (Hansard $item): bool => $item->type === HansardType::MajorHeading),
+            'isProof' => $items->contains('proof', true),
+        ]);
+    }
+
+}

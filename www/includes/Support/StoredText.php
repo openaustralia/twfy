@@ -17,6 +17,13 @@ final class StoredText {
     }
 
     /**
+     * Stored HTML as one line of plain text, ready for Blade to escape.
+     */
+    public static function plain(string $html): string {
+        return trim((string) preg_replace('/\s+/', ' ', self::decode(strip_tags($html))));
+    }
+
+    /**
      * The ways the loaders may store some plain text, for matching against a stored column.
      *
      * The loaders leave a field's first apostrophe as it is and write any other as an entity. A word taken from the
