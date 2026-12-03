@@ -136,9 +136,26 @@ describe('ServiceHistory::parties()', function () {
             expect(array_column(history()->parties(), 'name'))->toBe(['Old Party']);
         });
     });
+
+    describe('with a start that is not known', function () {
+        it('says it is unconfirmed and measures nothing from it', function () {
+            history_left_party(97601, 'Old Party', '1000-01-01', '2023-02-01');
+            history_term(97602, '2023-02-01', ['party' => 'New Party']);
+
+            expect(array_column(history()->parties(), 'dates'))->toBe(['Unconfirmed to 1 Feb 2023', '1 Feb 2023 to present (3 years)']);
+        });
+    });
 });
 
 describe('ServiceHistory::seats()', function () {
+    describe('with a start that is not known', function () {
+        it('says it is unconfirmed and measures nothing from it', function () {
+            history_term(97601, '1000-01-01');
+
+            expect(array_column(history()->seats(), 'dates'))->toBe(['Unconfirmed to present']);
+        });
+    });
+
     describe('with a sitting member', function () {
         beforeEach(function () {
             history_term(97601, '2022-05-21');
