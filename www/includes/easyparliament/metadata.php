@@ -576,26 +576,6 @@ class Metadata {
             'url' => 'raw/'
         ],
 
-        'regmem' => [
-            'title' => 'Changes to the Register of Members\' Interests',
-            'url' => 'regmem/'
-        ],
-
-        'regmem_date' => [
-            'url' => 'regmem/',
-            'parent' => 'regmem'
-        ],
-
-        'regmem_mp' => [
-            'url' => 'regmem/',
-            'parent' => 'regmem'
-        ],
-
-        'regmem_diff' => [
-            'url' => 'regmem/',
-            'parent' => 'regmem'
-        ],
-
         'royal' => [
             'title' => 'Royal',
             'url' => 'royal/'
