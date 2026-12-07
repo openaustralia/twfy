@@ -143,12 +143,16 @@ abstract class PageRenderingIntegrationTestCase extends TestCase {
      *   The form variables, as $_POST.
      * @param array $cookies
      *   The cookies, as $_COOKIE.
+     * @param string $uri
+     *   The request address, for a script that hands over to Laravel's router.
+     * @param bool $coverage
+     *   Whether to collect code coverage inside the process, for scripts no other spec runs in this one.
      *
      * @return array
      *   Keys output, stderr, status (the HTTP response code the page set) and
      *   exit.
      */
-    protected function renderPage(string $script, string $method = 'GET', array $query = [], array $post = [], array $cookies = []): array {
+    protected function renderPage(string $script, string $method = 'GET', array $query = [], array $post = [], array $cookies = [], string $uri = '/', bool $coverage = false): array {
         $config = getTestDbConfig();
         $env = [
             'DB_HOST' => $config['host'],
@@ -157,12 +161,17 @@ abstract class PageRenderingIntegrationTestCase extends TestCase {
             'DB_NAME' => $config['name'],
         ];
 
+        // PHP ignores auto_prepend_file for -r code, so the code loads the coverage collector itself.
+        $collect = $coverage && getenv('SUBPROCESS_COVERAGE_DIR')
+            ? 'require ' . var_export(__DIR__ . '/Pest/Support/subprocess-coverage.php', true) . ';'
+            : '';
         $cmd = sprintf(
             'php -d display_errors=stderr -r %s',
             escapeshellarg(
+                $collect .
                 '$_SERVER["DEVICE_TYPE"] = "desktop";' .
                 '$_SERVER["REQUEST_METHOD"] = ' . var_export($method, true) . ';' .
-                '$_SERVER["REQUEST_URI"] = "/";' .
+                '$_SERVER["REQUEST_URI"] = ' . var_export($uri, true) . ';' .
                 '$_SERVER["HTTP_HOST"] = "localhost";' .
                 '$_GET = ' . var_export($query, true) . '; $_POST = ' . var_export($post, true) . '; $_COOKIE = ' . var_export($cookies, true) . ';' .
                 'register_shutdown_function(function () { fwrite(STDERR, "\nSTATUS=" . (http_response_code() ?: 200) . "\n"); });' .
