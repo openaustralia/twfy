@@ -22,7 +22,7 @@ jobs:
           coverage: none # Use 'xdebug' or 'pcov' for code coverage
           tools: composer
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -282,7 +282,7 @@ jobs:
           cat /tmp/twfy-server.log
           exit 1
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
