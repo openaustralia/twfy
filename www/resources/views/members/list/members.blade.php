@@ -2,6 +2,7 @@
 @use('OpenAustralia\TWFY\Enums\MemberOrder')
 @php($count = $members->count())
 @php($withPhotos ??= true)
+@php($withPositions ??= $withPhotos)
 @php($photo = 'box-border h-[86px] w-16 flex-none rounded-md border-2 border-solid ' . $theme->photo)
 <p aria-live="polite" class="!m-0 !mt-3 text-sm !text-slate-600">{{ $count }} {{ Str::plural($house->memberTitle(), $count) }}</p>
 {{-- On a phone the headings are a "Sort by" strip, as each row labels its own values. --}}
@@ -15,7 +16,7 @@
 </li>
 <li class="!m-0 min-w-0 md:flex-[1_1_150px]">@include('members.list.sort-link', ['by' => MemberOrder::Party, 'label' => 'Party'])</li>
 <li class="!m-0 min-w-0 md:flex-[1_1_130px]">@include('members.list.sort-link', ['by' => MemberOrder::Constituency, 'label' => $area])</li>
-<li @if (!$withPhotos) aria-hidden="true" @endif class="!m-0 hidden min-w-0 md:block md:flex-[1.4_1_200px]">{{ $withPhotos ? 'Positions' : '' }}</li>
+<li @if (!$withPositions) aria-hidden="true" @endif class="!m-0 hidden min-w-0 md:block md:flex-[1.4_1_200px]">{{ $withPositions ? 'Positions' : '' }}</li>
 </ul>
 <ul class="!m-0 list-none !p-0">
 @forelse ($members as $member)
@@ -32,7 +33,7 @@
 <div class="min-w-0 flex-[1_1_160px]"><a href="{{ $member->profile_url }}" class="text-[19px] font-bold {{ $theme->link }} !underline">{{ ucfirst($member->full_name) }}</a></div>
 <div class="min-w-0 flex-[1_1_100%] text-[15px] md:flex-[1_1_150px]"><span class="font-semibold md:hidden">Party: </span>@if ($member->party_label !== ''){{ $member->party_label }}@else<span class="italic !text-slate-600">Not recorded</span>@endif</div>
 <div class="min-w-0 flex-[1_1_100%] text-[15px] md:flex-[1_1_130px]"><span class="font-semibold md:hidden">{{ $area }}: </span>{{ $member->display_constituency }}</div>
-@if ($withPhotos)
+@if ($withPositions)
 <div class="min-w-0 flex-[1_1_100%] text-[15px] md:flex-[1.4_1_200px]">
 <span class="font-semibold md:hidden">Positions:</span>
 @forelse ($member->positions as $position)

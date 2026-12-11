@@ -659,3 +659,48 @@ describe('GET /states/nsw/members/{nswId} for someone with a photo from the Aust
         expect(MemberPageStubs::get('/states/nsw/members/4000')->getContent())->toContain('We\'re missing a photo!');
     });
 });
+
+describe('GET /states/nsw/assembly/members with a photo for a member', function () {
+    beforeEach(function () {
+        $this->photo = FILEIMAGEPATH . 'mps/3004000.jpg';
+        file_put_contents($this->photo, 'not a real photo');
+        MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
+        $this->page = fn (): string => MemberPageStubs::get('/states/nsw/assembly/members')->getContent();
+    });
+
+    afterEach(function () {
+        unlink($this->photo);
+    });
+
+    it('shows the photo', function () {
+        expect(($this->page)())->toContain('src="/images/mps/3004000.jpg"');
+    });
+
+    it('has no Positions column', function () {
+        expect(($this->page)())->not->toContain('Positions');
+    });
+});
+
+describe('GET /states/nsw/assembly/{date}/{n} with a photo for the speaker', function () {
+    beforeEach(function () {
+        $this->photo = FILEIMAGEPATH . 'mps/3004000.jpg';
+        file_put_contents($this->photo, 'not a real photo');
+        MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
+    });
+
+    afterEach(function () {
+        unlink($this->photo);
+    });
+
+    it('shows the photo beside their speech', function () {
+        expect(MemberPageStubs::get('/states/nsw/assembly/2026-03-05/1')->getContent())->toContain('src="/images/mps/3004000.jpg"');
+    });
+});
+
+describe('GET /states/nsw/assembly/{date}/{n} with no photo for the speaker', function () {
+    it('shows their initials', function () {
+        MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
+
+        expect(MemberPageStubs::get('/states/nsw/assembly/2026-03-05/1')->getContent())->toContain('>SS<');
+    });
+});

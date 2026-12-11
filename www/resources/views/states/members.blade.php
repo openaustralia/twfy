@@ -4,7 +4,7 @@
     'heading' => 'All New South Wales members',
     'lead' => 'Every member of the ' . $house->title() . '.',
     'area' => 'Electorate',
-    'withPhotos' => false,
+    'withPositions' => false,
     'withDonate' => false,
 ])
 

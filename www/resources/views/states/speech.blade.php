@@ -2,7 +2,7 @@
 <div id="{{ $speech->anchor }}" class="flex items-start gap-5">
 @php($profile = $speech->speaker?->profile_url)
 @if ($profile)
-<a href="{{ $profile }}" aria-hidden="true" tabindex="-1" class="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-full bg-slate-200 text-lg font-semibold !text-slate-600 !no-underline">{{ $speech->speaker->initials }}</a>
+<a href="{{ $profile }}" aria-hidden="true" tabindex="-1" class="flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-200 text-lg font-semibold !text-slate-600 !no-underline">@if ($speech->speaker->avatar_url)<img src="{{ $speech->speaker->avatar_url }}" alt="" width="64" height="64" class="h-16 w-16 object-cover object-top">@else{{ $speech->speaker->initials }}@endif</a>
 @else
 <div class="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-full bg-slate-200 text-lg font-semibold text-slate-600"></div>
 @endif

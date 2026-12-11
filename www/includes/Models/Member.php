@@ -359,6 +359,13 @@ class Member extends Model {
     }
 
     /**
+     * The address of this person's photo for a round avatar, the larger one if there are two, if there is one.
+     */
+    protected function avatarUrl(): Attribute {
+        return Attribute::get(fn (): ?string => find_rep_image($this->person_id)[0]);
+    }
+
+    /**
      * The first letters of the first and last names, such as "GP", for a person with no photo.
      */
     protected function initials(): Attribute {
