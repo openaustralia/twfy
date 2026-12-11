@@ -31,7 +31,7 @@ class Authenticator {
      *   The user, or null if the email and password don't match a user who can sign in.
      *
      * @throws \Illuminate\Validation\ValidationException
-     *   When the password is right but the user hasn't confirmed their email address.
+     *   When the password is right but the user hasn't confirmed their email address. The confirmation email is sent again first.
      */
     public function authenticate(string $email, string $password): ?User {
         $user = User::where('email', $email)->first();
@@ -41,8 +41,10 @@ class Authenticator {
         }
 
         if (!$user->confirmed) {
+            $user->sendConfirmationEmail();
+
             throw ValidationException::withMessages([
-                'email' => ["You haven't confirmed your email address yet. Please follow the link in the email we sent you."],
+                'email' => ["You haven't confirmed your email address yet. We have just sent you the link again, so please follow it."],
             ]);
         }
 
