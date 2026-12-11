@@ -32,9 +32,9 @@ Route::bind('date', function (string $value): Carbon {
     return $date && $date->format('Y-m-d') === $value ? $date : abort(404);
 });
 Route::bind('nswMember', function (string $id): Person {
-    $person = Person::find(NswMembers::personId((int) $id));
+    $personId = NswMembers::storedPersonId((int) $id);
 
-    return $person?->latest()->memberHouse()->state() === State::NewSouthWales ? $person : abort(404);
+    return ($personId === null ? null : Person::find($personId)?->inParliament(State::NewSouthWales)) ?? abort(404);
 });
 
 // Public pages skip the web group, so reading one starts no session. init.php already knows who is signed in.

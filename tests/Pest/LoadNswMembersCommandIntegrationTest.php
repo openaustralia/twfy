@@ -109,3 +109,30 @@ describe('hansard:load-nsw-members', function () {
         });
     });
 });
+
+describe('hansard:load-nsw-members with a links file', function () {
+    beforeEach(function () {
+        ($this->files)("7,Ms,Ada,Example\n", "3000071,7,Ada Example,Legislative Assembly,Exampleton,,,,,\n");
+        File::put($this->directory . '/person-links.csv', "person id,state,state id,name\n10555,NSW,7,Ada Example\n");
+        $this->runLinked = fn (): int => Artisan::call('hansard:load-nsw-members', ['directory' => $this->directory, '--links' => $this->directory . '/person-links.csv']);
+    });
+
+    it('saves a linked member under the person they are linked to', function () {
+        ($this->runLinked)();
+
+        expect(($this->member)(7)->person_id)->toBe(10555);
+    });
+
+    it('moves a member who was saved before the link was added', function () {
+        ($this->run)();
+        ($this->runLinked)();
+
+        expect(($this->member)(7)->person_id)->toBe(10555);
+    });
+
+    it('stops with the link file\'s mistake named', function () {
+        File::put($this->directory . '/person-links.csv', "person id,state,state id,name\nten,NSW,7,Ada Example\n");
+
+        expect(($this->runLinked)())->toBe(1);
+    });
+});

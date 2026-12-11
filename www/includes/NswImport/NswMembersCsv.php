@@ -50,6 +50,10 @@ class NswMembersCsv {
             }
             $memberIds[$memberId] = $line;
             $id = $this->id($row['nsw id'], $where);
+            [$lowest, $highest] = NswMembers::memberIdRange($id);
+            if ($memberId < $lowest || $memberId > $highest) {
+                throw new \RuntimeException("$where: member id $memberId is not $lowest to $highest, the ids for nsw id $id");
+            }
             $person = $people[$id] ?? throw new \RuntimeException("$where: nsw id $id is not in people.csv");
             $this->checkName($row['name'], $person, $id, $where);
             $left = $this->date($row['date ceased to be a member'], $where);
@@ -70,6 +74,37 @@ class NswMembersCsv {
         }
         $this->checkOverlaps($stints);
         return array_values($stints);
+    }
+
+    /**
+     * Reads the parser's person-links.csv, which says which NSW members are also someone in another parliament.
+     *
+     * @param string $path
+     *   The file. Without one, nobody is linked.
+     *
+     * @return array<int, int>
+     *   The person_id each linked NSW member keeps, by NSW member ID. Rows for other states are left out.
+     *
+     * @throws \RuntimeException
+     *   When the file has a mistake. The message says where.
+     */
+    public function links(string $path): array {
+        if (!is_file($path)) {
+            return [];
+        }
+        $links = [];
+        foreach ($this->rows($path, ['person id', 'state', 'state id', 'name']) as $line => $row) {
+            if (strtoupper($row['state']) !== 'NSW') {
+                continue;
+            }
+            $where = "person-links.csv line $line";
+            $nswId = $this->id($row['state id'], $where, 'state id');
+            if (isset($links[$nswId])) {
+                throw new \RuntimeException("$where: nsw id $nswId is listed twice");
+            }
+            $links[$nswId] = $this->id($row['person id'], $where, 'person id');
+        }
+        return $links;
     }
 
     /**

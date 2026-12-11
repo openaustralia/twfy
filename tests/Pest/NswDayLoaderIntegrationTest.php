@@ -131,14 +131,14 @@ describe('NswDayLoader::load()', function () {
     describe('with a speaker who changed party that day', function () {
         beforeEach(function () {
             $members = new NswMembers();
-            $members->save(new NswStint(3009001, 7, NswChamber::LegislativeAssembly, 'Ms', 'Ada', 'Example', 'Exampleton', 'First Party', '2020-01-01', 'general_election', NSW_LOADER_DATE, 'changed_party'));
-            $members->save(new NswStint(3009002, 7, NswChamber::LegislativeAssembly, 'Ms', 'Ada', 'Example', 'Exampleton', 'Second Party', NSW_LOADER_DATE, 'changed_party', null, 'still_in_office'));
+            $members->save(new NswStint(3000073, 7, NswChamber::LegislativeAssembly, 'Ms', 'Ada', 'Example', 'Exampleton', 'First Party', '2020-01-01', 'general_election', NSW_LOADER_DATE, 'changed_party'));
+            $members->save(new NswStint(3000074, 7, NswChamber::LegislativeAssembly, 'Ms', 'Ada', 'Example', 'Exampleton', 'Second Party', NSW_LOADER_DATE, 'changed_party', null, 'still_in_office'));
             nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.')]);
             $this->result = $this->loader->load($this->directory);
         });
 
         it('attributes the speech to the later stint', function () {
-            expect(Hansard::onDay(NswChamber::LegislativeAssembly->value, NSW_LOADER_DATE)->where('htype', 12)->first()->speaker_id)->toBe(3009002);
+            expect(Hansard::onDay(NswChamber::LegislativeAssembly->value, NSW_LOADER_DATE)->where('htype', 12)->first()->speaker_id)->toBe(3000074);
         });
 
         it('lists no one as missing from the files', function () {
@@ -158,6 +158,30 @@ describe('NswDayLoader::load()', function () {
 
         it('gives the name the Hansard printed', function () {
             expect($this->unlisted[7])->toBe('Ms Ada Example');
+        });
+    });
+
+    describe('with a speaker printed only as an office', function () {
+        beforeEach(function () {
+            $fragment = str_replace('Ms ADA EXAMPLE', 'The PRESIDENT', nsw_loader_fragment('First bill', 'I move.'));
+            nsw_loader_save_day($this->directory, ['A' => $fragment]);
+            $this->result = $this->loader->load($this->directory);
+        });
+
+        it('makes no member row', function () {
+            expect(Member::where('last_name', 'The President')->count())->toBe(0);
+        });
+
+        it('shows the office as printed', function () {
+            expect(Epobject::where('body', 'like', '%unknownspeaker%')->where('body', 'like', '%The PRESIDENT%')->count())->toBe(1);
+        });
+
+        it('still lists them as missing from the files', function () {
+            expect($this->result['unlisted'])->toBe([7 => 'The President']);
+        });
+
+        it('does not count them as a member', function () {
+            expect($this->result['members'])->toBe(0);
         });
     });
 

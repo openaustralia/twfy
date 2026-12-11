@@ -4,6 +4,7 @@ namespace OpenAustralia\TWFY\Parliament;
 
 use Illuminate\Support\Collection;
 use OpenAustralia\TWFY\Enums\House;
+use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Models\Member;
 
 /**
@@ -73,6 +74,23 @@ final class Person {
           ->unique('person_id')
           ->values()
           ->toBase();
+    }
+
+    /**
+     * The person as seen from one parliament, with only their terms there, so a page for that parliament heads their
+     * profile with its latest term and counts only its speeches. Someone who has sat in several parliaments is one
+     * person here, with a view for each.
+     *
+     * @param \OpenAustralia\TWFY\Enums\State|null $state
+     *   The state, or null for the Australian Parliament.
+     *
+     * @return self|null
+     *   Null when they have never sat there.
+     */
+    public function inParliament(?State $state): ?self {
+        $terms = $this->terms->filter(fn (Member $term): bool => $term->memberHouse()->state() === $state)->values();
+
+        return $terms->isEmpty() ? null : new self($this->id, $terms);
     }
 
     /**

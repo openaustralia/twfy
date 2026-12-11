@@ -65,7 +65,7 @@ abstract class MemberController {
         $matches = $this->matches($name, $constituency);
         abort_if($matches->isEmpty(), 404);
 
-        $person = Person::find($matches->first()->person_id);
+        $person = Person::find($matches->first()->person_id)->inParliament(null);
 
         return $constituency === null || $this->usesPlus($name, $constituency)
           ? redirect($person->latest()->profile_url)

@@ -2021,6 +2021,7 @@ class PAGE {
     public function generate_member_links($member, $links) {
         // Returns HTML, because the sidebar takes it as a string.
         $person = Person::find($member->person_id());
+        $person = $person->inParliament(null) ?? $person;
         $rows = MemberLinks::for(
             new MemberProfile($person),
             MemberFacts::for($person)

@@ -59,7 +59,7 @@ class NswMemberController {
     public function show(Person $nswMember): View {
         $house = $nswMember->latest()->memberHouse();
         $profile = new MemberProfile($nswMember);
-        $feed = route('states.nsw.member.feed', NswMembers::nswId($nswMember->id), false);
+        $feed = route('states.nsw.member.feed', NswMembers::nswIdOfMember($nswMember->latest()->member_id), false);
 
         return view('states.member', [
             'page' => 'states',
@@ -91,7 +91,7 @@ class NswMemberController {
         $xml = view('states.feed', [
             'title' => (new MemberProfile($nswMember))->name() . "'s recent appearances (OpenAustralia.org)",
             'link' => url($nswMember->latest()->profile_url),
-            'self' => url(route('states.nsw.member.feed', NswMembers::nswId($nswMember->id), false)),
+            'self' => url(route('states.nsw.member.feed', NswMembers::nswIdOfMember($nswMember->latest()->member_id), false)),
             'items' => $items,
         ])->render();
 

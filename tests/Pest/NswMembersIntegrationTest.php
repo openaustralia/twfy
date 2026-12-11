@@ -116,14 +116,6 @@ describe('NswMembers::ensure()', function () {
         });
     });
 
-    describe('with only an office', function () {
-        it('saves the office as the name', function () {
-            $this->members->ensure(NSW_MEMBERS_ID, ['The PRESIDENT'], '', NswChamber::LegislativeAssembly, '2026-03-05');
-
-            expect(($this->member)()->last_name)->toBe('The President');
-        });
-    });
-
     describe('for a member who is stored', function () {
         beforeEach(function () {
             $this->members->save(($this->stint)(['first' => 'Adaline']));
@@ -157,21 +149,21 @@ describe('NswMembers::ensure() for a member of the other chamber', function () {
 
 describe('NswMembers::ensure() for a member with two stints', function () {
     beforeEach(function () {
-        $this->members->save(($this->stint)(['memberId' => 3009001, 'party' => 'First Party', 'entered' => '2020-01-01', 'left' => '2022-05-05', 'leftReason' => 'changed_party']));
-        $this->members->save(($this->stint)(['memberId' => 3009002, 'party' => 'Second Party', 'entered' => '2022-05-05', 'enteredReason' => 'changed_party']));
+        $this->members->save(($this->stint)(['memberId' => 3000073, 'party' => 'First Party', 'entered' => '2020-01-01', 'left' => '2022-05-05', 'leftReason' => 'changed_party']));
+        $this->members->save(($this->stint)(['memberId' => 3000074, 'party' => 'Second Party', 'entered' => '2022-05-05', 'enteredReason' => 'changed_party']));
         $this->forDay = fn (string $date): int => $this->members->ensure(NSW_MEMBERS_ID, ['Ms ADA EXAMPLE'], '', NswChamber::LegislativeAssembly, $date);
     });
 
     it('gives the stint that covers the day', function () {
-        expect(($this->forDay)('2021-06-01'))->toBe(3009001);
+        expect(($this->forDay)('2021-06-01'))->toBe(3000073);
     });
 
     it('gives the later stint on the day it changes', function () {
-        expect(($this->forDay)('2022-05-05'))->toBe(3009002);
+        expect(($this->forDay)('2022-05-05'))->toBe(3000074);
     });
 
     it('gives the latest stint when none covers the day', function () {
-        expect(($this->forDay)('2010-01-01'))->toBe(3009002);
+        expect(($this->forDay)('2010-01-01'))->toBe(3000074);
     });
 
     it('makes no extra row', function () {
@@ -202,5 +194,55 @@ describe('NswMembers::covers()', function () {
         $this->members->save(($this->stint)(['left' => '2024-01-01', 'leftReason' => 'resigned']));
 
         expect($this->members->covers(NSW_MEMBERS_ID, '2024-01-02'))->toBeFalse();
+    });
+});
+
+describe('for a member linked to someone in another parliament', function () {
+    beforeEach(function () {
+        $this->members = new NswMembers([NSW_MEMBERS_ID => 10555]);
+        $this->members->save(($this->stint)());
+    });
+
+    it('saves them under the person they are linked to', function () {
+        expect(($this->member)()->person_id)->toBe(10555);
+    });
+
+    it('still finds their rows to say who covers a day', function () {
+        expect($this->members->covers(NSW_MEMBERS_ID, '2026-03-05'))->toBeTrue();
+    });
+
+    it('gives a speaker the row they already have', function () {
+        expect($this->members->ensure(NSW_MEMBERS_ID, ['Ms ADA EXAMPLE'], 'Exampleton', NswChamber::LegislativeAssembly, '2026-03-05'))->toBe(NswMembers::memberId(NSW_MEMBERS_ID, NswChamber::LegislativeAssembly));
+    });
+
+    it('makes no second row for a speaker', function () {
+        $this->members->ensure(NSW_MEMBERS_ID, ['Ms ADA EXAMPLE'], 'Exampleton', NswChamber::LegislativeAssembly, '2026-03-05');
+
+        expect(Member::where('first_name', 'Ada')->count())->toBe(1);
+    });
+
+    it('moves them when the link is added after they were saved', function () {
+        (new NswMembers())->save(($this->stint)());
+        $this->members->save(($this->stint)());
+
+        expect(($this->member)()->person_id)->toBe(10555);
+    });
+
+    it('names the NSW member from the row, not the person id', function () {
+        expect(NswMembers::nswIdOfMember(($this->member)()->member_id))->toBe(NSW_MEMBERS_ID);
+    });
+});
+
+describe('NswMembers::ensure() for a speaker printed only as an office', function () {
+    beforeEach(function () {
+        $this->id = $this->members->ensure(NSW_MEMBERS_ID, ['The PRESIDENT'], '', NswChamber::LegislativeCouncil, '2020-11-19');
+    });
+
+    it('gives no member', function () {
+        expect($this->id)->toBe(0);
+    });
+
+    it('makes no row', function () {
+        expect(Member::where('last_name', 'The President')->count())->toBe(0);
     });
 });

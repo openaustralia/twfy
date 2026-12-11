@@ -10,6 +10,7 @@ require_once __DIR__ . '/Support/MemberFixtures.php';
 
 use Illuminate\Support\Facades\DB;
 use OpenAustralia\TWFY\Enums\House;
+use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Parliament\Person;
 
@@ -165,4 +166,29 @@ describe('Member party_name', function () {
     it('puts the party in words', function (string $code, string $name) {
         expect((new Member(['party' => $code]))->party_name)->toBe($name);
     })->with('parties');
+});
+
+describe('Person::inParliament()', function () {
+    beforeEach(function () {
+        // A Representative who later sat in the New South Wales Assembly.
+        person_term(97301, ['person_id' => 97300, 'house' => 1, 'constituency' => 'Testville', 'entered_house' => '2007-11-24', 'left_house' => '2013-09-07']);
+        person_term(97302, ['person_id' => 97300, 'house' => 3, 'constituency' => 'Exampleton', 'entered_house' => '2015-03-28']);
+        $this->person = Person::find(97300);
+    });
+
+    it('heads a federal view with the federal term', function () {
+        expect($this->person->inParliament(null)->latest()->member_id)->toBe(97301);
+    });
+
+    it('heads a state view with the state term', function () {
+        expect($this->person->inParliament(State::NewSouthWales)->latest()->member_id)->toBe(97302);
+    });
+
+    it('leaves the whole person with the latest term of all', function () {
+        expect($this->person->latest()->member_id)->toBe(97302);
+    });
+
+    it('is null for a parliament they never sat in', function () {
+        expect($this->person->inParliament(State::Victoria))->toBeNull();
+    });
 });

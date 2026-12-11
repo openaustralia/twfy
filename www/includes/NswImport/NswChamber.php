@@ -87,7 +87,7 @@ enum NswChamber: int implements MemberHouse {
      * {@inheritdoc}
      */
     public function profileUrl(Member $member): string {
-        return route('states.nsw.member', NswMembers::nswId($member->person_id), false);
+        return route('states.nsw.member', NswMembers::nswIdOfMember($member->member_id), false);
     }
 
     /**

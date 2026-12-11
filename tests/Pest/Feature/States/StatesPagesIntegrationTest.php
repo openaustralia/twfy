@@ -71,7 +71,7 @@ beforeEach(function () {
     MemberPageStubs::bind();
 
     Member::create([
-        'member_id' => 3999001,
+        'member_id' => 3040001,
         'house' => 3,
         'title' => 'Mr',
         'first_name' => 'Sam',
@@ -79,13 +79,13 @@ beforeEach(function () {
         'constituency' => 'Testville',
         'entered_house' => '2023-03-25',
         'left_house' => '9999-12-31',
-        'person_id' => 3999000,
+        'person_id' => 3004000,
     ]);
     $bills = states_spec_item('Bills', 1);
     $bill = states_spec_item('Example Bill 2026', 2, ['htype' => 11, 'section_id' => $bills->epobject_id]);
     states_spec_item('<p>I thank the House.</p>', 3, [
         'htype' => 12,
-        'speaker_id' => 3999001,
+        'speaker_id' => 3040001,
         'section_id' => $bills->epobject_id,
         'subsection_id' => $bill->epobject_id,
         'htime' => '10:24:27',
@@ -174,17 +174,17 @@ describe('GET /states', function () {
 
 describe('GET /states/nsw/members/{nswId}', function () {
     it('answers 404 for a visitor who is signed out', function () {
-        expect(MemberPageStubs::get('/states/nsw/members/999000')->getStatusCode())->toBe(404);
+        expect(MemberPageStubs::get('/states/nsw/members/4000')->getStatusCode())->toBe(404);
     });
 
     describe('for someone it was turned on for, reading a profile', function () {
         beforeEach(function () {
             MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
-            $this->page = fn (string $address = '/states/nsw/members/999000'): string => MemberPageStubs::get($address)->getContent();
+            $this->page = fn (string $address = '/states/nsw/members/4000'): string => MemberPageStubs::get($address)->getContent();
         });
 
         it('answers 200', function () {
-            expect(MemberPageStubs::get('/states/nsw/members/999000')->getStatusCode())->toBe(200);
+            expect(MemberPageStubs::get('/states/nsw/members/4000')->getStatusCode())->toBe(200);
         });
 
         it('names the member with the house and state', function () {
@@ -208,7 +208,7 @@ describe('GET /states/nsw/members/{nswId}', function () {
         });
 
         it('says the start is unconfirmed when its date is not known', function () {
-            Member::where('member_id', 3999001)->update(['entered_house' => '1000-01-01']);
+            Member::where('member_id', 3040001)->update(['entered_house' => '1000-01-01']);
             $page = ($this->page)();
 
             expect($page)->toContain('Unconfirmed')->not->toContain('1 January 1000');
@@ -219,7 +219,7 @@ describe('GET /states/nsw/members/{nswId}', function () {
         });
 
         it('links to the member\'s RSS feed', function () {
-            expect(($this->page)())->toContain('href="/states/nsw/members/999000/feed"', 'RSS feed');
+            expect(($this->page)())->toContain('href="/states/nsw/members/4000/feed"', 'RSS feed');
         });
 
         it('leaves out the speaking chart with only one year of speeches', function () {
@@ -229,7 +229,7 @@ describe('GET /states/nsw/members/{nswId}', function () {
         it('draws the speaking chart once they have spoken in two years', function () {
             states_spec_item('<p>Earlier.</p>', 5, [
                 'htype' => 12,
-                'speaker_id' => 3999001,
+                'speaker_id' => 3040001,
                 'hdate' => '2025-06-01',
                 'gid' => 'uk.org.publicwhip/nswla/2025-06-01.1.1',
             ]);
@@ -250,7 +250,7 @@ describe('GET /states/nsw/members/{nswId}', function () {
         });
 
         it('says so when they have no speeches loaded', function () {
-            Hansard::where('speaker_id', 3999001)->update(['speaker_id' => 0]);
+            Hansard::where('speaker_id', 3040001)->update(['speaker_id' => 0]);
 
             expect(($this->page)())->toContain('No speeches have been loaded yet.');
         });
@@ -263,13 +263,13 @@ describe('GET /states/nsw/members/{nswId}', function () {
 
 describe('GET /states/nsw/members/{nswId}/feed', function () {
     it('answers 404 for a visitor who is signed out', function () {
-        expect(MemberPageStubs::get('/states/nsw/members/999000/feed')->getStatusCode())->toBe(404);
+        expect(MemberPageStubs::get('/states/nsw/members/4000/feed')->getStatusCode())->toBe(404);
     });
 
     describe('for someone it was turned on for, reading the feed', function () {
         beforeEach(function () {
             MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
-            $this->feed = fn (): Response => MemberPageStubs::get('/states/nsw/members/999000/feed');
+            $this->feed = fn (): Response => MemberPageStubs::get('/states/nsw/members/4000/feed');
         });
 
         it('is RSS', function () {
@@ -361,7 +361,7 @@ describe('GET /states/nsw/{chamber}/members', function () {
         });
 
         it('shows the party of a member who has one', function () {
-            Member::where('member_id', 3999001)->update(['party' => 'Example Party']);
+            Member::where('member_id', 3040001)->update(['party' => 'Example Party']);
 
             expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->toContain('Example Party')->not->toContain('Not recorded');
         });
@@ -388,7 +388,7 @@ describe('GET /states/nsw/{chamber}/members', function () {
             ob_start();
             $response->sendContent();
             $csv = ob_get_clean();
-            expect($csv)->toContain("\"Person ID\",Name,Party,Electorate\n3999000,\"Sam Sample\",,Testville");
+            expect($csv)->toContain("\"Person ID\",Name,Party,Electorate\n3004000,\"Sam Sample\",,Testville");
         });
 
         it('finds a member by name', function () {
@@ -411,7 +411,7 @@ describe('GET /states/nsw/{chamber}/members', function () {
 
         it('leaves out members who have left', function () {
             Member::create([
-                'member_id' => 3999002,
+                'member_id' => 3040011,
                 'house' => 3,
                 'title' => 'Ms',
                 'first_name' => 'Pat',
@@ -419,9 +419,9 @@ describe('GET /states/nsw/{chamber}/members', function () {
                 'constituency' => 'Otherton',
                 'entered_house' => '2023-03-25',
                 'left_house' => '9999-12-31',
-                'person_id' => 3999003,
+                'person_id' => 3004001,
             ]);
-            Member::where('member_id', 3999001)->update(['left_house' => '2024-01-01']);
+            Member::where('member_id', 3040001)->update(['left_house' => '2024-01-01']);
             $page = MemberPageStubs::get('/states/nsw/assembly/members')->getContent();
 
             expect($page)->not->toContain('Sam Sample')->toContain('Pat Present');
@@ -528,7 +528,7 @@ describe('GET /states/nsw/{chamber}/{date}/{topic}', function () {
         });
 
         it('links the speaker\'s name and initials to their profile', function () {
-            expect(substr_count(($this->page)(), 'href="/states/nsw/members/999000"'))->toBe(2);
+            expect(substr_count(($this->page)(), 'href="/states/nsw/members/4000"'))->toBe(2);
         });
 
         it('shows the speaker\'s initials', function () {
@@ -599,5 +599,26 @@ describe('GET /states/nsw/{chamber}/{date}/{topic}', function () {
                 expect(MemberPageStubs::get('/states/nsw/council/' . STATES_SPEC_DAY . '/1')->getStatusCode())->toBe(404);
             });
         });
+    });
+});
+
+describe('GET /states/nsw/members/{nswId} for someone who was also a federal member', function () {
+    beforeEach(function () {
+        Member::create(['member_id' => 97401, 'house' => 1, 'first_name' => 'Pat', 'last_name' => 'Linked', 'constituency' => 'Federalton', 'entered_house' => '2007-11-24', 'left_house' => '2013-09-07', 'person_id' => 10555]);
+        Member::create(['member_id' => 3040021, 'house' => 3, 'first_name' => 'Pat', 'last_name' => 'Linked', 'constituency' => 'Exampleton', 'entered_house' => '2015-03-28', 'left_house' => '9999-12-31', 'person_id' => 10555]);
+        MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
+        $this->page = fn (): string => MemberPageStubs::get('/states/nsw/members/4002')->getContent();
+    });
+
+    it('answers 200', function () {
+        expect(MemberPageStubs::get('/states/nsw/members/4002')->getStatusCode())->toBe(200);
+    });
+
+    it('heads the profile with the state term', function () {
+        expect(($this->page)())->toContain('Pat Linked', 'Exampleton');
+    });
+
+    it('leaves out the federal electorate', function () {
+        expect(($this->page)())->not->toContain('Federalton');
     });
 });

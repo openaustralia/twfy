@@ -29,7 +29,7 @@ beforeEach(function () {
     };
     // Gives each row a member id of its own, as most specs do not care what they are.
     $this->readRows = function (string $rows): array {
-        $lines = array_map(fn (int $number, string $line): string => (3009000 + $number) . ',' . $line, array_keys($lines = explode("\n", trim($rows))), $lines);
+        $lines = array_map(fn (int $number, string $line): string => (3000000 + (int) $line * 10 + $number + 1) . ',' . $line, array_keys($lines = explode("\n", trim($rows))), $lines);
         return ($this->readRaw)(implode("\n", $lines) . "\n");
     };
 });
@@ -96,7 +96,7 @@ describe('NswMembersCsv::read()', function () {
         });
 
         it('gives each its own member id', function () {
-            expect([$this->stints[0]->memberId, $this->stints[1]->memberId])->toBe([3009000, 3009001]);
+            expect([$this->stints[0]->memberId, $this->stints[1]->memberId])->toBe([3000071, 3000072]);
         });
 
         it('gives each its own party', function () {
@@ -168,5 +168,42 @@ describe('NswMembersCsv::read()', function () {
         it('names a file that is missing', function () {
             expect(fn () => (new NswMembersCsv())->read($this->directory . '/nowhere'))->toThrow(RuntimeException::class, "Can't read");
         });
+    });
+});
+
+describe('NswMembersCsv::read() member ids', function () {
+    it('refuses a member id that is not for the nsw id', function () {
+        ($this->write)(NSW_CSV_PEOPLE, NSW_CSV_HEADER . "3000092,7,Ada Example,Legislative Assembly,,,,,,\n");
+
+        expect($this->read)->toThrow(RuntimeException::class, 'member id 3000092 is not 3000071 to 3000079');
+    });
+});
+
+describe('NswMembersCsv::links()', function () {
+    beforeEach(function () {
+        $this->links = function (string $rows): array {
+            File::put($this->directory . '/person-links.csv', "person id,state,state id,name\n" . $rows);
+            return (new NswMembersCsv())->links($this->directory . '/person-links.csv');
+        };
+    });
+
+    it('gives each linked NSW member the person id they keep', function () {
+        expect(($this->links)("10555,NSW,7,Ada Example\n"))->toBe([7 => 10555]);
+    });
+
+    it('leaves out rows for other states', function () {
+        expect(($this->links)("10555,VIC,7,Ada Example\n"))->toBe([]);
+    });
+
+    it('links nobody when there is no file', function () {
+        expect((new NswMembersCsv())->links($this->directory . '/nowhere.csv'))->toBe([]);
+    });
+
+    it('refuses an NSW member listed twice', function () {
+        expect(fn () => ($this->links)("10555,NSW,7,Ada Example\n10556,NSW,7,Ada Example\n"))->toThrow(RuntimeException::class, 'person-links.csv line 3: nsw id 7 is listed twice');
+    });
+
+    it('refuses a person id that is not a number', function () {
+        expect(fn () => ($this->links)("ten,NSW,7,Ada Example\n"))->toThrow(RuntimeException::class, "'ten' is not a number in the person id column");
     });
 });

@@ -13,16 +13,19 @@ use OpenAustralia\TWFY\NswImport\NswMembersCsv;
 class LoadNswMembersCommand extends Command {
 
     protected $signature = 'hansard:load-nsw-members
-        {directory : The folder holding people.csv and members.csv, such as ../openaustralia-parser/data/nsw}';
+        {directory : The folder holding people.csv and members.csv, such as ../openaustralia-parser/data/nsw}
+        {--links= : The file of people who are the same person in another parliament. Default: person-links.csv beside the folder}';
 
-    protected $description = 'Loads the NSW members files (people.csv and members.csv) into the member table';
+    protected $description = 'Loads the NSW members files (people.csv and members.csv) into the member table, linking people who are also in another parliament';
 
     /**
      * Saves every named member in the files, or none if a file has a mistake.
      */
-    public function handle(NswMembersCsv $csv, NswMembers $members): int {
+    public function handle(NswMembersCsv $csv): int {
+        $directory = rtrim((string) $this->argument('directory'), '/');
         try {
-            $stints = $csv->read((string) $this->argument('directory'));
+            $stints = $csv->read($directory);
+            $members = new NswMembers($csv->links((string) ($this->option('links') ?: dirname($directory) . '/person-links.csv')));
         }
         catch (\RuntimeException $e) {
             $this->components->error($e->getMessage());
