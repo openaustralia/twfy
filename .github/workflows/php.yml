@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Setup PHP 8.3
         uses: shivammathur/setup-php@v2
         with:
@@ -45,7 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Setup PHP 8.3
         uses: shivammathur/setup-php@v2
         with:
@@ -103,9 +103,9 @@ jobs:
           - 9200:9200
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Checkout phplib
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: openaustralia/phplib
           path: phplib-checkout
@@ -134,7 +134,7 @@ jobs:
       # tests/Pest/Xml2dbIntegrationTest.php runs scripts/xml2db.pl, which needs perllib and these Perl modules
       - name: Checkout perllib
         if: matrix.suite == 'Pest'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: openaustralia/perllib
           path: perllib-checkout
@@ -191,7 +191,7 @@ jobs:
       pull-requests: write
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0  # Needed for SonarCloud analysis
       - name: Setup PHP 8.3
@@ -244,9 +244,9 @@ jobs:
           - 3306:3306
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Checkout phplib
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: openaustralia/phplib
           path: phplib-checkout
@@ -324,7 +324,7 @@ jobs:
           - 3306:3306
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Post in-progress schema check comment on PR
         if: github.event_name == 'pull_request'
         uses: marocchino/sticky-pull-request-comment@v2
