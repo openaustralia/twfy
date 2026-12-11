@@ -187,6 +187,10 @@ describe('GET /states/nsw/members/{nswId}', function () {
             expect(MemberPageStubs::get('/states/nsw/members/4000')->getStatusCode())->toBe(200);
         });
 
+        it('links to the member\'s page on the NSW Parliament website', function () {
+            expect(($this->page)())->toContain('href="https://www.parliament.nsw.gov.au/members/Pages/member-details.aspx?pk=4000"', 'NSW Parliament web page for Sam Sample');
+        });
+
         it('names the member with the house and state', function () {
             expect(($this->page)())->toContain('Sam Sample', 'New South Wales Legislative Assembly');
         });

@@ -61,6 +61,13 @@ class NswMembers {
     }
 
     /**
+     * The address of a member's page on the NSW Parliament's website, which numbers members as the Hansard does.
+     */
+    public static function parliamentUrl(int $nswId): string {
+        return 'https://www.parliament.nsw.gov.au/members/Pages/member-details.aspx?pk=' . $nswId;
+    }
+
+    /**
      * The NSW member ID of a member row made by memberId().
      */
     public static function nswIdOfMember(int $memberId): int {

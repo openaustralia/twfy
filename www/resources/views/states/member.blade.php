@@ -22,6 +22,9 @@
 </div>
 <aside aria-label="More about this person" class="mt-8 flex flex-col gap-5 lg:mt-0 lg:w-80 lg:flex-none">
 <x-members.donate :theme="$theme" />
+<x-members.panel title="More useful links for this person">
+@include('members.show.links', ['class' => $theme->link . ' !underline', 'listClass' => '!m-0 !pl-5 text-base !text-slate-700'])
+</x-members.panel>
 <x-members.journalist />
 </aside>
 </div>

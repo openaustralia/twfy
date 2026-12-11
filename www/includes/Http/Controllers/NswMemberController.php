@@ -4,6 +4,7 @@ namespace OpenAustralia\TWFY\Http\Controllers;
 
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Carbon;
+use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Http\CsvDownload;
 use OpenAustralia\TWFY\Http\HouseTheme;
 use OpenAustralia\TWFY\Http\Requests\MemberListRequest;
@@ -11,6 +12,7 @@ use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\NswImport\NswChamber;
 use OpenAustralia\TWFY\NswImport\NswMembers;
 use OpenAustralia\TWFY\Parliament\MemberProfile;
+use OpenAustralia\TWFY\Parliament\OtherParliaments;
 use OpenAustralia\TWFY\Parliament\Person;
 use OpenAustralia\TWFY\Parliament\ServiceHistory;
 use OpenAustralia\TWFY\Parliament\SpeakingRecord;
@@ -72,6 +74,10 @@ class NswMemberController {
             'theme' => HouseTheme::for($house),
             'photo' => null,
             'speaking' => SpeakingRecord::for($nswMember),
+            'links' => [
+                ...OtherParliaments::for($nswMember, State::NewSouthWales),
+                ['url' => NswMembers::parliamentUrl(NswMembers::nswIdOfMember($nswMember->latest()->member_id)), 'text' => 'NSW Parliament web page for ' . $profile->name(), 'source' => null],
+            ],
             'feed' => $feed,
             'back' => ['url' => route('states.nsw.members', $house->slug(), false), 'label' => 'All ' . $house->title() . ' members'],
             'speeches' => MemberSpeeches::for($nswMember),

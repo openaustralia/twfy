@@ -17,6 +17,7 @@ use OpenAustralia\TWFY\Parliament\MemberLinks;
 use OpenAustralia\TWFY\Parliament\MemberProfile;
 use OpenAustralia\TWFY\Parliament\MemberStatistics;
 use OpenAustralia\TWFY\Parliament\MemberUrls;
+use OpenAustralia\TWFY\Parliament\OtherParliaments;
 use OpenAustralia\TWFY\Parliament\Person;
 use OpenAustralia\TWFY\Parliament\RecentSpeeches;
 use OpenAustralia\TWFY\Parliament\ServiceHistory;
@@ -166,7 +167,7 @@ abstract class MemberController {
             'memberTitle' => $house->memberTitle(),
             'back' => ['url' => route($house === House::Senate ? 'senators.index' : 'representatives.index', [], false), 'label' => 'All ' . $house->memberTitle() . 's'],
             'facts' => $facts,
-            'links' => MemberLinks::for($profile, $facts),
+            'links' => [...OtherParliaments::for($person, null), ...MemberLinks::for($profile, $facts)],
             'statistics' => new MemberStatistics($person, $facts),
             'speeches' => $speeches->for($person->id),
             'speaking' => SpeakingRecord::for($person),
