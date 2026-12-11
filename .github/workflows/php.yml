@@ -217,7 +217,7 @@ jobs:
       - name: SonarQube Scan
         # Dependabot runs get no repository secrets, so the scan can't sign in
         if: github.actor != 'dependabot[bot]'
-        uses: SonarSource/sonarqube-scan-action@v8.1.0
+        uses: SonarSource/sonarqube-scan-action@v8.5.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
