@@ -79,11 +79,12 @@ final class ServiceHistory {
             $runs[] = ['seat' => $seat, 'start' => $term->entered_house, 'end' => $term->left_house, 'first' => $term, 'last' => $term];
         }
 
-        return $this->timeline($runs, fn (array $run): array => [
-            $run['first']->display_constituency,
-            $this->seatDetail($run['first'], $run['last']),
-            $run['first']->memberHouse(),
-        ]);
+        return $this->timeline($runs, function (array $run): array {
+            // A seat with no electorate, such as the NSW Legislative Council, is named for its house.
+            $name = $run['first']->display_constituency ?: $run['first']->memberHouse()->title();
+
+            return [$name, $this->seatDetail($run['first'], $run['last'], $name), $run['first']->memberHouse()];
+        });
     }
 
     /**
@@ -210,16 +211,18 @@ final class ServiceHistory {
     }
 
     /**
-     * The house of a seat, and how they came to it and left it.
+     * The house of a seat, and how they came to it and left it. The house is left out when the seat is named for it.
      */
-    private function seatDetail(Member $first, Member $last): string {
+    private function seatDetail(Member $first, Member $last, string $name): ?string {
         $joined = self::JOINED[$first->entered_reason] ?? null;
         if ($joined && $first->memberHouse()->state()) {
             $joined = str_replace('federal', 'state', $joined);
         }
         $how = array_filter([$joined, self::LEFT[$last->left_reason] ?? null]);
+        $house = $first->memberHouse()->title();
+        $how = $how ? ucfirst(implode('; ', $how)) . '.' : '';
 
-        return $first->memberHouse()->title() . '.' . ($how ? ' ' . ucfirst(implode('; ', $how)) . '.' : '');
+        return $name === $house ? ($how ?: null) : $house . '.' . ($how ? ' ' . $how : '');
     }
 
 }

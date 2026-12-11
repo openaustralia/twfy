@@ -241,3 +241,17 @@ describe('ServiceHistory across parliaments', function () {
         expect(array_column(history()->parties(), 'name'))->toBe(['Example Party']);
     });
 });
+
+describe('ServiceHistory::seats() for a seat with no electorate', function () {
+    beforeEach(function () {
+        history_term(97601, '1995-03-25', ['house' => 4, 'constituency' => '', 'left_house' => '2003-02-28', 'entered_reason' => 'general_election']);
+    });
+
+    it('names the seat for its house', function () {
+        expect(history()->seats()[0]['name'])->toBe('New South Wales Legislative Council');
+    });
+
+    it('does not repeat the house in the detail', function () {
+        expect(history()->seats()[0]['detail'])->toBe('Entered at a state election.');
+    });
+});
