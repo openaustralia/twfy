@@ -637,3 +637,25 @@ describe('GET /states/nsw/members/{nswId} for someone who was also a federal mem
         expect(($this->page)())->toContain('Pat Linked in the Australian Parliament');
     });
 });
+
+describe('GET /states/nsw/members/{nswId} for someone with a photo from the Australian Parliament', function () {
+    beforeEach(function () {
+        $this->photo = FILEIMAGEPATH . 'mps/97406.jpg';
+        file_put_contents($this->photo, 'not a real photo');
+        Member::create(['member_id' => 97406, 'house' => 1, 'first_name' => 'Pia', 'last_name' => 'Pictured', 'constituency' => 'Photoville', 'entered_house' => '2007-11-24', 'left_house' => '2013-09-07', 'person_id' => 97406]);
+        Member::create(['member_id' => 3040061, 'house' => 3, 'first_name' => 'Pia', 'last_name' => 'Pictured', 'constituency' => 'Picturetown', 'entered_house' => '2019-03-23', 'left_house' => '9999-12-31', 'person_id' => 97406]);
+        MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
+    });
+
+    afterEach(function () {
+        unlink($this->photo);
+    });
+
+    it('shows their photo', function () {
+        expect(MemberPageStubs::get('/states/nsw/members/4006')->getContent())->toContain('src="/images/mps/97406.jpg"')->not->toContain('We\'re missing a photo!');
+    });
+
+    it('asks for a photo of someone who has none', function () {
+        expect(MemberPageStubs::get('/states/nsw/members/4000')->getContent())->toContain('We\'re missing a photo!');
+    });
+});

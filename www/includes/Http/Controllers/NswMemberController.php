@@ -62,6 +62,8 @@ class NswMemberController {
         $house = $nswMember->latest()->memberHouse();
         $profile = new MemberProfile($nswMember);
         $feed = route('states.nsw.member.feed', NswMembers::nswIdOfMember($nswMember->latest()->member_id), false);
+        // Photos are filed by person id, so someone who was in the Australian Parliament too has theirs here.
+        [$photo] = find_rep_image($nswMember->id);
 
         return view('states.member', [
             'page' => 'states',
@@ -72,7 +74,7 @@ class NswMemberController {
             'person' => $nswMember,
             'house' => $house,
             'theme' => HouseTheme::for($house),
-            'photo' => null,
+            'photo' => $photo,
             'speaking' => SpeakingRecord::for($nswMember),
             'links' => [
                 ...OtherParliaments::for($nswMember, State::NewSouthWales),
