@@ -4,6 +4,7 @@ namespace OpenAustralia\TWFY\Http\Controllers;
 
 use Illuminate\Contracts\View\View;
 use OpenAustralia\TWFY\Enums\State;
+use OpenAustralia\TWFY\Http\HouseTheme;
 use OpenAustralia\TWFY\NswImport\NswChamber;
 
 /**
@@ -17,6 +18,7 @@ class StatesController {
     public function index(): View {
         $states = array_map(fn (State $state): array => [
             'name' => $state->title(),
+            'theme' => HouseTheme::forState($state),
             'loaded' => $state->isLoaded(),
             'houses' => $state === State::NewSouthWales
               ? array_map(fn (NswChamber $chamber): array => [

@@ -6,6 +6,7 @@
  */
 
 require_once __DIR__ . '/../../../bootstrap.php';
+require_once __DIR__ . '/../../../../www/includes/utility.php';
 require_once __DIR__ . '/../../Support/MemberPageStubs.php';
 
 use OpenAustralia\TWFY\Features\UserFeatures;
@@ -161,6 +162,12 @@ describe('GET /states', function () {
                 'href="http://localhost/states/nsw/council"',
                 'href="http://localhost/states/nsw/council/members"',
             );
+        });
+
+        it('colours each card in its state\'s colours', function () {
+            $page = ($this->page)();
+
+            expect($page)->toContain('h-2 bg-sky-800', 'h-2 bg-[#6b1230]', 'h-2 bg-neutral-900');
         });
 
         it('greys out the states that are not added yet, without links for their houses', function () {
@@ -622,7 +629,11 @@ describe('GET /states/nsw/members/{nswId} for someone who was also a federal mem
         expect(($this->page)())->toContain('Pat Linked', 'Exampleton');
     });
 
-    it('leaves out the federal electorate', function () {
-        expect(($this->page)())->not->toContain('Federalton');
+    it('lists the federal seat in the history', function () {
+        expect(($this->page)())->toContain('Electorate history', 'Federalton');
+    });
+
+    it('links to the federal profile', function () {
+        expect(($this->page)())->toContain('Pat Linked in the Australian Parliament');
     });
 });

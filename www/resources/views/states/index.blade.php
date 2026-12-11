@@ -15,19 +15,21 @@
 <h3 id="parliaments" class="text-2xl font-bold text-slate-900">States and territories</h3>
 <ul class="m-0 mt-4 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
 @foreach ($states as $state)
-<li class="rounded-xl border border-solid p-4 {{ $state['loaded'] ? 'border-teal-200 bg-white' : 'border-slate-200 bg-slate-50' }}">
+<li class="overflow-hidden rounded-xl border border-solid {{ $state['loaded'] ? $state['theme']->rule . ' bg-white' : 'border-slate-200 bg-slate-50' }}">
+<div aria-hidden="true" class="h-2 {{ $state['theme']->hero }}"></div>
+<div class="p-4">
 <h4 class="text-lg font-bold {{ $state['loaded'] ? 'text-slate-900' : 'text-slate-400' }}">
 {{ $state['name'] }}
 </h4>
-<p class="mt-1 text-xs font-semibold uppercase tracking-wide {{ $state['loaded'] ? 'text-teal-700' : 'text-slate-500' }}">{{ $state['loaded'] ? 'Debates available' : 'Not added yet' }}</p>
+<p class="mt-1 text-xs font-semibold uppercase tracking-wide {{ $state['loaded'] ? $state['theme']->link : 'text-slate-500' }}">{{ $state['loaded'] ? 'Debates available' : 'Not added yet' }}</p>
 <ul class="m-0 mt-3 list-none space-y-3 p-0">
 @foreach ($state['houses'] as $house)
 <li>
 <p class="font-semibold {{ $state['loaded'] ? 'text-slate-900' : 'text-slate-400' }}">{{ $house['name'] }}</p>
 <p class="mt-1 flex gap-4 text-sm">
 @if ($house['debates'])
-<a href="{{ $house['debates'] }}" class="font-medium !text-teal-700 underline hover:!text-teal-900">Debates</a>
-<a href="{{ $house['members'] }}" class="font-medium !text-teal-700 underline hover:!text-teal-900">Members</a>
+<a href="{{ $house['debates'] }}" class="font-medium {{ $state['theme']->link }} underline hover:no-underline">Debates</a>
+<a href="{{ $house['members'] }}" class="font-medium {{ $state['theme']->link }} underline hover:no-underline">Members</a>
 @else
 <span class="text-slate-400" aria-disabled="true">Debates</span>
 <span class="text-slate-400" aria-disabled="true">Members</span>
@@ -36,6 +38,7 @@
 </li>
 @endforeach
 </ul>
+</div>
 </li>
 @endforeach
 </ul>

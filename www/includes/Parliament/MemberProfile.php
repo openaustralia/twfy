@@ -134,7 +134,8 @@ final class MemberProfile {
      */
     public function since(): ?array {
         $house = $this->person->latest()->memberHouse();
-        $history = new ServiceHistory($this->person);
+        // Service in other parliaments counts: it means the timelines, not a single start date.
+        $history = new ServiceHistory(Person::find($this->person->id) ?? $this->person);
         // A second seat, house or break in service each add a seat entry.
         $simple = $this->person->sitsIn($house) && count($history->seats()) === 1 && $history->partyNotice() === null;
         if (!$simple) {
