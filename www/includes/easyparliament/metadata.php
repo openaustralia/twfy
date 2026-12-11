@@ -201,10 +201,6 @@ class Metadata {
             'title' => 'OpenAustralia.org Email Alerts',
             'url' => 'alert/',
         ],
-        'alertconfirm' => [
-            'track' => true,
-            'url' => 'alert/confirm/'
-        ],
         'alertconfirmfailed' => [
             'title' => 'Oops!',
             'track' => true,
@@ -214,10 +210,6 @@ class Metadata {
             'title' => 'Alert Confirmed!',
             'track' => true,
             'url' => 'alert/confirm/'
-        ],
-        'alertdelete' => [
-            'track' => true,
-            'url' => 'alert/delete/'
         ],
         'alertdeletefailed' => [
             'title' => 'Oops!',
@@ -278,11 +270,6 @@ class Metadata {
             'title' => 'API Key',
             'parent' => 'api_front',
             'url' => 'api/'
-        ],
-
-        'cards' => [
-            'title' => 'MP Stats Cards',
-            'url' => 'cards/'
         ],
 
         'contact' => [
@@ -495,10 +482,6 @@ class Metadata {
             'url' => 'email/'
         ],
         // The directory MPs' RSS feeds are stored in.
-        'mp_rss' => [
-            'url' => 'rss/mp/'
-        ],
-
         'mps' => [
             'menu' => [
                 'text' => 'Representatives',
@@ -520,12 +503,6 @@ class Metadata {
             'track' => true,
             'url' => 'ni/',
             'session_vars' => ['id'],
-        ],
-        'nidebatesday' => [
-            'parent' => 'nidebatesfront',
-            'session_vars' => ['d'],
-            'track' => true,
-            'url' => 'ni/',
         ],
         'nidebatesfront' => [
             'menu' => [
@@ -570,12 +547,6 @@ class Metadata {
             'url' => 'pbc/',
             'parent' => 'pbc_front',
         ],
-        'pbc_bill' => [
-            'title' => '',
-            'url' => 'pbc/',
-            'parent' => 'pbc_front',
-            'session_vars' => ['bill'],
-        ],
         'pbc_clause' => [
             'parent' => 'pbc_front',
             'url' => 'pbc/',
@@ -585,31 +556,6 @@ class Metadata {
             'parent' => 'pbc_front',
             'url' => 'pbc/',
             'session_vars' => ['id'],
-        ],
-
-        'raw' => [
-            'title' => 'Raw data',
-            'url' => 'raw/'
-        ],
-
-        'regmem' => [
-            'title' => 'Changes to the Register of Members\' Interests',
-            'url' => 'regmem/'
-        ],
-
-        'regmem_date' => [
-            'url' => 'regmem/',
-            'parent' => 'regmem'
-        ],
-
-        'regmem_mp' => [
-            'url' => 'regmem/',
-            'parent' => 'regmem'
-        ],
-
-        'regmem_diff' => [
-            'url' => 'regmem/',
-            'parent' => 'regmem'
         ],
 
         'royal' => [
@@ -648,9 +594,6 @@ class Metadata {
             'track' => true,
             'url' => 'news/archives/'
         ],
-        'sitenews_atom' => [
-            'url' => 'news/atom.xml'
-        ],
         'sitenews_date' => [
             'parent' => 'sitenews',
             'rss' => 'news/index.rdf',
@@ -665,10 +608,6 @@ class Metadata {
         'sitenews_rss1' => [
             'url' => 'news/index.rdf'
         ],
-        'sitenews_rss2' => [
-            'url' => 'news/index.xml'
-        ],
-
         'skin' => [
             'title' => 'Skin this site',
             'url' => 'skin/'
@@ -686,12 +625,6 @@ class Metadata {
             'track' => true,
             'url' => 'sp/',
             'session_vars' => ['id'],
-        ],
-        'spdebatesday' => [
-            'parent' => 'spdebatesfront',
-            'session_vars' => ['d'],
-            'track' => true,
-            'url' => 'sp/',
         ],
         'spdebatesfront' => [
             'menu' => [
@@ -714,10 +647,6 @@ class Metadata {
             'url' => 'spwrans/',
             'session_vars' => ['id']
         ],
-        'spwransday' => [
-            'parent' => 'spwransfront',
-            'url' => 'spwrans/'
-        ],
         'spwransfront' => [
             'menu' => [
                 'text' => 'SP written answers',
@@ -727,33 +656,15 @@ class Metadata {
             'title' => 'Scottish Parliament Written answers',
             'url' => 'spwrans/'
         ],
-        'spwransmp' => [
-            'parent' => 'spwransfront',
-            'title' => 'For questions asked by ',
-            'url' => 'spwrans/'
-        ],
         'spwransyear' => [
             'parent' => 'spwransfront',
             'title' => 'Scottish Parliament Written answers for ',
             'url' => 'spwrans/'
         ],
 
-        'useralerts' => [
-            'menu' => [
-                'text' => 'Email Alerts',
-                'title' => 'Check your email alerts'
-            ],
-            'title' => 'Your Email Alerts',
-            'url' => 'user/alerts/',
-            'parent' => 'userviewself'
-        ],
         'userchangepc' => [
             'title' => 'Change your Representative',
             'url' => 'user/changepc/'
-        ],
-        'userconfirm' => [
-            // Deprecated     'track'            => true,.
-            'url' => 'user/confirm/'
         ],
         'userconfirmed' => [
             'sidebar' => 'userconfirmed',
@@ -839,11 +750,6 @@ class Metadata {
             'url' => 'whall/',
             'session_vars' => ['id'],
         ],
-        'whallday' => [
-            'parent' => 'whallfront',
-            'session_vars' => ['d'],
-            'url' => 'whall/',
-        ],
         'whallfront' => [
             'menu' => [
                 'text' => 'Westminster Hall',
@@ -864,11 +770,6 @@ class Metadata {
             'parent' => 'wmsfront',
             'url' => 'wms/',
             'session_vars' => ['id']
-        ],
-        'wmsday' => [
-            'parent' => 'wmsfront',
-            'session_vars' => ['d'],
-            'url' => 'wms/'
         ],
         'wmsfront' => [
             'menu' => [
@@ -891,10 +792,6 @@ class Metadata {
             'url' => 'wrans/',
             'session_vars' => ['id']
         ],
-        'wransday' => [
-            'parent' => 'wransfront',
-            'url' => 'wrans/'
-        ],
         'wransfront' => [
             'menu' => [
                 'text' => 'Written Answers',
@@ -902,11 +799,6 @@ class Metadata {
             ],
             'parent' => 'hansard',
             'title' => 'Written answers',
-            'url' => 'wrans/'
-        ],
-        'wransmp' => [
-            'parent' => 'wransfront',
-            'title' => 'For questions asked by ',
             'url' => 'wrans/'
         ],
         'wransyear' => [

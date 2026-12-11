@@ -27,6 +27,7 @@ jobs:
         run: ln -s ${{ github.workspace }}/perllib-checkout ../perllib
       - name: Install Perl dependencies
         run: |
+          sudo apt-get update
           sudo apt-get install -y \
             libdbd-mysql-perl \
             libdbi-perl \

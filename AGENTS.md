@@ -37,8 +37,8 @@ The Representative and Senator pages (lists, profiles, and the postcode and ID l
 controllers in `www/includes/Http/Controllers/` and Blade views that extend `layout.legacy`, which draws them between
 the legacy header and footer (`Http\LegacyLayout`). `www/includes/Parliament/` holds what a profile says about a
 person. Their routes skip the `web` middleware group, so reading a public page starts no session, and `Http\Visitor`
-reads and keeps the visitor's electorate. The old pages under `www/docs/mp*` and `www/docs/senators` stay until
-production sends these addresses to Laravel.
+reads and keeps the visitor's electorate. The old pages under `www/docs/mp*` and `www/docs/senators` are gone, as
+every Apache config sends these addresses to Laravel.
 
 Sign-in and password reset are Laravel's (Fortify). `www/docs/laravel.php` loads the legacy bootstrap first so
 `LoginPage`, `PasswordPages` and `ErrorPage` (in `www/includes/Auth/`) can draw their pages with the legacy `$PAGE`. Laravel's own error pages are Blade views and
