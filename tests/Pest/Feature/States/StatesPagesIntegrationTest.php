@@ -188,7 +188,7 @@ describe('GET /states/nsw/members/{nswId}', function () {
         });
 
         it('names the member with the house and state', function () {
-            expect(($this->page)())->toContain('Mr Sam Sample', 'New South Wales Legislative Assembly');
+            expect(($this->page)())->toContain('Sam Sample', 'New South Wales Legislative Assembly');
         });
 
         it('shows their electorate', function () {
@@ -281,7 +281,7 @@ describe('GET /states/nsw/members/{nswId}/feed', function () {
         });
 
         it('names the member in the channel title', function () {
-            expect(($this->feed)()->getContent())->toContain('Mr Sam Sample');
+            expect(($this->feed)()->getContent())->toContain('Sam Sample');
         });
 
         it('has an item for their speech, with its topic and a link to where it was said', function () {
@@ -337,7 +337,7 @@ describe('GET /states/nsw/{chamber}/members', function () {
         it('lists the members sitting in the chamber with their electorate', function () {
             $page = MemberPageStubs::get('/states/nsw/assembly/members')->getContent();
 
-            expect($page)->toContain('New South Wales Legislative Assembly', 'All New South Wales members', 'Mr Sam Sample', 'Testville');
+            expect($page)->toContain('New South Wales Legislative Assembly', 'All New South Wales members', 'Sam Sample', 'Testville');
         });
 
         it('is as wide as the federal list', function () {
@@ -388,11 +388,11 @@ describe('GET /states/nsw/{chamber}/members', function () {
             ob_start();
             $response->sendContent();
             $csv = ob_get_clean();
-            expect($csv)->toContain("\"Person ID\",Name,Party,Electorate\n3999000,\"Mr Sam Sample\",,Testville");
+            expect($csv)->toContain("\"Person ID\",Name,Party,Electorate\n3999000,\"Sam Sample\",,Testville");
         });
 
         it('finds a member by name', function () {
-            expect(MemberPageStubs::get('/states/nsw/assembly/members?q=Sample')->getContent())->toContain('Mr Sam Sample');
+            expect(MemberPageStubs::get('/states/nsw/assembly/members?q=Sample')->getContent())->toContain('Sam Sample');
         });
 
         it('says so when no member matches the search', function () {
@@ -424,7 +424,7 @@ describe('GET /states/nsw/{chamber}/members', function () {
             Member::where('member_id', 3999001)->update(['left_house' => '2024-01-01']);
             $page = MemberPageStubs::get('/states/nsw/assembly/members')->getContent();
 
-            expect($page)->not->toContain('Sam Sample')->toContain('Ms Pat Present');
+            expect($page)->not->toContain('Sam Sample')->toContain('Pat Present');
         });
     });
 });
@@ -524,7 +524,7 @@ describe('GET /states/nsw/{chamber}/{date}/{topic}', function () {
         });
 
         it('names the speaker with their electorate', function () {
-            expect(($this->page)())->toContain('Mr Sam Sample', '(Testville)');
+            expect(($this->page)())->toContain('Sam Sample', '(Testville)');
         });
 
         it('links the speaker\'s name and initials to their profile', function () {

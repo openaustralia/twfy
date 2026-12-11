@@ -348,10 +348,14 @@ class Member extends Model {
     }
 
     /**
-     * The name with any title, such as "Ms Jane Citizen", ready to show.
+     * The name, ready to show, with any title such as "Ms Jane Citizen" for the Australian Parliament. State members
+     * are shown without one, as federal members are.
      */
     protected function fullName(): Attribute {
-        return Attribute::get(fn (): string => StoredText::decode(trim($this->title . ' ' . $this->first_name . ' ' . $this->last_name)));
+        return Attribute::get(function (): string {
+            $title = $this->memberHouse()->state() === null ? $this->title : '';
+            return StoredText::decode(trim($title . ' ' . $this->first_name . ' ' . $this->last_name));
+        });
     }
 
     /**

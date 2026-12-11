@@ -92,7 +92,7 @@ describe('NswDayLoader::load()', function () {
         });
 
         it('makes a row for the speaker', function () {
-            expect(Member::find(NswMembers::memberId(7, NswChamber::LegislativeAssembly))->full_name)->toBe('Ms Ada Example');
+            expect(Member::find(NswMembers::memberId(7, NswChamber::LegislativeAssembly))->full_name)->toBe('Ada Example');
         });
 
         it('counts the speaker once', function () {

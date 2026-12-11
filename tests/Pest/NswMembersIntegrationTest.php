@@ -46,7 +46,7 @@ describe('NswMembers::save()', function () {
         });
 
         it('saves the name', function () {
-            expect(($this->member)()->full_name)->toBe('Ms Ada Example');
+            expect(($this->member)()->full_name)->toBe('Ada Example');
         });
 
         it('puts them in the chamber\'s house', function () {
@@ -108,7 +108,7 @@ describe('NswMembers::ensure()', function () {
         });
 
         it('uses the fullest name', function () {
-            expect(($this->member)()->full_name)->toBe('Ms Ada Example');
+            expect(($this->member)()->full_name)->toBe('Ada Example');
         });
 
         it('saves their electorate', function () {
