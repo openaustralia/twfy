@@ -51,10 +51,10 @@ class NswDayLoader {
      * @param string $directory
      *   The day's folder, holding event.json, toc.xml and fragments/.
      *
-     * @return array{items: int, members: int, missing: int, removed: int, unlisted: list<int>}
+     * @return array{items: int, members: int, missing: int, removed: int, unlisted: array<int, string>}
      *   How many items and members were written, how many fragments the table of contents lists that were not
-     *   saved, how many items stored for the day by an earlier load this one no longer has, and the NSW IDs of the
-     *   speakers who were not in the database yet.
+     *   saved, how many items stored for the day by an earlier load this one no longer has, and the speakers who were not
+     *   in the database yet, by NSW ID, with the name the Hansard printed.
      *
      *   Those old items are deleted, so a day is replaced as a whole, unless a topic's fragment was not saved or
      *   nothing was written, when nothing is deleted. Call this inside a transaction, so nobody sees the day half
@@ -129,9 +129,9 @@ class NswDayLoader {
      * @param \OpenAustralia\TWFY\NswImport\NswDay $day
      *   The day's details.
      *
-     * @return array{array<int, int>, list<int>}
-     *   Each NSW member ID's member_id, and the NSW IDs of the speakers who were not in the database and so got a row
-     *   made from the Hansard.
+     * @return array{array<int, int>, array<int, string>}
+     *   Each NSW member ID's member_id, and the speakers who were not in the database and so got a row made from the
+     *   Hansard, by NSW ID, with the name it printed.
      */
     private function ensureMembers(array $fragments, NswDay $day): array {
         $speakers = [];
@@ -144,7 +144,7 @@ class NswDayLoader {
         $memberIds = $unlisted = [];
         foreach ($speakers as $id => $speaker) {
             if (!$this->members->covers($id, $day->date)) {
-                $unlisted[] = $id;
+                $unlisted[$id] = $this->members->printedName($speaker['names']);
             }
             $memberIds[$id] = $this->members->ensure($id, $speaker['names'], $speaker['electorate'], $day->chamber, $day->date);
         }

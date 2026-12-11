@@ -104,6 +104,17 @@ class NswMembers {
     }
 
     /**
+     * The name the Hansard prints for a member, as a person's name or the office when there is no person's.
+     *
+     * @param list<string> $names
+     *   Every way the day's Hansard printed the member's name.
+     */
+    public function printedName(array $names): string {
+        $name = $this->name($names);
+        return implode(' ', array_filter([$name['title'], $name['first'], $name['last']], fn (string $part): bool => $part !== ''));
+    }
+
+    /**
      * The name to store: the fullest of the names that are a person's, or the office when there is no person's.
      *
      * @param list<string> $names

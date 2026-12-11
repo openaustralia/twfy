@@ -147,10 +147,17 @@ describe('NswDayLoader::load()', function () {
     });
 
     describe('with a speaker who is not in the database', function () {
-        it('lists them as missing from the files', function () {
+        beforeEach(function () {
             nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.')]);
+            $this->unlisted = $this->loader->load($this->directory)['unlisted'];
+        });
 
-            expect($this->loader->load($this->directory)['unlisted'])->toBe([7]);
+        it('lists them as missing from the files', function () {
+            expect(array_keys($this->unlisted))->toBe([7]);
+        });
+
+        it('gives the name the Hansard printed', function () {
+            expect($this->unlisted[7])->toBe('Ms Ada Example');
         });
     });
 
