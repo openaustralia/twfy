@@ -160,7 +160,7 @@ abstract class MemberController {
             // The legacy layout prints the title as it is.
             'metadata' => array_filter(['subtitle' => e($profile->pageTitle()), 'rss' => $feed]),
             'profile' => $profile,
-            'history' => new ServiceHistory($person),
+            'history' => new ServiceHistory(Person::find($person->id)),
             'person' => $person,
             'house' => $house,
             'theme' => HouseTheme::for($house),

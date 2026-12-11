@@ -9,7 +9,8 @@ use OpenAustralia\TWFY\Enums\House;
 use OpenAustralia\TWFY\Models\Member;
 
 /**
- * A person's time in parliament as timelines: their parties, their seats, and any change of party.
+ * A person's time in parliament as timelines: their parties, their seats, and any change of party. Give it a person
+ * with the terms from every parliament they have sat in to show them together.
  */
 final class ServiceHistory {
 
@@ -212,7 +213,11 @@ final class ServiceHistory {
      * The house of a seat, and how they came to it and left it.
      */
     private function seatDetail(Member $first, Member $last): string {
-        $how = array_filter([self::JOINED[$first->entered_reason] ?? null, self::LEFT[$last->left_reason] ?? null]);
+        $joined = self::JOINED[$first->entered_reason] ?? null;
+        if ($joined && $first->memberHouse()->state()) {
+            $joined = str_replace('federal', 'state', $joined);
+        }
+        $how = array_filter([$joined, self::LEFT[$last->left_reason] ?? null]);
 
         return $first->memberHouse()->title() . '.' . ($how ? ' ' . ucfirst(implode('; ', $how)) . '.' : '');
     }

@@ -214,3 +214,30 @@ describe('ServiceHistory::seats()', function () {
         });
     });
 });
+
+describe('ServiceHistory across parliaments', function () {
+    beforeEach(function () {
+        history_term(97601, '2007-03-24', ['house' => 3, 'constituency' => 'Testville', 'left_house' => '2019-03-23', 'left_reason' => 'retired', 'entered_reason' => 'general_election']);
+        history_term(97602, '2019-05-18', ['entered_reason' => 'general_election']);
+    });
+
+    it('lists the seat in each parliament', function () {
+        expect(array_column(history()->seats(), 'name'))->toBe(['Testville', 'Not in Parliament', 'Test Ville']);
+    });
+
+    it('says a state term began at a state election', function () {
+        expect(history()->seats()[0]['detail'])->toContain('Entered at a state election');
+    });
+
+    it('says a federal term began at a federal election', function () {
+        expect(history()->seats()[2]['detail'])->toContain('Entered at a federal election');
+    });
+
+    it('names the state house for a state seat', function () {
+        expect(history()->seats()[0]['detail'])->toStartWith('New South Wales Legislative Assembly.');
+    });
+
+    it('shows one party across parliaments once', function () {
+        expect(array_column(history()->parties(), 'name'))->toBe(['Example Party']);
+    });
+});

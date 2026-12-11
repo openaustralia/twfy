@@ -68,7 +68,7 @@ class NswMemberController {
             // The legacy layout prints the title as it is, and builds the feed's link from a path with no leading slash.
             'metadata' => ['subtitle' => e($profile->pageTitle()), 'rss' => ltrim($feed, '/')],
             'profile' => $profile,
-            'history' => new ServiceHistory($nswMember),
+            'history' => new ServiceHistory(Person::find($nswMember->id)),
             'person' => $nswMember,
             'house' => $house,
             'theme' => HouseTheme::for($house),
