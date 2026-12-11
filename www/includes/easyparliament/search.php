@@ -6,6 +6,7 @@
  */
 
 use Illuminate\Database\Eloquent\Builder;
+use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Models\Member;
 
 /**
@@ -188,6 +189,9 @@ function find_members(array $args) {
       ->orderBy('person_id')
       ->orderByDesc('entered_house')
       ->get();
+    if (!UserFeatures::enabledForCurrentUser(UserFeatures::STATE_PARLIAMENTS)) {
+        $terms = $terms->reject(fn (Member $term): bool => $term->memberHouse()->state() !== null);
+    }
 
     if ($terms->isNotEmpty()) {
 
@@ -195,31 +199,38 @@ function find_members(array $args) {
         $URL2 = new URL('peer');
         $members = [];
 
-        $last_pid = -1;
-        foreach ($terms as $term) {
-            if ($term->person_id != $last_pid) {
-                $last_pid = $term->person_id;
-                $former = $term->isSitting() ? '' : 'formerly ';
-                if ($term->house == 1) {
-                    $URL1->insert(['pid' => $last_pid]);
-                    $s = '<a href="' . htmlentities($URL1->generate()) . '"><strong>';
-                    $s .= htmlentities($term->first_name) . ' ' . htmlentities($term->last_name) . '</strong></a> (' . $former . htmlentities($term->constituency) . ', ';
-                } else {
-                    $URL2->insert(['pid' => $last_pid]);
-                    $s = '<a href="' . htmlentities($URL2->generate()) . '"><strong>';
-                    $s .= htmlentities(member_full_name($term->house, $term->title, $term->first_name, $term->last_name, $term->constituency));
-                    $s .= '</strong></a> (';
-                }
-                $party = $term->party;
-                if (isset($parties[$party])) {
-                    $party = $parties[$party];
-                }
-                $s .= htmlentities($party) . ')';
-                $MOREURL = new URL('search');
-                $MOREURL->insert(['pid' => $last_pid, 'pop' => 1, 's' => null]);
-                $s .= ' - <a href="' . htmlentities($MOREURL->generate()) . '">View recent appearances</a>';
-                $members[] = $s;
+        // One result for each person, headed by their federal term if they have one, with a link to each state they
+        // sat in too. Their state profiles are left out while the State parliaments feature is off for the visitor.
+        foreach ($terms->groupBy('person_id') as $own) {
+            $term = $own->first(fn (Member $each): bool => $each->memberHouse()->state() === null) ?? $own->first();
+            $former = $term->isSitting() ? '' : 'formerly ';
+            if ($term->house == 1) {
+                $URL1->insert(['pid' => $term->person_id]);
+                $s = '<a href="' . htmlentities($URL1->generate()) . '"><strong>';
+                $s .= htmlentities($term->first_name) . ' ' . htmlentities($term->last_name) . '</strong></a> (' . $former . htmlentities($term->constituency) . ', ';
+            } elseif ($term->house == 2) {
+                $URL2->insert(['pid' => $term->person_id]);
+                $s = '<a href="' . htmlentities($URL2->generate()) . '"><strong>';
+                $s .= htmlentities(member_full_name($term->house, $term->title, $term->first_name, $term->last_name, $term->constituency));
+                $s .= '</strong></a> (';
+            } else {
+                $s = '<a href="' . htmlentities($term->profile_url) . '"><strong>' . htmlentities($term->full_name) . '</strong></a> (';
+                $s .= $former . htmlentities($term->constituency ?: $term->memberHouse()->title()) . ', ';
             }
+            $party = $term->party;
+            if (isset($parties[$party])) {
+                $party = $parties[$party];
+            }
+            $s .= htmlentities($party) . ')';
+            $MOREURL = new URL('search');
+            $MOREURL->insert(['pid' => $term->person_id, 'pop' => 1, 's' => null]);
+            $s .= ' - <a href="' . htmlentities($MOREURL->generate()) . '">View recent appearances</a>';
+            $elsewhere = $own->reject(fn (Member $each): bool => $each->memberHouse()->state() === $term->memberHouse()->state())
+              ->unique(fn (Member $each): string => $each->memberHouse()->state()->value);
+            foreach ($elsewhere as $other) {
+                $s .= ' - also in the <a href="' . htmlentities($other->profile_url) . '">' . htmlentities($other->memberHouse()->state()->title()) . ' Parliament</a>';
+            }
+            $members[] = $s;
         }
         echo '<div id="people_results">';
         echo "<h3>Representatives matching '" . htmlentities($searchstring) . "'</h3>";
