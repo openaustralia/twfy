@@ -301,7 +301,8 @@ class Member extends Model {
     }
 
     /**
-     * The members sitting in a house, one per person, with what a list shows about them.
+     * The members sitting in a house, one per person, with what a list shows about them. A term whose end is unknown
+     * is left out, as nothing says the person is still sitting.
      *
      * @param \OpenAustralia\TWFY\Parliament\MemberHouse $house
      *   The house.
@@ -319,6 +320,7 @@ class Member extends Model {
         $query = static::query()
           ->inHouse($house)
           ->sitting()
+          ->where('left_reason', '!=', 'unknown')
           ->matching($search)
           ->when($party !== null, fn (Builder $query): Builder => $query->ofParty($party))
           ->with('currentOffices');
@@ -340,6 +342,7 @@ class Member extends Model {
         return static::query()
           ->inHouse($house)
           ->sitting()
+          ->where('left_reason', '!=', 'unknown')
           ->whereNotIn('party', array_keys(self::PRESIDING_OFFICERS))
           ->where('party', '!=', '')
           ->distinct()

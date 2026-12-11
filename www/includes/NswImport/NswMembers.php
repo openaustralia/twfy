@@ -137,8 +137,8 @@ class NswMembers {
      * A person has a row for each period, so it is the one that covers the day, and the later one on a day a period
      * ends and the next begins. A speech can be read out in the other chamber, so the row is not always for the
      * chamber that sat. A member already stored is left as it is, as the files are where names and dates are kept. A
-     * speaker who has no row at all gets one from the name the Hansard prints, until someone adds them to the files,
-     * unless it prints only an office such as "The PRESIDENT", which is not a person's name, so they get no row and
+     * speaker who has no row at all gets one from the name the Hansard prints, until someone adds them to the files, with
+     * their end unknown, not still in office, as nothing says they are still sitting, unless it prints only an office such as "The PRESIDENT", which is not a person's name, so they get no row and
      * the speech shows the office as printed. One whose rows do not cover the day gets their latest row, and the
      * loader reports them as missing from the files.
      *
@@ -166,7 +166,26 @@ class NswMembers {
             return 0;
         }
 
-        return $this->save(new NswStint(self::memberId($nswId, $chamber), $nswId, $chamber, $name['title'], $name['first'], $name['last'], $electorate, '', null, 'unknown', null, 'still_in_office'))->member_id;
+        return $this->save(new NswStint(self::memberId($nswId, $chamber), $nswId, $chamber, $name['title'], $name['first'], $name['last'], $electorate, '', null, 'unknown', null, 'unknown'))->member_id;
+    }
+
+    /**
+     * Marks every NSW row that is not in the files as ending unknown, so it no longer counts as sitting. Rows the loader
+     * made for speakers the files do not list were made as still in office, before it knew better.
+     *
+     * @param list<int> $memberIds
+     *   The member_ids the files gave.
+     *
+     * @return int
+     *   How many rows were changed.
+     */
+    public function markUnlisted(array $memberIds): int {
+        return Member::query()
+          ->whereIn('house', [3, 4])
+          ->where('member_id', '>=', self::OFFSET)
+          ->whereNotIn('member_id', $memberIds)
+          ->where('left_reason', 'still_in_office')
+          ->update(['left_reason' => 'unknown']);
     }
 
     /**

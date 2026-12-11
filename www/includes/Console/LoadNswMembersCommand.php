@@ -33,13 +33,18 @@ class LoadNswMembersCommand extends Command {
         }
 
         $named = array_filter($stints, fn ($stint): bool => $stint->isNamed());
-        DB::transaction(function () use ($named, $members): void {
+        $marked = 0;
+        DB::transaction(function () use ($named, $members, &$marked): void {
             foreach ($named as $stint) {
                 $members->save($stint);
             }
+            $marked = $members->markUnlisted(array_map(fn ($stint): int => $stint->memberId, $named));
         });
 
         $this->components->twoColumnDetail('Members saved', (string) count($named));
+        if ($marked > 0) {
+            $this->components->twoColumnDetail('Not in the files, end unknown', (string) $marked);
+        }
         if (count($named) < count($stints)) {
             $unnamed = array_filter($stints, fn ($stint): bool => !$stint->isNamed());
             $this->components->warn(count($unnamed) . ' members have no name in people.csv yet, so they were not saved (nsw id ' . implode(', ', array_map(fn ($stint): int => $stint->nswId, $unnamed)) . ').');

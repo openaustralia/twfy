@@ -114,6 +114,10 @@ describe('NswMembers::ensure()', function () {
         it('saves their electorate', function () {
             expect(($this->member)()->constituency)->toBe('Exampleton');
         });
+
+        it('says their end is unknown, not that they are still in office', function () {
+            expect(($this->member)()->left_reason)->toBe('unknown');
+        });
     });
 
     describe('for a member who is stored', function () {
@@ -244,5 +248,34 @@ describe('NswMembers::ensure() for a speaker printed only as an office', functio
 
     it('makes no row', function () {
         expect(Member::where('last_name', 'The President')->count())->toBe(0);
+    });
+});
+
+describe('NswMembers::markUnlisted()', function () {
+    beforeEach(function () {
+        // A speaker the files do not list, made as still in office, as the loader once did.
+        $this->members->save(($this->stint)());
+        $this->listed = NswMembers::memberId(NSW_MEMBERS_ID + 1, NswChamber::LegislativeAssembly);
+        $this->members->save(($this->stint)(['memberId' => $this->listed, 'nswId' => NSW_MEMBERS_ID + 1, 'first' => 'Bea', 'last' => 'Listed']));
+        $this->changed = $this->members->markUnlisted([$this->listed]);
+    });
+
+    it('changes the rows not in the files', function () {
+        expect($this->changed)->toBe(1);
+    });
+
+    it('says their end is unknown', function () {
+        expect(($this->member)()->left_reason)->toBe('unknown');
+    });
+
+    it('leaves the rows in the files alone', function () {
+        expect(Member::find($this->listed)->left_reason)->toBe('still_in_office');
+    });
+
+    it('leaves federal rows alone', function () {
+        Member::create(['member_id' => 97801, 'person_id' => 97801, 'house' => 1, 'first_name' => 'Fed', 'last_name' => 'Eral', 'constituency' => 'Fedville', 'entered_house' => '2020-01-01', 'left_house' => '9999-12-31', 'left_reason' => 'still_in_office']);
+        $this->members->markUnlisted([]);
+
+        expect(Member::find(97801)->left_reason)->toBe('still_in_office');
     });
 });

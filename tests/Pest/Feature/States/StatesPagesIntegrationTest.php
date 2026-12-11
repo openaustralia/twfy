@@ -80,6 +80,7 @@ beforeEach(function () {
         'constituency' => 'Testville',
         'entered_house' => '2023-03-25',
         'left_house' => '9999-12-31',
+'left_reason' => 'still_in_office',
         'person_id' => 3004000,
     ]);
     $bills = states_spec_item('Bills', 1);
@@ -430,6 +431,7 @@ describe('GET /states/nsw/{chamber}/members', function () {
                 'constituency' => 'Otherton',
                 'entered_house' => '2023-03-25',
                 'left_house' => '9999-12-31',
+'left_reason' => 'still_in_office',
                 'person_id' => 3004001,
             ]);
             Member::where('member_id', 3040001)->update(['left_house' => '2024-01-01']);
@@ -616,7 +618,7 @@ describe('GET /states/nsw/{chamber}/{date}/{topic}', function () {
 describe('GET /states/nsw/members/{nswId} for someone who was also a federal member', function () {
     beforeEach(function () {
         Member::create(['member_id' => 97401, 'house' => 1, 'first_name' => 'Pat', 'last_name' => 'Linked', 'constituency' => 'Federalton', 'entered_house' => '2007-11-24', 'left_house' => '2013-09-07', 'person_id' => 10555]);
-        Member::create(['member_id' => 3040021, 'house' => 3, 'first_name' => 'Pat', 'last_name' => 'Linked', 'constituency' => 'Exampleton', 'entered_house' => '2015-03-28', 'left_house' => '9999-12-31', 'person_id' => 10555]);
+        Member::create(['member_id' => 3040021, 'house' => 3, 'first_name' => 'Pat', 'last_name' => 'Linked', 'constituency' => 'Exampleton', 'entered_house' => '2015-03-28', 'left_house' => '9999-12-31', 'left_reason' => 'still_in_office', 'person_id' => 10555]);
         MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
         $this->page = fn (): string => MemberPageStubs::get('/states/nsw/members/4002')->getContent();
     });
@@ -643,7 +645,7 @@ describe('GET /states/nsw/members/{nswId} for someone with a photo from the Aust
         $this->photo = FILEIMAGEPATH . 'mps/97406.jpg';
         file_put_contents($this->photo, 'not a real photo');
         Member::create(['member_id' => 97406, 'house' => 1, 'first_name' => 'Pia', 'last_name' => 'Pictured', 'constituency' => 'Photoville', 'entered_house' => '2007-11-24', 'left_house' => '2013-09-07', 'person_id' => 97406]);
-        Member::create(['member_id' => 3040061, 'house' => 3, 'first_name' => 'Pia', 'last_name' => 'Pictured', 'constituency' => 'Picturetown', 'entered_house' => '2019-03-23', 'left_house' => '9999-12-31', 'person_id' => 97406]);
+        Member::create(['member_id' => 3040061, 'house' => 3, 'first_name' => 'Pia', 'last_name' => 'Pictured', 'constituency' => 'Picturetown', 'entered_house' => '2019-03-23', 'left_house' => '9999-12-31', 'left_reason' => 'still_in_office', 'person_id' => 97406]);
         MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
     });
 
@@ -657,6 +659,16 @@ describe('GET /states/nsw/members/{nswId} for someone with a photo from the Aust
 
     it('asks for a photo of someone who has none', function () {
         expect(MemberPageStubs::get('/states/nsw/members/4000')->getContent())->toContain('We\'re missing a photo!');
+    });
+});
+
+describe('GET /states/nsw/assembly/members with a member whose end is unknown', function () {
+    it('leaves them out of the list of current members', function () {
+        Member::create(['member_id' => 3040091, 'house' => 3, 'first_name' => 'Una', 'last_name' => 'Unknown', 'constituency' => 'Nowhere', 'entered_house' => '1000-01-01', 'left_house' => '9999-12-31', 'left_reason' => 'unknown', 'person_id' => 3004009]);
+        MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
+        $page = MemberPageStubs::get('/states/nsw/assembly/members')->getContent();
+
+        expect($page)->toContain('Sam Sample')->not->toContain('Una Unknown');
     });
 });
 
