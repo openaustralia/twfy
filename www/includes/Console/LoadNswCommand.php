@@ -56,17 +56,27 @@ class LoadNswCommand extends Command {
     /**
      * What a load did, in a line.
      *
-     * @param array{items: int, members: int, missing: int, removed: int, unlisted: list<int>} $result
+     * @param array{items: int, members: int, missing: int, removed: int, unlisted: array<int, string>} $result
      *   What the loader returned.
      */
     private function summary(array $result): string {
         return implode(', ', array_filter([
             "{$result['items']} items",
             "{$result['members']} members",
-            $result['unlisted'] !== [] ? count($result['unlisted']) . ' not in the members files (' . implode(', ', $result['unlisted']) . ')' : '',
+            $result['unlisted'] !== [] ? count($result['unlisted']) . ' not in the members files (' . $this->listUnlisted($result['unlisted']) . ')' : '',
             $result['missing'] > 0 ? "{$result['missing']} topics were not saved" : '',
             $result['removed'] > 0 ? "{$result['removed']} old items removed" : '',
         ]));
+    }
+
+    /**
+     * The speakers missing from the members files, each as the NSW ID with the name the Hansard printed.
+     *
+     * @param array<int, string> $unlisted
+     *   The names, by NSW ID.
+     */
+    private function listUnlisted(array $unlisted): string {
+        return implode(', ', array_map(fn (int $id, string $name): string => "$id $name", array_keys($unlisted), $unlisted));
     }
 
     /**

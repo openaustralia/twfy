@@ -64,6 +64,15 @@ Route::withoutMiddleware('web')->group(function (): void {
           ->whereNumber('topic')
           ->name('states.nsw.topic');
     });
+    // The help pages. They are static words, so a route and a view each, with the legacy page key that sets the title
+    // and menu. Old bookmarks and production's phone rewrite name the file that once answered, so those load too.
+    Route::view('/help/{file?}', 'help.index', ['page' => 'help'])->where('file', $oldFiles)->name('help');
+    Route::view('/help/linktous/{file?}', 'help.linktous', ['page' => 'linktous'])->where('file', 'index\.php')->name('help.linktous');
+    Route::view('/about/{file?}', 'help.about', ['page' => 'about'])->where('file', 'index\.php')->name('about');
+    Route::view('/contact/{file?}', 'help.contact', ['page' => 'contact'])->where('file', 'index\.php')->name('contact');
+    Route::view('/getinvolved/{file?}', 'help.getinvolved', ['page' => 'getinvolved'])->where('file', 'index\.php')->name('getinvolved');
+    Route::view('/houserules/{file?}', 'help.houserules', ['page' => 'houserules'])->where('file', 'index\.php')->name('houserules');
+    Route::view('/privacy/{file?}', 'help.privacy', ['page' => 'privacy'])->where('file', 'index\.php')->name('privacy');
 });
 
 // Someone's own details and alerts. Only they can see them, and nobody's details are public.
