@@ -5,15 +5,15 @@ namespace OpenAustralia\TWFY\States;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use OpenAustralia\TWFY\Enums\HansardType;
+use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Hansard;
-use OpenAustralia\TWFY\NswImport\NswChamber;
 use OpenAustralia\TWFY\Parliament\MemberProfile;
 use OpenAustralia\TWFY\Parliament\Person;
 use OpenAustralia\TWFY\Support\StoredText;
 
 /**
- * What a NSW member said lately, for their profile and their feed.
+ * What a state parliament's member said lately, for their profile and their feed.
  */
 final class MemberSpeeches {
 
@@ -41,7 +41,7 @@ final class MemberSpeeches {
         $titles = Epobject::whereIn('epobject_id', $speeches->map($topic)->filter()->unique())->pluck('body', 'epobject_id');
 
         return $speeches->map(fn (Hansard $speech): array => [
-            'url' => DayOutline::topicUrl(NswChamber::from($speech->major), $speech->hdate, $speech->topic) . '#' . $speech->anchor,
+            'url' => DayOutline::topicUrl(State::chamberForMajor($speech->major), $speech->hdate, $speech->topic) . '#' . $speech->anchor,
             'title' => e(StoredText::plain((string) ($titles[$topic($speech)] ?? 'Debate'))),
             'date' => $speech->hdate->format(MemberProfile::SHORT_DATE),
             'iso' => $speech->hdate->toDateString(),

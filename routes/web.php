@@ -13,30 +13,33 @@ use OpenAustralia\TWFY\Http\Controllers\AccountAlertController;
 use OpenAustralia\TWFY\Http\Controllers\AccountController;
 use OpenAustralia\TWFY\Http\Controllers\EmailChangeController;
 use OpenAustralia\TWFY\Http\Controllers\MemberLookupController;
-use OpenAustralia\TWFY\Http\Controllers\NswDebatesController;
-use OpenAustralia\TWFY\Http\Controllers\NswMemberController;
 use OpenAustralia\TWFY\Http\Controllers\RepresentativeController;
 use OpenAustralia\TWFY\Http\Controllers\SenatorController;
+use OpenAustralia\TWFY\Http\Controllers\StateDebatesController;
+use OpenAustralia\TWFY\Http\Controllers\StateMemberController;
 use OpenAustralia\TWFY\Http\Controllers\StatesController;
 use OpenAustralia\TWFY\Http\Middleware\BindRouteParameters;
 use OpenAustralia\TWFY\Http\Middleware\EnsureFeatureEnabled;
-use OpenAustralia\TWFY\NswImport\NswChamber;
-use OpenAustralia\TWFY\NswImport\NswMembers;
 use OpenAustralia\TWFY\Parliament\Person;
+use OpenAustralia\TWFY\Parliament\StateChamber;
+use OpenAustralia\TWFY\States\StateMembers;
 
-// What an address names, as the pages about NSW want it. A chamber, a date or a member that doesn't exist answers 404.
-Route::bind('chamber', fn (string $slug): NswChamber => NswChamber::tryFromSlug($slug) ?? abort(404));
+// What an address names, as the State parliaments pages want it. A parliament not loaded yet, or a chamber, a date or a
+// member that doesn't exist, answers 404. The parliament is {parliament}, as the Senator pages already use {state}.
+Route::bind('parliament', fn (string $slug): State => ($state = State::tryFrom($slug)) && $state->isLoaded() ? $state : abort(404));
+Route::bind('chamber', fn (string $slug, $route): StateChamber => State::tryFrom((string) $route->originalParameter('parliament'))?->chamber($slug) ?? abort(404));
 Route::bind('date', function (string $value): Carbon {
     $date = Carbon::createFromFormat('!Y-m-d', $value);
 
     return $date && $date->format('Y-m-d') === $value ? $date : abort(404);
 });
-// A NSW ID is a few digits. Anything longer is no member, and would overflow an integer.
-Route::pattern('nswMember', '[0-9]{1,8}');
-Route::bind('nswMember', function (string $id): Person {
-    $personId = NswMembers::storedPersonId((int) $id);
+// A state's member number is a few digits. Anything longer is no member, and would overflow an integer.
+Route::pattern('stateMember', '[0-9]{1,8}');
+Route::bind('stateMember', function (string $id, $route): Person {
+    $state = State::tryFrom((string) $route->originalParameter('parliament'));
+    $personId = $state?->isLoaded() ? StateMembers::storedPersonId($state, (int) $id) : null;
 
-    return ($personId === null ? null : Person::find($personId)?->inParliament(State::NewSouthWales)) ?? abort(404);
+    return ($personId === null ? null : Person::find($personId)?->inParliament($state)) ?? abort(404);
 });
 
 // Public pages skip the web group, so reading one starts no session. init.php already knows who is signed in.
@@ -54,17 +57,17 @@ Route::withoutMiddleware('web')->group(function (): void {
     // Not ready for everyone yet: only people with the feature turned on can see these.
     Route::middleware([EnsureFeatureEnabled::class . ':' . UserFeatures::STATE_PARLIAMENTS, BindRouteParameters::class])->group(function (): void {
         Route::get('/states', [StatesController::class, 'index'])->name('states.index');
-        Route::get('/states/nsw/members/{nswMember}', [NswMemberController::class, 'show'])->name('states.nsw.member');
-        Route::get('/states/nsw/members/{nswMember}/feed', [NswMemberController::class, 'feed'])->name('states.nsw.member.feed');
-        Route::get('/states/nsw/{chamber}', [NswDebatesController::class, 'index'])->name('states.nsw.debates');
-        Route::get('/states/nsw/{chamber}/members', [NswMemberController::class, 'index'])->name('states.nsw.members');
-        Route::get('/states/nsw/{chamber}/{date}', [NswDebatesController::class, 'show'])
+        Route::get('/states/{parliament}/members/{stateMember}', [StateMemberController::class, 'show'])->name('states.member');
+        Route::get('/states/{parliament}/members/{stateMember}/feed', [StateMemberController::class, 'feed'])->name('states.member.feed');
+        Route::get('/states/{parliament}/{chamber}', [StateDebatesController::class, 'index'])->name('states.debates');
+        Route::get('/states/{parliament}/{chamber}/members', [StateMemberController::class, 'index'])->name('states.members');
+        Route::get('/states/{parliament}/{chamber}/{date}', [StateDebatesController::class, 'show'])
           ->where('date', '\d{4}-\d{2}-\d{2}')
-          ->name('states.nsw.show');
-        Route::get('/states/nsw/{chamber}/{date}/{topic}', [NswDebatesController::class, 'topic'])
+          ->name('states.show');
+        Route::get('/states/{parliament}/{chamber}/{date}/{topic}', [StateDebatesController::class, 'topic'])
           ->where('date', '\d{4}-\d{2}-\d{2}')
           ->whereNumber('topic')
-          ->name('states.nsw.topic');
+          ->name('states.topic');
     });
     // The help pages. They are static words, so a route and a view each, with the legacy page key that sets the title
     // and menu. Old bookmarks and production's phone rewrite name the file that once answered, so those load too.

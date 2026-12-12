@@ -5,10 +5,10 @@ namespace OpenAustralia\TWFY\Http\Controllers;
 use Illuminate\Contracts\View\View;
 use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Http\HouseTheme;
-use OpenAustralia\TWFY\NswImport\NswChamber;
+use OpenAustralia\TWFY\Parliament\StateChamber;
 
 /**
- * The State parliaments page. New South Wales is the only parliament with anything loaded so far.
+ * The State parliaments page. New South Wales and Victoria are the parliaments with anything loaded so far.
  */
 class StatesController {
 
@@ -20,12 +20,12 @@ class StatesController {
             'name' => $state->title(),
             'theme' => HouseTheme::forState($state),
             'loaded' => $state->isLoaded(),
-            'houses' => $state === State::NewSouthWales
-              ? array_map(fn (NswChamber $chamber): array => [
+            'houses' => $state->isLoaded()
+              ? array_map(fn (StateChamber $chamber): array => [
                   'name' => $chamber->apiName(),
-                  'debates' => route('states.nsw.debates', $chamber->slug()),
-                  'members' => route('states.nsw.members', $chamber->slug()),
-              ], NswChamber::cases())
+                  'debates' => route('states.debates', [$state->value, $chamber->slug()]),
+                  'members' => route('states.members', [$state->value, $chamber->slug()]),
+              ], $state->chambers())
               : array_map(fn (string $house): array => ['name' => $house, 'debates' => null, 'members' => null], $state->houses()),
         ], State::cases());
 

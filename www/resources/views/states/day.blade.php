@@ -3,7 +3,7 @@
 @section('content')
 <x-states.card>
 <x-states.header :eyebrow="$chamber->title()" :title="$date->format('l j F Y')">
-<a href="{{ route('states.nsw.debates', $chamber->slug()) }}" class="!text-slate-600 !no-underline hover:!text-teal-700" title="See all the days loaded">All {{ $chamber->title() }} debates</a>
+<a href="{{ route('states.debates', [$chamber->state()->value, $chamber->slug()]) }}" class="!text-slate-600 !no-underline hover:!text-teal-700" title="See all the days loaded">All {{ $chamber->title() }} debates</a>
 </x-states.header>
 
 @if ($isProof)
