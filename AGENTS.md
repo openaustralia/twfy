@@ -12,20 +12,14 @@ is what needs fixing.
 - [`AGENTS.md`](https://github.com/openaustralia/.github/blob/main/AGENTS.md). Its "Working as an agent in any OAF
   repository" section covers scoping standing approvals and Bash allow-patterns, staging commits instead of making
   them, opening pull requests as drafts assigned to the human driving the change, leaving issue creation to a human
-  unless asked, and handling secrets and personal details. Its conventions section covers how OAF writes:
+  unless asked, and handling secrets and personal details. Its "How OAF writes" section covers how OAF writes:
   non-partisan, Australian English, no em dashes, AI disclosure, citing sources and licences, replacement code in
   review comments, and not hard-wrapping pull request or issue bodies.
 - [`.github/CONTRIBUTING.md`](https://github.com/openaustralia/.github/blob/main/.github/CONTRIBUTING.md). The authority
   on GitHub Flow, branch naming, pull requests, the DCO sign-off and AI disclosure. This repository has no local
   `CONTRIBUTING.md`, so that one applies in full.
-- The issue and pull request templates there are inherited by this repository, so they are not found locally and
-  `gh issue create` will not offer one to fill in.
-
-## Sibling repositories
-
-A change that touches a sibling repo (most often `phplib`) needs a branch of the same name
-there so CI pairs them up. After merging here, the umbrella repository's submodule pointer needs bumping before a
-deploy picks it up.
+- The pull request template there is inherited by this repository, so it is not found locally. Issues are disabled
+  here and live in the umbrella repository, which has its own issue templates.
 
 ## What this repository is
 
@@ -42,7 +36,9 @@ It is consumed as a git submodule of [`openaustralia/openaustralia`](https://git
 Composer: `../phplib` (a handful of includes: auth, rabx, tracking), `../perllib` (`use lib` in
 `search/index.pl` and the `scripts/*.pl` cron scripts), `../openaustralia-parser` (cron scripts and the postcode
 seeder), `../shlib` (shellcheck CI). Docker mounts `../phplib`; CI checks siblings out and symlinks them, matching
-your branch name in the sibling repo if one exists.
+your branch name in the sibling repo if one exists, so a change that touches a sibling (most often `phplib`) needs a
+branch of the same name there. After merging here, the umbrella repository's submodule pointer needs bumping before a
+deploy picks it up.
 
 ## Laravel
 
@@ -86,17 +82,13 @@ The ORM is Eloquent, from `laravel/framework` ^13. Each table has a model in `ww
 
 ## Docker development environment
 
-One stack, defined in `.devcontainer/compose.yaml`, serves `make`, plain `docker compose` and the dev container. Start
-it with `make up` (the app at http://localhost) or `make services-up` (MySQL and Elasticsearch only, for host-side
-tools). Run `make` for every target. `make clobber` removes the data as well as the containers, and prunes unused Docker
-images and cache machine-wide.
+One stack, defined in `.devcontainer/compose.yaml`, serves `make`, plain `docker compose` and the dev container. `make up`
+starts the app at http://localhost; `make services-up` starts MySQL and Elasticsearch only, for host-side tools. Neither
+seeds data or builds the search index (`make docker-db-seed`, `make xapian-index-docker`). `make clobber` also removes
+the data and prunes unused Docker images and cache machine-wide. A second checkout, such as a worktree, shares the `twfy`
+containers and data unless its `.env` sets its own `COMPOSE_PROJECT_NAME`.
 
-`make up` does not seed data or build the search index; those are separate steps (`make docker-db-seed`,
-`make xapian-index-docker`). A second checkout, such as a worktree, shares the `twfy` containers and data unless its
-`.env` sets its own `COMPOSE_PROJECT_NAME`.
-
-Read [`docs/development.md`](docs/development.md) for setup, `conf/general`, seeding, the search index and port clashes
-(the `TWFY_*_PORT` variables and `.env`).
+Read [`docs/development.md`](docs/development.md) for the other `make` targets, `conf/general`, and port clashes.
 
 ## Commands
 
