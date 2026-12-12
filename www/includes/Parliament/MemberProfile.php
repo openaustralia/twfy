@@ -102,13 +102,13 @@ final class MemberProfile {
      * The houses they have left, such as "Former Senator", or null.
      */
     public function formerly(): ?string {
-        $titles = [];
-        foreach ($this->person->houses() as $house) {
-            if (!$this->person->sitsIn($house)) {
-                // Both houses of a state parliament call their members "Member", so the house is named.
-                $titles[] = $house instanceof StateChamber ? 'member of the ' . $house->apiName() : $house->memberTitle();
-            }
+        $left = array_filter($this->person->houses(), fn (MemberHouse $house): bool => !$this->person->sitsIn($house));
+        $state = array_filter($left, fn (MemberHouse $house): bool => $house instanceof StateChamber);
+        if (count($state) === 2) {
+            return 'Former member of both houses';
         }
+        // Both houses of a state parliament call their members "Member", so the house is named.
+        $titles = array_map(fn (MemberHouse $house): string => $house instanceof StateChamber ? 'member of the ' . $house->apiName() : $house->memberTitle(), $left);
 
         return $titles ? 'Former ' . implode(' and ', $titles) : null;
     }
