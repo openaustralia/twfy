@@ -135,6 +135,21 @@ class User extends Model implements AuthenticatableContract, CanResetPasswordCon
     }
 
     /**
+     * Emails the link that confirms the user's address, making a registration token first if they have none.
+     */
+    public function sendConfirmationEmail(): void {
+        if ($this->registrationtoken === null || $this->registrationtoken === '') {
+            // Same format as User::add(): base64 with + and / swapped for _, as - separates the id from the token.
+            $this->update(['registrationtoken' => rtrim(strtr(base64_encode(random_bytes(16)), '+/', '__'), '=')]);
+        }
+
+        $this->sendTemplate('join_confirmation', [
+            'LASTNAME' => (string) $this->lastname,
+            'CONFIRMURL' => 'https://' . DOMAIN . WEBPATH . 'U/' . $this->user_id . '-' . $this->registrationtoken,
+        ]);
+    }
+
+    /**
      * Emails the link for choosing a new password.
      *
      * @param string $token

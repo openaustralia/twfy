@@ -13,6 +13,8 @@ use OpenAustralia\TWFY\Models\User;
 uses(TransactionalTestCase::class);
 
 defined('CONTACTEMAIL') || define('CONTACTEMAIL', 'contact@example.test');
+defined('DOMAIN') || define('DOMAIN', 'example.org');
+defined('WEBPATH') || define('WEBPATH', '/');
 
 beforeEach(function () {
     $this->sent = [];
@@ -49,6 +51,33 @@ describe('User', function () {
             $this->user->update(['deleted' => true]);
 
             expect(User::emailTaken('pat.mailspec@example.test'))->toBeTrue();
+        });
+    });
+
+    describe('sendConfirmationEmail()', function () {
+        it('emails the user', function () {
+            $this->user->sendConfirmationEmail();
+
+            expect($this->sent[0]['to'])->toBe('pat.mailspec@example.test');
+        });
+
+        it('makes a token for a user without one', function () {
+            $this->user->sendConfirmationEmail();
+
+            expect($this->user->fresh()->registrationtoken)->not->toBeEmpty();
+        });
+
+        it('links to the confirmation page', function () {
+            $this->user->sendConfirmationEmail();
+
+            expect($this->sent[0]['message'])->toContain('U/' . $this->user->user_id . '-' . $this->user->fresh()->registrationtoken);
+        });
+
+        it('keeps the token they have', function () {
+            $this->user->update(['registrationtoken' => 'existing_token']);
+            $this->user->sendConfirmationEmail();
+
+            expect($this->user->fresh()->registrationtoken)->toBe('existing_token');
         });
     });
 

@@ -44,8 +44,10 @@ if (!class_exists('URL')) {
  *   The page key of the page being shown.
  * @param \DATA|null $data
  *   The page metadata, if not the real thing.
+ * @param bool $states
+ *   Whether the visitor can see the State parliaments feature.
  */
-function site_menu_html(bool $logged_in, bool $admin, string $page = 'home', ?DATA $data = null): string {
+function site_menu_html(bool $logged_in, bool $admin, string $page = 'home', ?DATA $data = null, bool $states = true): string {
     global $this_page, $DATA, $THEUSER;
     $this_page = $page;
     $DATA = $data ?? new DATA();
@@ -76,8 +78,19 @@ function site_menu_html(bool $logged_in, bool $admin, string $page = 'home', ?DA
 
     };
 
+    $menu = new class($states) extends PAGE {
+
+        public function __construct(private bool $states) {
+        }
+
+        protected function feature_enabled(string $feature): bool {
+            return $this->states;
+        }
+
+    };
+
     ob_start();
-    (new PAGE())->menu();
+    $menu->menu();
     return ob_get_clean();
 }
 
@@ -118,6 +131,24 @@ describe('PAGE::menu()', function () {
 
         expect($tab[0])->toContain($colour, 'aria-current="page"');
     })->with('member pages');
+
+    describe('when the State parliaments feature is on', function () {
+        it('links to its page', function () {
+            expect(site_menu_html(false, false))->toContain('<a href="/states/"');
+        });
+
+        it('underlines the tab on its own page', function () {
+            preg_match('#<a href="/states/"[^>]*>#', site_menu_html(false, false, 'states'), $tab);
+
+            expect($tab[0])->toContain('border-teal-400', 'aria-current="page"');
+        });
+    });
+
+    describe('when the State parliaments feature is off', function () {
+        it('leaves out the tab', function () {
+            expect(site_menu_html(false, false, 'home', null, false))->not->toContain('<a href="/states/"');
+        });
+    });
 
     describe('when the admin menu fails', function () {
         beforeEach(function () {
