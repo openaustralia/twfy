@@ -156,7 +156,7 @@ describe('GET /states', function () {
             expect(($this->page)())->toContain('House of Assembly');
         });
 
-        it('links each NSW house to its debates and its members', function () {
+        it('links each house\'s debates, members', function () {
             expect(($this->page)())->toContain(
                 'href="http://localhost/states/nsw/assembly"',
                 'href="http://localhost/states/nsw/assembly/members"',
@@ -171,17 +171,18 @@ describe('GET /states', function () {
             expect($page)->toContain('h-2 bg-sky-800', 'h-2 bg-[#6b1230]', 'h-2 bg-neutral-900');
         });
 
-        it('greys out the states that are not added yet, without links for their houses', function () {
-            $page = ($this->page)();
+        it('greys out the states not added yet', function () {
+            expect(($this->page)())->toContain('Not added yet', 'aria-disabled="true">Debates<', 'aria-disabled="true">Members<');
+        });
 
-            expect($page)->toContain('Not added yet', 'aria-disabled="true">Debates<', 'aria-disabled="true">Members<');
-            expect(substr_count($page, 'aria-disabled="true">Debates<'))->toBe(11);
+        it('links no house of those states', function () {
+            expect(substr_count(($this->page)(), 'aria-disabled="true">Debates<'))->toBe(11);
         });
     });
 });
 
 describe('GET /states/nsw/members/{nswId}', function () {
-    it('answers 404 for a visitor who is signed out', function () {
+    it('answers 404 when signed out', function () {
         expect(MemberPageStubs::get('/states/nsw/members/4000')->getStatusCode())->toBe(404);
     });
 
@@ -195,11 +196,11 @@ describe('GET /states/nsw/members/{nswId}', function () {
             expect(MemberPageStubs::get('/states/nsw/members/4000')->getStatusCode())->toBe(200);
         });
 
-        it('links to the member\'s page on the NSW Parliament website', function () {
+        it('links to the NSW Parliament page', function () {
             expect(($this->page)())->toContain('href="https://www.parliament.nsw.gov.au/members/Pages/member-details.aspx?pk=4000"', 'NSW Parliament web page for Sam Sample');
         });
 
-        it('names the member with the house and state', function () {
+        it('names the member, house and state', function () {
             expect(($this->page)())->toContain('Sam Sample', 'New South Wales Legislative Assembly');
         });
 
@@ -211,15 +212,15 @@ describe('GET /states/nsw/members/{nswId}', function () {
             expect(($this->page)())->toContain('mx-auto w-full max-w-[1280px]');
         });
 
-        it('asks for donations in a box on the right, as the federal profile does', function () {
+        it('asks for donations in a box', function () {
             expect(($this->page)())->toContain('Did you know this site is run by a charity?', 'lg:w-80');
         });
 
-        it('asks journalists to cite the site, as the federal profile does', function () {
+        it('asks journalists to cite the site', function () {
             expect(($this->page)())->toContain('Journalist?', 'cite OpenAustralia.org');
         });
 
-        it('says the start is unconfirmed when its date is not known', function () {
+        it('says an unknown start is unconfirmed', function () {
             Member::where('member_id', 3040001)->update(['entered_house' => '1000-01-01']);
             $page = ($this->page)();
 
@@ -234,11 +235,11 @@ describe('GET /states/nsw/members/{nswId}', function () {
             expect(($this->page)())->toContain('href="/states/nsw/members/4000/feed"', 'RSS feed');
         });
 
-        it('leaves out the speaking chart with only one year of speeches', function () {
+        it('leaves out the chart for one year', function () {
             expect(($this->page)())->not->toContain('Speaking in Hansard');
         });
 
-        it('draws the speaking chart once they have spoken in two years', function () {
+        it('draws the chart after two years', function () {
             states_spec_item('<p>Earlier.</p>', 5, [
                 'htype' => 12,
                 'speaker_id' => 3040001,
@@ -249,7 +250,7 @@ describe('GET /states/nsw/members/{nswId}', function () {
             expect(($this->page)())->toContain('Speaking in Hansard');
         });
 
-        it('says the party is not recorded when it is not', function () {
+        it('says when no party is recorded', function () {
             expect(($this->page)())->toContain('Not recorded');
         });
 
@@ -257,24 +258,28 @@ describe('GET /states/nsw/members/{nswId}', function () {
             expect(($this->page)())->toContain('href="/states/nsw/assembly/members"', 'All New South Wales Legislative Assembly members');
         });
 
-        it('shows their latest speech, with the topic, and links to where it was said', function () {
+        it('shows their latest speech', function () {
             expect(($this->page)())->toContain('Example Bill 2026', 'I thank the House.', 'href="/states/nsw/assembly/2026-03-05/1#2026-03-05.1.3"');
         });
 
-        it('says so when they have no speeches loaded', function () {
+        it('says so with no speeches loaded', function () {
             Hansard::where('speaker_id', 3040001)->update(['speaker_id' => 0]);
 
             expect(($this->page)())->toContain('No speeches have been loaded yet.');
         });
 
-        it('answers 404 for a member who does not exist', function () {
+        it('answers 404 for no such member', function () {
             expect(MemberPageStubs::get('/states/nsw/members/1')->getStatusCode())->toBe(404);
+        });
+
+        it('answers 404 for an oversized ID', function () {
+            expect(MemberPageStubs::get('/states/nsw/members/99999999999999999999')->getStatusCode())->toBe(404);
         });
     });
 });
 
 describe('GET /states/nsw/members/{nswId}/feed', function () {
-    it('answers 404 for a visitor who is signed out', function () {
+    it('answers 404 when signed out', function () {
         expect(MemberPageStubs::get('/states/nsw/members/4000/feed')->getStatusCode())->toBe(404);
     });
 
@@ -296,7 +301,7 @@ describe('GET /states/nsw/members/{nswId}/feed', function () {
             expect(($this->feed)()->getContent())->toContain('Sam Sample');
         });
 
-        it('has an item for their speech, with its topic and a link to where it was said', function () {
+        it('has an item per speech', function () {
             expect(($this->feed)()->getContent())->toContain('Example Bill 2026', 'I thank the House.', 'http://localhost/states/nsw/assembly/2026-03-05/1#2026-03-05.1.3');
         });
 
@@ -304,14 +309,14 @@ describe('GET /states/nsw/members/{nswId}/feed', function () {
             expect(($this->feed)()->getContent())->toContain('Thu, 05 Mar 2026 10:24:27 +1100');
         });
 
-        it('answers 404 for a member who does not exist', function () {
+        it('answers 404 for no such member', function () {
             expect(MemberPageStubs::get('/states/nsw/members/1/feed')->getStatusCode())->toBe(404);
         });
     });
 });
 
 describe('GET /states/nsw/{chamber}', function () {
-    it('answers 404 for a visitor who is signed out', function () {
+    it('answers 404 when signed out', function () {
         expect(MemberPageStubs::get('/states/nsw/assembly')->getStatusCode())->toBe(404);
     });
 
@@ -320,24 +325,24 @@ describe('GET /states/nsw/{chamber}', function () {
             MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
         });
 
-        it('lists the chamber\'s sitting days with a link to each', function () {
+        it('lists sitting days, each linked', function () {
             $page = MemberPageStubs::get('/states/nsw/assembly')->getContent();
 
             expect($page)->toContain('New South Wales Legislative Assembly debates', 'Thursday 5 March 2026', '4 items', 'href="http://localhost/states/nsw/assembly/2026-03-05"');
         });
 
-        it('says so when nothing is loaded for the chamber', function () {
+        it('says so with nothing loaded', function () {
             expect(MemberPageStubs::get('/states/nsw/council')->getContent())->toContain('No New South Wales Legislative Council debates have been loaded yet.');
         });
 
-        it('answers 404 for a chamber that does not exist', function () {
+        it('answers 404 for no such chamber', function () {
             expect(MemberPageStubs::get('/states/nsw/senate')->getStatusCode())->toBe(404);
         });
     });
 });
 
 describe('GET /states/nsw/{chamber}/members', function () {
-    it('answers 404 for a visitor who is signed out', function () {
+    it('answers 404 when signed out', function () {
         expect(MemberPageStubs::get('/states/nsw/assembly/members')->getStatusCode())->toBe(404);
     });
 
@@ -346,7 +351,7 @@ describe('GET /states/nsw/{chamber}/members', function () {
             MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
         });
 
-        it('lists the members sitting in the chamber with their electorate', function () {
+        it('lists sitting members, electorates', function () {
             $page = MemberPageStubs::get('/states/nsw/assembly/members')->getContent();
 
             expect($page)->toContain('New South Wales Legislative Assembly', 'All New South Wales members', 'Sam Sample', 'Testville');
@@ -356,19 +361,23 @@ describe('GET /states/nsw/{chamber}/members', function () {
             expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->toContain('mx-auto w-full max-w-[1280px]');
         });
 
-        it('colours the page in New South Wales\' colours', function () {
+        it('uses New South Wales\' colours', function () {
             expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->toContain('bg-sky-800');
         });
 
-        it('shows no profile links, as state members have no profile pages yet', function () {
-            expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->not->toContain('/mp/')->not->toContain('Positions');
+        it('links each member to their profile', function () {
+            expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->toContain('href="/states/nsw/members/4000"');
+        });
+
+        it('has no Positions column', function () {
+            expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->not->toContain('Positions');
         });
 
         it('links to the chamber\'s debates', function () {
             expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->toContain('href="http://localhost/states/nsw/assembly"');
         });
 
-        it('says "Not recorded" for a member with no party', function () {
+        it('says "Not recorded" with no party', function () {
             expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->toContain('Not recorded');
         });
 
@@ -382,36 +391,39 @@ describe('GET /states/nsw/{chamber}/members', function () {
             expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->not->toContain('<option value=""></option>');
         });
 
-        it('offers the list as a spreadsheet, keeping the chamber and the search in its address', function () {
+        it('offers the list as a CSV', function () {
             $page = MemberPageStubs::get('/states/nsw/assembly/members?q=Sample')->getContent();
 
             expect($page)->toContain('This data as a spreadsheet', 'Download CSV', 'href="/states/nsw/assembly/members?f=csv&amp;q=Sample"');
         });
 
-        it('leaves the charity\'s appeal off the state pages', function () {
+        it('leaves the appeal off', function () {
             expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->not->toContain('run by a charity');
         });
 
-        it('sends the spreadsheet', function () {
+        it('names the spreadsheet for the chamber', function () {
             $response = MemberPageStubs::get('/states/nsw/assembly/members?f=csv');
 
-            expect($response->getStatusCode())->toBe(200)
-              ->and($response->headers->get('Content-Disposition'))->toContain('nsw-assembly-members.csv');
+            expect($response->headers->get('Content-Disposition'))->toContain('nsw-assembly-members.csv');
+        });
+
+        it('sends each member as a row', function () {
+            $response = MemberPageStubs::get('/states/nsw/assembly/members?f=csv');
             ob_start();
             $response->sendContent();
-            $csv = ob_get_clean();
-            expect($csv)->toContain("\"Person ID\",Name,Party,Electorate\n3004000,\"Sam Sample\",,Testville");
+
+            expect(ob_get_clean())->toContain("\"Person ID\",Name,Party,Electorate\n3004000,\"Sam Sample\",,Testville");
         });
 
         it('finds a member by name', function () {
             expect(MemberPageStubs::get('/states/nsw/assembly/members?q=Sample')->getContent())->toContain('Sam Sample');
         });
 
-        it('says so when no member matches the search', function () {
+        it('says so when no member matches', function () {
             expect(MemberPageStubs::get('/states/nsw/assembly/members?q=Nobody')->getContent())->toContain('No members match your search.');
         });
 
-        it('keeps the chamber in the filter form\'s address', function () {
+        it('keeps the chamber in the filter', function () {
             expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->toContain('action="/states/nsw/assembly/members"');
         });
 
@@ -459,11 +471,11 @@ describe('GET /states/nsw/{chamber}/{date}', function () {
             expect(MemberPageStubs::get('/states/nsw/assembly/' . STATES_SPEC_DAY)->getStatusCode())->toBe(200);
         });
 
-        it('shows the house with its state, and the date', function () {
+        it('shows the house, state and date', function () {
             expect(($this->page)())->toContain('New South Wales Legislative Assembly', 'Thursday 5 March 2026');
         });
 
-        it('lists the proceeding and the topic under it, linked to the topic\'s page', function () {
+        it('lists proceedings and linked topics', function () {
             expect(($this->page)())->toContain('Bills', 'Example Bill 2026', 'href="/states/nsw/assembly/2026-03-05/1"');
         });
 
@@ -471,7 +483,7 @@ describe('GET /states/nsw/{chamber}/{date}', function () {
             expect(($this->page)())->toContain('1 speech');
         });
 
-        it('leaves the speeches themselves for the topic\'s page', function () {
+        it('leaves speeches to the topic page', function () {
             expect(($this->page)())->not->toContain('I thank the House.');
         });
 
@@ -487,7 +499,7 @@ describe('GET /states/nsw/{chamber}/{date}', function () {
             });
         });
 
-        it('has no draft notice for a final transcript', function () {
+        it('has no draft notice when final', function () {
             expect(($this->page)())->not->toContain('proof (draft) Hansard');
         });
 
@@ -498,7 +510,7 @@ describe('GET /states/nsw/{chamber}/{date}', function () {
         });
 
         describe('with the other chamber', function () {
-            it('answers 404 when nothing is loaded for it', function () {
+            it('answers 404 with nothing loaded', function () {
                 expect(MemberPageStubs::get('/states/nsw/council/' . STATES_SPEC_DAY)->getStatusCode())->toBe(404);
             });
         });
@@ -528,7 +540,7 @@ describe('GET /states/nsw/{chamber}/{date}/{topic}', function () {
             expect(MemberPageStubs::get('/states/nsw/assembly/' . STATES_SPEC_DAY . '/1')->getStatusCode())->toBe(200);
         });
 
-        it('shows the house with its state, the proceeding and the topic', function () {
+        it('shows house, state and topic', function () {
             expect(($this->page)())->toContain('New South Wales Legislative Assembly', 'Bills', 'Example Bill 2026');
         });
 
@@ -540,7 +552,7 @@ describe('GET /states/nsw/{chamber}/{date}/{topic}', function () {
             expect(($this->page)())->toContain('Sam Sample', '(Testville)');
         });
 
-        it('links the speaker\'s name and initials to their profile', function () {
+        it('links the speaker to their profile', function () {
             expect(substr_count(($this->page)(), 'href="/states/nsw/members/4000"'))->toBe(2);
         });
 
@@ -560,7 +572,7 @@ describe('GET /states/nsw/{chamber}/{date}/{topic}', function () {
             expect(($this->page)())->toContain('Motion agreed to.');
         });
 
-        it('has no draft notice for a final transcript', function () {
+        it('has no draft notice when final', function () {
             expect(($this->page)())->not->toContain('proof (draft) Hansard');
         });
 
@@ -608,7 +620,7 @@ describe('GET /states/nsw/{chamber}/{date}/{topic}', function () {
         });
 
         describe('with the other chamber', function () {
-            it('answers 404 when nothing is loaded for it', function () {
+            it('answers 404 with nothing loaded', function () {
                 expect(MemberPageStubs::get('/states/nsw/council/' . STATES_SPEC_DAY . '/1')->getStatusCode())->toBe(404);
             });
         });
@@ -663,7 +675,7 @@ describe('GET /states/nsw/members/{nswId} for someone with a photo from the Aust
 });
 
 describe('GET /states/nsw/assembly/members with a member whose end is unknown', function () {
-    it('leaves them out of the list of current members', function () {
+    it('leaves them out of current members', function () {
         Member::create(['member_id' => 3040091, 'house' => 3, 'first_name' => 'Una', 'last_name' => 'Unknown', 'constituency' => 'Nowhere', 'entered_house' => '1000-01-01', 'left_house' => '9999-12-31', 'left_reason' => 'unknown', 'person_id' => 3004009]);
         MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
         $page = MemberPageStubs::get('/states/nsw/assembly/members')->getContent();
