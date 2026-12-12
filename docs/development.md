@@ -1,7 +1,7 @@
 # Docker development environment
 
-Read this for setup, configuration, seeding and port clashes. The commands an agent needs to run things are in
-`AGENTS.md`.
+Read this for setup, configuration, seeding and port clashes. The everyday commands are in
+[`AGENTS.md`](../AGENTS.md); the rest are below.
 
 One stack, defined in `.devcontainer/compose.yaml`, serves every way of working: `make`, plain `docker compose`
 (through the root `compose.yaml`), and the dev container in VS Code, RubyMine, Codespaces or
@@ -20,7 +20,7 @@ make clobber      # also remove the data, and prune unused Docker images and cac
 
 `make up` and `make services-up` return once every service passes its healthcheck. Run `make` for the full list.
 A start that takes longer than `START_LIMIT` (in `.devcontainer/compose.yaml`) counts as failed and is reported loudly on purpose;
-see "If the app won't start" in the README.
+see ["If the app won't start"](../README.md#if-the-app-wont-start) in the README.
 
 `conf/general` is gitignored, and only host-side tools need it (`cp conf/general-example.local-dev conf/general`):
 the container reads `conf/general-docker`, and its `DB_*` environment variables win over both (`phinx.php`). On start,
