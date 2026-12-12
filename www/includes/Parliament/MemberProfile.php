@@ -151,7 +151,7 @@ final class MemberProfile {
             default => $entered->format(self::LONG_DATE),
         };
 
-        return ['date' => $date, 'reason' => $this->reason($first->entered_reason)];
+        return ['date' => $date, 'reason' => $this->reason($first->entered_reason, $first->memberHouse()->state() !== null)];
     }
 
     /**
@@ -272,9 +272,13 @@ final class MemberProfile {
     }
 
     /**
-     * A reason a term started, in words.
+     * A reason a term started, in words. A general election is a state one in a state house.
      */
-    private function reason(?string $reason): string {
+    private function reason(?string $reason, bool $isState): string {
+        if ($isState && $reason === 'general_election') {
+            return 'State election';
+        }
+
         return self::REASONS[$reason] ?? (string) $reason;
     }
 

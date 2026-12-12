@@ -206,6 +206,14 @@ describe('MemberProfile::since()', function () {
         });
     });
 
+    describe('with a state house', function () {
+        it('calls a general election a state one', function () {
+            profile_term(97301, ['house' => 3]);
+
+            expect(profile()->since()['reason'])->toBe('State election');
+        });
+    });
+
     describe('with a start known to the year', function () {
         it('gives only the year', function () {
             profile_term(97301, ['entered_house' => '1990-01-01']);
