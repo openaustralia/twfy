@@ -13,7 +13,7 @@ XAPIANDB_LASTUPDATED ?= $(XAPIANDB)/../searchdb-lastupdated
 PERLLIB_PATH ?= ../perllib
 PARSER_PATH ?= ../openaustralia-parser
 
-.PHONY: help up services-up down clean clobber status logs shell docker-build xapian-index-docker docker-member-numbers docker-load-nsw-members docker-load-nsw lint lint-perl lint-perl-ci lint-perl-critic lint-php lint-php-ci phpcs phpcs-ci phpcs-verbose phpcs-sonar sonar-ci dependencies tailwind-build tailwind-watch playwright-update install setup test test-all install-xdebug test-coverage test-coverage-docker docker-test-db-create docker-test-db-migrate docker-test docker-db-shell docker-test-db-shell
+.PHONY: help up services-up down clean clobber status logs shell docker-build xapian-index-docker docker-member-numbers docker-load-nsw-members docker-load-nsw docker-load-vic-members docker-load-vic lint lint-perl lint-perl-ci lint-perl-critic lint-php lint-php-ci phpcs phpcs-ci phpcs-verbose phpcs-sonar sonar-ci dependencies tailwind-build tailwind-watch playwright-update install setup test test-all install-xdebug test-coverage test-coverage-docker docker-test-db-create docker-test-db-migrate docker-test docker-db-shell docker-test-db-shell
 
 help:
 	@echo "Available targets:"
@@ -37,6 +37,8 @@ help:
 	@echo "  docker-member-numbers              Work out the numbers on member profiles, in Docker"
 	@echo "  docker-load-nsw-members            Load the parser's NSW members files (data/nsw) into the dev database"
 	@echo "  docker-load-nsw [NSW_ARGS=...]     Load the NSW Hansard the parser has fetched (tmp/pwdata/orig) into the dev database"
+	@echo "  docker-load-vic-members            Load the parser's Victorian members files (data/vic) into the dev database"
+	@echo "  docker-load-vic [VIC_ARGS=...]     Load the Victorian Hansard the parser has fetched (tmp/pwdata/orig) into the dev database"
 	@echo "  help                                Output this help"
 	@echo "  lint                                Run lint-php and lint-perl on the www and scripts directories"
 	@echo "  dependencies                        Install PHP (Composer) dependencies into ./vendor"
@@ -166,6 +168,24 @@ docker-load-nsw: vendor/autoload.php
 		-e DB_HOST=mysql -e DB_USER=$(TEST_DB_USER) -e DB_PASSWORD=$(TEST_DB_PASSWORD) -e DB_NAME=$(DEV_DB_NAME) \
 		-v $(abspath $(PARSER_PATH)):/work/openaustralia-parser:ro -v $(CURDIR):/app -w /app webhost \
 		php artisan hansard:load-nsw /work/openaustralia-parser/tmp/pwdata/orig $(NSW_ARGS)
+
+# Loads the parser's Victorian members files (data/vic/people.csv and members.csv) into the dev database. Run it again
+# after any edit to either file.
+docker-load-vic-members: vendor/autoload.php
+	docker compose up --wait -d mysql
+	docker compose run --rm \
+		-e DB_HOST=mysql -e DB_USER=$(TEST_DB_USER) -e DB_PASSWORD=$(TEST_DB_PASSWORD) -e DB_NAME=$(DEV_DB_NAME) \
+		-v $(abspath $(PARSER_PATH)):/work/openaustralia-parser:ro -v $(CURDIR):/app -w /app webhost \
+		php artisan hansard:load-state-members vic /work/openaustralia-parser/data/vic
+
+# Loads the Victorian Hansard that fetch-vic.rb has saved under the parser's tmp/pwdata/orig into the dev database. Load
+# the members first. Pass VIC_ARGS for the command's options, e.g. `make docker-load-vic VIC_ARGS="--from=2026-09-01"`.
+docker-load-vic: vendor/autoload.php
+	docker compose up --wait -d mysql
+	docker compose run --rm \
+		-e DB_HOST=mysql -e DB_USER=$(TEST_DB_USER) -e DB_PASSWORD=$(TEST_DB_PASSWORD) -e DB_NAME=$(DEV_DB_NAME) \
+		-v $(abspath $(PARSER_PATH)):/work/openaustralia-parser:ro -v $(CURDIR):/app -w /app webhost \
+		php artisan hansard:load-vic /work/openaustralia-parser/tmp/pwdata/orig $(VIC_ARGS)
 
 # Dump the current docker mysql schema (no data) to db/schema.sql.
 docker-dump-schema:

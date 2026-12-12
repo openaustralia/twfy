@@ -2,6 +2,7 @@
 
 @section('content')
 <div class="mx-auto w-full max-w-[1280px] px-4 pb-12 pt-4 md:px-8">
+<x-states.breadcrumbs class="mb-3" :chamber="$house" :trail="[['Members', route('states.members', [$house->state()->value, $house->slug()], false)], [$profile->name(), null]]" />
 @include('members.show.summary')
 <div class="lg:flex lg:items-start lg:gap-8">
 <div class="min-w-0 flex-1 space-y-8">
@@ -15,7 +16,7 @@
 @else
 <x-members.speech-cards :speeches="$speeches" :theme="$theme" />
 @endif
-<a href="{{ route('states.nsw.debates', $house->slug(), false) }}" class="box-border inline-flex min-h-[44px] items-center gap-2.5 rounded border-2 border-solid {{ $theme->outline }} px-5 py-2.5 text-base font-semibold !no-underline">All {{ $house->title() }} debates
+<a href="{{ route('states.debates', [$house->state()->value, $house->slug()], false) }}" class="box-border inline-flex min-h-[44px] items-center gap-2.5 rounded border-2 border-solid {{ $theme->outline }} px-5 py-2.5 text-base font-semibold !no-underline">All {{ $house->title() }} debates
 <x-icon path="M5 12h14M12 5l7 7-7 7" />
 </a>
 </x-members.section>

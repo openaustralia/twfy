@@ -7,11 +7,11 @@ use Illuminate\Support\Collection;
 use OpenAustralia\TWFY\Enums\HansardType;
 use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Hansard;
-use OpenAustralia\TWFY\NswImport\NswChamber;
+use OpenAustralia\TWFY\Parliament\StateChamber;
 use OpenAustralia\TWFY\Support\StoredText;
 
 /**
- * What a NSW sitting day was about, topic by topic.
+ * What a state parliament's sitting day was about, topic by topic.
  */
 final class DayOutline {
 
@@ -23,8 +23,8 @@ final class DayOutline {
      * @return \Illuminate\Support\Collection<int, array{number: int, sectionId: int, section: string, title: string, speeches: int}>
      *   The topics, in the order they were debated. Empty when nothing is loaded for the day.
      */
-    public static function for(NswChamber $chamber, Carbon $date): Collection {
-        $rows = Hansard::onDay($chamber->value, $date->toDateString())
+    public static function for(StateChamber $chamber, Carbon $date): Collection {
+        $rows = Hansard::onDay($chamber->major(), $date->toDateString())
           ->select(['epobject_id', 'gid', 'htype', 'section_id'])
           ->orderBy('hpos')
           ->get();
@@ -49,8 +49,8 @@ final class DayOutline {
     /**
      * The address of one topic of a sitting day.
      */
-    public static function topicUrl(NswChamber $chamber, Carbon $date, int $topic): string {
-        return route('states.nsw.topic', [$chamber->slug(), $date->toDateString(), $topic], false);
+    public static function topicUrl(StateChamber $chamber, Carbon $date, int $topic): string {
+        return route('states.topic', [$chamber->state()->value, $chamber->slug(), $date->toDateString(), $topic], false);
     }
 
 }

@@ -165,6 +165,13 @@ describe('GET /states', function () {
             );
         });
 
+        it('links Victoria\'s houses too', function () {
+            expect(($this->page)())->toContain(
+                'href="http://localhost/states/vic/assembly"',
+                'href="http://localhost/states/vic/council/members"',
+            );
+        });
+
         it('colours each card in its state\'s colours', function () {
             $page = ($this->page)();
 
@@ -176,7 +183,7 @@ describe('GET /states', function () {
         });
 
         it('links no house of those states', function () {
-            expect(substr_count(($this->page)(), 'aria-disabled="true">Debates<'))->toBe(11);
+            expect(substr_count(($this->page)(), 'aria-disabled="true">Debates<'))->toBe(9);
         });
     });
 });
@@ -255,7 +262,7 @@ describe('GET /states/nsw/members/{nswId}', function () {
         });
 
         it('links back to the house\'s members', function () {
-            expect(($this->page)())->toContain('href="/states/nsw/assembly/members"', 'All New South Wales Legislative Assembly members');
+            expect(($this->page)())->toContain('<a href="/states/nsw/assembly/members" class="!text-teal-700 !underline hover:!no-underline">Members</a>');
         });
 
         it('shows their latest speech', function () {

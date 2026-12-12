@@ -1,16 +1,23 @@
 @extends('members.list', [
-    'route' => 'states.nsw.members',
-    'routeParameters' => ['chamber' => $house->slug()],
-    'heading' => 'All New South Wales members',
+    'route' => 'states.members',
+    'routeParameters' => ['parliament' => $house->state()->value, 'chamber' => $house->slug()],
+    'heading' => 'All ' . $house->state()->title() . ' members',
     'lead' => 'Every member of the ' . $house->title() . '.',
     'area' => 'Electorate',
     'withPositions' => false,
     'withDonate' => false,
 ])
 
+@section('breadcrumbs')
+<x-states.breadcrumbs class="mb-3" :chamber="$house" :trail="[['Members', null]]" />
+@endsection
+
 @section('finder')
 <nav aria-label="More about this house" class="flex gap-5 text-base font-semibold">
-<a href="{{ route('states.nsw.debates', $house->slug()) }}" class="!text-white !underline">Debates</a>
+<a href="{{ route('states.debates', [$house->state()->value, $house->slug()]) }}" class="inline-flex items-center gap-1.5 !text-white !underline">
+{{-- A speech bubble. --}}
+<x-icon path="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+Debates</a>
 <a href="{{ route('states.index') }}" class="!text-white !underline">State parliaments</a>
 </nav>
 @endsection

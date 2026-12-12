@@ -3,7 +3,9 @@
 @php($roles = $profile->currentRoles())
 @php($label = '!m-0 text-xs font-semibold uppercase tracking-[0.06em] ' . $theme->label)
 <p class="hidden print:block">This data was produced by OpenAustralia from a variety of sources.</p>
+@if ($back)
 <p class="!m-0 !mb-3 text-sm"><a href="{{ $back['url'] }}" class="{{ $theme->link }} !underline">&larr; {{ $back['label'] }}</a></p>
+@endif
 <section id="mp" aria-labelledby="who" class="mb-6 rounded-lg {{ $theme->hero }} p-5 !text-white shadow-md md:p-8">
 @if ($history->partyNotice())
 <div class="mb-6 flex items-start gap-3 rounded-md bg-white/10 px-4 py-3 text-[15px]">
@@ -22,7 +24,16 @@
 </div>
 @endif
 <div class="min-w-0 flex-[1_1_320px]">
+@if ($house instanceof \OpenAustralia\TWFY\Parliament\StateChamber)
+{{-- Their current or latest house; the electorate history lists any other. --}}
+<div class="mb-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
+<img class="h-6 w-12 flex-none rounded-sm" src="{{ $house->state()->flagUrl() }}" alt="Flag of {{ $house->state()->title() }}" width="48" height="24">
+<span class="inline-block rounded-full {{ $theme->chip }} px-3 py-0.5 text-xs font-bold uppercase tracking-[0.08em] !text-white">{{ $house->title() }}</span>
+<x-states.house-level class="!text-slate-300" :upper="$house->isUpperHouse()" />
+</div>
+@else
 <span class="mb-2.5 inline-block rounded-full {{ $theme->chip }} px-3 py-0.5 text-xs font-bold uppercase tracking-[0.08em] !text-white">{{ $house->title() }}</span>
+@endif
 <h1 id="who" class="!m-0 !block !p-0 text-[clamp(28px,4vw,40px)] font-bold !leading-tight !text-white">{{ $profile->heading() }}</h1>
 @if ($profile->formerly())
 <p class="!m-0 !mt-1 text-base !text-slate-300">{{ $profile->formerly() }}</p>
