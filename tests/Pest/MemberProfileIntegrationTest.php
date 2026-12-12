@@ -10,6 +10,7 @@ require_once __DIR__ . '/Support/MemberFixtures.php';
 require_once __DIR__ . '/../../www/includes/utility.php';
 
 use OpenAustralia\TWFY\Enums\House;
+use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Models\Alert;
 use OpenAustralia\TWFY\Models\Consinfo;
 use OpenAustralia\TWFY\Models\Member;
@@ -235,6 +236,31 @@ describe('MemberProfile::since()', function () {
             profile_term(97301, ['left_house' => '2025-06-30']);
 
             expect(profile()->since())->toBeNull();
+        });
+    });
+
+    describe('with an end that is unknown', function () {
+        it('is empty', function () {
+            profile_term(97301, ['left_reason' => 'unknown']);
+
+            expect(profile()->since())->toBeNull();
+        });
+    });
+
+    describe('with earlier NSW service on a federal page', function () {
+        beforeEach(function () {
+            profile_term(97301);
+            profile_term(97303, ['house' => 3, 'constituency' => 'Exampleton', 'entered_house' => '2015-03-28', 'left_house' => '2019-03-23', 'left_reason' => 'general_election_not_standing']);
+        });
+
+        it('leaves it to the history with the feature on', function () {
+            UserFeatures::setSite(UserFeatures::STATE_PARLIAMENTS, true);
+
+            expect((new MemberProfile(Person::find(97301)->inParliament(null)))->since())->toBeNull();
+        });
+
+        it('gives the federal start with the feature off', function () {
+            expect((new MemberProfile(Person::find(97301)->inParliament(null)))->since()['date'])->toBe('1 July 2022');
         });
     });
 

@@ -216,10 +216,11 @@ class Member extends Model {
     }
 
     /**
-     * Whether this term is still running.
+     * Whether this term is still running. One saved with an unknown end keeps the open end date, but nothing says the
+     * person is still sitting, so it is not.
      */
     public function isSitting(): bool {
-        return $this->left_house->toDateString() === self::NO_END_DATE;
+        return $this->left_house->toDateString() === self::NO_END_DATE && $this->left_reason !== 'unknown';
     }
 
     /**

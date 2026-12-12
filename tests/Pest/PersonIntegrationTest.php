@@ -11,6 +11,7 @@ require_once __DIR__ . '/Support/MemberFixtures.php';
 use Illuminate\Support\Facades\DB;
 use OpenAustralia\TWFY\Enums\House;
 use OpenAustralia\TWFY\Enums\State;
+use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Parliament\Person;
 
@@ -190,5 +191,32 @@ describe('Person::inParliament()', function () {
 
     it('is null for a parliament they never sat in', function () {
         expect($this->person->inParliament(State::Victoria))->toBeNull();
+    });
+});
+
+describe('Person::findVisible()', function () {
+    beforeEach(function () {
+        person_term(97301, ['person_id' => 97300, 'house' => 1, 'constituency' => 'Testville', 'entered_house' => '2007-11-24', 'left_house' => '2013-09-07']);
+        person_term(97302, ['person_id' => 97300, 'house' => 3, 'constituency' => 'Exampleton', 'entered_house' => '2015-03-28']);
+    });
+
+    describe('with the State parliaments feature on', function () {
+        it('keeps the state terms', function () {
+            UserFeatures::setSite(UserFeatures::STATE_PARLIAMENTS, true);
+
+            expect(Person::findVisible(97300)->terms)->toHaveCount(2);
+        });
+    });
+
+    describe('with the State parliaments feature off', function () {
+        it('leaves out the state terms', function () {
+            expect(Person::findVisible(97300)->terms->pluck('member_id')->all())->toBe([97301]);
+        });
+    });
+
+    describe('with a person who has never sat', function () {
+        it('is null', function () {
+            expect(Person::findVisible(97399))->toBeNull();
+        });
     });
 });

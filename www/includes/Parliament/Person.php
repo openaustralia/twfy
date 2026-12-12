@@ -5,6 +5,7 @@ namespace OpenAustralia\TWFY\Parliament;
 use Illuminate\Support\Collection;
 use OpenAustralia\TWFY\Enums\House;
 use OpenAustralia\TWFY\Enums\State;
+use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Models\Member;
 
 /**
@@ -28,6 +29,22 @@ final class Person {
      */
     public static function find(int $id): ?self {
         return self::findMany([$id])->get($id);
+    }
+
+    /**
+     * The person with every term the visitor may see: those in a state parliament only while the State parliaments
+     * feature is on for them, so a federal page never shows state history that its own links and pages hide.
+     *
+     * @param int $id
+     *   The person id.
+     */
+    public static function findVisible(int $id): ?self {
+        $whole = self::find($id);
+        if ($whole === null || UserFeatures::enabledForCurrentUser(UserFeatures::STATE_PARLIAMENTS)) {
+            return $whole;
+        }
+
+        return $whole->inParliament(null);
     }
 
     /**
