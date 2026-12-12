@@ -40,38 +40,11 @@ person. Their routes skip the `web` middleware group, so reading a public page s
 reads and keeps the visitor's electorate. The old pages under `www/docs/mp*` and `www/docs/senators` are gone, as
 every Apache config sends these addresses to Laravel.
 
-Sign-in and password reset are Laravel's (Fortify). `www/docs/laravel.php` loads the legacy bootstrap first so
-`LoginPage`, `PasswordPages` and `ErrorPage` (in `www/includes/Auth/`) can draw their pages with the legacy `$PAGE`. Laravel's own error pages are Blade views and
-need a writable compiled-views folder, so `bootstrap/app.php` draws errors with `ErrorPage` instead. A reset link is
-emailed through the legacy `send_template_email()` (template `password_reset`), not Laravel's mail, so it keeps the
-site's headers and Postal tags; `User::sendPasswordResetNotification()` does that. The form that asks for a link gives
-the same answer for every address, and a reset signs the user out everywhere by deleting their `sessions` rows.
-`Auth\Authenticator` checks the password, including the old md5-crypt (`$1$`) hashes, which it upgrades to bcrypt.
-`THEUSER` reads who is signed in from Laravel's session or "remember me" cookie (`twfy_laravel_user()`), and
-`twfy_laravel_with_session()` lets a legacy page sign someone in or out, and keeps flash data for Laravel's own request. Sessions and login throttling live in the
-database, as Apache can't write into a release directory. The legacy `epuser_id` cookie is no longer read. Logout is
-still the legacy GET page, and the login form still has no CSRF token; both change when CSRF reaches every form.
 The Docker `webhost` bind-mounts `bootstrap/`, `config/`, `lang/`, `routes/` and `storage/` beside `www/`: after a
 branch switch that deletes and recreates one, recreate the container (`docker compose up -d --force-recreate webhost`).
 
-Someone's own details and alerts are at `/account` and `/account/edit` (`AccountController`, Blade views in
-`www/resources/views/account/`, `Account\AlertListing` for the alerts), behind Laravel's `auth` middleware, with CSRF on
-every form. Nobody's details are public, so there is no page about another user: the old `/user/` address only joins
-people and lets an administrator edit another user (`pg=editother`), and sends everything else to `/account/`.
-Changing an email address waits for a link emailed to the new one (`Account\EmailChange`, `users.pending_email`):
-the link is a signed, one-hour URL that holds a hash of the new address and works only for the signed-in user it is
-for. Asking again replaces the waiting address, which stops the old link. Confirming moves the user's alerts to the
-new address, signs every other browser out and tells the old address. Changing a password needs no current password;
-it signs the other browsers out and emails a notice. Emails go through `User::sendTemplate()`, so they keep the site's
-headers.
-
-Admin pages are Blade views and controller classes. A page file in `www/docs/admin/` only calls a controller
-in `www/includes/Admin/` (extending `AdminController`), which fetches the data and returns a Blade view from
-`www/resources/views/admin/`, drawn inside the legacy `$PAGE` layout. Blade's `{{ }}` escapes every value, so views
-never build HTML from data; shared table parts are anonymous components in `www/resources/views/components/admin/`.
-`Http\ComponentServiceProvider` names every component in `components/*/`.
-`config/view.php` compiles views into `storage/framework/views`. Apache can't write into a release, so Capistrano links
-that folder to `shared/` (`linked_dirs` in the umbrella repo), which the infrastructure repo creates writable for `www-data`.
+Sign-in, password reset, `/account` and the admin pages are Laravel's too, drawn inside the legacy `$PAGE` layout. Read
+[`docs/laravel.md`](docs/laravel.md) before changing any of them.
 
 ## Database access
 
@@ -88,60 +61,12 @@ The ORM is Eloquent, from `laravel/framework` ^13. Each table has a model in `ww
 
 ## Docker development environment
 
-One stack, defined in `.devcontainer/compose.yaml`, serves every way of working: `make`, plain `docker compose`
-(through the root `compose.yaml`), and the dev container in VS Code, RubyMine, Codespaces or
-`devcontainer up --workspace-folder .`. They all share the same containers and data.
+One stack, defined in `.devcontainer/compose.yaml`, serves `make`, plain `docker compose` and the dev container. Start
+it with `make up` (the app at http://localhost) or `make services-up` (MySQL and Elasticsearch only, for host-side
+tools). Run `make` for every target. `make clobber` removes the data as well as the containers.
 
-```
-make up           # everything, including the app at http://localhost, once it's ready
-make services-up  # MySQL and Elasticsearch only, for host-side tools
-make status       # each container's health and host ports
-make logs         # follow the logs (SERVICE=<name> for one container)
-make shell        # a shell in the app container, or a fresh one if it has stopped
-make down         # stop and remove the containers, keeping the data
-make clean        # also remove built images and dependencies, so the next start rebuilds; keeps the data
-make clobber      # also remove the data, and prune unused Docker images and cache machine-wide
-```
-
-`make up` and `make services-up` return once every service passes its healthcheck. Run `make` for the full list.
-A start that takes longer than `START_LIMIT` (in `.devcontainer/compose.yaml`) counts as failed and is reported loudly on purpose;
-see "If the app won't start" in the README.
-
-`conf/general` is gitignored, and only host-side tools need it (`cp conf/general-example.local-dev conf/general`):
-the container reads `conf/general-docker`, and its `DB_*` environment variables win over both (`phinx.php`). On start,
-the `webhost` container installs `vendor/` and builds `tailwind.css` if they're missing, makes
-`storage/framework/views` writable for Apache (Blade compiles views there as `www-data`), then applies pending
-migrations. Seed data and the search index are separate steps:
-
-```
-make docker-db-seed       # sample members, hansard, postcodes, ...
-make xapian-index-docker  # build the Xapian search index
-```
-
-`_mysqldata/` and `_xapiandb/` hold the database and index on the host, so `make clobber` removes them from inside a
-container, as some files are owned by container users.
-
-### Port clashes
-
-| Variable          | Default         | Publishes or points at                                                  |
-|-------------------|-----------------|-------------------------------------------------------------------------|
-| `TWFY_HTTP_PORT`  | 80              | the site                                                                |
-| `TWFY_MYSQL_PORT` | 3306            | MySQL. `Makefile.dev` passes it on to host-side scripts as `DB_PORT`    |
-| `TWFY_ELASTICSEARCH_PORT` | 9201    | Elasticsearch, on 127.0.0.1. Not 9200, which They Vote for You's stack uses. `make test-all` passes it on to the specs as `ELASTICSEARCH_TEST_URL` |
-| `TWFY_MAILPIT_PORT` | 8025          | Mailpit's web interface, where the site's outgoing mail is caught       |
-| `PHPLIB_PATH`     | `../../phplib`  | the sibling phplib checkout. Relative to `.devcontainer/`, so an absolute path is simplest in a worktree |
-| `PERLLIB_PATH`    | `../perllib`    | the sibling perllib checkout, for `make xapian-index-docker`. Relative to the repo root |
-| `PARSER_PATH`     | `../openaustralia-parser` | the sibling parser checkout, for `make docker-db-seed`. Relative to the repo root |
-
-Put overrides in `.env` at the repo root, which is gitignored, with different values in each worktree. Compose reads
-it however you start the stack. Containers and data are named `twfy` (`name:` in `compose.yaml`), so a second checkout of
-this repo, such as a worktree, shares them unless its `.env` also sets its own `COMPOSE_PROJECT_NAME`. For
-host-side commands to see the same values, put `dotenv` in a gitignored `.envrc` if you use direnv, or
-run `set -a; . ./.env; set +a`. Variables already set in your shell win over `.env`, and a worktree inside the main
-checkout (such as under `.claude/worktrees/`) picks up the main checkout's `.envrc`, so give each worktree its own
-`.envrc`. Services you rarely need from the host get a random port, which `make status` shows.
-To see what holds a port, use `ss -ltnp | grep 3306` (Linux) or `lsof -iTCP:3306 -sTCP:LISTEN` (macOS); a database
-server installed on the host is the usual culprit.
+Read [`docs/development.md`](docs/development.md) for setup, `conf/general`, seeding, the search index and port clashes
+(the `TWFY_*_PORT` variables and `.env`, which matter in a worktree).
 
 ## Commands
 
