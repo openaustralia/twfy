@@ -152,7 +152,7 @@ describe('GET /states', function () {
             );
         });
 
-        it('names the houses of a state that has two', function () {
+        it('names both houses of the state', function () {
             expect(($this->page)())->toContain('House of Assembly');
         });
 
@@ -669,7 +669,7 @@ describe('GET /states/nsw/members/{nswId} for someone with a photo from the Aust
         expect(MemberPageStubs::get('/states/nsw/members/4006')->getContent())->toContain('src="/images/mps/97406.jpg"')->not->toContain('We\'re missing a photo!');
     });
 
-    it('asks for a photo of someone who has none', function () {
+    it('asks for a photo when there is none', function () {
         expect(MemberPageStubs::get('/states/nsw/members/4000')->getContent())->toContain('We\'re missing a photo!');
     });
 });
