@@ -21,7 +21,9 @@ is what needs fixing.
 - The issue and pull request templates there are inherited by this repository, so they are not found locally and
   `gh issue create` will not offer one to fill in.
 
-Specific to this repository: a change that touches a sibling repo (most often `phplib`) needs a branch of the same name
+## Sibling repositories
+
+A change that touches a sibling repo (most often `phplib`) needs a branch of the same name
 there so CI pairs them up. After merging here, the umbrella repository's submodule pointer needs bumping before a
 deploy picks it up.
 
@@ -65,7 +67,8 @@ every Apache config sends these addresses to Laravel.
 The Docker `webhost` bind-mounts `bootstrap/`, `config/`, `lang/`, `routes/` and `storage/` beside `www/`: after a
 branch switch that deletes and recreates one, recreate the container (`docker compose up -d --force-recreate webhost`).
 
-Sign-in, password reset, `/account` and the admin pages are Laravel's too, drawn inside the legacy `$PAGE` layout. Read
+Sign-in, password reset, `/account` and the admin pages are Laravel's too, drawn inside the legacy `$PAGE` layout. Legacy
+pages read who is signed in through `THEUSER` and sign people in or out with `twfy_laravel_with_session()`. Read
 [`docs/laravel.md`](docs/laravel.md) before changing any of them.
 
 ## Database access
@@ -85,10 +88,15 @@ The ORM is Eloquent, from `laravel/framework` ^13. Each table has a model in `ww
 
 One stack, defined in `.devcontainer/compose.yaml`, serves `make`, plain `docker compose` and the dev container. Start
 it with `make up` (the app at http://localhost) or `make services-up` (MySQL and Elasticsearch only, for host-side
-tools). Run `make` for every target. `make clobber` removes the data as well as the containers.
+tools). Run `make` for every target. `make clobber` removes the data as well as the containers, and prunes unused Docker
+images and cache machine-wide.
+
+`make up` does not seed data or build the search index; those are separate steps (`make docker-db-seed`,
+`make xapian-index-docker`). A second checkout, such as a worktree, shares the `twfy` containers and data unless its
+`.env` sets its own `COMPOSE_PROJECT_NAME`.
 
 Read [`docs/development.md`](docs/development.md) for setup, `conf/general`, seeding, the search index and port clashes
-(the `TWFY_*_PORT` variables and `.env`, which matter in a worktree).
+(the `TWFY_*_PORT` variables and `.env`).
 
 ## Commands
 

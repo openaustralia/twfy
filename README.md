@@ -100,7 +100,7 @@ make xapian-index-docker # build the Xapian search index
 The first `make up` takes a while, as the image builds Xapian's PHP bindings from source. Or open the repo as a dev
 container, which runs the same stack. `make` lists the other targets, such as `make status`, `make down`,
 `make clean` and `make clobber`. If a port is already in use, or you run more than one worktree at once, see
-[Port clashes](AGENTS.md#port-clashes) in AGENTS.md.
+[Port clashes](docs/development.md#port-clashes) in docs/development.md.
 
 For host-side tools such as pest and phinx, also run `cp conf/general-example.local-dev conf/general` and
 `make dependencies`.

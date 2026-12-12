@@ -64,7 +64,7 @@ help:
 	@echo "  PHPCS_ARGS     Extra args for phpcs targets e.g."
 	@echo "                   --report=full          show each violation in context"
 	@echo "                   www/path/to/file.php   check a specific file"
-	@echo "  TWFY_HTTP_PORT, TWFY_MYSQL_PORT, TWFY_ELASTICSEARCH_PORT, TWFY_MAILPIT_PORT, PHPLIB_PATH, PERLLIB_PATH, PARSER_PATH - see \"Port clashes\" in AGENTS.md"
+	@echo "  TWFY_HTTP_PORT, TWFY_MYSQL_PORT, TWFY_ELASTICSEARCH_PORT, TWFY_MAILPIT_PORT, PHPLIB_PATH, PERLLIB_PATH, PARSER_PATH - see \"Port clashes\" in docs/development.md"
 	@echo "  XAPIANDB, XAPIANDB_LASTUPDATED - override index and timestamp paths for xapian-index-docker"
 
 docker-build:
@@ -79,7 +79,7 @@ docker-build:
 		-f .devcontainer/Dockerfile \
 		.
 
-# The stack is defined in .devcontainer/compose.yaml (see "Docker development environment" in AGENTS.md).
+# The stack is defined in .devcontainer/compose.yaml (see docs/development.md).
 # --wait returns once every service passes its healthcheck, so the next command can use them straight away.
 up:
 	docker compose up --build --wait -d

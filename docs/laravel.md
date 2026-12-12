@@ -1,8 +1,7 @@
 # Laravel in twfy: sign-in, accounts and admin pages
 
-Detail moved out of `AGENTS.md` to keep agent sessions lean. The wiring, the Apache route list and the Docker
-bind-mount gotcha stay in `AGENTS.md`; read this when you work on sign-in, password reset, `/account`, `THEUSER` or the
-admin pages. Background: `docs/adr/0002-laravel-auth-replaces-homegrown-sign-in.md`.
+Read this when you work on sign-in, password reset, `/account`, `THEUSER` or the admin pages. The wiring, the Apache
+route list and the Docker bind-mount gotcha are in `AGENTS.md`. Background: `docs/adr/0002-laravel-auth-replaces-homegrown-sign-in.md`.
 
 ## Sign-in and password reset
 

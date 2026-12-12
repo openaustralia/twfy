@@ -1,7 +1,7 @@
 # Docker development environment
 
-Detail moved out of `AGENTS.md` to keep agent sessions lean. `AGENTS.md` keeps the commands an agent needs to run
-things; read this for setup, configuration and port clashes.
+Read this for setup, configuration, seeding and port clashes. The commands an agent needs to run things are in
+`AGENTS.md`.
 
 One stack, defined in `.devcontainer/compose.yaml`, serves every way of working: `make`, plain `docker compose`
 (through the root `compose.yaml`), and the dev container in VS Code, RubyMine, Codespaces or
