@@ -156,6 +156,15 @@ describe('MemberProfile::formerly()', function () {
             expect(profile()->formerly())->toBe('Former Senator and Representative');
         });
     });
+
+    describe('with a state house left', function () {
+        it('names the chamber', function () {
+            profile_term(97301, ['house' => 5, 'constituency' => 'Exampleton']);
+            profile_term(97302, ['house' => 6, 'constituency' => 'Example Region', 'entered_house' => '2014-11-29', 'left_house' => '2018-11-23']);
+
+            expect(profile()->formerly())->toBe('Former member of the Legislative Council');
+        });
+    });
 });
 
 describe('MemberProfile::party()', function () {

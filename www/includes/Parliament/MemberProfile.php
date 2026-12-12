@@ -105,7 +105,8 @@ final class MemberProfile {
         $titles = [];
         foreach ($this->person->houses() as $house) {
             if (!$this->person->sitsIn($house)) {
-                $titles[] = $house->memberTitle();
+                // Both houses of a state parliament call their members "Member", so the house is named.
+                $titles[] = $house instanceof StateChamber ? 'member of the ' . $house->apiName() : $house->memberTitle();
             }
         }
 
