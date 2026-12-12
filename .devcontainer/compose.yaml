@@ -1,5 +1,5 @@
 # The development stack, shared by `make`, plain `docker compose` (via ../compose.yaml) and the dev container.
-# See "Docker development environment" in AGENTS.md.
+# See docs/development.md.
 networks:
   twfy:
 services:
@@ -11,7 +11,7 @@ services:
     platform: linux/amd64 # matches `make docker-build`
     networks:
       - twfy
-    # Host ports are overridable to avoid clashes, see "Port clashes" in AGENTS.md.
+    # Host ports are overridable to avoid clashes, see "Port clashes" in docs/development.md.
     ports:
       - "${TWFY_HTTP_PORT:-80}:80"
     volumes:
