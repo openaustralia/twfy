@@ -2,6 +2,7 @@
 
 @section('content')
 <div class="mx-auto w-full max-w-[1280px] px-4 pb-12 pt-4 md:px-8">
+<x-states.breadcrumbs class="mb-3" :chamber="$house" :trail="[['Members', route('states.members', [$house->state()->value, $house->slug()], false)], [$profile->name(), null]]" />
 @include('members.show.summary')
 <div class="lg:flex lg:items-start lg:gap-8">
 <div class="min-w-0 flex-1 space-y-8">

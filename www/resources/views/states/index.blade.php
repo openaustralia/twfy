@@ -15,7 +15,7 @@
 <h3 id="parliaments" class="text-2xl font-bold text-slate-900">States and territories</h3>
 <ul class="m-0 mt-4 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
 @foreach ($states as $state)
-<li class="overflow-hidden rounded-xl border border-solid {{ $state['loaded'] ? $state['theme']->rule . ' bg-white' : 'border-slate-200 bg-slate-50' }}">
+<li id="{{ $state['id'] }}" class="overflow-hidden rounded-xl border border-solid {{ $state['loaded'] ? $state['theme']->rule . ' bg-white' : 'border-slate-200 bg-slate-50' }}">
 <div aria-hidden="true" class="h-2 {{ $state['theme']->hero }}"></div>
 <div class="p-4">
 <h4 class="flex items-center gap-3 text-lg font-bold {{ $state['loaded'] ? 'text-slate-900' : 'text-slate-400' }}">

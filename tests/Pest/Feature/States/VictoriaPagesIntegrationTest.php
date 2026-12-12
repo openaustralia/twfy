@@ -118,6 +118,10 @@ describe('GET /states/vic/...', function () {
             expect(($this->page)('/states/vic/assembly/members'))->toContain('All Victoria members', 'Pat Placeholder', 'Sample Party');
         });
 
+        it('leads back from a topic', function () {
+            expect(($this->page)('/states/vic/assembly/' . VIC_SPEC_DAY . '/1'))->toContain('<a href="/states#vic"', '<a href="/states/vic/assembly"', '<a href="/states/vic/assembly/2026-09-24"');
+        });
+
         it('heads the members with the flag', function () {
             expect(($this->page)('/states/vic/assembly/members'))->toContain('src="/images/flags/au-vic.svg"');
         });

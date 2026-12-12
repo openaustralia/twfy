@@ -2,7 +2,7 @@
 
 @section('content')
 <x-states.card>
-<x-states.header :chamber="$chamber" :title="$chamber->title() . ' debates'">
+<x-states.header :chamber="$chamber" :trail="[['Debates', null]]" :title="$chamber->title() . ' debates'">
 <a href="{{ route('states.index') }}" class="!text-white !underline hover:!no-underline">State parliaments</a>
 <span aria-hidden="true">&middot;</span>
 <a href="{{ route('states.members', [$chamber->state()->value, $chamber->slug()]) }}" class="!text-white !underline hover:!no-underline">Members</a>
