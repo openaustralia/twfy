@@ -22,6 +22,7 @@ class StatesController {
             'flag' => $state->flagUrl(),
             'theme' => HouseTheme::forState($state),
             'loaded' => $state->isLoaded(),
+            'blocked' => $state->blockedReason(),
             'houses' => $state->isLoaded()
               ? array_map(fn (StateChamber $chamber): array => [
                   'name' => $chamber->apiName(),
