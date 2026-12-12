@@ -152,4 +152,12 @@ enum NswChamber: int implements StateChamber {
             self::LegislativeCouncil => 'Legislative Council',
         };
     }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function isUpperHouse(): bool {
+        return $this === self::LegislativeCouncil;
+    }
+
 }

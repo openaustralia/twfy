@@ -116,6 +116,13 @@ enum State: string {
     }
 
     /**
+     * The address of the state's flag.
+     */
+    public function flagUrl(): string {
+        return '/images/flags/au-' . $this->value . '.svg';
+    }
+
+    /**
      * What its parliament calls itself, for a link to its website.
      */
     public function parliamentName(): string {
