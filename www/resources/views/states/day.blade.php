@@ -2,7 +2,7 @@
 
 @section('content')
 <x-states.card>
-<x-states.header :chamber="$chamber" :title="$date->format('l j F Y')">
+<x-states.header :chamber="$chamber" :trail="[['Debates', route('states.debates', [$chamber->state()->value, $chamber->slug()], false)], [$date->format('j F Y'), null]]" :title="$date->format('l j F Y')">
 <a href="{{ route('states.debates', [$chamber->state()->value, $chamber->slug()]) }}" class="!text-white !underline hover:!no-underline" title="See all the days loaded">All {{ $chamber->title() }} debates</a>
 </x-states.header>
 

@@ -82,7 +82,8 @@ class StateMemberController {
                 ['url' => $parliament->parliamentUrl($stateId), 'text' => $parliament->parliamentName() . ' web page for ' . $profile->name(), 'source' => null],
             ],
             'feed' => $feed,
-            'back' => ['url' => route('states.members', [$parliament->value, $house->slug()], false), 'label' => 'All ' . $house->title() . ' members'],
+            // The breadcrumbs lead back instead.
+            'back' => null,
             'speeches' => MemberSpeeches::for($stateMember),
         ]);
     }

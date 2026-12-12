@@ -8,6 +8,10 @@
     'withDonate' => false,
 ])
 
+@section('breadcrumbs')
+<x-states.breadcrumbs class="mb-3" :chamber="$house" :trail="[['Members', null]]" />
+@endsection
+
 @section('finder')
 <nav aria-label="More about this house" class="flex gap-5 text-base font-semibold">
 <a href="{{ route('states.debates', [$house->state()->value, $house->slug()]) }}" class="inline-flex items-center gap-1.5 !text-white !underline">
