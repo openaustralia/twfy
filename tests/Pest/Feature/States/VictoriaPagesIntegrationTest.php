@@ -118,6 +118,14 @@ describe('GET /states/vic/...', function () {
             expect(($this->page)('/states/vic/assembly/members'))->toContain('All Victoria members', 'Pat Placeholder', 'Sample Party');
         });
 
+        it('heads the members with the flag', function () {
+            expect(($this->page)('/states/vic/assembly/members'))->toContain('src="/images/flags/au-vic.svg"');
+        });
+
+        it('heads the members with the house', function () {
+            expect(($this->page)('/states/vic/assembly/members'))->toContain('Lower house');
+        });
+
         it('shows a member\'s profile', function () {
             expect(($this->page)('/states/vic/members/5000'))->toContain('Pat Placeholder', 'Victorian Legislative Assembly', 'My question is to the minister.');
         });

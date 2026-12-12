@@ -2,10 +2,10 @@
 
 @section('content')
 <x-states.card>
-<x-states.header :title="$chamber->title() . ' debates'">
-<a href="{{ route('states.index') }}" class="!text-slate-600 !no-underline hover:!text-teal-700">State parliaments</a>
+<x-states.header :chamber="$chamber" :title="$chamber->title() . ' debates'">
+<a href="{{ route('states.index') }}" class="!text-white !underline hover:!no-underline">State parliaments</a>
 <span aria-hidden="true">&middot;</span>
-<a href="{{ route('states.members', [$chamber->state()->value, $chamber->slug()]) }}" class="!text-slate-600 !no-underline hover:!text-teal-700">Members</a>
+<a href="{{ route('states.members', [$chamber->state()->value, $chamber->slug()]) }}" class="!text-white !underline hover:!no-underline">Members</a>
 </x-states.header>
 
 <section aria-label="Sitting days">
