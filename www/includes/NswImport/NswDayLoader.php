@@ -188,6 +188,8 @@ class NswDayLoader {
         };
 
         $proceeding = NswFragmentParser::escape($fragment['proceeding'] !== '' ? $fragment['proceeding'] : 'Proceedings');
+        // A topic with no heading of its own must not sit under the previous topic's heading.
+        $this->subsection = $this->section;
         if ($this->isNewProceeding($proceeding)) {
             $this->section = $this->subsection = $save($proceeding, HansardType::MajorHeading);
         }
