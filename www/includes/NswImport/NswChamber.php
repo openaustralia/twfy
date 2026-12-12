@@ -4,7 +4,7 @@ namespace OpenAustralia\TWFY\NswImport;
 
 use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Models\Member;
-use OpenAustralia\TWFY\Parliament\MemberHouse;
+use OpenAustralia\TWFY\Parliament\StateChamber;
 
 /**
  * The two chambers of the NSW Parliament, with the numbers and names twfy stores them under.
@@ -12,7 +12,7 @@ use OpenAustralia\TWFY\Parliament\MemberHouse;
  * The values are hansard.major numbers. The member.house numbers are 3 and 4, kept out of the House enum for now so
  * state members stay out of the federal member pages.
  */
-enum NswChamber: int implements MemberHouse {
+enum NswChamber: int implements StateChamber {
 
     case LegislativeAssembly = 201;
     case LegislativeCouncil = 202;
@@ -87,7 +87,14 @@ enum NswChamber: int implements MemberHouse {
      * {@inheritdoc}
      */
     public function profileUrl(Member $member): string {
-        return route('states.nsw.member', NswMembers::nswIdOfMember($member->member_id), false);
+        return route('states.member', ['parliament' => State::NewSouthWales->value, 'stateMember' => NswMembers::nswIdOfMember($member->member_id)], false);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function major(): int {
+        return $this->value;
     }
 
     /**
@@ -145,5 +152,4 @@ enum NswChamber: int implements MemberHouse {
             self::LegislativeCouncil => 'Legislative Council',
         };
     }
-
 }

@@ -96,6 +96,10 @@ class LoadNswCommand extends Command {
         $days = [];
         foreach (array_filter($paths, 'is_dir') as $path) {
             foreach (Finder::create()->files()->name('event.json')->in($path) as $file) {
+                // Other states' days can sit in the same orig folder, under their own house folders.
+                if (preg_match('{/(\w+?)_legislative_\w+_debates/}', $file->getPathname(), $house) && $house[1] !== 'nsw') {
+                    continue;
+                }
                 try {
                     $day = NswDay::fromDirectory($file->getPath());
                 } catch (\Throwable $e) {
