@@ -262,7 +262,7 @@ describe('GET /states/nsw/members/{nswId}', function () {
         });
 
         it('links back to the house\'s members', function () {
-            expect(($this->page)())->toContain('href="/states/nsw/assembly/members"', 'All New South Wales Legislative Assembly members');
+            expect(($this->page)())->toContain('<a href="/states/nsw/assembly/members" class="!text-teal-700 !underline hover:!no-underline">Members</a>');
         });
 
         it('shows their latest speech', function () {

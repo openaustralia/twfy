@@ -18,6 +18,7 @@ class StatesController {
     public function index(): View {
         $states = array_map(fn (State $state): array => [
             'name' => $state->title(),
+            'id' => $state->value,
             'flag' => $state->flagUrl(),
             'theme' => HouseTheme::forState($state),
             'loaded' => $state->isLoaded(),
