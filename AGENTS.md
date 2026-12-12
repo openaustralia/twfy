@@ -3,6 +3,28 @@
 This file provides guidance to AI coding agents (Claude Code, GitHub Copilot, and others) when working with code in
 this repository. `CLAUDE.md` and `.github/copilot-instructions.md` point here so the guidance lives in one place.
 
+## Org-wide standards
+
+OAF keeps its shared standards in the `openaustralia/.github` repository. They are referenced here rather than
+restated, because copies drift. Read them before you start. Where this file disagrees with them, they win and this file
+is what needs fixing.
+
+- [`AGENTS.md`](https://github.com/openaustralia/.github/blob/main/AGENTS.md). Its "Working as an agent in any OAF
+  repository" section covers scoping standing approvals and Bash allow-patterns, staging commits instead of making
+  them, opening pull requests as drafts assigned to the human driving the change, leaving issue creation to a human
+  unless asked, and handling secrets and personal details. Its conventions section covers how OAF writes:
+  non-partisan, Australian English, no em dashes, AI disclosure, citing sources and licences, replacement code in
+  review comments, and not hard-wrapping pull request or issue bodies.
+- [`.github/CONTRIBUTING.md`](https://github.com/openaustralia/.github/blob/main/.github/CONTRIBUTING.md). The authority
+  on GitHub Flow, branch naming, pull requests, the DCO sign-off and AI disclosure. This repository has no local
+  `CONTRIBUTING.md`, so that one applies in full.
+- The issue and pull request templates there are inherited by this repository, so they are not found locally and
+  `gh issue create` will not offer one to fill in.
+
+Specific to this repository: a change that touches a sibling repo (most often `phplib`) needs a branch of the same name
+there so CI pairs them up. After merging here, the umbrella repository's submodule pointer needs bumping before a
+deploy picks it up.
+
 ## What this repository is
 
 The PHP web application behind OpenAustralia.org.au - a fork of mySociety's 2001-era TheyWorkForYou, repurposed for
@@ -136,22 +158,6 @@ migrates a fresh database and diffs the dump against `db/schema.sql`.
   admin proof report counts the days with errors. Each stage clears only its own rows.
 - Psalm is configured (`psalm.xml`) but nothing runs it; phpcs (Drupal standard with K&R braces and lowercase
   constants) is the enforced style gate.
-
-## Contributing
-
-This repository has no `CONTRIBUTING.md` or templates of its own; the org-wide ones in
-[`openaustralia/.github`](https://github.com/openaustralia/.github) apply. Fetch the current versions rather than
-relying on a copy:
-
-`curl -fsSL https://raw.githubusercontent.com/openaustralia/.github/main/.github/CONTRIBUTING.md`
-
-`curl -fsSL https://raw.githubusercontent.com/openaustralia/.github/main/AGENTS.md`
-
-Any equivalent fetch of those URLs works (web fetch, or `gh api` if the GitHub CLI
-is installed); don't assume a particular tool is present.
-
-A change that touches a sibling repo (most often `phplib`) needs a branch of the same name there so CI pairs them
-up. After merging here, the umbrella repository's submodule pointer needs bumping before a deploy picks it up.
 
 ## Agent skills
 
