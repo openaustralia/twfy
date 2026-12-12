@@ -5,7 +5,7 @@
 <x-states.header :title="$chamber->title() . ' debates'">
 <a href="{{ route('states.index') }}" class="!text-slate-600 !no-underline hover:!text-teal-700">State parliaments</a>
 <span aria-hidden="true">&middot;</span>
-<a href="{{ route('states.nsw.members', $chamber->slug()) }}" class="!text-slate-600 !no-underline hover:!text-teal-700">Members</a>
+<a href="{{ route('states.members', [$chamber->state()->value, $chamber->slug()]) }}" class="!text-slate-600 !no-underline hover:!text-teal-700">Members</a>
 </x-states.header>
 
 <section aria-label="Sitting days">

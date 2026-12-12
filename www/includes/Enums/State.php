@@ -3,6 +3,8 @@
 namespace OpenAustralia\TWFY\Enums;
 
 use OpenAustralia\TWFY\NswImport\NswChamber;
+use OpenAustralia\TWFY\Parliament\StateChamber;
+use OpenAustralia\TWFY\VicImport\VicChamber;
 
 /**
  * The states and territories of Australia, in the order the State parliaments page lists them.
@@ -44,18 +46,96 @@ enum State: string {
      */
     public function houses(): array {
         return match ($this) {
-            self::NewSouthWales => array_map(fn (NswChamber $chamber): string => $chamber->apiName(), NswChamber::cases()),
-            self::Victoria, self::WesternAustralia => ['Legislative Assembly', 'Legislative Council'],
+            self::NewSouthWales, self::Victoria => array_map(fn (StateChamber $chamber): string => $chamber->apiName(), $this->chambers()),
+            self::WesternAustralia => ['Legislative Assembly', 'Legislative Council'],
             self::SouthAustralia, self::Tasmania => ['House of Assembly', 'Legislative Council'],
             self::Queensland, self::AustralianCapitalTerritory, self::NorthernTerritory => ['Legislative Assembly'],
         };
     }
 
     /**
-     * Whether any of its debates are loaded, which for now is only New South Wales.
+     * Whether any of its debates are loaded, which for now is New South Wales and Victoria.
      */
     public function isLoaded(): bool {
-        return $this === self::NewSouthWales;
+        return $this->chambers() !== [];
+    }
+
+    /**
+     * The chambers whose debates and members are loaded, the lower house first.
+     *
+     * @return list<\OpenAustralia\TWFY\Parliament\StateChamber>
+     *   The chambers, or none for a parliament not loaded yet.
+     */
+    public function chambers(): array {
+        return match ($this) {
+            self::NewSouthWales => NswChamber::cases(),
+            self::Victoria => VicChamber::cases(),
+            default => [],
+        };
+    }
+
+    /**
+     * The loaded chamber an address names, such as "assembly", or null when there is none.
+     */
+    public function chamber(string $slug): ?StateChamber {
+        return collect($this->chambers())->first(fn (StateChamber $chamber): bool => $chamber->slug() === $slug);
+    }
+
+    /**
+     * The loaded chamber whose debates are stored under a hansard.major number, in any state, or null for none.
+     */
+    public static function chamberForMajor(int $major): ?StateChamber {
+        foreach (self::cases() as $state) {
+            foreach ($state->chambers() as $chamber) {
+                if ($chamber->major() === $major) {
+                    return $chamber;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * What the start of its parliament's member_ids and person_ids is, for a parliament that is loaded.
+     *
+     * Each state's ids sit in their own range of a million, far above the federal ones, so they never collide.
+     */
+    public function idOffset(): int {
+        return match ($this) {
+            self::NewSouthWales => 3000000,
+            self::Victoria => 4000000,
+            default => throw new \LogicException("{$this->title()} has no members loaded"),
+        };
+    }
+
+    /**
+     * The state as the parser's person-links.csv names it, such as "NSW".
+     */
+    public function abbreviation(): string {
+        return strtoupper($this->value);
+    }
+
+    /**
+     * What its parliament calls itself, for a link to its website.
+     */
+    public function parliamentName(): string {
+        return match ($this) {
+            self::NewSouthWales => 'NSW Parliament',
+            self::Victoria => 'Parliament of Victoria',
+            default => $this->title() . ' Parliament',
+        };
+    }
+
+    /**
+     * The address of a member's page on the parliament's website, which numbers members as its Hansard does.
+     */
+    public function parliamentUrl(int $stateId): ?string {
+        return match ($this) {
+            self::NewSouthWales => 'https://www.parliament.nsw.gov.au/members/Pages/member-details.aspx?pk=' . $stateId,
+            // The site answers a member's number by sending them on to their page.
+            self::Victoria => 'https://www.parliament.vic.gov.au/members/' . $stateId,
+            default => null,
+        };
     }
 
 }
