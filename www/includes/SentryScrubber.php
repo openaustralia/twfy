@@ -2,7 +2,7 @@
 
 /**
  * @file
- * The canonical OAF Sentry event scrubber (see docs/monitoring.md in the
+ * The canonical OAF Sentry event scrubber (see wiki page operations/monitoring in the
  * infrastructure repo; change it there first, then update every copy).
  * Lives in its own file, like SentryBrowserScript.php, so tests can require
  * it without loading utility.php.
