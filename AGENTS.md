@@ -10,11 +10,11 @@ restated, because copies drift. Read them before you start. Where this file disa
 is what needs fixing.
 
 - [`AGENTS.md`](https://github.com/openaustralia/.github/blob/main/AGENTS.md). Its "Working as an agent in any OAF
-  repository" section covers scoping standing approvals and Bash allow-patterns, staging commits instead of making
-  them, opening pull requests as drafts assigned to the human driving the change, leaving issue creation to a human
-  unless asked, and handling secrets and personal details. Its "How OAF writes" section covers how OAF writes:
-  non-partisan, Australian English, no em dashes, AI disclosure, citing sources and licences, replacement code in
-  review comments, and not hard-wrapping pull request or issue bodies.
+  repository" section has two parts. "How to operate" covers scoping standing approvals and Bash allow-patterns,
+  staging commits instead of making them, opening pull requests as drafts assigned to the human driving the change,
+  leaving issue creation to a human unless asked, handling secrets and personal details, and not hard-wrapping pull
+  request or issue bodies. "How OAF writes" covers non-partisan, Australian English, no em dashes, AI disclosure, citing
+  sources and licences, and replacement code in review comments.
 - [`.github/CONTRIBUTING.md`](https://github.com/openaustralia/.github/blob/main/.github/CONTRIBUTING.md). The authority
   on GitHub Flow, branch naming, pull requests, the DCO sign-off and AI disclosure. This repository has no local
   `CONTRIBUTING.md`, so that one applies in full.
@@ -63,9 +63,10 @@ every Apache config sends these addresses to Laravel.
 The Docker `webhost` bind-mounts `bootstrap/`, `config/`, `lang/`, `routes/` and `storage/` beside `www/`: after a
 branch switch that deletes and recreates one, recreate the container (`docker compose up -d --force-recreate webhost`).
 
-Sign-in, password reset, `/account` and the admin pages are Laravel's too, drawn inside the legacy `$PAGE` layout. Legacy
-pages read who is signed in through `THEUSER` and sign people in or out with `twfy_laravel_with_session()`. Read
-[`docs/laravel.md`](docs/laravel.md) before changing any of them.
+Sign-in, password reset and `/account` are Laravel routes, drawn inside the legacy `$PAGE` layout. Admin pages are not
+routed: each is a legacy page file in `www/docs/admin/` that calls a controller and a Blade view, so they need no Apache
+or Ansible rule. Legacy pages read who is signed in through `THEUSER` and sign people in or out with
+`twfy_laravel_with_session()`. Read [`docs/laravel.md`](docs/laravel.md) before changing any of these.
 
 ## Database access
 

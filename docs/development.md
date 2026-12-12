@@ -1,7 +1,7 @@
 # Docker development environment
 
-Read this for setup, configuration, seeding and port clashes. The everyday commands are in
-[`AGENTS.md`](../AGENTS.md); the rest are below.
+Read this for setup, configuration, seeding and port clashes. [`AGENTS.md`](../AGENTS.md) has the test and
+lint commands and the headline `make` targets; the rest are below.
 
 One stack, defined in `.devcontainer/compose.yaml`, serves every way of working: `make`, plain `docker compose`
 (through the root `compose.yaml`), and the dev container in VS Code, RubyMine, Codespaces or
