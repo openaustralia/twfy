@@ -3,8 +3,8 @@
 
 @section('content')
 <x-states.card>
-<x-states.header :eyebrow="$chamber->title()" :section="$entry['section']" :title="$entry['title']">
-<a href="{{ $dayUrl }}" class="!text-slate-600 !no-underline hover:!text-teal-700" title="See everything debated this day">{{ $date->format('l j F Y') }}</a>
+<x-states.header :chamber="$chamber" :section="$entry['section']" :title="$entry['title']">
+<a href="{{ $dayUrl }}" class="!text-white !underline hover:!no-underline" title="See everything debated this day">{{ $date->format('l j F Y') }}</a>
 </x-states.header>
 
 @if ($isProof)
