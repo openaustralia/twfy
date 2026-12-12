@@ -31,6 +31,8 @@ Route::bind('date', function (string $value): Carbon {
 
     return $date && $date->format('Y-m-d') === $value ? $date : abort(404);
 });
+// A NSW ID is a few digits. Anything longer is no member, and would overflow an integer.
+Route::pattern('nswMember', '[0-9]{1,8}');
 Route::bind('nswMember', function (string $id): Person {
     $personId = NswMembers::storedPersonId((int) $id);
 
