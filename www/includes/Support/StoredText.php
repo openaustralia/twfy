@@ -20,7 +20,10 @@ final class StoredText {
      * Stored HTML as one line of plain text, ready for Blade to escape.
      */
     public static function plain(string $html): string {
-        return trim((string) preg_replace('/\s+/', ' ', self::decode(strip_tags($html))));
+        // A space where a block ends, or two paragraphs would run together.
+        $spaced = (string) preg_replace('~</(?:p|div|li|h[1-6]|blockquote)>|<br\s*/?>~i', ' $0', $html);
+
+        return trim((string) preg_replace('/\s+/', ' ', self::decode(strip_tags($spaced))));
     }
 
     /**
