@@ -26,4 +26,10 @@ interface StateChamber extends MemberHouse {
      * The chamber's name on its own, as its parliament gives it, such as "Legislative Assembly".
      */
     public function apiName(): string;
+
+    /**
+     * Whether this is its parliament's upper house.
+     */
+    public function isUpperHouse(): bool;
+
 }
