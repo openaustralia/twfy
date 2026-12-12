@@ -150,6 +150,28 @@ describe('GET /states/vic/...', function () {
             it('says it is the upper house', function () {
                 expect(($this->page)('/states/vic/members/6000'))->toContain('Upper house');
             });
+
+            describe('who sat in the Assembly first', function () {
+                beforeEach(function () {
+                    Member::create([
+                        'member_id' => 4060001,
+                        'house' => 5,
+                        'title' => 'Mr',
+                        'first_name' => 'Sam',
+                        'last_name' => 'Sampleton',
+                        'constituency' => 'Testville',
+                        'party' => 'Sample Party',
+                        'entered_house' => '2018-11-24',
+                        'left_house' => '2022-11-25',
+                        'left_reason' => 'retired',
+                        'person_id' => 4006000,
+                    ]);
+                });
+
+                it('shows only the latest house', function () {
+                    expect(($this->page)('/states/vic/members/6000'))->not->toContain('Lower house');
+                });
+            });
         });
 
         it('links to the Parliament\'s page', function () {
