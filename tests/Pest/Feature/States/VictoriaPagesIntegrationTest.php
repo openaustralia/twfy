@@ -102,6 +102,10 @@ describe('GET /states/vic/...', function () {
             expect(($this->page)('/states/vic/assembly'))->toContain('Victorian Legislative Assembly debates', 'href="http://localhost/states/vic/assembly/2026-09-24"');
         });
 
+        it('groups the days by year', function () {
+            expect(($this->page)('/states/vic/assembly'))->toContain('<div id="year-2026">', '(1 sitting day)');
+        });
+
         it('lists a day\'s topics', function () {
             expect(($this->page)('/states/vic/assembly/' . VIC_SPEC_DAY))->toContain('Questions without notice', 'href="/states/vic/assembly/2026-09-24/1"', 'Example roads');
         });
