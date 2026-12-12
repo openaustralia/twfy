@@ -18,15 +18,23 @@ class StatesController {
     public function index(): View {
         $states = array_map(fn (State $state): array => [
             'name' => $state->title(),
+            'flag' => $state->flagUrl(),
             'theme' => HouseTheme::forState($state),
             'loaded' => $state->isLoaded(),
             'houses' => $state->isLoaded()
               ? array_map(fn (StateChamber $chamber): array => [
                   'name' => $chamber->apiName(),
+                  'upper' => $chamber->isUpperHouse(),
                   'debates' => route('states.debates', [$state->value, $chamber->slug()]),
                   'members' => route('states.members', [$state->value, $chamber->slug()]),
               ], $state->chambers())
-              : array_map(fn (string $house): array => ['name' => $house, 'debates' => null, 'members' => null], $state->houses()),
+              : array_map(fn (string $house, int $index): array => [
+                  'name' => $house,
+                  // The lower house comes first, and a parliament with one house has neither.
+                  'upper' => count($state->houses()) === 2 ? $index === 1 : null,
+                  'debates' => null,
+                  'members' => null,
+              ], $state->houses(), array_keys($state->houses())),
         ], State::cases());
 
         return view('states.index', ['page' => 'states', 'states' => $states]);

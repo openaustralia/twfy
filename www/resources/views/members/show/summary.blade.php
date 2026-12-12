@@ -22,7 +22,30 @@
 </div>
 @endif
 <div class="min-w-0 flex-[1_1_320px]">
+@if ($house instanceof \OpenAustralia\TWFY\Parliament\StateChamber)
+@php($houses = $person->houses())
+<div class="mb-2.5 flex flex-wrap items-start gap-x-3 gap-y-2">
+<img class="mt-0.5 h-6 w-12 flex-none rounded-sm" src="{{ $house->state()->flagUrl() }}" alt="Flag of {{ $house->state()->title() }}" width="48" height="24">
+@if (count($houses) === 1)
+<span class="mt-1 inline-block rounded-full {{ $theme->chip }} px-3 py-0.5 text-xs font-bold uppercase tracking-[0.08em] !text-white">{{ $house->title() }}</span>
+<x-states.house-level class="mt-1 !text-slate-300" :upper="$house->isUpperHouse()" />
+@else
+{{-- Someone who has sat in both houses gets a line for each, the latest first. --}}
+<ul class="!m-0 flex list-none flex-col gap-1.5 !p-0">
+@foreach ($houses as $each)
+@php($left = $person->latestTerm($each))
+<li class="!m-0 flex flex-wrap items-center gap-x-3 gap-y-1">
+<span class="inline-block rounded-full {{ $loop->first ? $theme->chip : 'bg-white/10' }} px-3 py-0.5 text-xs font-bold uppercase tracking-[0.08em] !text-white">{{ $each->title() }}</span>
+<x-states.house-level class="!text-slate-300" :upper="$each->isUpperHouse()" />
+<span class="text-sm !text-slate-300">{{ $person->firstTerm($each)->entered_house->year }} to {{ $left->isSitting() ? 'now' : $left->left_house->year }}</span>
+</li>
+@endforeach
+</ul>
+@endif
+</div>
+@else
 <span class="mb-2.5 inline-block rounded-full {{ $theme->chip }} px-3 py-0.5 text-xs font-bold uppercase tracking-[0.08em] !text-white">{{ $house->title() }}</span>
+@endif
 <h1 id="who" class="!m-0 !block !p-0 text-[clamp(28px,4vw,40px)] font-bold !leading-tight !text-white">{{ $profile->heading() }}</h1>
 @if ($profile->formerly())
 <p class="!m-0 !mt-1 text-base !text-slate-300">{{ $profile->formerly() }}</p>

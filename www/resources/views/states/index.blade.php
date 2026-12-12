@@ -18,14 +18,19 @@
 <li class="overflow-hidden rounded-xl border border-solid {{ $state['loaded'] ? $state['theme']->rule . ' bg-white' : 'border-slate-200 bg-slate-50' }}">
 <div aria-hidden="true" class="h-2 {{ $state['theme']->hero }}"></div>
 <div class="p-4">
-<h4 class="text-lg font-bold {{ $state['loaded'] ? 'text-slate-900' : 'text-slate-400' }}">
+<h4 class="flex items-center gap-3 text-lg font-bold {{ $state['loaded'] ? 'text-slate-900' : 'text-slate-400' }}">
+<img class="h-6 w-12 flex-none rounded-sm {{ $state['loaded'] ? '' : 'opacity-50 grayscale' }}" src="{{ $state['flag'] }}" alt="" width="48" height="24">
 {{ $state['name'] }}
 </h4>
 <p class="mt-1 text-xs font-semibold uppercase tracking-wide {{ $state['loaded'] ? $state['theme']->link : 'text-slate-500' }}">{{ $state['loaded'] ? 'Debates available' : 'Not added yet' }}</p>
 <ul class="m-0 mt-3 list-none space-y-3 p-0">
 @foreach ($state['houses'] as $house)
 <li>
-<p class="font-semibold {{ $state['loaded'] ? 'text-slate-900' : 'text-slate-400' }}">{{ $house['name'] }}</p>
+<p class="flex flex-wrap items-center gap-x-3 font-semibold {{ $state['loaded'] ? 'text-slate-900' : 'text-slate-400' }}">{{ $house['name'] }}
+@if ($house['upper'] !== null)
+<x-states.house-level class="{{ $state['loaded'] ? '!text-slate-600' : '!text-slate-400' }}" :upper="$house['upper']" />
+@endif
+</p>
 <p class="mt-1 flex gap-4 text-sm">
 @if ($house['debates'])
 <a href="{{ $house['debates'] }}" class="font-medium {{ $state['theme']->link }} underline hover:no-underline">Debates</a>

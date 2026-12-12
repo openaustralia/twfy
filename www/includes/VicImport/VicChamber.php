@@ -151,4 +151,12 @@ enum VicChamber: int implements StateChamber {
             self::LegislativeCouncil => 'uk.org.publicwhip/viclc/',
         };
     }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function isUpperHouse(): bool {
+        return $this === self::LegislativeCouncil;
+    }
+
 }

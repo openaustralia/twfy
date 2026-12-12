@@ -122,6 +122,36 @@ describe('GET /states/vic/...', function () {
             expect(($this->page)('/states/vic/members/5000'))->toContain('Pat Placeholder', 'Victorian Legislative Assembly', 'My question is to the minister.');
         });
 
+        it('shows the state\'s flag', function () {
+            expect(($this->page)('/states/vic/members/5000'))->toContain('src="/images/flags/au-vic.svg" alt="Flag of Victoria"');
+        });
+
+        it('says it is the lower house', function () {
+            expect(($this->page)('/states/vic/members/5000'))->toContain('Lower house');
+        });
+
+        describe('with a Council member', function () {
+            beforeEach(function () {
+                Member::create([
+                    'member_id' => 4060002,
+                    'house' => 6,
+                    'title' => 'Mr',
+                    'first_name' => 'Sam',
+                    'last_name' => 'Sampleton',
+                    'constituency' => 'Example Region',
+                    'party' => 'Sample Party',
+                    'entered_house' => '2022-11-26',
+                    'left_house' => '9999-12-31',
+                    'left_reason' => 'still_in_office',
+                    'person_id' => 4006000,
+                ]);
+            });
+
+            it('says it is the upper house', function () {
+                expect(($this->page)('/states/vic/members/6000'))->toContain('Upper house');
+            });
+        });
+
         it('links to the Parliament\'s page', function () {
             expect(($this->page)('/states/vic/members/5000'))->toContain('href="https://www.parliament.vic.gov.au/members/5000"', 'Parliament of Victoria web page for Pat Placeholder');
         });
