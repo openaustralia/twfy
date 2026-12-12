@@ -10,7 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection as SupportCollection;
 use OpenAustralia\TWFY\Enums\House;
 use OpenAustralia\TWFY\Enums\MemberOrder;
-use OpenAustralia\TWFY\Parliament\MemberUrls;
+use OpenAustralia\TWFY\Parliament\Houses;
+use OpenAustralia\TWFY\Parliament\MemberHouse;
 use OpenAustralia\TWFY\Support\StoredText;
 
 /**
@@ -118,18 +119,25 @@ class Member extends Model {
     }
 
     /**
+     * The house this term is in, federal or state.
+     */
+    public function memberHouse(): MemberHouse {
+        return Houses::for($this->house);
+    }
+
+    /**
      * Terms in one house.
      *
      * @param \Illuminate\Database\Eloquent\Builder<Member> $query
      *   The query to narrow.
-     * @param \OpenAustralia\TWFY\Enums\House $house
+     * @param \OpenAustralia\TWFY\Parliament\MemberHouse $house
      *   The house.
      *
      * @return \Illuminate\Database\Eloquent\Builder<Member>
      *   The same query, limited to that house.
      */
-    public function scopeInHouse(Builder $query, House $house): Builder {
-        return $query->where('house', $house->value);
+    public function scopeInHouse(Builder $query, MemberHouse $house): Builder {
+        return $query->where('house', $house->number());
     }
 
     /**
@@ -208,10 +216,11 @@ class Member extends Model {
     }
 
     /**
-     * Whether this term is still running.
+     * Whether this term is still running. One saved with an unknown end keeps the open end date, but nothing says the
+     * person is still sitting, so it is not.
      */
     public function isSitting(): bool {
-        return $this->left_house->toDateString() === self::NO_END_DATE;
+        return $this->left_house->toDateString() === self::NO_END_DATE && $this->left_reason !== 'unknown';
     }
 
     /**
@@ -219,6 +228,14 @@ class Member extends Model {
      */
     public function isPresidingOfficer(): bool {
         return isset(self::PRESIDING_OFFICERS[$this->party]);
+    }
+
+    /**
+     * Whether the start is not known: the table's placeholder of 1 January 1000, which a member starts with until their
+     * dates are filled in.
+     */
+    public function enteredDateUnknown(): bool {
+        return $this->entered_house->year === 1000;
     }
 
     /**
@@ -285,9 +302,10 @@ class Member extends Model {
     }
 
     /**
-     * The members sitting in a house, one per person, with what a list shows about them.
+     * The members sitting in a house, one per person, with what a list shows about them. A term whose end is unknown
+     * is left out, as nothing says the person is still sitting.
      *
-     * @param \OpenAustralia\TWFY\Enums\House $house
+     * @param \OpenAustralia\TWFY\Parliament\MemberHouse $house
      *   The house.
      * @param \OpenAustralia\TWFY\Enums\MemberOrder $order
      *   How to sort them.
@@ -299,10 +317,11 @@ class Member extends Model {
      * @return \Illuminate\Database\Eloquent\Collection<int, Member>
      *   The members, in order.
      */
-    public static function sittingList(House $house, MemberOrder $order, string $search = '', ?string $party = null): Collection {
+    public static function sittingList(MemberHouse $house, MemberOrder $order, string $search = '', ?string $party = null): Collection {
         $query = static::query()
           ->inHouse($house)
           ->sitting()
+          ->where('left_reason', '!=', 'unknown')
           ->matching($search)
           ->when($party !== null, fn (Builder $query): Builder => $query->ofParty($party))
           ->with('currentOffices');
@@ -314,26 +333,40 @@ class Member extends Model {
     }
 
     /**
-     * The parties of the members sitting in a house, A to Z. A presiding officer's code names their office, not a party.
+     * The parties of the members sitting in a house, A to Z. A presiding officer's code names their office, not a party, and
+     * a member whose party is not recorded has none.
      *
      * @return \Illuminate\Support\Collection<int, string>
      *   Party names.
      */
-    public static function sittingParties(House $house): SupportCollection {
+    public static function sittingParties(MemberHouse $house): SupportCollection {
         return static::query()
           ->inHouse($house)
           ->sitting()
+          ->where('left_reason', '!=', 'unknown')
           ->whereNotIn('party', array_keys(self::PRESIDING_OFFICERS))
+          ->where('party', '!=', '')
           ->distinct()
           ->orderBy('party')
           ->pluck('party');
     }
 
     /**
-     * The name with any title, such as "Ms Jane Citizen", ready to show.
+     * The name, ready to show, with any title such as "Ms Jane Citizen" for the Australian Parliament. State members
+     * are shown without one, as federal members are.
      */
     protected function fullName(): Attribute {
-        return Attribute::get(fn (): string => StoredText::decode(trim($this->title . ' ' . $this->first_name . ' ' . $this->last_name)));
+        return Attribute::get(function (): string {
+            $title = $this->memberHouse()->state() === null ? $this->title : '';
+            return StoredText::decode(trim($title . ' ' . $this->first_name . ' ' . $this->last_name));
+        });
+    }
+
+    /**
+     * The address of this person's photo for a round avatar, the larger one if there are two, if there is one.
+     */
+    protected function avatarUrl(): Attribute {
+        return Attribute::get(fn (): ?string => find_rep_image($this->person_id)[0]);
     }
 
     /**
@@ -405,11 +438,7 @@ class Member extends Model {
      * The address of this member's profile. Titles are left out, as the profile is found by name.
      */
     protected function profileUrl(): Attribute {
-        return Attribute::get(fn (): string => MemberUrls::profile(
-            House::from($this->house),
-            "$this->first_name $this->last_name",
-            $this->constituency,
-        ));
+        return Attribute::get(fn (): string => $this->memberHouse()->profileUrl($this));
     }
 
     /**

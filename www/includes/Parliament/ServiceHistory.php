@@ -9,7 +9,8 @@ use OpenAustralia\TWFY\Enums\House;
 use OpenAustralia\TWFY\Models\Member;
 
 /**
- * A person's time in parliament as timelines: their parties, their seats, and any change of party.
+ * A person's time in parliament as timelines: their parties, their seats, and any change of party. Give it a person
+ * with the terms from every parliament they have sat in to show them together.
  */
 final class ServiceHistory {
 
@@ -78,11 +79,12 @@ final class ServiceHistory {
             $runs[] = ['seat' => $seat, 'start' => $term->entered_house, 'end' => $term->left_house, 'first' => $term, 'last' => $term];
         }
 
-        return $this->timeline($runs, fn (array $run): array => [
-            $run['first']->display_constituency,
-            $this->seatDetail($run['first'], $run['last']),
-            House::from($run['first']->house),
-        ]);
+        return $this->timeline($runs, function (array $run): array {
+            // A seat with no electorate, such as the NSW Legislative Council, is named for its house.
+            $name = $run['first']->display_constituency ?: $run['first']->memberHouse()->title();
+
+            return [$name, $this->seatDetail($run['first'], $run['last'], $name), $run['first']->memberHouse()];
+        });
     }
 
     /**
@@ -151,7 +153,11 @@ final class ServiceHistory {
             }
             [$name, $detail, $house] = $describe($run);
             $current = $run['end']->toDateString() === Member::NO_END_DATE;
-            $start = $run['first']->enteredYearOnly() ? (string) $run['start']->year : null;
+            $start = match (true) {
+                $run['first']->enteredDateUnknown() => 'Unconfirmed',
+                $run['first']->enteredYearOnly() => (string) $run['start']->year,
+                default => null,
+            };
             $entries[] = [
                 'name' => $name,
                 'dates' => $this->span($run['start'], $current ? null : $run['end'], $start),
@@ -168,7 +174,7 @@ final class ServiceHistory {
 
     /**
      * Dates and how long they cover, such as "1 Jul 2005 to 8 Aug 2013 (8 years)". No end means now. A start given as
-     * text is too vague to measure from.
+     * text, such as a year alone or "Unconfirmed", is too vague to measure from.
      */
     private function span(Carbon $start, ?Carbon $end, ?string $startAs = null): string {
         $dates = ($startAs ?? $this->shortDate($start)) . ' to ' . ($end ? $this->shortDate($end) : 'present');
@@ -205,12 +211,18 @@ final class ServiceHistory {
     }
 
     /**
-     * The house of a seat, and how they came to it and left it.
+     * The house of a seat, and how they came to it and left it. The house is left out when the seat is named for it.
      */
-    private function seatDetail(Member $first, Member $last): string {
-        $how = array_filter([self::JOINED[$first->entered_reason] ?? null, self::LEFT[$last->left_reason] ?? null]);
+    private function seatDetail(Member $first, Member $last, string $name): ?string {
+        $joined = self::JOINED[$first->entered_reason] ?? null;
+        if ($joined && $first->memberHouse()->state()) {
+            $joined = str_replace('federal', 'state', $joined);
+        }
+        $how = array_filter([$joined, self::LEFT[$last->left_reason] ?? null]);
+        $house = $first->memberHouse()->title();
+        $how = $how ? ucfirst(implode('; ', $how)) . '.' : '';
 
-        return House::from($first->house)->title() . '.' . ($how ? ' ' . ucfirst(implode('; ', $how)) . '.' : '');
+        return $name === $house ? ($how ?: null) : $house . '.' . ($how ? ' ' . $how : '');
     }
 
 }

@@ -55,6 +55,9 @@ final class MemberProfile {
         if ($this->person->sitsIn(House::Senate)) {
             return 'Senator ' . $this->name() . ', ' . $constituency;
         }
+        if (!$this->isFederal()) {
+            return implode(', ', array_filter([$this->name(), $constituency, $this->person->latest()->memberHouse()->title()]));
+        }
 
         $title = $this->name();
         if ($this->person->latestTerm(House::Representatives)) {
@@ -72,11 +75,16 @@ final class MemberProfile {
      * The name as the page's heading, with "Senator" or "MP" for a sitting member.
      */
     public function heading(): string {
-        if ($this->person->sitsIn(House::Senate)) {
-            return 'Senator ' . $this->name();
-        }
+        $sitting = collect($this->person->houses())->first(fn (MemberHouse $house): bool => $this->person->sitsIn($house));
 
-        return $this->person->sitsIn(House::Representatives) ? $this->name() . ' MP' : $this->name();
+        return $sitting ? $sitting->styleName($this->name()) : $this->name();
+    }
+
+    /**
+     * Whether their latest term is in the Australian Parliament, so not in a state one.
+     */
+    private function isFederal(): bool {
+        return $this->person->latest()->memberHouse()->state() === null;
     }
 
     /**
@@ -84,8 +92,8 @@ final class MemberProfile {
      */
     public function office(): string {
         $term = $this->person->latest();
-        $house = House::from($term->house);
-        $office = ($house === House::Senate ? 'Senator' : 'MP') . ' for ' . $term->display_constituency;
+        $house = $term->memberHouse();
+        $office = $house->officeTitle() . ' for ' . $term->display_constituency;
 
         return $this->person->sitsIn($house) ? $office : "Former $office";
     }
@@ -125,8 +133,9 @@ final class MemberProfile {
      *   The date is a year alone for a Senate term only known to the year.
      */
     public function since(): ?array {
-        $house = House::from($this->person->latest()->house);
-        $history = new ServiceHistory($this->person);
+        $house = $this->person->latest()->memberHouse();
+        // Service in other parliaments counts: it means the timelines, not a single start date.
+        $history = new ServiceHistory(Person::findVisible($this->person->id) ?? $this->person);
         // A second seat, house or break in service each add a seat entry.
         $simple = $this->person->sitsIn($house) && count($history->seats()) === 1 && $history->partyNotice() === null;
         if (!$simple) {
@@ -136,9 +145,13 @@ final class MemberProfile {
         $first = $this->person->firstTerm($house);
 
         $entered = $first->entered_house;
-        $date = $first->enteredYearOnly() ? (string) $entered->year : $entered->format(self::LONG_DATE);
+        $date = match (true) {
+            $first->enteredDateUnknown() => 'Unconfirmed',
+            $first->enteredYearOnly() => (string) $entered->year,
+            default => $entered->format(self::LONG_DATE),
+        };
 
-        return ['date' => $date, 'reason' => $this->reason($first->entered_reason)];
+        return ['date' => $date, 'reason' => $this->reason($first->entered_reason, $first->memberHouse()->state() !== null)];
     }
 
     /**
@@ -191,7 +204,7 @@ final class MemberProfile {
      * Whether they sit now, so there will be speeches to email about.
      */
     public function canBeFollowed(): bool {
-        return $this->person->sitsIn(House::Representatives) || $this->person->sitsIn(House::Senate);
+        return collect($this->person->houses())->contains(fn (MemberHouse $house): bool => $house->hasAlerts() && $this->person->sitsIn($house));
     }
 
     /**
@@ -259,9 +272,13 @@ final class MemberProfile {
     }
 
     /**
-     * A reason a term started, in words.
+     * A reason a term started, in words. A general election is a state one in a state house.
      */
-    private function reason(?string $reason): string {
+    private function reason(?string $reason, bool $isState): string {
+        if ($isState && $reason === 'general_election') {
+            return 'State election';
+        }
+
         return self::REASONS[$reason] ?? (string) $reason;
     }
 

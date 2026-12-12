@@ -37,7 +37,8 @@ The Representative and Senator pages (lists, profiles, and the postcode and ID l
 controllers in `www/includes/Http/Controllers/` and Blade views that extend `layout.legacy`, which draws them between
 the legacy header and footer (`Http\LegacyLayout`). `www/includes/Parliament/` holds what a profile says about a
 person. Their routes skip the `web` middleware group, so reading a public page starts no session, and `Http\Visitor`
-reads and keeps the visitor's electorate. The old pages under `www/docs/mp*` and `www/docs/senators` are gone, as
+reads and keeps the visitor's electorate. The same goes for route-model binding, as Laravel keeps `SubstituteBindings` in that group: a public route that
+binds a value (`Route::bind()`) adds `Http\Middleware\BindRouteParameters`, as the `/states` routes do. The old pages under `www/docs/mp*` and `www/docs/senators` are gone, as
 every Apache config sends these addresses to Laravel.
 
 Sign-in and password reset are Laravel's (Fortify). `www/docs/laravel.php` loads the legacy bootstrap first so

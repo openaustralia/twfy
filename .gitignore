@@ -6,7 +6,11 @@
 
 # App specific ignores
 www/docs/images/mps/*.jpg
+www/docs/images/mps/*.jpeg
+www/docs/images/mps/*.png
 www/docs/images/mpsL/*.jpg
+www/docs/images/mpsL/*.jpeg
+www/docs/images/mpsL/*.png
 www/docs/images/mpsXL/*.jpg
 www/docs/rss/mp/*.rdf
 www/docs/debates/debates.rss

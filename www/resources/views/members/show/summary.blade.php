@@ -1,10 +1,9 @@
-@use('OpenAustralia\TWFY\Enums\House')
 @php($sitting = $person->sitsIn($house))
 @php($since = $profile->since())
 @php($roles = $profile->currentRoles())
 @php($label = '!m-0 text-xs font-semibold uppercase tracking-[0.06em] ' . $theme->label)
 <p class="hidden print:block">This data was produced by OpenAustralia from a variety of sources.</p>
-<p class="!m-0 !mb-3 text-sm"><a href="{{ route($house === House::Senate ? 'senators.index' : 'representatives.index', [], false) }}" class="{{ $theme->link }} !underline">&larr; All {{ $house->memberTitle() }}s</a></p>
+<p class="!m-0 !mb-3 text-sm"><a href="{{ $back['url'] }}" class="{{ $theme->link }} !underline">&larr; {{ $back['label'] }}</a></p>
 <section id="mp" aria-labelledby="who" class="mb-6 rounded-lg {{ $theme->hero }} p-5 !text-white shadow-md md:p-8">
 @if ($history->partyNotice())
 <div class="mb-6 flex items-start gap-3 rounded-md bg-white/10 px-4 py-3 text-[15px]">
@@ -31,7 +30,7 @@
 <dl class="!mx-0 !mb-5 !mt-4 flex flex-wrap gap-x-10 gap-y-3">
 <div>
 <dt class="{{ $label }}">Party</dt>
-<dd class="!m-0 text-lg font-semibold">{{ $profile->party() }}</dd>
+<dd class="!m-0 text-lg font-semibold">{{ $profile->party() ?: 'Not recorded' }}</dd>
 </div>
 <div>
 <dt class="{{ $label }}">{{ $sitting ? 'Represents' : 'Represented' }}</dt>

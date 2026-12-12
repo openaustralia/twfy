@@ -5,6 +5,10 @@
  * Search helper functions for search page widgets.
  */
 
+use Illuminate\Database\Eloquent\Builder;
+use OpenAustralia\TWFY\Features\UserFeatures;
+use OpenAustralia\TWFY\Models\Member;
+
 /**
  * Escape text and highlight occurrences of the search term.
  *
@@ -130,7 +134,6 @@ function find_constituency(array $args) {
 function find_members(array $args) {
     // Maybe there'll be a better place to put this at some point...
     global $PAGE, $parties;
-    $db = getParlDB();
 
     if ($args['s'] != '') {
         // $args['s'] should have been tidied up by the time we get here.
@@ -157,73 +160,77 @@ function find_members(array $args) {
     }
     $searchwords = $cleaned_words;
 
+    // Pairs of patterns for the first and last names. A single word can be either name.
     if (count($searchwords) == 1) {
-        $where = "first_name LIKE ? OR last_name LIKE ?";
-        $params = ['%' . $searchwords[0] . '%', '%' . $searchwords[0] . '%'];
+        $pairs = [[$searchwords[0], null], [null, $searchwords[0]]];
     } elseif (count($searchwords) == 2) {
         // We don't do anything special if there are more than two search words.
         // And here we're assuming the user's put the names in the right order.
-        $where = "(first_name LIKE ? AND last_name LIKE ?) OR (first_name LIKE ? AND last_name LIKE ?)";
-        $params = [
-            "%$searchwords[0]%",
-            "%$searchwords[1]%",
-            "%$searchwords[1]%",
-            "%$searchwords[0]%"
-        ];
+        $pairs = [[$searchwords[0], $searchwords[1]], [$searchwords[1], $searchwords[0]]];
     } else {
-        $where = "(first_name LIKE ? AND last_name LIKE ?) OR (first_name LIKE ? AND last_name LIKE ?)";
-        $params = [
-            "%$searchwords[0] $searchwords[1]%",
-            "%$searchwords[2]%",
-            "%$searchwords[0]%",
-            "%$searchwords[1] $searchwords[2]%"
-        ];
+        $pairs = [["$searchwords[0] $searchwords[1]", $searchwords[2]], [$searchwords[0], "$searchwords[1] $searchwords[2]"]];
     }
 
-    $q = $db->query("SELECT person_id,
-                            title, first_name, last_name,
-                            constituency, party,
-                            left_house, house
-                    FROM     member
-                    WHERE    ($where)
-                    ORDER BY last_name, first_name, person_id, entered_house desc
-                    ", ...$params);
+    $terms = Member::query()
+      ->where(function (Builder $query) use ($pairs): void {
+          foreach ($pairs as [$first, $last]) {
+              $query->orWhere(function (Builder $both) use ($first, $last): void {
+                  if ($first !== null) {
+                      $both->where('first_name', 'like', "%$first%");
+                  }
+                  if ($last !== null) {
+                      $both->where('last_name', 'like', "%$last%");
+                  }
+              });
+          }
+      })
+      ->orderBy('last_name')
+      ->orderBy('first_name')
+      ->orderBy('person_id')
+      ->orderByDesc('entered_house')
+      ->get();
+    if (!UserFeatures::enabledForCurrentUser(UserFeatures::STATE_PARLIAMENTS)) {
+        $terms = $terms->reject(fn (Member $term): bool => $term->memberHouse()->state() !== null);
+    }
 
-    if ($q->rows() > 0) {
+    if ($terms->isNotEmpty()) {
 
         $URL1 = new URL('mp');
         $URL2 = new URL('peer');
         $members = [];
 
-        $last_pid = -1;
-        for ($n = 0; $n < $q->rows(); $n++) {
-            if ($q->field($n, 'person_id') != $last_pid) {
-                $last_pid = $q->field($n, 'person_id');
-                if ($q->field($n, 'left_house') != '9999-12-31') {
-                    $former = 'formerly ';
-                } else {
-                    $former = '';
-                }
-                if ($q->field($n, 'house') == 1) {
-                    $URL1->insert(['pid' => $last_pid]);
-                    $s = '<a href="' . htmlentities($URL1->generate()) . '"><strong>';
-                    $s .= htmlentities($q->field($n, 'first_name')) . ' ' . htmlentities($q->field($n, 'last_name')) . '</strong></a> (' . $former . htmlentities($q->field($n, 'constituency')) . ', ';
-                } else {
-                    $URL2->insert(['pid' => $last_pid]);
-                    $s = '<a href="' . htmlentities($URL2->generate()) . '"><strong>';
-                    $s .= htmlentities(member_full_name($q->field($n, 'house'), $q->field($n, 'title'), $q->field($n, 'first_name'), $q->field($n, 'last_name'), $q->field($n, 'constituency')));
-                    $s .= '</strong></a> (';
-                }
-                $party = $q->field($n, 'party');
-                if (isset($parties[$party])) {
-                    $party = $parties[$party];
-                }
-                $s .= htmlentities($party) . ')';
-                $MOREURL = new URL('search');
-                $MOREURL->insert(['pid' => $last_pid, 'pop' => 1, 's' => null]);
-                $s .= ' - <a href="' . htmlentities($MOREURL->generate()) . '">View recent appearances</a>';
-                $members[] = $s;
+        // One result for each person, headed by their federal term if they have one, with a link to each state they
+        // sat in too. Their state profiles are left out while the State parliaments feature is off for the visitor.
+        foreach ($terms->groupBy('person_id') as $own) {
+            $term = $own->first(fn (Member $each): bool => $each->memberHouse()->state() === null) ?? $own->first();
+            $former = $term->isSitting() ? '' : 'formerly ';
+            if ($term->house == 1) {
+                $URL1->insert(['pid' => $term->person_id]);
+                $s = '<a href="' . htmlentities($URL1->generate()) . '"><strong>';
+                $s .= htmlentities($term->first_name) . ' ' . htmlentities($term->last_name) . '</strong></a> (' . $former . htmlentities($term->constituency) . ', ';
+            } elseif ($term->house == 2) {
+                $URL2->insert(['pid' => $term->person_id]);
+                $s = '<a href="' . htmlentities($URL2->generate()) . '"><strong>';
+                $s .= htmlentities(member_full_name($term->house, $term->title, $term->first_name, $term->last_name, $term->constituency));
+                $s .= '</strong></a> (';
+            } else {
+                $s = '<a href="' . htmlentities($term->profile_url) . '"><strong>' . htmlentities($term->full_name) . '</strong></a> (';
+                $s .= $former . htmlentities($term->constituency ?: $term->memberHouse()->title()) . ', ';
             }
+            $party = $term->party;
+            if (isset($parties[$party])) {
+                $party = $parties[$party];
+            }
+            $s .= htmlentities($party) . ')';
+            $MOREURL = new URL('search');
+            $MOREURL->insert(['pid' => $term->person_id, 'pop' => 1, 's' => null]);
+            $s .= ' - <a href="' . htmlentities($MOREURL->generate()) . '">View recent appearances</a>';
+            $elsewhere = $own->reject(fn (Member $each): bool => $each->memberHouse()->state() === $term->memberHouse()->state())
+              ->unique(fn (Member $each): string => $each->memberHouse()->state()->value);
+            foreach ($elsewhere as $other) {
+                $s .= ' - also in the <a href="' . htmlentities($other->profile_url) . '">' . htmlentities($other->memberHouse()->state()->title()) . ' Parliament</a>';
+            }
+            $members[] = $s;
         }
         echo '<div id="people_results">';
         echo "<h3>Representatives matching '" . htmlentities($searchstring) . "'</h3>";
