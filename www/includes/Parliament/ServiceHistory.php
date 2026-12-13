@@ -242,8 +242,10 @@ final class ServiceHistory {
         $how = array_filter([$joined, self::LEFT[$last->left_reason] ?? null]);
         $house = $first->memberHouse()->title();
         $how = $how ? ucfirst(implode('; ', $how)) . '.' : '';
-
-        return $name === $house ? ($how ?: null) : $house . '.' . ($how ? ' ' . $how : '');
+        if ($name === $house) {
+            return $how ?: null;
+        }
+        return rtrim("$house. $how");
     }
 
 }

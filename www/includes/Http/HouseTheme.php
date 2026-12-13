@@ -15,6 +15,11 @@ use OpenAustralia\TWFY\Parliament\MemberHouse;
 final class HouseTheme {
 
     /**
+     * The gold photo frame several states share.
+     */
+    private const GOLD_PHOTO = 'border-amber-500 bg-amber-50';
+
+    /**
      * Holds one house's classes. Use for().
      */
     private function __construct(
@@ -101,7 +106,7 @@ final class HouseTheme {
             State::Queensland => new self(
                 hero: 'bg-[#6b1230]',
                 chip: 'bg-amber-800',
-                photo: 'border-amber-500 bg-amber-50',
+                photo: self::GOLD_PHOTO,
                 label: '!text-amber-200',
                 link: '!text-[#6b1230]',
                 button: 'bg-[#6b1230] hover:bg-[#4f0d24]',
@@ -113,7 +118,7 @@ final class HouseTheme {
             State::SouthAustralia => new self(
                 hero: 'bg-red-800',
                 chip: 'bg-[#1b2a5e]',
-                photo: 'border-amber-500 bg-amber-50',
+                photo: self::GOLD_PHOTO,
                 label: '!text-amber-200',
                 link: '!text-red-800',
                 button: 'bg-red-800 hover:bg-red-900',
@@ -137,7 +142,7 @@ final class HouseTheme {
             State::WesternAustralia => new self(
                 hero: 'bg-neutral-900',
                 chip: 'bg-amber-700',
-                photo: 'border-amber-500 bg-amber-50',
+                photo: self::GOLD_PHOTO,
                 label: '!text-amber-300',
                 link: '!text-amber-800',
                 button: 'bg-amber-700 hover:bg-amber-800',
