@@ -112,6 +112,19 @@ describe('NswDayLoader::load()', function () {
         });
     });
 
+    describe('with a topic that has no heading after one that has', function () {
+        beforeEach(function () {
+            $headless = preg_replace('/<p class="SubDebate-H".*?<\/p>/', '', nsw_loader_fragment('Unused', 'I object.'));
+            nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.'), 'B' => $headless]);
+            $this->loader->load($this->directory);
+            $this->speeches = Hansard::onDay(NswChamber::LegislativeAssembly->value, NSW_LOADER_DATE)->where('htype', 12)->orderBy('hpos')->get();
+        });
+
+        it('puts the later speech under the major heading', function () {
+            expect($this->speeches[1]->subsection_id)->toBe($this->speeches[1]->section_id);
+        });
+    });
+
     describe('with a speaker who is in the database', function () {
         beforeEach(function () {
             (new NswMembers())->save(new NswStint(NswMembers::memberId(7, NswChamber::LegislativeAssembly), 7, NswChamber::LegislativeAssembly, 'Ms', 'Adaline', 'Example', 'Exampleton', 'Example Party', null, 'unknown', null, 'still_in_office'));
