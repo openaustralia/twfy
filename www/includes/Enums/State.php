@@ -3,6 +3,7 @@
 namespace OpenAustralia\TWFY\Enums;
 
 use OpenAustralia\TWFY\NswImport\NswChamber;
+use OpenAustralia\TWFY\NtImport\NtChamber;
 use OpenAustralia\TWFY\Parliament\StateChamber;
 use OpenAustralia\TWFY\SaImport\SaChamber;
 use OpenAustralia\TWFY\VicImport\VicChamber;
@@ -82,6 +83,7 @@ enum State: string {
             self::NewSouthWales => NswChamber::cases(),
             self::Victoria => VicChamber::cases(),
             self::SouthAustralia => SaChamber::cases(),
+            self::NorthernTerritory => NtChamber::cases(),
             default => [],
         };
     }
@@ -117,6 +119,7 @@ enum State: string {
             self::NewSouthWales => 3000000,
             self::Victoria => 4000000,
             self::SouthAustralia => 5000000,
+            self::NorthernTerritory => 6000000,
             default => throw new \LogicException("{$this->title()} has no members loaded"),
         };
     }
@@ -143,6 +146,7 @@ enum State: string {
             self::NewSouthWales => 'NSW Parliament',
             self::Victoria => 'Parliament of Victoria',
             self::SouthAustralia => 'Parliament of South Australia',
+            self::NorthernTerritory => 'Legislative Assembly of the Northern Territory',
             default => $this->title() . ' Parliament',
         };
     }

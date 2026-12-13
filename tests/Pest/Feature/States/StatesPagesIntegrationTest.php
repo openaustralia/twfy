@@ -179,6 +179,10 @@ describe('GET /states', function () {
             );
         });
 
+        it('links the Northern Territory\'s house', function () {
+            expect(($this->page)())->toContain('href="http://localhost/states/nt/assembly/members"');
+        });
+
         it('colours each card in its state\'s colours', function () {
             $page = ($this->page)();
 
@@ -190,7 +194,7 @@ describe('GET /states', function () {
         });
 
         it('links no house of those states', function () {
-            expect(substr_count(($this->page)(), 'aria-disabled="true">Debates<'))->toBe(7);
+            expect(substr_count(($this->page)(), 'aria-disabled="true">Debates<'))->toBe(6);
         });
 
         it('marks Tasmania as blocked', function () {
