@@ -28,12 +28,13 @@ class StateDebatesController {
         $only = $request->house($houses);
 
         $week = SittingWeek::around($houses, $only, $request->week());
-        $title = $week?->title($parliament->title() . ' Parliament', $only ? [$only] : $houses) ?? $parliament->title() . ' Parliament debates';
+        $shown = $only ? [$only] : $houses;
+        $title = $week?->title($parliament->parliamentName(), $shown) ?? $parliament->parliamentName() . ' debates';
 
         return view('states.week', [
             'page' => 'states',
             'metadata' => ['subtitle' => e($title)],
-            'title' => $title,
+            'shown' => $shown,
             'parliament' => $parliament,
             'houses' => $houses,
             'only' => $only,

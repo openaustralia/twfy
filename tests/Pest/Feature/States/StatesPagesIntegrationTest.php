@@ -369,11 +369,15 @@ describe('GET /states/nsw/debates', function () {
         });
 
         it('names the parliament', function () {
-            expect(($this->page)())->toContain('New South Wales Parliament debates');
+            expect(($this->page)())->toContain('NSW Parliament debates for the week of 2 March 2026');
         });
 
         it('shows the week asked for', function () {
-            expect(($this->page)())->toContain('Week of 2 March 2026');
+            expect(($this->page)())->toContain('Debates for the week of 2 March 2026</h2>');
+        });
+
+        it('shows the state\'s flag', function () {
+            expect(($this->page)())->toContain('alt="Flag of New South Wales"');
         });
 
         it('shows who spoke on a day', function () {

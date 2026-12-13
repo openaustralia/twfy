@@ -2,13 +2,19 @@
 
 @section('content')
 <x-states.card>
-<div>
-<nav aria-label="Breadcrumb" class="text-sm text-slate-600"><a href="{{ route('states.index') }}" class="!text-slate-900">State parliaments</a> › {{ $parliament->title() }} › Debates</nav>
-<div class="mt-3 flex flex-wrap items-center gap-4">
-<img src="{{ $parliament->flagUrl() }}" alt="Flag of {{ $parliament->title() }}" width="96" height="48" class="h-12 w-24 flex-none border border-solid border-slate-300 object-cover">
-<h2 class="!m-0 text-2xl font-extrabold leading-tight text-slate-900 md:text-3xl">{{ $title }}</h2>
-</div>
-</div>
+<x-states.header :state="$parliament" :trail="[['Debates', null]]" :title="$week ? 'Debates for the week of ' . $week->start->format('j F Y') : 'Debates'" :lead="'In the ' . implode(' and the ', array_map(fn ($house): string => $house->name, $shown)) . '.'">
+<x-slot:aside>
+<nav aria-label="More about this parliament" class="flex flex-wrap gap-5 text-base font-semibold">
+@foreach ($parliament->chambers() as $chamber)
+<a href="{{ route('states.members', [$parliament->value, $chamber->slug()]) }}" class="inline-flex items-center gap-1.5 !text-white !underline">
+{{-- A person. --}}
+<x-icon path="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" />
+{{ ucfirst((string) last(explode(' ', $chamber->apiName()))) }} members</a>
+@endforeach
+<a href="{{ route('states.index') }}" class="!text-white !underline">State parliaments</a>
+</nav>
+</x-slot:aside>
+</x-states.header>
 <x-debates.week :week="$week" :houses="$houses" :only="$only" :url="fn (array $query): string => route('states.week', [$parliament->value, ...$query])" />
 </x-states.card>
 @endsection
