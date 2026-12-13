@@ -51,7 +51,7 @@ class StateMembersCsv {
      * @return list<\OpenAustralia\TWFY\States\StateStint>
      *   Each stint, with its person's name.
      *
-     * @throws \RuntimeException
+     * @throws \OpenAustralia\TWFY\States\StateImportException
      *   When a file is missing or has a mistake. The message says where.
      */
     public function read(string $directory): array {
@@ -62,15 +62,15 @@ class StateMembersCsv {
             $where = "members.csv line $line";
             $memberId = $this->id($row['member id'], $where, 'member id');
             if (isset($memberIds[$memberId])) {
-                throw new \RuntimeException("$where: member id $memberId is already used on line {$memberIds[$memberId]}");
+                throw new StateImportException("$where: member id $memberId is already used on line {$memberIds[$memberId]}");
             }
             $memberIds[$memberId] = $line;
             $id = $this->id($row[$this->idColumn], $where);
             [$lowest, $highest] = StateMembers::memberIdRange($this->state, $id);
             if ($memberId < $lowest || $memberId > $highest) {
-                throw new \RuntimeException("$where: member id $memberId is not $lowest to $highest, the ids for {$this->idColumn} $id");
+                throw new StateImportException("$where: member id $memberId is not $lowest to $highest, the ids for {$this->idColumn} $id");
             }
-            $person = $people[$id] ?? throw new \RuntimeException("$where: {$this->idColumn} $id is not in people.csv");
+            $person = $people[$id] ?? throw new StateImportException("$where: {$this->idColumn} $id is not in people.csv");
             $this->checkName($row['name'], $person, $id, $where);
             $left = $this->date($row['date ceased to be a member'], $where);
             $stints[$line] = new StateStint(
@@ -102,7 +102,7 @@ class StateMembersCsv {
      * @return array<int, int>
      *   The person_id each linked member keeps, by the state's member id. Rows for other states are left out.
      *
-     * @throws \RuntimeException
+     * @throws \OpenAustralia\TWFY\States\StateImportException
      *   When the file has a mistake. The message says where.
      */
     public function links(string $path): array {
@@ -117,7 +117,7 @@ class StateMembersCsv {
             $where = "person-links.csv line $line";
             $stateId = $this->id($row['state id'], $where, 'state id');
             if (isset($links[$stateId])) {
-                throw new \RuntimeException("$where: {$this->idColumn} $stateId is listed twice");
+                throw new StateImportException("$where: {$this->idColumn} $stateId is listed twice");
             }
             $links[$stateId] = $this->id($row['person id'], $where, 'person id');
         }
@@ -135,7 +135,7 @@ class StateMembersCsv {
         foreach ($this->rows($path, [$this->idColumn, 'title', 'first name', 'last name']) as $line => $row) {
             $id = $this->id($row[$this->idColumn], "people.csv line $line");
             if (isset($people[$id])) {
-                throw new \RuntimeException("people.csv line $line: {$this->idColumn} $id is listed twice");
+                throw new StateImportException("people.csv line $line: {$this->idColumn} $id is listed twice");
             }
             $people[$id] = $row;
         }
@@ -155,13 +155,13 @@ class StateMembersCsv {
      */
     private function rows(string $path, array $columns): \Generator {
         if (!is_readable($path)) {
-            throw new \RuntimeException("Can't read $path");
+            throw new StateImportException("Can't read $path");
         }
         $file = fopen($path, 'r');
         try {
             $header = array_map(fn (?string $name): string => strtolower(trim((string) $name)), (array) fgetcsv($file, escape: ''));
             if (array_diff($columns, $header) !== []) {
-                throw new \RuntimeException(basename($path) . ' needs the columns: ' . implode(', ', $columns));
+                throw new StateImportException(basename($path) . ' needs the columns: ' . implode(', ', $columns));
             }
             for ($line = 2; ($fields = fgetcsv($file, escape: '')) !== false; $line++) {
                 if ($fields === [null]) {
@@ -189,7 +189,7 @@ class StateMembersCsv {
         foreach ($stints as $line => $stint) {
             foreach ($byPerson[$stint->stateId] ?? [] as $earlierLine => $earlier) {
                 if (($stint->entered ?? '') < ($earlier->left ?? '9999-12-31') && ($earlier->entered ?? '') < ($stint->left ?? '9999-12-31')) {
-                    throw new \RuntimeException("members.csv line $line: {$this->idColumn} {$stint->stateId} is a member at the same time on line $earlierLine");
+                    throw new StateImportException("members.csv line $line: {$this->idColumn} {$stint->stateId} is a member at the same time on line $earlierLine");
                 }
             }
             $byPerson[$stint->stateId][$line] = $stint;
@@ -214,7 +214,7 @@ class StateMembersCsv {
     private function checkName(string $written, array $person, int $id, string $where): void {
         $expected = trim($person['first name'] . ' ' . $person['last name']);
         if (mb_strtolower($written) !== mb_strtolower($expected)) {
-            throw new \RuntimeException("$where: the name '$written' is not {$this->idColumn} $id's name in people.csv, '$expected'");
+            throw new StateImportException("$where: the name '$written' is not {$this->idColumn} $id's name in people.csv, '$expected'");
         }
     }
 
@@ -223,7 +223,7 @@ class StateMembersCsv {
      */
     private function id(string $text, string $where, ?string $what = null): int {
         $what ??= $this->idColumn;
-        return ctype_digit($text) && $text !== '' ? (int) $text : throw new \RuntimeException("$where: '$text' is not a number in the $what column");
+        return ctype_digit($text) && $text !== '' ? (int) $text : throw new StateImportException("$where: '$text' is not a number in the $what column");
     }
 
     /**
@@ -232,7 +232,7 @@ class StateMembersCsv {
     private function chamber(string $text, string $where): StateChamber {
         $names = array_map(fn (StateChamber $chamber): string => $chamber->apiName(), $this->state->chambers());
         return collect($this->state->chambers())->first(fn (StateChamber $chamber): bool => $chamber->apiName() === $text)
-          ?? throw new \RuntimeException("$where: '$text' is not " . implode(' or ', $names));
+          ?? throw new StateImportException("$where: '$text' is not " . implode(' or ', $names));
     }
 
     /**
@@ -243,7 +243,7 @@ class StateMembersCsv {
             return null;
         }
         if (!preg_match('/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/', $text, $match) || !checkdate((int) $match[2], (int) $match[1], (int) $match[3])) {
-            throw new \RuntimeException("$where: '$text' is not a date written d.m.yyyy");
+            throw new StateImportException("$where: '$text' is not a date written d.m.yyyy");
         }
         return sprintf('%04d-%02d-%02d', $match[3], $match[2], $match[1]);
     }
@@ -264,7 +264,7 @@ class StateMembersCsv {
         if ($text === '') {
             return $default;
         }
-        return in_array($text, $allowed, true) ? $text : throw new \RuntimeException("$where: '$text' is not one of " . implode(', ', $allowed));
+        return in_array($text, $allowed, true) ? $text : throw new StateImportException("$where: '$text' is not one of " . implode(', ', $allowed));
     }
 
 }
