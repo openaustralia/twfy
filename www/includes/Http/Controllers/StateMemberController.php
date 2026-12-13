@@ -99,7 +99,7 @@ class StateMemberController {
             'title' => $speech['title'],
             'extract' => $speech['extract'],
             'link' => url($speech['url']),
-            'published' => Carbon::parse($speech['iso'] . ' ' . ($speech['time'] ?: '00:00:00'), 'Australia/Sydney')->toRfc2822String(),
+            'published' => Carbon::parse($speech['iso'] . ' ' . ($speech['time'] ?: '00:00:00'), $parliament->timeZone())->toRfc2822String(),
         ]);
         $xml = view('states.feed', [
             'title' => (new MemberProfile($stateMember))->name() . "'s recent appearances (OpenAustralia.org)",
