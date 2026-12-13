@@ -22,6 +22,35 @@ class VicPageParser {
     private const LABEL = '/^\s*\((?<seat>[^()]*(?:\([^()]*\)[^()]*)*)\)\s*\((?<time>\d{1,2}:\d{2})\)\s*:?\s*/u';
 
     /**
+     * The proceeding the page names, or an empty string.
+     */
+    private string $proceeding;
+
+    /**
+     * @var list<array<string, mixed>>
+     */
+    private array $items;
+
+    /**
+     * @var array<int, array{names: list<string>, electorate: string}>
+     */
+    private array $speakers;
+
+    /**
+     * The open procedural item.
+     *
+     * @var array<string, mixed>|null
+     */
+    private ?array $procedural;
+
+    /**
+     * The open speech that had no member number.
+     *
+     * @var array<string, mixed>|null
+     */
+    private ?array $loose;
+
+    /**
      * Reads a page.
      *
      * @param string $html
@@ -40,69 +69,81 @@ class VicPageParser {
             throw new StateImportException('The page has no Hansard text');
         }
 
-        $result = ['proceeding' => '', 'items' => [], 'speakers' => []];
-        $procedural = null;
-        $loose = null;
-        $flush = function () use (&$result, &$procedural, &$loose): void {
-            foreach ([&$loose, &$procedural] as &$item) {
-                if ($item !== null && $item['html'] !== '') {
-                    $result['items'][] = $item;
-                }
-                $item = null;
-            }
-        };
-
+        $this->proceeding = '';
+        $this->items = [];
+        $this->speakers = [];
+        $this->procedural = null;
+        $this->loose = null;
         foreach ($hansard->childNodes as $node) {
-            if (!$node instanceof \DOMElement) {
-                continue;
-            }
-            if ($node->localName === 'div' && $node->getAttribute('data-js-hook') === 'speech-wrapper') {
-                $flush();
-                $speech = $this->speech($node);
-                if ($speech['speaker'] !== null) {
-                    $this->record($result['speakers'], $speech['speaker'], $speech['speakername'], $speech['electorate']);
-                }
-                unset($speech['electorate']);
-                $result['items'][] = $speech;
-                continue;
-            }
-            if ($node->localName !== 'p') {
-                continue;
-            }
-
-            $heading = $this->heading($node);
-            if ($heading !== null) {
-                $flush();
-                if ($heading['kind'] === 'proceeding') {
-                    $result['proceeding'] = $heading['text'];
-                } elseif ($heading['kind'] === 'minor') {
-                    $result['items'][] = ['kind' => 'minor', 'html' => self::escape($heading['text'])];
-                }
-                continue;
-            }
-
-            $start = $this->unnumberedSpeech($node);
-            if ($start !== null) {
-                $flush();
-                $loose = $start;
-                continue;
-            }
-
-            // A division or a procedural line, such as "House adjourned 6:36 pm.", ends a speech that had no number.
-            if ($loose !== null && ($this->hasClass($node, 'HpsDivision') || $this->startsWith($node, 'NormalBold'))) {
-                $flush();
-            }
-            $paragraph = $this->paragraph($node);
-            if ($loose !== null) {
-                $loose['html'] .= $paragraph;
-            } else {
-                $procedural ??= ['kind' => 'procedural', 'html' => ''];
-                $procedural['html'] .= $paragraph;
+            if ($node instanceof \DOMElement) {
+                $this->readNode($node);
             }
         }
-        $flush();
+        $this->flush();
 
-        return $result;
+        return ['proceeding' => $this->proceeding, 'items' => $this->items, 'speakers' => $this->speakers];
+    }
+
+    /**
+     * Reads one element of the page's Hansard text: a numbered speech, or a paragraph.
+     */
+    private function readNode(\DOMElement $node): void {
+        if ($node->localName === 'div' && $node->getAttribute('data-js-hook') === 'speech-wrapper') {
+            $this->flush();
+            $speech = $this->speech($node);
+            if ($speech['speaker'] !== null) {
+                $this->record($this->speakers, $speech['speaker'], $speech['speakername'], $speech['electorate']);
+            }
+            unset($speech['electorate']);
+            $this->items[] = $speech;
+        } elseif ($node->localName === 'p') {
+            $this->readParagraph($node);
+        }
+    }
+
+    /**
+     * Reads one paragraph: a heading, the start of a speech with no number, or text for the open item.
+     */
+    private function readParagraph(\DOMElement $node): void {
+        $heading = $this->heading($node);
+        if ($heading !== null) {
+            $this->flush();
+            if ($heading['kind'] === 'proceeding') {
+                $this->proceeding = $heading['text'];
+            } elseif ($heading['kind'] === 'minor') {
+                $this->items[] = ['kind' => 'minor', 'html' => self::escape($heading['text'])];
+            }
+            return;
+        }
+        $start = $this->unnumberedSpeech($node);
+        if ($start !== null) {
+            $this->flush();
+            $this->loose = $start;
+            return;
+        }
+
+        // A division or a procedural line, such as "House adjourned 6:36 pm.", ends a speech that had no number.
+        if ($this->loose !== null && ($this->hasClass($node, 'HpsDivision') || $this->startsWith($node, 'NormalBold'))) {
+            $this->flush();
+        }
+        if ($this->loose !== null) {
+            $this->loose['html'] .= $this->paragraph($node);
+        } else {
+            $this->procedural ??= ['kind' => 'procedural', 'html' => ''];
+            $this->procedural['html'] .= $this->paragraph($node);
+        }
+    }
+
+    /**
+     * Adds the open speech with no number and the open procedural item, if any, to the items, and clears them.
+     */
+    private function flush(): void {
+        foreach (['loose', 'procedural'] as $open) {
+            if ($this->$open !== null && $this->$open['html'] !== '') {
+                $this->items[] = $this->$open;
+            }
+            $this->$open = null;
+        }
     }
 
     /**
@@ -392,7 +433,7 @@ class VicPageParser {
      * Squeezes runs of white space, including non-breaking spaces, to one space, and trims the ends.
      */
     public static function collapse(string $text): string {
-        return trim((string) preg_replace('/[\s\x{00A0}]+/u', ' ', $text));
+        return trim((string) preg_replace('/\s+/u', ' ', $text));
     }
 
 }
