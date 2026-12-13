@@ -118,13 +118,6 @@ enum NswChamber: int implements StateChamber {
     }
 
     /**
-     * The chamber with a slug, or null when there is none.
-     */
-    public static function tryFromSlug(string $slug): ?self {
-        return collect(self::cases())->first(fn (self $chamber): bool => $chamber->slug() === $slug);
-    }
-
-    /**
      * The first chamber that passes a test.
      *
      * @param \Closure(self): bool $matches
