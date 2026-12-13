@@ -28,6 +28,33 @@ class NswFragmentParser {
         'MemberSpeech-H', 'MemberUpper-H', 'MemberLower-H', 'MemberQuestion-H', 'MemberAnswer-H', 'OfficeSpeech-H',
     ];
 
+    private \DOMXPath $xpath;
+
+    /**
+     * @var list<array<string, mixed>>
+     */
+    private array $items;
+
+    /**
+     * @var array<int, array{names: list<string>, electorate: string}>
+     */
+    private array $speakers;
+
+    /**
+     * @var array<string, mixed>|null
+     */
+    private ?array $speech;
+
+    /**
+     * @var array<string, mixed>|null
+     */
+    private ?array $procedural;
+
+    /**
+     * The member ID an anchor gave for the next speech.
+     */
+    private ?int $pending;
+
     /**
      * Reads a fragment.
      *
@@ -39,124 +66,140 @@ class NswFragmentParser {
      *   a speaker (a member ID, or NULL when the markup gave none), a speakername and a time.
      */
     public function parse(string $xml): array {
-        $xpath = new \DOMXPath(Xml::load($xml));
-        $proceeding = $this->collapse((string) $xpath->evaluate('string(//fragment.data/proceeding/proceedinginfo/text)'));
+        $this->xpath = new \DOMXPath(Xml::load($xml));
+        $this->items = [];
+        $this->speakers = [];
+        $this->speech = null;
+        $this->procedural = null;
+        $this->pending = null;
 
-        $items = [];
-        $speakers = [];
-        // The structured part of the fragment names each speaker in full, which the spans in the text sometimes do not.
-        foreach ($xpath->query('//fragment.data//talker') as $talker) {
-            $id = (int) trim((string) $xpath->evaluate('string(id)', $talker));
-            if ($id > 0) {
-                $this->record($speakers, $id, [$this->collapse((string) $xpath->evaluate('string(name)', $talker))], $this->collapse((string) $xpath->evaluate('string(electorate)', $talker)));
+        $this->readTalkers();
+        $body = $this->xpath->query('//fragment.text/body')->item(0);
+        foreach ($body?->childNodes ?? [] as $node) {
+            if ($node instanceof \DOMElement) {
+                $this->readNode($node);
             }
         }
-        $speech = null;
-        $procedural = null;
-        $pending = null;
+        $this->flush();
 
-        $body = $xpath->query('//fragment.text/body')->item(0);
-        foreach ($body?->childNodes ?? [] as $node) {
-            if (!$node instanceof \DOMElement) {
-                continue;
-            }
-            if ($node->localName === 'a') {
-                if ($node->getAttribute('name') === 'member') {
-                    $pending = (int) $node->getAttribute('data-value') ?: null;
-                }
-                continue;
-            }
-            if ($node->localName === 'div') {
-                $this->flush($items, $speech, $procedural);
-                $procedural = ['kind' => 'procedural', 'html' => $this->division($node)];
-                continue;
-            }
-            if ($node->localName !== 'p') {
-                continue;
-            }
+        $proceeding = $this->collapse((string) $this->xpath->evaluate('string(//fragment.data/proceeding/proceedinginfo/text)'));
+        return ['proceeding' => $proceeding, 'items' => $this->items, 'speakers' => $this->speakers];
+    }
 
-            $class = $node->getAttribute('class');
-            if ($class === 'SubDebate-H' || $class === 'SubSubDebate-H') {
-                $this->flush($items, $speech, $procedural);
-                $items[] = ['kind' => 'minor', 'html' => $this->escape($this->collapse($node->textContent))];
-                continue;
+    /**
+     * Notes each speaker the structured part of the fragment names, in full, which the spans in the text sometimes do not.
+     */
+    private function readTalkers(): void {
+        foreach ($this->xpath->query('//fragment.data//talker') as $talker) {
+            $id = (int) trim((string) $this->xpath->evaluate('string(id)', $talker));
+            if ($id > 0) {
+                $name = $this->collapse((string) $this->xpath->evaluate('string(name)', $talker));
+                $this->record($id, [$name], $this->collapse((string) $this->xpath->evaluate('string(electorate)', $talker)));
             }
+        }
+    }
 
-            $nameSpans = $this->spans($node, self::NAME_CLASSES);
-            if ($nameSpans === []) {
-                // A presiding officer is labelled by office, such as "The SPEAKER:" or "TEMPORARY SPEAKER ( Mr Mark Hodges ):".
-                $nameSpans = $this->spans($node, ['OfficeUpper-H']);
-            }
-            if ($nameSpans !== []) {
-                $this->flush($items, $speech, $procedural);
-                $id = (int) $nameSpans[0]->getAttribute('data-value') ?: $pending;
-                $pending = null;
-                $names = array_values(array_filter(array_map(fn (\DOMElement $span): string => rtrim($this->collapse($span->textContent), ': '), $nameSpans)));
-                $name = $names[0] ?? '';
-                if ($id !== null) {
-                    $this->record($speakers, $id, $names, $this->spanText($node, 'Electorate-H'));
-                }
-                $speech = [
-                    'kind' => 'speech',
-                    'speaker' => $id,
-                    'speakername' => $name,
-                    'time' => $this->time($node),
-                    'html' => '',
-                ];
-                $this->appendParagraph($speech, $this->bodyHtml($node, true));
-                continue;
-            }
+    /**
+     * Reads one element of the fragment's body.
+     */
+    private function readNode(\DOMElement $node): void {
+        match ($node->localName) {
+            'a' => $this->readAnchor($node),
+            'div' => $this->startProcedural($this->division($node)),
+            'p' => $this->readParagraph($node),
+            default => null,
+        };
+    }
 
-            if ($class === 'DivisionSummary-H') {
-                $this->flush($items, $speech, $procedural);
-                $procedural = ['kind' => 'procedural', 'html' => ''];
-                $text = $this->collapse(implode(' ', array_map(fn (\DOMNode $n): string => $n->textContent, iterator_to_array($xpath->query('.//text()', $node)))));
-                $this->appendParagraph($procedural, $this->escape($text));
-                continue;
-            }
+    /**
+     * Notes the member ID an anchor gives, which the NSW markup puts just before an interjection.
+     */
+    private function readAnchor(\DOMElement $anchor): void {
+        if ($anchor->getAttribute('name') === 'member') {
+            $this->pending = (int) $anchor->getAttribute('data-value') ?: null;
+        }
+    }
 
-            if ($class === 'Normal-P' && $speech !== null) {
-                $this->appendParagraph($speech, $this->bodyHtml($node, false));
-                continue;
-            }
+    /**
+     * Reads one paragraph: a heading, the start of a speech, more of a speech, or procedural text.
+     */
+    private function readParagraph(\DOMElement $paragraph): void {
+        $class = $paragraph->getAttribute('class');
+        $nameSpans = $this->spans($paragraph, self::NAME_CLASSES)
+            // A presiding officer is labelled by office, such as "The SPEAKER:" or "TEMPORARY SPEAKER ( Mr Mark Hodges ):".
+            ?: $this->spans($paragraph, ['OfficeUpper-H']);
 
+        if ($class === 'SubDebate-H' || $class === 'SubSubDebate-H') {
+            $this->flush();
+            $this->items[] = ['kind' => 'minor', 'html' => $this->escape($this->collapse($paragraph->textContent))];
+        } elseif ($nameSpans !== []) {
+            $this->startSpeech($paragraph, $nameSpans);
+        } elseif ($class === 'DivisionSummary-H') {
+            $this->startProcedural('');
+            $text = implode(' ', array_map(fn (\DOMNode $node): string => $node->textContent, iterator_to_array($this->xpath->query('.//text()', $paragraph))));
+            $this->appendParagraph($this->procedural, $this->escape($this->collapse($text)));
+        } elseif ($class === 'Normal-P' && $this->speech !== null) {
+            $this->appendParagraph($this->speech, $this->bodyHtml($paragraph, false));
+        } else {
             // Anything else is not a member speaking: a motion, a note such as "The House divided", or text with no
             // speaker.
-            $this->flushItem($items, $speech);
-            $procedural ??= ['kind' => 'procedural', 'html' => ''];
-            $this->appendParagraph($procedural, $this->bodyHtml($node, false));
+            $this->flushItem($this->speech);
+            $this->procedural ??= ['kind' => 'procedural', 'html' => ''];
+            $this->appendParagraph($this->procedural, $this->bodyHtml($paragraph, false));
         }
-        $this->flush($items, $speech, $procedural);
+    }
 
-        return ['proceeding' => $proceeding, 'items' => $items, 'speakers' => $speakers];
+    /**
+     * Starts a speech at the paragraph that names its speaker.
+     *
+     * @param \DOMElement $paragraph
+     *   The paragraph.
+     * @param list<\DOMElement> $nameSpans
+     *   The spans holding the speaker's name.
+     */
+    private function startSpeech(\DOMElement $paragraph, array $nameSpans): void {
+        $this->flush();
+        $id = (int) $nameSpans[0]->getAttribute('data-value') ?: $this->pending;
+        $this->pending = null;
+        $names = array_values(array_filter(array_map(fn (\DOMElement $span): string => rtrim($this->collapse($span->textContent), ': '), $nameSpans)));
+        if ($id !== null) {
+            $this->record($id, $names, $this->spanText($paragraph, 'Electorate-H'));
+        }
+        $this->speech = [
+            'kind' => 'speech',
+            'speaker' => $id,
+            'speakername' => $names[0] ?? '',
+            'time' => $this->time($paragraph),
+            'html' => '',
+        ];
+        $this->appendParagraph($this->speech, $this->bodyHtml($paragraph, true));
+    }
+
+    /**
+     * Closes what is open and starts a procedural item.
+     */
+    private function startProcedural(string $html): void {
+        $this->flush();
+        $this->procedural = ['kind' => 'procedural', 'html' => $html];
     }
 
     /**
      * Adds the open speech and procedural item, if any, to the items, and clears them.
-     *
-     * @param list<array<string, mixed>> $items
-     *   The items so far.
-     * @param array<string, mixed>|null $speech
-     *   The open speech.
-     * @param array<string, mixed>|null $procedural
-     *   The open procedural item.
      */
-    private function flush(array &$items, ?array &$speech, ?array &$procedural): void {
-        $this->flushItem($items, $speech);
-        $this->flushItem($items, $procedural);
+    private function flush(): void {
+        $this->flushItem($this->speech);
+        $this->flushItem($this->procedural);
     }
 
     /**
      * Adds an open item to the items unless it is empty, and clears it.
      *
-     * @param list<array<string, mixed>> $items
-     *   The items so far.
      * @param array<string, mixed>|null $open
      *   The open item.
      */
-    private function flushItem(array &$items, ?array &$open): void {
+    private function flushItem(?array &$open): void {
         if ($open !== null && $open['html'] !== '') {
-            $items[] = $open;
+            $this->items[] = $open;
         }
         $open = null;
     }
@@ -178,8 +221,6 @@ class NswFragmentParser {
     /**
      * Notes the names and electorate printed for a speaker.
      *
-     * @param array<int, array{names: list<string>, electorate: string}> $speakers
-     *   Every speaker seen so far.
      * @param int $id
      *   The member ID.
      * @param list<string> $names
@@ -187,16 +228,12 @@ class NswFragmentParser {
      * @param string $electorate
      *   The electorate printed, or an empty string.
      */
-    private function record(array &$speakers, int $id, array $names, string $electorate): void {
-        $speakers[$id]['names'] ??= [];
-        $speakers[$id]['electorate'] ??= '';
-        foreach ($names as $name) {
-            if ($name !== '') {
-                $speakers[$id]['names'][] = $name;
-            }
-        }
-        if ($electorate !== '' && $speakers[$id]['electorate'] === '') {
-            $speakers[$id]['electorate'] = $electorate;
+    private function record(int $id, array $names, string $electorate): void {
+        $this->speakers[$id]['names'] ??= [];
+        $this->speakers[$id]['electorate'] ??= '';
+        array_push($this->speakers[$id]['names'], ...array_filter($names, fn (string $name): bool => $name !== ''));
+        if ($this->speakers[$id]['electorate'] === '') {
+            $this->speakers[$id]['electorate'] = $electorate;
         }
     }
 
@@ -282,30 +319,24 @@ class NswFragmentParser {
      * A division's table of names, as one paragraph for each group, such as "AYES: Anderson, K; Hannan, J".
      */
     private function division(\DOMElement $division): string {
-        $html = '';
-        $heading = '';
-        $names = [];
-        $close = function () use (&$html, &$heading, &$names): void {
-            if ($heading !== '' || $names !== []) {
-                $html .= '<p>' . $this->escape(trim($heading . ': ' . implode('; ', $names), ': ')) . '</p>';
-            }
-            $heading = '';
-            $names = [];
-        };
+        $groups = [];
         foreach ($division->getElementsByTagNameNS(self::XHTML, 'p') as $paragraph) {
             $text = $this->collapse($paragraph->textContent);
             if ($text === '') {
                 continue;
             }
-            if ($paragraph->getAttribute('class') === 'DivisionHeading-P') {
-                $close();
-                $heading = $text;
-            } else {
-                $names[] = $text;
+            $isHeading = $paragraph->getAttribute('class') === 'DivisionHeading-P';
+            if ($isHeading || $groups === []) {
+                $groups[] = ['heading' => $isHeading ? $text : '', 'names' => []];
+            }
+            if (!$isHeading) {
+                $groups[array_key_last($groups)]['names'][] = $text;
             }
         }
-        $close();
-        return $html;
+        return implode('', array_map(
+            fn (array $group): string => '<p>' . $this->escape(trim($group['heading'] . ': ' . implode('; ', $group['names']), ': ')) . '</p>',
+            $groups,
+        ));
     }
 
     /**
@@ -319,7 +350,7 @@ class NswFragmentParser {
      * Squeezes runs of white space, including non-breaking spaces, to one space, and trims the ends.
      */
     private function collapse(string $text): string {
-        return trim((string) preg_replace('/[\s\x{00A0}]+/u', ' ', $text));
+        return trim((string) preg_replace('/\s+/u', ' ', $text));
     }
 
 }
