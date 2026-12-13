@@ -27,8 +27,11 @@ class AlertListing {
     public static function for(User $user): Collection {
         $alerts = $user->alerts()->orderBy('alert_id')->get();
 
-        // The people are found, and their speeches counted, once for all the alerts, not once for each.
-        $people = Person::findMany($alerts->map(fn (Alert $alert): ?int => $alert->personId())->filter());
+        // The people are found, and their speeches counted, once for all the alerts, not once for each. Alerts email
+        // only federal speeches, so each person is seen from the Australian Parliament.
+        $people = Person::findMany($alerts->map(fn (Alert $alert): ?int => $alert->personId())->filter())
+          ->map(fn (Person $person): ?Person => $person->inParliament(null))
+          ->filter();
         $charted = $alerts
           ->filter(fn (Alert $alert): bool => self::hasChart($alert))
           ->map(fn (Alert $alert): ?Person => $people->get($alert->personId()))
