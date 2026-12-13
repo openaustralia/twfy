@@ -176,7 +176,7 @@ describe('NswMembersCsv::read() member ids', function () {
     it('refuses a member id that is not for the nsw id', function () {
         ($this->write)(NSW_CSV_PEOPLE, NSW_CSV_HEADER . "3000092,7,Ada Example,Legislative Assembly,,,,,,\n");
 
-        expect($this->read)->toThrow(RuntimeException::class, 'member id 3000092 is not 3000071 to 3000079');
+        expect($this->read)->toThrow(NswImportException::class, 'member id 3000092 is not 3000071 to 3000079');
     });
 });
 
@@ -201,10 +201,10 @@ describe('NswMembersCsv::links()', function () {
     });
 
     it('refuses an NSW member listed twice', function () {
-        expect(fn () => ($this->links)("10555,NSW,7,Ada Example\n10556,NSW,7,Ada Example\n"))->toThrow(RuntimeException::class, 'person-links.csv line 3: nsw id 7 is listed twice');
+        expect(fn () => ($this->links)("10555,NSW,7,Ada Example\n10556,NSW,7,Ada Example\n"))->toThrow(NswImportException::class, 'person-links.csv line 3: nsw id 7 is listed twice');
     });
 
     it('refuses a person id that is not a number', function () {
-        expect(fn () => ($this->links)("ten,NSW,7,Ada Example\n"))->toThrow(RuntimeException::class, "'ten' is not a number in the person id column");
+        expect(fn () => ($this->links)("ten,NSW,7,Ada Example\n"))->toThrow(NswImportException::class, "'ten' is not a number in the person id column");
     });
 });
