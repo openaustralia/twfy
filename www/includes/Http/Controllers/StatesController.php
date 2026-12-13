@@ -17,6 +17,7 @@ class StatesController {
      */
     public function index(): View {
         $states = array_map(fn (State $state): array => [
+            'state' => $state,
             'name' => $state->title(),
             'id' => $state->value,
             'flag' => $state->flagUrl(),

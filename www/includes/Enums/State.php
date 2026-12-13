@@ -77,7 +77,7 @@ enum State: string {
      */
     public function manualReason(): ?string {
         return match ($this) {
-            self::NorthernTerritory => 'We load these debates by hand, so new sitting days can take a while to appear.',
+            self::NorthernTerritory => 'We add these debates by hand. The Legislative Assembly publishes its Hansard as PDF files on Territory Stories, a library site that asks automated tools not to search it. The Assembly doesn\'t give its members profile pages or ID numbers, so we match each speaker by name. New sitting days can take a while to appear here.',
             default => null,
         };
     }

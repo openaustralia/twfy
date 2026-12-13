@@ -6,7 +6,11 @@
 @if ($back)
 <p class="!m-0 !mb-3 text-sm"><a href="{{ $back['url'] }}" class="{{ $theme->link }} !underline">&larr; {{ $back['label'] }}</a></p>
 @endif
-<section id="mp" aria-labelledby="who" class="mb-6 rounded-lg {{ $theme->hero }} p-5 !text-white shadow-md md:p-8">
+@php($manual = $house instanceof \OpenAustralia\TWFY\Parliament\StateChamber && $house->state()->manualReason())
+<section id="mp" aria-labelledby="who" class="relative mb-6 overflow-hidden rounded-lg {{ $theme->hero }} p-5 !text-white shadow-md md:p-8">
+@if ($manual)
+<x-states.manual-ribbon :state="$house->state()" />
+@endif
 @if ($history->partyNotice())
 <div class="mb-6 flex items-start gap-3 rounded-md bg-white/10 px-4 py-3 text-[15px]">
 <x-icon class="mt-0.5 {{ $theme->label }}" path="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3" />

@@ -210,7 +210,7 @@ describe('GET /states', function () {
         });
 
         it('says why it is manual only', function () {
-            expect(($this->page)())->toContain('We load these debates by hand, so new sitting days can take a while to appear.');
+            expect(($this->page)())->toContain('match each speaker by name');
         });
     });
 });
@@ -790,5 +790,25 @@ describe('the Northern Territory\'s pages', function () {
 
     it('are the only ones that ask', function () {
         expect(MemberPageStubs::get('/states/nsw/members/4000')->getContent())->not->toContain('Are you from the Northern Territory?');
+    });
+
+    it('mark a member page manual only', function () {
+        expect(MemberPageStubs::get('/states/nt/members/900')->getContent())->toContain('popovertarget="manual-nt"');
+    });
+
+    it('say why on a member page', function () {
+        expect(MemberPageStubs::get('/states/nt/members/900')->getContent())->toContain('<strong>Manual only.</strong>');
+    });
+
+    it('mark the debates manual only', function () {
+        expect(MemberPageStubs::get('/states/nt/assembly')->getContent())->toContain('popovertarget="manual-nt"');
+    });
+
+    it('say why on the debates', function () {
+        expect(MemberPageStubs::get('/states/nt/assembly')->getContent())->toContain('<strong>Manual only.</strong>');
+    });
+
+    it('are the only manual ones', function () {
+        expect(MemberPageStubs::get('/states/nsw/assembly')->getContent())->not->toContain('Manual only');
     });
 });

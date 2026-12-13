@@ -20,7 +20,7 @@
 @if ($state['blocked'])
 <x-states.ribbon :id="'blocked-' . $state['id']" label="Blocked" :reason="$state['blocked']" colour="bg-red-700" icon="M10 1a4.5 4.5 0 0 0-4.5 4.5V9H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-.5V5.5A4.5 4.5 0 0 0 10 1Zm3 8V5.5a3 3 0 1 0-6 0V9h6Z">Why {{ $state['name'] }} is blocked</x-states.ribbon>
 @elseif ($state['manual'])
-<x-states.ribbon :id="'manual-' . $state['id']" label="Manual only" :reason="$state['manual']" colour="bg-amber-700" icon="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm.75-13a.75.75 0 0 0-1.5 0v5c0 .414.336.75.75.75h4a.75.75 0 0 0 0-1.5h-3.25V5Z">Why {{ $state['name'] }} is manual only</x-states.ribbon>
+<x-states.manual-ribbon :state="$state['state']" />
 @endif
 <div class="p-4">
 <h4 class="flex items-center gap-3 text-lg font-bold {{ $state['loaded'] ? 'text-slate-900' : 'text-slate-400' }}">
