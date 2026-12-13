@@ -6,6 +6,7 @@
  * fictional.
  */
 
+use OpenAustralia\TWFY\States\StateImportException;
 use OpenAustralia\TWFY\VicImport\VicPageParser;
 
 /**
@@ -103,7 +104,7 @@ describe('VicPageParser::parse()', function () {
     });
 
     it('fails for a page with no Hansard', function () {
-        expect(fn () => (new VicPageParser())->parse('<html><body>Not found</body></html>'))->toThrow(RuntimeException::class);
+        expect(fn () => (new VicPageParser())->parse('<html><body>Not found</body></html>'))->toThrow(StateImportException::class);
     });
 });
 
