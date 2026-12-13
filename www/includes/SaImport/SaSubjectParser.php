@@ -242,7 +242,7 @@ final class SaSubjectParser {
      * Squeezes runs of white space, including non-breaking spaces, to one space, and trims the ends.
      */
     private static function squeeze(string $text): string {
-        return trim((string) preg_replace('/[\s\x{00A0}]+/u', ' ', $text));
+        return trim((string) preg_replace('/\s+/u', ' ', $text));
     }
 
 }
