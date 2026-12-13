@@ -28,6 +28,9 @@
 @include('members.show.links', ['class' => $theme->link . ' !underline', 'listClass' => '!m-0 !pl-5 text-base !text-slate-700'])
 </x-members.panel>
 @endif
+@if ($house->state()->value === 'nt')
+<x-states.ask-for-profiles />
+@endif
 <x-members.journalist />
 </aside>
 </div>

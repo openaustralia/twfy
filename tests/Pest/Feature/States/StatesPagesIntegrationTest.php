@@ -754,3 +754,33 @@ describe('GET /states/nsw/assembly/{date}/{n} with no photo for the speaker', fu
         expect(MemberPageStubs::get('/states/nsw/assembly/2026-03-05/1')->getContent())->toContain('>SS<');
     });
 });
+
+describe('the Northern Territory\'s pages', function () {
+    beforeEach(function () {
+        Member::create([
+            'member_id' => 6009001,
+            'house' => 9,
+            'title' => '',
+            'first_name' => 'Tess',
+            'last_name' => 'Territory',
+            'constituency' => 'Exampletown',
+            'entered_house' => '2024-08-24',
+            'left_house' => '9999-12-31',
+            'left_reason' => 'still_in_office',
+            'person_id' => 6000900,
+        ]);
+        MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
+    });
+
+    it('ask for profiles on a member page', function () {
+        expect(MemberPageStubs::get('/states/nt/members/900')->getContent())->toContain('Are you from the Northern Territory?');
+    });
+
+    it('ask for profiles on the members list', function () {
+        expect(MemberPageStubs::get('/states/nt/assembly/members')->getContent())->toContain('Are you from the Northern Territory?');
+    });
+
+    it('are the only ones that ask', function () {
+        expect(MemberPageStubs::get('/states/nsw/members/4000')->getContent())->not->toContain('Are you from the Northern Territory?');
+    });
+});
