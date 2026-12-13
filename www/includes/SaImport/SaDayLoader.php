@@ -215,27 +215,50 @@ class SaDayLoader {
             ]);
         };
 
+        $this->writeHeadings($subject, $save);
+        foreach ($subject['items'] as $item) {
+            if ($item['kind'] === 'procedural') {
+                $save($item['html'], HansardType::Procedural);
+            } else {
+                $speaker = $memberIds[$item['speaker'] ?? 0] ?? 0;
+                $save($this->speechHtml($item, $speaker), HansardType::Speech, $speaker, $item['time']);
+            }
+        }
+        return $gids;
+    }
+
+    /**
+     * Saves the proceeding's heading when the subject starts a new one, and the subject's own heading.
+     *
+     * @param array<string, mixed> $subject
+     *   The parsed subject.
+     * @param \Closure $save
+     *   Saves an item of the subject, as write() does.
+     */
+    private function writeHeadings(array $subject, \Closure $save): void {
         $proceeding = SaSubjectParser::escape($subject['proceeding'] !== '' ? $subject['proceeding'] : 'Proceedings');
         if ($proceeding !== $this->proceeding) {
             $this->proceeding = $proceeding;
             $this->section = $this->subsection = $save($proceeding, HansardType::MajorHeading);
         }
+        $heading = SaSubjectParser::escape($subject['subject']);
         // A subject named as its proceeding, such as "Commencement", needs no heading of its own.
-        $this->subsection = $subject['subject'] !== '' && SaSubjectParser::escape($subject['subject']) !== $proceeding
-          ? $save(SaSubjectParser::escape($subject['subject']), HansardType::MinorHeading)
-          : $this->section;
-        foreach ($subject['items'] as $item) {
-            if ($item['kind'] === 'procedural') {
-                $save($item['html'], HansardType::Procedural);
-                continue;
-            }
-            $speaker = $item['speaker'] === null ? 0 : ($memberIds[$item['speaker']] ?? 0);
-            $html = $speaker === 0 && $item['speakername'] !== ''
-              ? '<p class="unknownspeaker">' . SaSubjectParser::escape($item['speakername']) . ':</p> ' . $item['html']
-              : $item['html'];
-            $save($html, HansardType::Speech, $speaker, $item['time']);
+        $this->subsection = $heading !== '' && $heading !== $proceeding ? $save($heading, HansardType::MinorHeading) : $this->section;
+    }
+
+    /**
+     * A speech's stored text, which names the speaker the Hansard printed when they are not in the members files.
+     *
+     * @param array<string, mixed> $item
+     *   The speech.
+     * @param int $speaker
+     *   The speaker's member_id, or 0 when they have none.
+     */
+    private function speechHtml(array $item, int $speaker): string {
+        if ($speaker !== 0 || $item['speakername'] === '') {
+            return $item['html'];
         }
-        return $gids;
+        return '<p class="unknownspeaker">' . SaSubjectParser::escape($item['speakername']) . ':</p> ' . $item['html'];
     }
 
 }
