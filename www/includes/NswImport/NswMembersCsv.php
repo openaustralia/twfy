@@ -35,7 +35,7 @@ class NswMembersCsv {
      * @return list<\OpenAustralia\TWFY\NswImport\NswStint>
      *   Each stint, with its person's name.
      *
-     * @throws \RuntimeException
+     * @throws \OpenAustralia\TWFY\NswImport\NswImportException
      *   When a file is missing or has a mistake. The message says where.
      */
     public function read(string $directory): array {
@@ -46,11 +46,11 @@ class NswMembersCsv {
             $where = "members.csv line $line";
             $memberId = $this->id($row['member id'], $where, 'member id');
             if (isset($memberIds[$memberId])) {
-                throw new \RuntimeException("$where: member id $memberId is already used on line {$memberIds[$memberId]}");
+                throw new NswImportException("$where: member id $memberId is already used on line {$memberIds[$memberId]}");
             }
             $memberIds[$memberId] = $line;
             $id = $this->id($row['nsw id'], $where);
-            $person = $people[$id] ?? throw new \RuntimeException("$where: nsw id $id is not in people.csv");
+            $person = $people[$id] ?? throw new NswImportException("$where: nsw id $id is not in people.csv");
             $this->checkName($row['name'], $person, $id, $where);
             $left = $this->date($row['date ceased to be a member'], $where);
             $stints[$line] = new NswStint(
@@ -83,7 +83,7 @@ class NswMembersCsv {
         foreach ($this->rows($path, ['nsw id', 'title', 'first name', 'last name']) as $line => $row) {
             $id = $this->id($row['nsw id'], "people.csv line $line");
             if (isset($people[$id])) {
-                throw new \RuntimeException("people.csv line $line: nsw id $id is listed twice");
+                throw new NswImportException("people.csv line $line: nsw id $id is listed twice");
             }
             $people[$id] = $row;
         }
@@ -103,13 +103,13 @@ class NswMembersCsv {
      */
     private function rows(string $path, array $columns): \Generator {
         if (!is_readable($path)) {
-            throw new \RuntimeException("Can't read $path");
+            throw new NswImportException("Can't read $path");
         }
         $file = fopen($path, 'r');
         try {
             $header = array_map(fn (?string $name): string => strtolower(trim((string) $name)), (array) fgetcsv($file, escape: ''));
             if (array_diff($columns, $header) !== []) {
-                throw new \RuntimeException(basename($path) . ' needs the columns: ' . implode(', ', $columns));
+                throw new NswImportException(basename($path) . ' needs the columns: ' . implode(', ', $columns));
             }
             for ($line = 2; ($fields = fgetcsv($file, escape: '')) !== false; $line++) {
                 if ($fields === [null]) {
@@ -137,7 +137,7 @@ class NswMembersCsv {
         foreach ($stints as $line => $stint) {
             foreach ($byPerson[$stint->nswId] ?? [] as $earlierLine => $earlier) {
                 if (($stint->entered ?? '') < ($earlier->left ?? '9999-12-31') && ($earlier->entered ?? '') < ($stint->left ?? '9999-12-31')) {
-                    throw new \RuntimeException("members.csv line $line: nsw id {$stint->nswId} is a member at the same time on line $earlierLine");
+                    throw new NswImportException("members.csv line $line: nsw id {$stint->nswId} is a member at the same time on line $earlierLine");
                 }
             }
             $byPerson[$stint->nswId][$line] = $stint;
@@ -162,7 +162,7 @@ class NswMembersCsv {
     private function checkName(string $written, array $person, int $id, string $where): void {
         $expected = trim($person['first name'] . ' ' . $person['last name']);
         if (mb_strtolower($written) !== mb_strtolower($expected)) {
-            throw new \RuntimeException("$where: the name '$written' is not nsw id $id's name in people.csv, '$expected'");
+            throw new NswImportException("$where: the name '$written' is not nsw id $id's name in people.csv, '$expected'");
         }
     }
 
@@ -170,7 +170,7 @@ class NswMembersCsv {
      * An id, such as an NSW id or a member id.
      */
     private function id(string $text, string $where, string $what = 'nsw id'): int {
-        return ctype_digit($text) && $text !== '' ? (int) $text : throw new \RuntimeException("$where: '$text' is not a number in the $what column");
+        return ctype_digit($text) && $text !== '' ? (int) $text : throw new NswImportException("$where: '$text' is not a number in the $what column");
     }
 
     /**
@@ -181,7 +181,7 @@ class NswMembersCsv {
             return NswChamber::fromName($text);
         }
         catch (\InvalidArgumentException) {
-            throw new \RuntimeException("$where: '$text' is not Legislative Assembly or Legislative Council");
+            throw new NswImportException("$where: '$text' is not Legislative Assembly or Legislative Council");
         }
     }
 
@@ -193,7 +193,7 @@ class NswMembersCsv {
             return null;
         }
         if (!preg_match('/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/', $text, $match) || !checkdate((int) $match[2], (int) $match[1], (int) $match[3])) {
-            throw new \RuntimeException("$where: '$text' is not a date written d.m.yyyy");
+            throw new NswImportException("$where: '$text' is not a date written d.m.yyyy");
         }
         return sprintf('%04d-%02d-%02d', $match[3], $match[2], $match[1]);
     }
@@ -214,7 +214,7 @@ class NswMembersCsv {
         if ($text === '') {
             return $default;
         }
-        return in_array($text, $allowed, true) ? $text : throw new \RuntimeException("$where: '$text' is not one of " . implode(', ', $allowed));
+        return in_array($text, $allowed, true) ? $text : throw new NswImportException("$where: '$text' is not one of " . implode(', ', $allowed));
     }
 
 }

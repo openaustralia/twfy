@@ -4,6 +4,7 @@ namespace OpenAustralia\TWFY\Console;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use OpenAustralia\TWFY\NswImport\NswImportException;
 use OpenAustralia\TWFY\NswImport\NswMembers;
 use OpenAustralia\TWFY\NswImport\NswMembersCsv;
 
@@ -24,7 +25,7 @@ class LoadNswMembersCommand extends Command {
         try {
             $stints = $csv->read((string) $this->argument('directory'));
         }
-        catch (\RuntimeException $e) {
+        catch (NswImportException $e) {
             $this->components->error($e->getMessage());
             return self::FAILURE;
         }

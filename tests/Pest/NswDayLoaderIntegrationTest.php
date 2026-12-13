@@ -15,6 +15,7 @@ use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\NswImport\NswChamber;
 use OpenAustralia\TWFY\NswImport\NswDay;
 use OpenAustralia\TWFY\NswImport\NswDayLoader;
+use OpenAustralia\TWFY\NswImport\NswImportException;
 use OpenAustralia\TWFY\NswImport\NswMembers;
 use OpenAustralia\TWFY\NswImport\NswStint;
 use OpenAustralia\TWFY\XmlImport\HansardRowWriter;
@@ -265,7 +266,7 @@ describe('NswDayLoader::load()', function () {
 
             try {
                 $connection->transaction(fn () => $this->loader->load($this->directory));
-            } catch (RuntimeException) {
+            } catch (NswImportException) {
                 // The load fails, and the transaction rolls it back.
             }
 

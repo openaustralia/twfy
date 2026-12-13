@@ -7,6 +7,7 @@
 
 use Illuminate\Support\Facades\File;
 use OpenAustralia\TWFY\NswImport\NswChamber;
+use OpenAustralia\TWFY\NswImport\NswImportException;
 use OpenAustralia\TWFY\NswImport\NswMembersCsv;
 
 const NSW_CSV_PEOPLE = "nsw id,title,first name,last name\n7,Ms,Ada,Example\n9,The Hon,Bo,Sample\n";
@@ -106,47 +107,47 @@ describe('NswMembersCsv::read()', function () {
 
     describe('with a mistake', function () {
         it('names an id missing from people.csv', function () {
-            expect(fn () => ($this->readRows)("8,Nobody,Legislative Assembly,,,,,,\n"))->toThrow(RuntimeException::class, 'members.csv line 2: nsw id 8 is not in people.csv');
+            expect(fn () => ($this->readRows)("8,Nobody,Legislative Assembly,,,,,,\n"))->toThrow(NswImportException::class, 'members.csv line 2: nsw id 8 is not in people.csv');
         });
 
         it('names a date not written d.m.yyyy', function () {
-            expect(fn () => ($this->readRows)("7,Ada Example,Legislative Assembly,,,2023-03-25,,,\n"))->toThrow(RuntimeException::class, "'2023-03-25' is not a date written d.m.yyyy");
+            expect(fn () => ($this->readRows)("7,Ada Example,Legislative Assembly,,,2023-03-25,,,\n"))->toThrow(NswImportException::class, "'2023-03-25' is not a date written d.m.yyyy");
         });
 
         it('names a date that does not exist', function () {
-            expect(fn () => ($this->readRows)("7,Ada Example,Legislative Assembly,,,31.2.2023,,,\n"))->toThrow(RuntimeException::class, "'31.2.2023' is not a date");
+            expect(fn () => ($this->readRows)("7,Ada Example,Legislative Assembly,,,31.2.2023,,,\n"))->toThrow(NswImportException::class, "'31.2.2023' is not a date");
         });
 
         it('names a reason it does not accept', function () {
-            expect(fn () => ($this->readRows)("7,Ada Example,Legislative Assembly,,,,defeated,,\n"))->toThrow(RuntimeException::class, "'defeated' is not one of");
+            expect(fn () => ($this->readRows)("7,Ada Example,Legislative Assembly,,,,defeated,,\n"))->toThrow(NswImportException::class, "'defeated' is not one of");
         });
 
         it('names a chamber it does not know', function () {
-            expect(fn () => ($this->readRows)("7,Ada Example,House of Examples,,,,,,\n"))->toThrow(RuntimeException::class, "'House of Examples' is not Legislative Assembly");
+            expect(fn () => ($this->readRows)("7,Ada Example,House of Examples,,,,,,\n"))->toThrow(NswImportException::class, "'House of Examples' is not Legislative Assembly");
         });
 
         it('names an id that is not a number', function () {
-            expect(fn () => ($this->readRows)("seven,Ada Example,Legislative Assembly,,,,,,\n"))->toThrow(RuntimeException::class, "'seven' is not a number in the nsw id column");
+            expect(fn () => ($this->readRows)("seven,Ada Example,Legislative Assembly,,,,,,\n"))->toThrow(NswImportException::class, "'seven' is not a number in the nsw id column");
         });
 
         it('refuses a member id used twice', function () {
-            expect(fn () => ($this->readRaw)("3000071,7,Ada Example,Legislative Assembly,,,,,,\n3000071,9,Bo Sample,Legislative Council,,,,,,\n"))->toThrow(RuntimeException::class, 'member id 3000071 is already used on line 2');
+            expect(fn () => ($this->readRaw)("3000071,7,Ada Example,Legislative Assembly,,,,,,\n3000071,9,Bo Sample,Legislative Council,,,,,,\n"))->toThrow(NswImportException::class, 'member id 3000071 is already used on line 2');
         });
 
         it('names a member id that is not a number', function () {
-            expect(fn () => ($this->readRaw)("abc,7,Ada Example,Legislative Assembly,,,,,,\n"))->toThrow(RuntimeException::class, "'abc' is not a number in the member id column");
+            expect(fn () => ($this->readRaw)("abc,7,Ada Example,Legislative Assembly,,,,,,\n"))->toThrow(NswImportException::class, "'abc' is not a number in the member id column");
         });
 
         it('refuses two stints at the same time', function () {
-            expect(fn () => ($this->readRows)("7,Ada Example,Legislative Assembly,,,1.1.2020,,,\n7,Ada Example,Legislative Council,,,1.1.2022,,,\n"))->toThrow(RuntimeException::class, 'line 3: nsw id 7 is a member at the same time on line 2');
+            expect(fn () => ($this->readRows)("7,Ada Example,Legislative Assembly,,,1.1.2020,,,\n7,Ada Example,Legislative Council,,,1.1.2022,,,\n"))->toThrow(NswImportException::class, 'line 3: nsw id 7 is a member at the same time on line 2');
         });
 
         it('refuses two stints with no dates', function () {
-            expect(fn () => ($this->readRows)("7,Ada Example,Legislative Assembly,,,,,,\n7,Ada Example,Legislative Assembly,,,,,,\n"))->toThrow(RuntimeException::class, 'is a member at the same time');
+            expect(fn () => ($this->readRows)("7,Ada Example,Legislative Assembly,,,,,,\n7,Ada Example,Legislative Assembly,,,,,,\n"))->toThrow(NswImportException::class, 'is a member at the same time');
         });
 
         it('names a name that is not the person\'s', function () {
-            expect(fn () => ($this->readRows)("7,Bo Sample,Legislative Assembly,,,,,,\n"))->toThrow(RuntimeException::class, "the name 'Bo Sample' is not nsw id 7's name in people.csv, 'Ada Example'");
+            expect(fn () => ($this->readRows)("7,Bo Sample,Legislative Assembly,,,,,,\n"))->toThrow(NswImportException::class, "the name 'Bo Sample' is not nsw id 7's name in people.csv, 'Ada Example'");
         });
 
         it('ignores the case of a name', function () {
@@ -156,17 +157,17 @@ describe('NswMembersCsv::read()', function () {
         it('refuses a person listed twice', function () {
             ($this->write)(NSW_CSV_PEOPLE . "7,Ms,Ada,Example\n");
 
-            expect($this->read)->toThrow(RuntimeException::class, 'nsw id 7 is listed twice');
+            expect($this->read)->toThrow(NswImportException::class, 'nsw id 7 is listed twice');
         });
 
         it('names a column that is missing', function () {
             ($this->write)("nsw id,title\n7,Ms\n");
 
-            expect($this->read)->toThrow(RuntimeException::class, 'people.csv needs the columns');
+            expect($this->read)->toThrow(NswImportException::class, 'people.csv needs the columns');
         });
 
         it('names a file that is missing', function () {
-            expect(fn () => (new NswMembersCsv())->read($this->directory . '/nowhere'))->toThrow(RuntimeException::class, "Can't read");
+            expect(fn () => (new NswMembersCsv())->read($this->directory . '/nowhere'))->toThrow(NswImportException::class, "Can't read");
         });
     });
 });
