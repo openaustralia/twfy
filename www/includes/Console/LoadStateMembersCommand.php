@@ -46,6 +46,7 @@ class LoadStateMembersCommand extends Command {
         DB::transaction(function () use ($named, $members, &$marked): void {
             foreach ($named as $stint) {
                 $members->save($stint);
+                $this->components->twoColumnDetail(trim("{$stint->title} {$stint->first} {$stint->last}"), "saved as {$stint->memberId}");
             }
             $marked = $members->markUnlisted(array_map(fn ($stint): int => $stint->memberId, $named));
         });

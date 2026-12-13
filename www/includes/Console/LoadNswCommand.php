@@ -37,6 +37,7 @@ class LoadNswCommand extends Command {
         $connection = Hansard::query()->getConnection();
         foreach ($days as $directory => $day) {
             $label = $day->label();
+            $this->line("Loading {$label}");
             try {
                 $result = $connection->transaction(fn (): array => $loader->load($directory));
             } catch (\Throwable $e) {

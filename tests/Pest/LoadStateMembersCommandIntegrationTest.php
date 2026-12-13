@@ -52,6 +52,10 @@ describe('hansard:load-state-members', function () {
         it('says how many it saved', function () {
             expect(Artisan::output())->toContain('Members saved');
         });
+
+        it('names each member as it saves them', function () {
+            expect(Artisan::output())->toContain('Ms Ada Example');
+        });
     });
 
     describe('when run again after a change', function () {

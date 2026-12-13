@@ -338,6 +338,10 @@ describe('hansard:load-nsw with two days', function () {
         expect($this->exit)->toBe(0);
     });
 
+    it('says which day it is loading', function () {
+        expect(Artisan::output())->toContain('Loading 2026-03-05');
+    });
+
     it('loads the earlier day first', function () {
         $output = Artisan::output();
 
