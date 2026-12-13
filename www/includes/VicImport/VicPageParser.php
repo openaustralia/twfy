@@ -2,6 +2,8 @@
 
 namespace OpenAustralia\TWFY\VicImport;
 
+use OpenAustralia\TWFY\States\StateImportException;
+
 /**
  * Turns one saved Parliament of Victoria Hansard page (one debate, as the website shows it) into the items twfy
  * stores: headings, speeches and procedural text. It also reads the day's table of contents, which every page carries.
@@ -35,7 +37,7 @@ class VicPageParser {
         $xpath = new \DOMXPath(self::load($html));
         $hansard = $xpath->query('//div[contains(concat(" ", normalize-space(@class), " "), " HpsHansard ")]')->item(0);
         if (!$hansard instanceof \DOMElement) {
-            throw new \RuntimeException('The page has no Hansard text');
+            throw new StateImportException('The page has no Hansard text');
         }
 
         $result = ['proceeding' => '', 'items' => [], 'speakers' => []];
@@ -374,7 +376,7 @@ class VicPageParser {
             libxml_use_internal_errors($previous);
         }
         if (!$loaded) {
-            throw new \RuntimeException('Could not read a Victorian Hansard page');
+            throw new StateImportException('Could not read a Victorian Hansard page');
         }
         return $document;
     }
