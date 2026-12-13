@@ -54,7 +54,7 @@ describe('VicPageParser::parse()', function () {
         expect($this->page['proceeding'])->toBe('Questions without notice');
     });
 
-    it('reads a subject heading as a minor heading', function () {
+    it('reads a subject as a minor heading', function () {
         expect($this->page['items'][0])->toBe(['kind' => 'minor', 'html' => 'Example roads']);
     });
 
@@ -70,15 +70,15 @@ describe('VicPageParser::parse()', function () {
         expect($this->speech['time'])->toBe('14:03:00');
     });
 
-    it('keeps the text without the speaker\'s label', function () {
+    it('keeps the text without the label', function () {
         expect($this->speech['html'])->toBe('<p>My question is to the minister.</p><p class="indent">A quoted line &amp; more.</p><p><i>Members interjecting.</i></p>');
     });
 
-    it('records the electorate without the office', function () {
+    it('records the electorate alone', function () {
         expect($this->page['speakers'][110]['electorate'])->toBe('Exampleton');
     });
 
-    it('takes a second turn\'s speaker from the number before X', function () {
+    it('takes a later turn\'s number before X', function () {
         expect($this->page['items'][2]['speaker'])->toBe(69);
     });
 
@@ -86,15 +86,15 @@ describe('VicPageParser::parse()', function () {
         expect($this->page['items'][3])->toMatchArray(['speaker' => 9002, 'speakername' => 'Sam Specimen', 'html' => '<p><i>interjected.</i></p>']);
     });
 
-    it('gives a speech with no number no speaker', function () {
+    it('leaves an unnumbered speech unmatched', function () {
         expect($this->page['items'][4])->toMatchArray(['speaker' => null, 'speakername' => 'The Clerk']);
     });
 
-    it('reads a speech that starts with a bold name', function () {
+    it('reads a speech led by a bold name', function () {
         expect($this->page['items'][5])->toMatchArray(['speaker' => null, 'speakername' => 'Sam SPECIMEN', 'time' => '17:41:00']);
     });
 
-    it('keeps the following paragraphs in that speech', function () {
+    it('keeps the next paragraphs in it', function () {
         expect($this->page['items'][5]['html'])->toBe('<p>I move:</p><p class="indent">That the house do now adjourn.</p>');
     });
 
@@ -108,7 +108,7 @@ describe('VicPageParser::parse()', function () {
 });
 
 describe('VicPageParser::contents()', function () {
-    it('lists each page once with its proceeding', function () {
+    it('lists each page once with proceeding', function () {
         expect((new VicPageParser())->contents(vic_parser_spec_page('')))->toBe([
             ['id' => 'HANSARD-1-10', 'proceeding' => 'Commencement'],
             ['id' => 'HANSARD-1-11', 'proceeding' => 'Questions without notice'],
