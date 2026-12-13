@@ -172,6 +172,13 @@ describe('GET /states', function () {
             );
         });
 
+        it('links South Australia\'s houses', function () {
+            expect(($this->page)())->toContain(
+                'href="http://localhost/states/sa/assembly"',
+                'href="http://localhost/states/sa/council/members"',
+            );
+        });
+
         it('colours each card in its state\'s colours', function () {
             $page = ($this->page)();
 
@@ -183,7 +190,7 @@ describe('GET /states', function () {
         });
 
         it('links no house of those states', function () {
-            expect(substr_count(($this->page)(), 'aria-disabled="true">Debates<'))->toBe(9);
+            expect(substr_count(($this->page)(), 'aria-disabled="true">Debates<'))->toBe(7);
         });
 
         it('marks Tasmania as blocked', function () {

@@ -118,7 +118,7 @@ class LoadNswCommand extends Command {
      * house folders.
      */
     private function isOtherState(string $path): bool {
-        return preg_match('{/(\w+?)_legislative_\w+_debates/}', $path, $house) === 1 && $house[1] !== 'nsw';
+        return preg_match('{/([a-z]+)_\w+_debates/}', $path, $house) === 1 && $house[1] !== 'nsw';
     }
 
     /**

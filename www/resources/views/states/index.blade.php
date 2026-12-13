@@ -6,7 +6,7 @@
 <h2 class="text-3xl font-bold leading-tight text-slate-900 md:text-4xl">State parliaments</h2>
 <div class="mt-3 max-w-3xl space-y-3 text-base leading-[1.75] text-slate-800">
 <p>We are adding the state and territory parliaments, so you can read what is said in them alongside the federal Parliament.</p>
-<p>New South Wales and Victoria are first. Hansard is the official record of what is said in a parliament. Each parliament publishes its own in its own way, so we add them one at a time.</p>
+<p>New South Wales, Victoria and South Australia are first. Hansard is the official record of what is said in a parliament. Each parliament publishes its own in its own way, so we add them one at a time.</p>
 </div>
 <hr class="mt-4 border-0 border-t border-slate-200">
 </div>

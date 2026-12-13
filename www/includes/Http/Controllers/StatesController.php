@@ -8,7 +8,7 @@ use OpenAustralia\TWFY\Http\HouseTheme;
 use OpenAustralia\TWFY\Parliament\StateChamber;
 
 /**
- * The State parliaments page. New South Wales and Victoria are the parliaments with anything loaded so far.
+ * The State parliaments page. New South Wales, Victoria and South Australia are the parliaments with anything loaded so far.
  */
 class StatesController {
 

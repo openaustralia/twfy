@@ -195,6 +195,8 @@ describe('hansard:load-vic', function () {
         vic_loader_save_day($this->directory . '/vic_legislative_assembly_debates/' . VIC_LOADER_DATE, ['HANSARD-1-10' => $this->first, 'HANSARD-1-11' => $this->second]);
         File::ensureDirectoryExists($this->directory . '/nsw_legislative_assembly_debates/2026-03-05');
         File::put($this->directory . '/nsw_legislative_assembly_debates/2026-03-05/event.json', json_encode(['date' => '2026-03-05', 'Chamber' => 'Legislative Assembly']));
+        File::ensureDirectoryExists($this->directory . '/sa_house_of_assembly_debates/2026-11-26');
+        File::put($this->directory . '/sa_house_of_assembly_debates/2026-11-26/event.json', json_encode(['date' => '2026-11-26', 'houseCode' => 'lh']));
         $this->exit = Artisan::call('hansard:load-vic', ['paths' => [$this->directory]]);
     });
 
