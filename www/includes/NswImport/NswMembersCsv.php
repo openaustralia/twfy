@@ -10,6 +10,11 @@ namespace OpenAustralia\TWFY\NswImport;
 class NswMembersCsv {
 
     /**
+     * The column both files identify a person by.
+     */
+    private const NSW_ID = 'nsw id';
+
+    /**
      * The values member.entered_reason accepts.
      */
     private const ENTERED_REASONS = [
@@ -42,14 +47,14 @@ class NswMembersCsv {
         $people = $this->people($directory . '/people.csv');
         $stints = [];
         $memberIds = [];
-        foreach ($this->rows($directory . '/members.csv', ['member id', 'nsw id', 'name', 'chamber', 'electorate', 'party', 'date of election', 'type of election', 'date ceased to be a member', 'reason']) as $line => $row) {
+        foreach ($this->rows($directory . '/members.csv', ['member id', self::NSW_ID, 'name', 'chamber', 'electorate', 'party', 'date of election', 'type of election', 'date ceased to be a member', 'reason']) as $line => $row) {
             $where = "members.csv line $line";
             $memberId = $this->id($row['member id'], $where, 'member id');
             if (isset($memberIds[$memberId])) {
                 throw new NswImportException("$where: member id $memberId is already used on line {$memberIds[$memberId]}");
             }
             $memberIds[$memberId] = $line;
-            $id = $this->id($row['nsw id'], $where);
+            $id = $this->id($row[self::NSW_ID], $where);
             $person = $people[$id] ?? throw new NswImportException("$where: nsw id $id is not in people.csv");
             $this->checkName($row['name'], $person, $id, $where);
             $left = $this->date($row['date ceased to be a member'], $where);
@@ -80,8 +85,8 @@ class NswMembersCsv {
      */
     private function people(string $path): array {
         $people = [];
-        foreach ($this->rows($path, ['nsw id', 'title', 'first name', 'last name']) as $line => $row) {
-            $id = $this->id($row['nsw id'], "people.csv line $line");
+        foreach ($this->rows($path, [self::NSW_ID, 'title', 'first name', 'last name']) as $line => $row) {
+            $id = $this->id($row[self::NSW_ID], "people.csv line $line");
             if (isset($people[$id])) {
                 throw new NswImportException("people.csv line $line: nsw id $id is listed twice");
             }
@@ -169,7 +174,7 @@ class NswMembersCsv {
     /**
      * An id, such as an NSW id or a member id.
      */
-    private function id(string $text, string $where, string $what = 'nsw id'): int {
+    private function id(string $text, string $where, string $what = self::NSW_ID): int {
         return ctype_digit($text) && $text !== '' ? (int) $text : throw new NswImportException("$where: '$text' is not a number in the $what column");
     }
 
