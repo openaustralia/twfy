@@ -11,13 +11,11 @@ use OpenAustralia\TWFY\States\StateMembersCsv;
 
 /**
  * Loads a state's members files, which the parser keeps in data/<state>, into the member table.
- *
- * New South Wales still has its own command, hansard:load-nsw-members, until it moves onto these classes.
  */
 class LoadStateMembersCommand extends Command {
 
     protected $signature = 'hansard:load-state-members
-        {state : The state, such as vic}
+        {state : The state, such as nsw or vic}
         {directory : The folder holding people.csv and members.csv, such as ../openaustralia-parser/data/vic}
         {--links= : The file of people who are the same person in another parliament. Default: person-links.csv beside the folder}';
 

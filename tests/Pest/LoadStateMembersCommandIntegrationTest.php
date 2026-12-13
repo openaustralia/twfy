@@ -2,16 +2,18 @@
 
 /**
  * @file
- * The command that loads the NSW members files into the member table. The people are made up.
+ * The command that loads a state's members files into the member table, for New South Wales. The people are made
+ * up.
  */
 
 require_once __DIR__ . '/../bootstrap.php';
 
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
+use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\NswImport\NswChamber;
-use OpenAustralia\TWFY\NswImport\NswMembers;
+use OpenAustralia\TWFY\States\StateMembers;
 
 uses(TransactionalTestCase::class);
 
@@ -24,15 +26,15 @@ beforeEach(function () {
         File::put($this->directory . '/people.csv', "nsw id,title,first name,last name\n" . $people);
         File::put($this->directory . '/members.csv', NSW_COMMAND_MEMBERS . $members);
     };
-    $this->run = fn (): int => Artisan::call('hansard:load-nsw-members', ['directory' => $this->directory]);
-    $this->member = fn (int $id): ?Member => Member::find(NswMembers::memberId($id, NswChamber::LegislativeAssembly));
+    $this->run = fn (): int => Artisan::call('hansard:load-state-members', ['state' => 'nsw', 'directory' => $this->directory]);
+    $this->member = fn (int $id): ?Member => Member::find(StateMembers::memberId(State::NewSouthWales, $id, NswChamber::LegislativeAssembly));
 });
 
 afterEach(function () {
     File::deleteDirectory($this->directory);
 });
 
-describe('hansard:load-nsw-members', function () {
+describe('hansard:load-state-members', function () {
     describe('with good files', function () {
         beforeEach(function () {
             ($this->files)("7,Ms,Ada,Example\n8,Mr,Bo,Sample\n", "3000071,7,Ada Example,Legislative Assembly,Exampleton,Example Party,25.3.2023,,,\n3000081,8,Bo Sample,Legislative Assembly,Sampleford,,,,,\n");
@@ -108,29 +110,35 @@ describe('hansard:load-nsw-members', function () {
             expect(($this->run)())->toBe(1);
         });
     });
+
+    describe('with a state it does not load', function () {
+        it('fails', function () {
+            expect(Artisan::call('hansard:load-state-members', ['state' => 'qld', 'directory' => $this->directory]))->toBe(1);
+        });
+    });
 });
 
-describe('hansard:load-nsw-members with a links file', function () {
+describe('hansard:load-state-members with links', function () {
     beforeEach(function () {
         ($this->files)("7,Ms,Ada,Example\n", "3000071,7,Ada Example,Legislative Assembly,Exampleton,,,,,\n");
         File::put($this->directory . '/person-links.csv', "person id,state,state id,name\n10555,NSW,7,Ada Example\n");
-        $this->runLinked = fn (): int => Artisan::call('hansard:load-nsw-members', ['directory' => $this->directory, '--links' => $this->directory . '/person-links.csv']);
+        $this->runLinked = fn (): int => Artisan::call('hansard:load-state-members', ['state' => 'nsw', 'directory' => $this->directory, '--links' => $this->directory . '/person-links.csv']);
     });
 
-    it('saves a linked member under the person they are linked to', function () {
+    it('saves them under the linked person', function () {
         ($this->runLinked)();
 
         expect(($this->member)(7)->person_id)->toBe(10555);
     });
 
-    it('moves a member who was saved before the link was added', function () {
+    it('moves one saved before the link', function () {
         ($this->run)();
         ($this->runLinked)();
 
         expect(($this->member)(7)->person_id)->toBe(10555);
     });
 
-    it('stops with the link file\'s mistake named', function () {
+    it('names a mistake in the links', function () {
         File::put($this->directory . '/person-links.csv', "person id,state,state id,name\nten,NSW,7,Ada Example\n");
 
         expect(($this->runLinked)())->toBe(1);
