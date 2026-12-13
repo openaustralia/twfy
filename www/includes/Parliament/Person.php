@@ -4,10 +4,12 @@ namespace OpenAustralia\TWFY\Parliament;
 
 use Illuminate\Support\Collection;
 use OpenAustralia\TWFY\Enums\House;
+use OpenAustralia\TWFY\Enums\State;
+use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Models\Member;
 
 /**
- * Someone who has sat in parliament, made of their rows in the member table, one for each term.
+ * Someone who has sat in parliament, federal or state, made of their rows in the member table, one for each term.
  */
 final class Person {
 
@@ -23,14 +25,30 @@ final class Person {
     }
 
     /**
-     * The person with this id, if they have sat in either house.
+     * The person with this id, if they have sat in any house.
      */
     public static function find(int $id): ?self {
         return self::findMany([$id])->get($id);
     }
 
     /**
-     * The people with these ids who have sat in either house, found in one query.
+     * The person with every term the visitor may see: those in a state parliament only while the State parliaments
+     * feature is on for them, so a federal page never shows state history that its own links and pages hide.
+     *
+     * @param int $id
+     *   The person id.
+     */
+    public static function findVisible(int $id): ?self {
+        $whole = self::find($id);
+        if ($whole === null || UserFeatures::enabledForCurrentUser(UserFeatures::STATE_PARLIAMENTS)) {
+            return $whole;
+        }
+
+        return $whole->inParliament(null);
+    }
+
+    /**
+     * The people with these ids who have sat in any house, found in one query.
      *
      * @param iterable<int> $ids
      *   The person ids.
@@ -41,7 +59,6 @@ final class Person {
     public static function findMany(iterable $ids): Collection {
         $terms = Member::query()
           ->whereIn('person_id', collect($ids)->unique()->values()->all())
-          ->whereIn('house', array_column(House::cases(), 'value'))
           ->orderByDesc('left_house')
           ->orderByDesc('house')
           ->get();
@@ -77,6 +94,23 @@ final class Person {
     }
 
     /**
+     * The person as seen from one parliament, with only their terms there, so a page for that parliament heads their
+     * profile with its latest term and counts only its speeches. Someone who has sat in several parliaments is one
+     * person here, with a view for each.
+     *
+     * @param \OpenAustralia\TWFY\Enums\State|null $state
+     *   The state, or null for the Australian Parliament.
+     *
+     * @return self|null
+     *   Null when they have never sat there.
+     */
+    public function inParliament(?State $state): ?self {
+        $terms = $this->terms->filter(fn (Member $term): bool => $term->memberHouse()->state() === $state)->values();
+
+        return $terms->isEmpty() ? null : new self($this->id, $terms);
+    }
+
+    /**
      * Their latest term, which heads their profile.
      */
     public function latest(): Member {
@@ -86,31 +120,31 @@ final class Person {
     /**
      * The houses they have sat in, the one they left last first.
      *
-     * @return list<\OpenAustralia\TWFY\Enums\House>
+     * @return list<\OpenAustralia\TWFY\Parliament\MemberHouse>
      *   Each house once.
      */
     public function houses(): array {
-        return $this->terms->pluck('house')->unique()->map(fn (int $house): House => House::from($house))->values()->all();
+        return $this->terms->pluck('house')->unique()->map(fn (int $house): MemberHouse => Houses::for($house))->values()->all();
     }
 
     /**
      * Their latest term in a house.
      */
-    public function latestTerm(House $house): ?Member {
-        return $this->terms->firstWhere('house', $house->value);
+    public function latestTerm(MemberHouse $house): ?Member {
+        return $this->terms->firstWhere('house', $house->number());
     }
 
     /**
      * Their earliest term in a house.
      */
-    public function firstTerm(House $house): ?Member {
-        return $this->terms->where('house', $house->value)->sortBy('entered_house')->first();
+    public function firstTerm(MemberHouse $house): ?Member {
+        return $this->terms->where('house', $house->number())->sortBy('entered_house')->first();
     }
 
     /**
      * Whether they sit in a house now.
      */
-    public function sitsIn(House $house): bool {
+    public function sitsIn(MemberHouse $house): bool {
         return $this->latestTerm($house)?->isSitting() ?? false;
     }
 

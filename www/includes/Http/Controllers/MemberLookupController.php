@@ -110,7 +110,7 @@ class MemberLookupController {
      * A redirect to a person's profile, or the postcode form if there is no such person.
      */
     private function toPerson(Request $request, ?int $personId): View|RedirectResponse {
-        $person = $personId ? Person::find($personId) : null;
+        $person = $personId ? Person::find($personId)?->inParliament(null) : null;
 
         return $person ? redirect($person->latest()->profile_url) : $this->form($request);
     }

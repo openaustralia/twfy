@@ -1,7 +1,7 @@
 @extends('layout.legacy')
 
 @section('content')
-<div class="mx-auto max-w-[1280px] px-4 pb-12 pt-6 md:px-8">
+<div class="mx-auto w-full max-w-[1280px] px-4 pb-12 pt-6 md:px-8">
 @include('members.list.hero')
 <div class="lg:flex lg:items-start lg:gap-8">
 <section aria-labelledby="members" class="min-w-0 flex-1">

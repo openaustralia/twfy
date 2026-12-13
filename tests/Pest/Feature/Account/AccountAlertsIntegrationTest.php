@@ -127,6 +127,13 @@ describe('the alerts on GET /account', function () {
         expect(($this->page)())->toContain('MP for Test Ville');
     });
 
+    it('leaves out a state seat', function () {
+        MemberFixtures::term(97291, ['person_id' => 97201, 'house' => 3, 'constituency' => 'Stateville', 'first_name' => 'Alex', 'last_name' => 'Alertspec']);
+        AlertFixtures::alert('pat.alertspec@example.test', 'speaker:97201');
+
+        expect(($this->page)())->not->toContain('Stateville');
+    });
+
     it('says which state a Senator is for', function () {
         MemberFixtures::term(97202, ['house' => 2, 'constituency' => 'Victoria', 'first_name' => 'Sam', 'last_name' => 'Senatorspec']);
         AlertFixtures::alert('pat.alertspec@example.test', 'speaker:97202');

@@ -2,5 +2,5 @@
 @if ($order === $by)
 {{ $label }}
 @else
-<a href="{{ route($route, ['o' => $by->value] + $filters, false) }}" class="{{ $theme->link }} !underline">{{ $label }}</a>
+<a href="{{ route($route, ($routeParameters ?? []) + ['o' => $by->value] + $filters, false) }}" class="{{ $theme->link }} !underline">{{ $label }}</a>
 @endif

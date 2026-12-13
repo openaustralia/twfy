@@ -2,13 +2,24 @@
 
 namespace OpenAustralia\TWFY\Enums;
 
+use OpenAustralia\TWFY\Models\Member;
+use OpenAustralia\TWFY\Parliament\MemberHouse;
+use OpenAustralia\TWFY\Parliament\MemberUrls;
+
 /**
  * The two houses of the Australian Parliament, as member.house numbers them.
  */
-enum House: int {
+enum House: int implements MemberHouse {
 
     case Representatives = 1;
     case Senate = 2;
+
+    /**
+     * The member.house number its members are stored under.
+     */
+    public function number(): int {
+        return $this->value;
+    }
 
     /**
      * The personinfo key counting the debates a member spoke in over the last year.
@@ -38,6 +49,47 @@ enum House: int {
             self::Representatives => 'House of Representatives',
             self::Senate => 'Senate',
         };
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function styleName(string $name): string {
+        return match ($this) {
+            self::Representatives => "$name MP",
+            self::Senate => "Senator $name",
+        };
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function officeTitle(): string {
+        return match ($this) {
+            self::Representatives => 'MP',
+            self::Senate => 'Senator',
+        };
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function hasAlerts(): bool {
+        return true;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function state(): ?State {
+        return null;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function profileUrl(Member $member): string {
+        return MemberUrls::profile($this, "$member->first_name $member->last_name", $member->constituency);
     }
 
     /**

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection as SupportCollection;
 use OpenAustralia\TWFY\Enums\House;
+use OpenAustralia\TWFY\Http\CsvDownload;
 use OpenAustralia\TWFY\Http\HouseTheme;
 use OpenAustralia\TWFY\Http\Requests\MemberListRequest;
 use OpenAustralia\TWFY\Http\Visitor;
@@ -16,6 +17,7 @@ use OpenAustralia\TWFY\Parliament\MemberLinks;
 use OpenAustralia\TWFY\Parliament\MemberProfile;
 use OpenAustralia\TWFY\Parliament\MemberStatistics;
 use OpenAustralia\TWFY\Parliament\MemberUrls;
+use OpenAustralia\TWFY\Parliament\OtherParliaments;
 use OpenAustralia\TWFY\Parliament\Person;
 use OpenAustralia\TWFY\Parliament\RecentSpeeches;
 use OpenAustralia\TWFY\Parliament\ServiceHistory;
@@ -64,7 +66,7 @@ abstract class MemberController {
         $matches = $this->matches($name, $constituency);
         abort_if($matches->isEmpty(), 404);
 
-        $person = Person::find($matches->first()->person_id);
+        $person = Person::find($matches->first()->person_id)->inParliament(null);
 
         return $constituency === null || $this->usesPlus($name, $constituency)
           ? redirect($person->latest()->profile_url)
@@ -158,13 +160,14 @@ abstract class MemberController {
             // The legacy layout prints the title as it is.
             'metadata' => array_filter(['subtitle' => e($profile->pageTitle()), 'rss' => $feed]),
             'profile' => $profile,
-            'history' => new ServiceHistory($person),
+            'history' => new ServiceHistory(Person::findVisible($person->id) ?? $person),
             'person' => $person,
             'house' => $house,
             'theme' => HouseTheme::for($house),
             'memberTitle' => $house->memberTitle(),
+            'back' => ['url' => route($house === House::Senate ? 'senators.index' : 'representatives.index', [], false), 'label' => 'All ' . $house->memberTitle() . 's'],
             'facts' => $facts,
-            'links' => MemberLinks::for($profile, $facts),
+            'links' => [...OtherParliaments::for($person, null), ...MemberLinks::for($profile, $facts)],
             'statistics' => new MemberStatistics($person, $facts),
             'speeches' => $speeches->for($person->id),
             'speaking' => SpeakingRecord::for($person),
@@ -197,14 +200,7 @@ abstract class MemberController {
      *   The members, in order.
      */
     private function csv(Collection $members): StreamedResponse {
-        return response()->streamDownload(function () use ($members): void {
-            $output = fopen('php://output', 'w');
-            fputcsv($output, $this->csvHeadings(), escape: '');
-            foreach ($members as $member) {
-                fputcsv($output, $this->csvRow($member), escape: '');
-            }
-            fclose($output);
-        }, $this->csvName(), ['Content-Type' => 'text/csv;charset=UTF-8']);
+        return CsvDownload::response($this->csvName(), $this->csvHeadings(), $members->map(fn (Member $member): array => $this->csvRow($member)));
     }
 
 }

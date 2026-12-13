@@ -5,17 +5,39 @@
  * Laravel's web routes. Apache sends each address here through www/docs/laravel.php. Fortify adds the sign-in routes.
  */
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
+use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Http\Controllers\AccountAlertController;
 use OpenAustralia\TWFY\Http\Controllers\AccountController;
 use OpenAustralia\TWFY\Http\Controllers\EmailChangeController;
 use OpenAustralia\TWFY\Http\Controllers\MemberLookupController;
+use OpenAustralia\TWFY\Http\Controllers\NswDebatesController;
+use OpenAustralia\TWFY\Http\Controllers\NswMemberController;
 use OpenAustralia\TWFY\Http\Controllers\RepresentativeController;
 use OpenAustralia\TWFY\Http\Controllers\SenatorController;
 use OpenAustralia\TWFY\Http\Controllers\StatesController;
+use OpenAustralia\TWFY\Http\Middleware\BindRouteParameters;
 use OpenAustralia\TWFY\Http\Middleware\EnsureFeatureEnabled;
 use OpenAustralia\TWFY\NswImport\NswChamber;
+use OpenAustralia\TWFY\NswImport\NswMembers;
+use OpenAustralia\TWFY\Parliament\Person;
+
+// What an address names, as the pages about NSW want it. A chamber, a date or a member that doesn't exist answers 404.
+Route::bind('chamber', fn (string $slug): NswChamber => NswChamber::tryFromSlug($slug) ?? abort(404));
+Route::bind('date', function (string $value): Carbon {
+    $date = Carbon::createFromFormat('!Y-m-d', $value);
+
+    return $date && $date->format('Y-m-d') === $value ? $date : abort(404);
+});
+// A NSW ID is a few digits. Anything longer is no member, and would overflow an integer.
+Route::pattern('nswMember', '[0-9]{1,8}');
+Route::bind('nswMember', function (string $id): Person {
+    $personId = NswMembers::storedPersonId((int) $id);
+
+    return ($personId === null ? null : Person::find($personId)?->inParliament(State::NewSouthWales)) ?? abort(404);
+});
 
 // Public pages skip the web group, so reading one starts no session. init.php already knows who is signed in.
 Route::withoutMiddleware('web')->group(function (): void {
@@ -30,12 +52,19 @@ Route::withoutMiddleware('web')->group(function (): void {
     Route::get('/mp/{name}/{electorate?}', [RepresentativeController::class, 'show'])->name('representatives.show');
     Route::get('/senator/{name}/{state?}', [SenatorController::class, 'show'])->name('senators.show');
     // Not ready for everyone yet: only people with the feature turned on can see these.
-    Route::middleware(EnsureFeatureEnabled::class . ':' . UserFeatures::STATE_PARLIAMENTS)->group(function (): void {
+    Route::middleware([EnsureFeatureEnabled::class . ':' . UserFeatures::STATE_PARLIAMENTS, BindRouteParameters::class])->group(function (): void {
         Route::get('/states', [StatesController::class, 'index'])->name('states.index');
-        Route::get('/states/nsw/{chamber}/{date}', [StatesController::class, 'show'])
-          ->whereIn('chamber', NswChamber::slugs())
+        Route::get('/states/nsw/members/{nswMember}', [NswMemberController::class, 'show'])->name('states.nsw.member');
+        Route::get('/states/nsw/members/{nswMember}/feed', [NswMemberController::class, 'feed'])->name('states.nsw.member.feed');
+        Route::get('/states/nsw/{chamber}', [NswDebatesController::class, 'index'])->name('states.nsw.debates');
+        Route::get('/states/nsw/{chamber}/members', [NswMemberController::class, 'index'])->name('states.nsw.members');
+        Route::get('/states/nsw/{chamber}/{date}', [NswDebatesController::class, 'show'])
           ->where('date', '\d{4}-\d{2}-\d{2}')
           ->name('states.nsw.show');
+        Route::get('/states/nsw/{chamber}/{date}/{topic}', [NswDebatesController::class, 'topic'])
+          ->where('date', '\d{4}-\d{2}-\d{2}')
+          ->whereNumber('topic')
+          ->name('states.nsw.topic');
     });
     // The help pages. They are static words, so a route and a view each, with the legacy page key that sets the title
     // and menu. Old bookmarks and production's phone rewrite name the file that once answered, so those load too.

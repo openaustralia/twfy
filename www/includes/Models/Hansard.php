@@ -99,6 +99,13 @@ class Hansard extends Model {
     }
 
     /**
+     * The number of the topic it belongs to in its day, from 1: the middle part of its gid, "3" in "2026-11-19.3.2".
+     */
+    protected function topic(): Attribute {
+        return Attribute::get(fn (): int => (int) (explode('.', $this->anchor)[1] ?? 0));
+    }
+
+    /**
      * The text of the item.
      *
      * @return \Illuminate\Database\Eloquent\Relations\BelongsTo

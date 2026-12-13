@@ -40,7 +40,7 @@ class RepresentativeController extends MemberController {
             return $this->choose($matches);
         }
 
-        $person = Person::find($matches->first()->person_id);
+        $person = Person::find($matches->first()->person_id)->inParliament(null);
         if ($constituency === null || $wrongElectorate || $oldSpelling) {
             return redirect($person->latest()->profile_url);
         }

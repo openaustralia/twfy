@@ -75,7 +75,7 @@ class NswDayLoader {
         // A load that is short of topics must not delete what an earlier, fuller load stored for them.
         $removed = $missing === 0 && $written !== [] ? $this->removeStale($day, $written) : 0;
 
-        return ['items' => count($written), 'members' => count($memberIds), 'missing' => $missing, 'removed' => $removed, 'unlisted' => $unlisted];
+        return ['items' => count($written), 'members' => count(array_filter($memberIds)), 'missing' => $missing, 'removed' => $removed, 'unlisted' => $unlisted];
     }
 
     /**

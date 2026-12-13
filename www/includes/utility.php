@@ -1094,7 +1094,8 @@ if (!function_exists('member_full_name')) {
         $s = 'ERROR';
         if ($house == 1 || $house == 2 || $house == 3 || $house == 4) {
             $s = $first_name . ' ' . $last_name;
-            if ($title) {
+            // State members (houses 3 and 4) are shown without a title, as federal members are.
+            if ($title && $house <= 2) {
                 $s = $title . ' ' . $s;
             }
         } elseif ($house == 0) {

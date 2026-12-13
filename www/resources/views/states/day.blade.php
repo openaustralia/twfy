@@ -1,44 +1,27 @@
 @extends('layout.legacy')
-@use('OpenAustralia\TWFY\Enums\HansardType')
 
 @section('content')
 <x-states.card>
-<div>
-<p class="text-sm font-semibold uppercase tracking-wide text-teal-700">
-New South Wales
-<span aria-hidden="true" class="text-teal-700/50">&middot;</span>
-{{ $chamber }}
-</p>
-<h2 class="text-3xl font-bold leading-tight text-slate-900 md:text-4xl">{{ $date->format('l j F Y') }}</h2>
-<div class="mt-3 flex items-center gap-4 text-sm text-slate-600">
-<a href="{{ route('states.index') }}" class="!text-slate-600 !no-underline hover:!text-teal-700" title="See all the days loaded">All loaded days</a>
-<span aria-hidden="true">&middot;</span>
-<span class="inline-flex items-center gap-1">
-<x-icon class="h-4 w-4 text-slate-400" path="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0 0 12 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75Z" :size="16"/>
-{{ $chamber }}
-</span>
-</div>
-<hr class="mt-4 border-0 border-t border-slate-200">
-</div>
+<x-states.header :eyebrow="$chamber->title()" :title="$date->format('l j F Y')">
+<a href="{{ route('states.nsw.debates', $chamber->slug()) }}" class="!text-slate-600 !no-underline hover:!text-teal-700" title="See all the days loaded">All {{ $chamber->title() }} debates</a>
+</x-states.header>
 
 @if ($isProof)
 @include('hansard.proof-notice')
 @endif
 
-@foreach ($items as $item)
-@switch($item->type)
-@case(HansardType::MajorHeading)
-<h3 id="{{ $item->anchor }}" class="border-0 border-t border-solid border-slate-200 pt-6 text-2xl font-bold text-slate-900">{!! $item->epobject->body !!}</h3>
-@break
-@case(HansardType::MinorHeading)
-<h4 id="{{ $item->anchor }}" class="text-xl font-semibold text-teal-700">{!! $item->epobject->body !!}</h4>
-@break
-@case(HansardType::Speech)
-@include('states.speech', ['speech' => $item])
-@break
-@default
-@include('states.procedural', ['item' => $item])
-@endswitch
+<section aria-label="Contents">
+@foreach ($proceedings as $proceeding)
+<h3 class="{{ $loop->first ? '' : 'border-0 border-t border-solid border-slate-200 pt-6 ' }}text-2xl font-bold text-slate-900">{{ $proceeding['name'] }}</h3>
+<ul class="!m-0 !mt-3 list-none space-y-2 !p-0">
+@foreach ($proceeding['topics'] as $topic)
+<li class="!m-0 flex flex-wrap items-baseline justify-between gap-x-4">
+<a href="{{ $topic['url'] }}" class="text-lg font-semibold !text-teal-700 underline hover:!text-teal-900">{{ $topic['title'] }}</a>
+<span class="text-sm text-slate-500">{{ $topic['speeches'] }} {{ \Illuminate\Support\Str::plural('speech', $topic['speeches']) }}</span>
+</li>
 @endforeach
+</ul>
+@endforeach
+</section>
 </x-states.card>
 @endsection

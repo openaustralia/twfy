@@ -136,9 +136,26 @@ describe('ServiceHistory::parties()', function () {
             expect(array_column(history()->parties(), 'name'))->toBe(['Old Party']);
         });
     });
+
+    describe('with a start that is not known', function () {
+        it('says it is unconfirmed and measures nothing from it', function () {
+            history_left_party(97601, 'Old Party', '1000-01-01', '2023-02-01');
+            history_term(97602, '2023-02-01', ['party' => 'New Party']);
+
+            expect(array_column(history()->parties(), 'dates'))->toBe(['Unconfirmed to 1 Feb 2023', '1 Feb 2023 to present (3 years)']);
+        });
+    });
 });
 
 describe('ServiceHistory::seats()', function () {
+    describe('with a start that is not known', function () {
+        it('says it is unconfirmed and measures nothing from it', function () {
+            history_term(97601, '1000-01-01');
+
+            expect(array_column(history()->seats(), 'dates'))->toBe(['Unconfirmed to present']);
+        });
+    });
+
     describe('with a sitting member', function () {
         beforeEach(function () {
             history_term(97601, '2022-05-21');
@@ -195,5 +212,46 @@ describe('ServiceHistory::seats()', function () {
 
             expect(history()->seats()[0]['dates'])->toBe('1990 to 1 Mar 1990');
         });
+    });
+});
+
+describe('ServiceHistory across parliaments', function () {
+    beforeEach(function () {
+        history_term(97601, '2007-03-24', ['house' => 3, 'constituency' => 'Testville', 'left_house' => '2019-03-23', 'left_reason' => 'retired', 'entered_reason' => 'general_election']);
+        history_term(97602, '2019-05-18', ['entered_reason' => 'general_election']);
+    });
+
+    it('lists the seat in each parliament', function () {
+        expect(array_column(history()->seats(), 'name'))->toBe(['Testville', 'Not in Parliament', 'Test Ville']);
+    });
+
+    it('says a state term began at a state election', function () {
+        expect(history()->seats()[0]['detail'])->toContain('Entered at a state election');
+    });
+
+    it('says a federal term began at a federal election', function () {
+        expect(history()->seats()[2]['detail'])->toContain('Entered at a federal election');
+    });
+
+    it('names the state house for a state seat', function () {
+        expect(history()->seats()[0]['detail'])->toStartWith('New South Wales Legislative Assembly.');
+    });
+
+    it('shows one party across parliaments once', function () {
+        expect(array_column(history()->parties(), 'name'))->toBe(['Example Party']);
+    });
+});
+
+describe('ServiceHistory::seats() for a seat with no electorate', function () {
+    beforeEach(function () {
+        history_term(97601, '1995-03-25', ['house' => 4, 'constituency' => '', 'left_house' => '2003-02-28', 'entered_reason' => 'general_election']);
+    });
+
+    it('names the seat for its house', function () {
+        expect(history()->seats()[0]['name'])->toBe('New South Wales Legislative Council');
+    });
+
+    it('does not repeat the house in the detail', function () {
+        expect(history()->seats()[0]['detail'])->toBe('Entered at a state election.');
     });
 });
