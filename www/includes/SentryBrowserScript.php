@@ -2,7 +2,7 @@
 
 /**
  * @file
- * The canonical OAF Sentry browser partial (see docs/monitoring.md in the
+ * The canonical OAF Sentry browser partial (see wiki page operations/monitoring in the
  * infrastructure repo; change it there first, then update every copy).
  * Extracted into its own file so it can be required independently of
  * utility.php (which is not safe to require in the unit-test suite because
