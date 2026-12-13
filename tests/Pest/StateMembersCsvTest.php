@@ -173,7 +173,7 @@ describe('StateMembersCsv::read()', function () {
 });
 
 describe('StateMembersCsv::read() member ids', function () {
-    it('refuses a member id that is not for the vic id', function () {
+    it('refuses a member id outside the range', function () {
         ($this->write)(VIC_CSV_PEOPLE, VIC_CSV_HEADER . "4000092,7,Ada Example,Legislative Assembly,,,,,,\n");
 
         expect($this->read)->toThrow(RuntimeException::class, 'member id 4000092 is not 4000071 to 4000079');
@@ -188,7 +188,7 @@ describe('StateMembersCsv::links()', function () {
         };
     });
 
-    it('gives each linked member the person id they keep', function () {
+    it('keeps a linked member\'s person id', function () {
         expect(($this->links)("10555,VIC,7,Ada Example\n"))->toBe([7 => 10555]);
     });
 
@@ -204,7 +204,7 @@ describe('StateMembersCsv::links()', function () {
         expect(fn () => ($this->links)("10555,VIC,7,Ada Example\n10556,VIC,7,Ada Example\n"))->toThrow(RuntimeException::class, 'person-links.csv line 3: vic id 7 is listed twice');
     });
 
-    it('refuses a person id that is not a number', function () {
+    it('refuses a person id that isn\'t a number', function () {
         expect(fn () => ($this->links)("ten,VIC,7,Ada Example\n"))->toThrow(RuntimeException::class, "'ten' is not a number in the person id column");
     });
 });

@@ -96,7 +96,7 @@ describe('VicDayLoader::load()', function () {
             expect($this->result['items'])->toBe(6);
         });
 
-        it('gives each page its own topic in the gids', function () {
+        it('gives each page its own topic gids', function () {
             expect(($this->items)()->pluck('gid')->last())->toBe('uk.org.publicwhip/vicla/2026-09-24.2.2');
         });
 
@@ -109,7 +109,7 @@ describe('VicDayLoader::load()', function () {
               ->toBe(['house' => 5, 'person_id' => 4009001, 'first_name' => 'Pat', 'last_name' => 'Placeholder', 'constituency' => 'Exampleton']);
         });
 
-        it('reports the speaker missing from the files', function () {
+        it('reports a speaker not in the files', function () {
             expect($this->result['unlisted'])->toBe([9001 => 'Pat PLACEHOLDER', 69 => 'The SPEAKER']);
         });
 
@@ -121,7 +121,7 @@ describe('VicDayLoader::load()', function () {
             expect(($this->items)()->firstWhere('gid', 'uk.org.publicwhip/vicla/2026-09-24.1.4')->epobject->body)->toBe('<p class="unknownspeaker">The SPEAKER:</p> <p>Order!</p>');
         });
 
-        it('finds a speaker with no number by their name', function () {
+        it('finds an unnumbered speaker by name', function () {
             expect(($this->items)()->last()->speaker_id)->toBe(4090011);
         });
 
@@ -169,12 +169,12 @@ describe('VicDayLoader::load()', function () {
             expect($this->result['missing'])->toBe(1);
         });
 
-        it('keeps what an earlier load stored for it', function () {
+        it('keeps what an earlier load stored', function () {
             expect(($this->items)()->count())->toBe(6);
         });
     });
 
-    describe('when a page has gone since an earlier load', function () {
+    describe('when a page has gone since a load', function () {
         beforeEach(function () {
             vic_loader_save_day($this->directory, ['HANSARD-1-10' => $this->first, 'HANSARD-1-11' => $this->second]);
             $this->loader->load($this->directory);
