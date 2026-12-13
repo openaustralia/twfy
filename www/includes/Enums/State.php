@@ -129,6 +129,21 @@ enum State: string {
     }
 
     /**
+     * The time zone its Hansard times are in.
+     */
+    public function timeZone(): string {
+        return match ($this) {
+            self::NewSouthWales, self::AustralianCapitalTerritory => 'Australia/Sydney',
+            self::Victoria => 'Australia/Melbourne',
+            self::Queensland => 'Australia/Brisbane',
+            self::WesternAustralia => 'Australia/Perth',
+            self::SouthAustralia => 'Australia/Adelaide',
+            self::Tasmania => 'Australia/Hobart',
+            self::NorthernTerritory => 'Australia/Darwin',
+        };
+    }
+
+    /**
      * The address of the state's flag.
      */
     public function flagUrl(): string {
