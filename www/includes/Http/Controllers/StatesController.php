@@ -22,6 +22,7 @@ class StatesController {
             'flag' => $state->flagUrl(),
             'theme' => HouseTheme::forState($state),
             'loaded' => $state->isLoaded(),
+            'blocked' => $state->blockedReason(),
             'houses' => $this->houses($state),
         ], State::cases());
 

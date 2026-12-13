@@ -185,6 +185,14 @@ describe('GET /states', function () {
         it('links no house of those states', function () {
             expect(substr_count(($this->page)(), 'aria-disabled="true">Debates<'))->toBe(9);
         });
+
+        it('marks Tasmania as blocked', function () {
+            expect(($this->page)())->toContain('popovertarget="blocked-tas"');
+        });
+
+        it('says why Tasmania is blocked', function () {
+            expect(($this->page)())->toContain('Blocked by robots.txt and by publishing only in PDF.');
+        });
     });
 });
 

@@ -61,6 +61,16 @@ enum State: string {
     }
 
     /**
+     * Why its debates can't be added, or null when nothing stops them.
+     */
+    public function blockedReason(): ?string {
+        return match ($this) {
+            self::Tasmania => 'Blocked by robots.txt and by publishing only in PDF.',
+            default => null,
+        };
+    }
+
+    /**
      * The chambers whose debates and members are loaded, the lower house first.
      *
      * @return list<\OpenAustralia\TWFY\Parliament\StateChamber>
