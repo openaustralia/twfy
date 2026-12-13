@@ -133,6 +133,39 @@ class Member extends Model {
     }
 
     /**
+     * Terms in the Australian Parliament, so not in a state parliament.
+     *
+     * Use this wherever a lookup means federal members and has no house of its own, as state members share the table
+     * and some electorate names, such as Newcastle, belong to both.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder<Member> $query
+     *   The query to narrow.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<Member>
+     *   The same query, limited to the federal houses.
+     */
+    public function scopeFederal(Builder $query): Builder {
+        return $query->whereIn('house', array_column(House::cases(), 'value'));
+    }
+
+    /**
+     * Terms that cover a date, counting the days they start and end.
+     *
+     * A term that ends on a date and one that starts the same day, as when a member changes party, both cover it.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder<Member> $query
+     *   The query to narrow.
+     * @param string $date
+     *   The date, as YYYY-MM-DD.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<Member>
+     *   The same query, limited to terms that cover the date.
+     */
+    public function scopeCoveringDate(Builder $query, string $date): Builder {
+        return $query->where('entered_house', '<=', $date)->where('left_house', '>=', $date);
+    }
+
+    /**
      * Terms still running: those ending on the latest date in the table, which is 9999-12-31 while members sit.
      *
      * @param \Illuminate\Database\Eloquent\Builder<Member> $query
@@ -196,12 +229,13 @@ class Member extends Model {
     }
 
     /**
-     * The term of whoever sits for an electorate or state, or else of whoever left it last, in either house or one.
+     * The term of whoever sits for an electorate or state, or else of whoever left it last, in either federal house or
+     * one.
      */
     public static function latestInElectorate(string $electorate, ?House $house = null): ?self {
         return static::query()
           ->where('constituency', $electorate)
-          ->when($house, fn (Builder $query): Builder => $query->inHouse($house))
+          ->when($house, fn (Builder $query): Builder => $query->inHouse($house), fn (Builder $query): Builder => $query->federal())
           ->orderByDesc('left_house')
           ->first();
     }
@@ -300,6 +334,13 @@ class Member extends Model {
      */
     protected function fullName(): Attribute {
         return Attribute::get(fn (): string => StoredText::decode(trim($this->title . ' ' . $this->first_name . ' ' . $this->last_name)));
+    }
+
+    /**
+     * The first letters of the first and last names, such as "GP", for a person with no photo.
+     */
+    protected function initials(): Attribute {
+        return Attribute::get(fn (): string => mb_strtoupper(mb_substr($this->display_first_name, 0, 1) . mb_substr($this->display_last_name, 0, 1)));
     }
 
     /**

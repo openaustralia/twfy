@@ -6,6 +6,11 @@
  */
 
 require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__ . '/../../www/includes/utility.php';
+
+defined('CONTACTEMAIL') || define('CONTACTEMAIL', 'contact@example.test');
+defined('DOMAIN') || define('DOMAIN', 'example.org');
+defined('WEBPATH') || define('WEBPATH', '/');
 
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -88,7 +93,33 @@ describe('Authenticator', function () {
         });
 
         describe('for an unconfirmed user', function () {
-            beforeEach(fn () => authenticator_spec_user(['confirmed' => false]));
+            beforeEach(function () {
+                $this->sent = [];
+                $GLOBALS['mail_transport'] = function (string $to) {
+                    $this->sent[] = $to;
+                    return true;
+                };
+                authenticator_spec_user(['confirmed' => false]);
+            });
+
+            afterEach(function () {
+                unset($GLOBALS['mail_transport']);
+            });
+
+            it('sends the confirmation email again', function () {
+                try {
+                    (new Authenticator())->authenticate('ada.authspec@example.test', 'correct-horse');
+                } catch (ValidationException) {
+                }
+
+                expect($this->sent)->toBe(['ada.authspec@example.test']);
+            });
+
+            it('sends nothing when the password differs', function () {
+                (new Authenticator())->authenticate('ada.authspec@example.test', 'wrong');
+
+                expect($this->sent)->toBe([]);
+            });
 
             it('says to confirm the email address', function () {
                 expect(fn () => (new Authenticator())->authenticate('ada.authspec@example.test', 'correct-horse'))

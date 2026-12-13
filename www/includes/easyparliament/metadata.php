@@ -182,6 +182,12 @@ class Metadata {
             'parent' => 'admin',
             'url' => 'admin/users.php'
         ],
+        'admin_features' => [
+            'title' => 'Features',
+            'icon' => 'flag',
+            'parent' => 'admin',
+            'url' => 'admin/features.php'
+        ],
 
         // Added by Richard Allan for email alert functions.
 
@@ -440,6 +446,16 @@ class Metadata {
             'title' => 'All Senators',
             'track' => true,
             'url' => 'senators/'
+        ],
+
+        'states' => [
+            'menu' => [
+                'text' => 'State parliaments',
+                'title' => "Debates from state and territory parliaments"
+            ],
+            'title' => 'State parliaments',
+            'track' => true,
+            'url' => 'states/'
         ],
 
         'mla' => [

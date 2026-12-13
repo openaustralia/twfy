@@ -1,0 +1,111 @@
+<?php
+
+/**
+ * @file
+ * The command that loads the NSW members files into the member table. The people are made up.
+ */
+
+require_once __DIR__ . '/../bootstrap.php';
+
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
+use OpenAustralia\TWFY\Models\Member;
+use OpenAustralia\TWFY\NswImport\NswChamber;
+use OpenAustralia\TWFY\NswImport\NswMembers;
+
+uses(TransactionalTestCase::class);
+
+const NSW_COMMAND_MEMBERS = "member id,nsw id,name,chamber,electorate,party,date of election,type of election,date ceased to be a member,reason\n";
+
+beforeEach(function () {
+    $this->directory = sys_get_temp_dir() . '/nsw-members-command-' . uniqid();
+    File::ensureDirectoryExists($this->directory);
+    $this->files = function (string $people, string $members): void {
+        File::put($this->directory . '/people.csv', "nsw id,title,first name,last name\n" . $people);
+        File::put($this->directory . '/members.csv', NSW_COMMAND_MEMBERS . $members);
+    };
+    $this->run = fn (): int => Artisan::call('hansard:load-nsw-members', ['directory' => $this->directory]);
+    $this->member = fn (int $id): ?Member => Member::find(NswMembers::memberId($id, NswChamber::LegislativeAssembly));
+});
+
+afterEach(function () {
+    File::deleteDirectory($this->directory);
+});
+
+describe('hansard:load-nsw-members', function () {
+    describe('with good files', function () {
+        beforeEach(function () {
+            ($this->files)("7,Ms,Ada,Example\n8,Mr,Bo,Sample\n", "3000071,7,Ada Example,Legislative Assembly,Exampleton,Example Party,25.3.2023,,,\n3000081,8,Bo Sample,Legislative Assembly,Sampleford,,,,,\n");
+            $this->exit = ($this->run)();
+        });
+
+        it('succeeds', function () {
+            expect($this->exit)->toBe(0);
+        });
+
+        it('saves each member', function () {
+            expect(($this->member)(7)->party . ($this->member)(8)->constituency)->toBe('Example PartySampleford');
+        });
+
+        it('says how many it saved', function () {
+            expect(Artisan::output())->toContain('Members saved');
+        });
+    });
+
+    describe('when run again after a change', function () {
+        it('replaces the stored member', function () {
+            ($this->files)("7,Ms,Ada,Example\n", "3000071,7,Ada Example,Legislative Assembly,Exampleton,Old Party,,,,\n");
+            ($this->run)();
+            ($this->files)("7,Ms,Ada,Example\n", "3000071,7,Ada Example,Legislative Assembly,Exampleton,New Party,,,,\n");
+            ($this->run)();
+
+            expect(($this->member)(7)->party)->toBe('New Party');
+        });
+    });
+
+    describe('with a person who has no name yet', function () {
+        beforeEach(function () {
+            ($this->files)("7,Ms,Ada,Example\n23,,,\n", "3000071,7,Ada Example,Legislative Assembly,Exampleton,,,,,\n3000231,23,,Legislative Assembly,,,,,,\n");
+            $this->exit = ($this->run)();
+        });
+
+        it('does not save them', function () {
+            expect(($this->member)(23))->toBeNull();
+        });
+
+        it('says who was left out', function () {
+            expect(Artisan::output())->toContain('nsw id 23');
+        });
+
+        it('still saves the others', function () {
+            expect(($this->member)(7))->not->toBeNull();
+        });
+    });
+
+    describe('with a mistake in a file', function () {
+        beforeEach(function () {
+            ($this->files)("7,Ms,Ada,Example\n", "3000071,7,Ada Example,Legislative Assembly,Exampleton,,,,,\n3000072,7,Ada Example,Legislative Council,,,,defeated,,\n");
+            $this->exit = ($this->run)();
+        });
+
+        it('fails', function () {
+            expect($this->exit)->toBe(1);
+        });
+
+        it('says where the mistake is', function () {
+            expect(Artisan::output())->toContain('members.csv line 3');
+        });
+
+        it('saves nothing', function () {
+            expect(($this->member)(7))->toBeNull();
+        });
+    });
+
+    describe('with a folder that has no files', function () {
+        it('fails', function () {
+            File::deleteDirectory($this->directory);
+
+            expect(($this->run)())->toBe(1);
+        });
+    });
+});

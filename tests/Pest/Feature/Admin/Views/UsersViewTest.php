@@ -103,7 +103,7 @@ describe('admin.users when read-only', function () {
 describe('admin.users with a result', function () {
     it('confirms a change in teal', function () {
         $this->view('admin.users', users_view_data(['result' => ['text' => 'The role was changed.', 'good' => true]]))
-          ->assertSee('bg-teal-100 text-teal-800">The role was changed.</p>', false);
+          ->assertSee('bg-teal-100 text-teal-800">The role was changed.</output>', false);
     });
 
     it('warns of a refusal in rose', function () {

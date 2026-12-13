@@ -224,10 +224,10 @@ class MembersLoader {
     }
 
     /**
-     * Reports members in the database that the files did not have.
+     * Reports federal members in the database that the files did not have. State members come from their own files.
      */
     private function reportMissingMembers(): void {
-        foreach (Member::query()->toBase()->pluck('member_id') as $id) {
+        foreach (Member::federal()->toBase()->pluck('member_id') as $id) {
             if (!isset($this->seen[$id])) {
                 $this->messages->say("Member $id in DB, not in XML\n");
             }

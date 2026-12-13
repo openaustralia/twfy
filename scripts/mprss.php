@@ -8,6 +8,8 @@
 include dirname(__FILE__) . '/../www/includes/easyparliament/init.php';
 include_once INCLUDESPATH . 'easyparliament/member.php';
 
+use OpenAustralia\TWFY\Models\Member;
+
 // Where all the RSS feeds go.
 $rsspath = BASEDIR . '/rss/mp/';
 
@@ -15,19 +17,21 @@ $rsspath = BASEDIR . '/rss/mp/';
 umask(002);
 
 $HANSARDLIST = new HANSARDLIST();
-$db = getParlDB();
 
 // Get all the person ids we need feeds for...
-$q = $db->query("SELECT person_id, group_concat(member_id order by member_id separator ',') as member_ids
-			FROM member GROUP BY person_id HAVING max(left_house)='9999-12-31'");
-if ($q->rows() <= 0) {
+$people = Member::federal()
+  ->selectRaw("person_id, group_concat(member_id order by member_id separator ',') as member_ids")
+  ->groupBy('person_id')
+  ->havingRaw('max(left_house) = ?', [Member::NO_END_DATE])
+  ->get();
+if ($people->isEmpty()) {
     exit;
 }
 
 $starttime = time();
-for ($personrow = 0; $personrow < $q->rows(); $personrow++) {
-    $person_id = $q->field($personrow, 'person_id');
-    $member_ids = $q->field($personrow, 'member_ids');
+foreach ($people as $person) {
+    $person_id = $person->person_id;
+    $member_ids = $person->member_ids;
 
     $args = ['member_ids' => $member_ids];
     $speeches = $HANSARDLIST->display('person', $args, 'none');

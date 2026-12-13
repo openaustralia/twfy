@@ -5,6 +5,7 @@
  */
 
 require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__ . '/Support/MemberFixtures.php';
 require_once __DIR__ . '/Support/Xml2dbRunner.php';
 require_once __DIR__ . '/Support/Xml2dbFixtures.php';
 
@@ -774,6 +775,12 @@ foreach (['perl', 'php'] as $implementation) {
                     $this->xml->writeMembers(['representatives' => '<members/>'] + $this->files);
                     $result = $this->xml->run(['--members', '--all']);
                     expect($result['output'])->toContain('Member 1 in DB, not in XML');
+                });
+
+                it('does not report a state member', function () {
+                    MemberFixtures::term(3000071, ['house' => 3, 'person_id' => 3000007]);
+                    $result = $this->xml->run(['--members', '--all']);
+                    expect($result['output'])->not->toContain('Member 3000071');
                 });
             });
 

@@ -50,7 +50,7 @@ connection `eloquent.php` made, so both share one connection. Settings come from
 them), not `.env`. Composer runs `artisan package:discover` after installing, which writes `bootstrap/cache/`.
 
 Apache sends only Laravel's own routes to Laravel, through `www/docs/laravel.php`: `/user/login`, `/user/password...`,
-`/account...`, `/mps`, `/senators`, `/mp...` and `/senator...`. Production's rewrite rules are templated by Ansible in the
+`/account...`, `/mps`, `/senators`, `/mp...`, `/senator...` and `/states...`. Production's rewrite rules are templated by Ansible in the
 infrastructure repo, so a new route needs a rule there too.
 
 The Representative and Senator pages (lists, profiles, and the postcode and ID lookups at `/mp/` and `/senator/`) use
@@ -67,6 +67,15 @@ Sign-in, password reset and `/account` are Laravel routes, drawn inside the lega
 routed: each is a legacy page file in `www/docs/admin/` that calls a controller and a Blade view, so they need no Apache
 or Ansible rule. Legacy pages read who is signed in through `THEUSER` and sign people in or out with
 `twfy_laravel_with_session()`. Read [`docs/laravel.md`](docs/laravel.md) before changing any of these.
+
+Features not ready for everyone sit behind a flag, built on Laravel Pennant's `features` table
+(`www/includes/Features/UserFeatures.php`). A flag is off until a Superuser switches it on for the whole site on the
+admin Features page (`/admin/features.php`). That page can also set it on or off for one person by email, which wins
+over the site's setting until it is removed, and lists only the people who have such a setting. Read flags with
+`UserFeatures`, never Pennant's `Feature::active()`: Pennant saves a value for everyone it checks. Gate a route with
+the `EnsureFeatureEnabled` middleware, which answers 404, and gate legacy output with
+`UserFeatures::enabledForCurrentUser()`. To launch a feature, take the check out of the code and remove the flag. Add a
+feature to `UserFeatures::all()`.
 
 ## Database access
 

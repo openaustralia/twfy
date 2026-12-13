@@ -2,9 +2,7 @@
 <x-admin.breadcrumbs :trail="[['Admin', '/admin/'], ['Users', null]]" />
 <div class="mb-4"><x-admin.filters :choices="$filters" /></div>
 <x-admin.note class="max-w-3xl">Administrators and Superusers can open the admin pages, and Moderators can moderate comments. {{ $can_edit ? 'Nobody can change their own role, so there is always a Superuser.' : 'Only a Superuser can change roles.' }}</x-admin.note>
-@if ($result)
-<p role="status" class="rounded px-3 py-2 text-sm {{ $result['good'] ? 'bg-teal-100 text-teal-800' : 'bg-rose-100 text-rose-800' }}">{{ $result['text'] }}</p>
-@endif
+<x-admin.status :result="$result" />
 <x-admin.table :headings="['Name', 'Email', 'Role', 'Account']" :empty="$role === '' ? 'There are no users.' : 'No users have this role.'">
 @foreach ($users as $user)
 <x-admin.row>
@@ -20,7 +18,7 @@
 <option @selected($each === $user['role'])>{{ $each }}</option>
 @endforeach
 </select>
-<button type="submit" class="rounded bg-teal-700 px-3 py-1 text-xs font-semibold !text-white hover:bg-teal-600">Save</button>
+<x-admin.button>Save</x-admin.button>
 </form>
 @else
 <x-admin.role :role="$user['role']" />@if ($user['is_you']) <span class="text-xs text-slate-500">(you)</span>@endif

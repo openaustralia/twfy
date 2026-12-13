@@ -134,6 +134,15 @@ describe('/user/ edit forms', function () {
         });
     });
 
+    describe('the security status on the form', function () {
+        it('selects the current status', function () {
+            $this->max->update(['status' => 'Moderator']);
+            $page = $this->renderPage(USER_EDIT_PAGE, 'GET', ['pg' => 'editother', 'u' => (string) $this->max->user_id], [], $this->cookies)['output'];
+
+            expect($page)->toContain('<option value="Moderator" selected>');
+        });
+    });
+
     describe('a Superuser POST to edit another user', function () {
         describe('with the right token', function () {
             it('does not answer 403', function () {
