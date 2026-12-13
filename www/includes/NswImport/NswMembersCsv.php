@@ -90,7 +90,7 @@ class NswMembersCsv {
      * @return array<int, int>
      *   The person_id each linked NSW member keeps, by NSW member ID. Rows for other states are left out.
      *
-     * @throws \RuntimeException
+     * @throws \OpenAustralia\TWFY\NswImport\NswImportException
      *   When the file has a mistake. The message says where.
      */
     public function links(string $path): array {
@@ -105,7 +105,7 @@ class NswMembersCsv {
             $where = "person-links.csv line $line";
             $nswId = $this->id($row['state id'], $where, 'state id');
             if (isset($links[$nswId])) {
-                throw new \RuntimeException("$where: nsw id $nswId is listed twice");
+                throw new NswImportException("$where: nsw id $nswId is listed twice");
             }
             $links[$nswId] = $this->id($row['person id'], $where, 'person id');
         }
