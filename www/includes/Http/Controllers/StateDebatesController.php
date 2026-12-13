@@ -46,7 +46,8 @@ class StateDebatesController {
             'page' => 'states',
             'chamber' => $chamber,
             'date' => $date,
-            'proceedings' => $outline->groupBy('sectionId')->map(fn (Collection $topics): array => [
+            'proceedings' => $outline->groupBy('sectionId')->map(fn (Collection $topics, int $id): array => [
+                'id' => $id,
                 'name' => $topics->first()['section'],
                 'topics' => $topics->map(fn (array $topic): array => $topic + ['url' => DayOutline::topicUrl($chamber, $date, $topic['number'])])->all(),
             ])->values(),

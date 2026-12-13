@@ -497,6 +497,10 @@ describe('GET /states/nsw/{chamber}/{date}', function () {
             expect(($this->page)())->toContain('New South Wales Legislative Assembly', 'Thursday 5 March 2026');
         });
 
+        it('marks each proceeding for links', function () {
+            expect(($this->page)())->toContain('id="proceeding-');
+        });
+
         it('lists proceedings and linked topics', function () {
             expect(($this->page)())->toContain('Bills', 'Example Bill 2026', 'href="/states/nsw/assembly/2026-03-05/1"');
         });
