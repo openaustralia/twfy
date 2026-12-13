@@ -16,6 +16,14 @@ use OpenAustralia\TWFY\Models\Hansard;
 class HansardRowWriter {
 
     /**
+     * The hansard columns a row's values are for, in order. The proof flag has to stay last.
+     */
+    private const COLUMNS = [
+        'gid', 'htype', 'speaker_id', 'major', 'minor', 'section_id', 'subsection_id', 'hpos', 'hdate', 'htime',
+        'source_url', 'proof',
+    ];
+
+    /**
      * Creates the writer.
      *
      * @param \OpenAustralia\TWFY\XmlImport\Messages $messages
@@ -32,8 +40,7 @@ class HansardRowWriter {
      * @param string $body
      *   The text.
      * @param list<string|int|null> $row
-     *   The hansard values after epobject_id: gid, htype, speaker_id, major, minor, section_id, subsection_id,
-     *   hpos, hdate, htime, source_url, proof. The proof flag has to stay last.
+     *   The hansard values after epobject_id, in the order of COLUMNS.
      */
     public function save(string $body, array $row): int {
         $gid = $row[0];
@@ -41,7 +48,7 @@ class HansardRowWriter {
 
         $existing = Hansard::query()->toBase()->where('gid', $gid)->get();
         if ($existing->count() > 1) {
-            throw new \RuntimeException("More than one existing hansard object of same gid $gid");
+            throw new \UnexpectedValueException("More than one existing hansard object of same gid $gid");
         }
 
         if ($existing->count() === 1) {
@@ -58,31 +65,16 @@ class HansardRowWriter {
             }
         }
 
-        $now = new Expression('NOW()');
         $epobjectId = (int) Epobject::query()->toBase()->insertGetId([
             'title' => '',
             'body' => $body,
             'type' => 1,
-            'created' => $now,
-            'modified' => $now,
+            'created' => $this->now(),
+            'modified' => $this->now(),
         ]);
-        Hansard::query()->toBase()->insert([
-            'epobject_id' => $epobjectId,
-            'gid' => $row[0],
-            'htype' => $row[1],
-            'speaker_id' => $row[2],
-            'major' => $row[3],
-            'minor' => $row[4],
-            'section_id' => $row[5],
-            'subsection_id' => $row[6],
-            'hpos' => $row[7],
-            'hdate' => $row[8],
-            'htime' => $row[9],
-            'source_url' => $row[10],
-            'proof' => $row[11],
-            'created' => $now,
-            'modified' => $now,
-        ]);
+        Hansard::query()->toBase()->insert(
+            ['epobject_id' => $epobjectId] + array_combine(self::COLUMNS, $row) + ['created' => $this->now(), 'modified' => $this->now()],
+        );
         return $epobjectId;
     }
 
@@ -96,87 +88,56 @@ class HansardRowWriter {
      * @param string $body
      *   The text from the XML.
      * @param list<string|int|null> $row
-     *   The new hansard values, as for addPair().
+     *   The new hansard values, as for save().
      */
     private function update(object $current, ?string $storedBody, string $body, array $row): void {
-        $stored = [
-            $current->gid, $current->htype, $current->speaker_id, $current->major, $current->minor,
-            $current->section_id, $current->subsection_id, $current->hpos, $current->hdate, $current->htime,
-            $current->source_url, $current->proof,
-        ];
+        $stored = array_map(fn (string $column): mixed => $current->$column, self::COLUMNS);
+        // A time of "unknown" counts as 00:00:00, as in xml2db.pl's compare_arrays().
+        $row = array_map(fn (mixed $value): mixed => (string) $value === 'unknown' ? '00:00:00' : $value, $row);
         $epobjectId = (int) $current->epobject_id;
         $gid = $row[0];
         $last = count($row) - 1;
 
-        $rowNoProof = array_slice($row, 0, $last);
-        $storedNoProof = array_slice($stored, 0, $last);
-        if ($this->same($storedNoProof, $rowNoProof)) {
+        if ($this->same(array_slice($stored, 0, $last), array_slice($row, 0, $last))) {
             // Only proof can differ. Leave modified alone, so the search index and alerts see no change.
-            $storedProof = [$stored[$last]];
-            $newProof = [$row[$last]];
-            if (!$this->same($storedProof, $newProof)) {
+            if (!$this->same([$stored[$last]], [$row[$last]])) {
                 Hansard::query()->toBase()->where('epobject_id', $epobjectId)->update(['proof' => $row[$last]]);
             }
-        } elseif (!$this->same($stored, $row)) {
+        } else {
             if (!$this->quiet) {
                 $this->messages->say("updating hansard object $gid, changing: " . $this->describe($stored, $row) . "\n");
             }
-            Hansard::query()->toBase()->where('epobject_id', $epobjectId)->where('gid', $gid)->update([
-                'gid' => $row[0],
-                'htype' => $row[1],
-                'speaker_id' => $row[2],
-                'major' => $row[3],
-                'minor' => $row[4],
-                'section_id' => $row[5],
-                'subsection_id' => $row[6],
-                'hpos' => $row[7],
-                'hdate' => $row[8],
-                'htime' => $row[9],
-                'source_url' => $row[10],
-                'proof' => $row[11],
-                'modified' => new Expression('NOW()'),
-            ]);
+            Hansard::query()->toBase()->where('epobject_id', $epobjectId)->where('gid', $gid)->update(
+                array_combine(self::COLUMNS, $row) + ['modified' => $this->now()],
+            );
         }
 
-        $storedText = [$storedBody];
-        $newBody = [$body];
-        if (!$this->same($storedText, $newBody)) {
+        if (!$this->same([$storedBody], [$body])) {
             if (!$this->quiet) {
                 $this->messages->say("updating epobject epid $epobjectId for gid $gid, changing: " . $this->describe([$storedBody], [$body]) . "\n");
             }
-            Epobject::query()->toBase()->where('epobject_id', $epobjectId)->update(['body' => $body, 'modified' => new Expression('NOW()')]);
+            Epobject::query()->toBase()->where('epobject_id', $epobjectId)->update(['body' => $body, 'modified' => $this->now()]);
         }
     }
 
     /**
      * True when the two lists hold the same values, comparing as strings and NULL only to NULL.
      *
-     * A time of "unknown" in the second list counts as 00:00:00, as in xml2db.pl's compare_arrays().
-     *
      * @param list<string|int|null> $first
      *   The stored values.
      * @param list<string|int|null> $second
-     *   The new values. An "unknown" in it is changed to 00:00:00.
+     *   The new values.
      */
-    private function same(array $first, array &$second): bool {
-        if (count($first) !== count($second)) {
-            return false;
-        }
-        foreach ($first as $i => $value) {
-            if ($value === null && $second[$i] === null) {
-                continue;
-            }
-            if ($value === null || $second[$i] === null) {
-                return false;
-            }
-            if ((string) $second[$i] === 'unknown') {
-                $second[$i] = '00:00:00';
-            }
-            if ((string) $value !== (string) $second[$i]) {
-                return false;
-            }
-        }
-        return true;
+    private function same(array $first, array $second): bool {
+        $strings = fn (array $values): array => array_map(fn (mixed $value): ?string => $value === null ? null : (string) $value, $values);
+        return $strings($first) === $strings($second);
+    }
+
+    /**
+     * The database's own clock, as the Perl loader uses.
+     */
+    private function now(): Expression {
+        return new Expression('NOW()');
     }
 
     /**
