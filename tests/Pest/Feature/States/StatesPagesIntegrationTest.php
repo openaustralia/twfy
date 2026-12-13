@@ -243,7 +243,7 @@ describe('GET /states/nsw/members/{nswId}', function () {
         });
 
         it('is as wide as the federal profile', function () {
-            expect(($this->page)())->toContain('mx-auto w-full max-w-[1280px]');
+            expect(($this->page)())->toContain('mx-auto box-border w-full max-w-[1280px]');
         });
 
         it('asks for donations in a box', function () {
@@ -392,7 +392,7 @@ describe('GET /states/nsw/{chamber}/members', function () {
         });
 
         it('is as wide as the federal list', function () {
-            expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->toContain('mx-auto w-full max-w-[1280px]');
+            expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->toContain('mx-auto box-border w-full max-w-[1280px]');
         });
 
         it('uses New South Wales\' colours', function () {
