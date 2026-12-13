@@ -60,7 +60,7 @@ $old_error_handler = set_error_handler("error_handler");
 // by default chains to whatever was already registered, so error_handler
 // above still runs as before - this adds reporting, it doesn't replace it.
 //
-// This is the canonical OAF Sentry configuration (see docs/monitoring.md in
+// This is the canonical OAF Sentry configuration (see wiki page operations/monitoring in
 // the infrastructure repo; change it there first, then update every copy).
 if (defined('SENTRY_DSN') && SENTRY_DSN) {
     // The full git SHA of the deployed umbrella openaustralia repo, from the
@@ -153,7 +153,7 @@ include_once __DIR__ . '/../easyparliament/user.php';
 // affected. The id only, never email or name - look the id up in the admin
 // backend if you need to contact someone about an error (Australian Privacy
 // Principles, and the canonical configuration in the infrastructure repo's
-// docs/monitoring.md).
+// wiki page operations/monitoring).
 if (defined('SENTRY_DSN') && SENTRY_DSN && $THEUSER->isloggedin()) {
     \Sentry\configureScope(function (Scope $scope) use ($THEUSER) {
         $scope->setUser(['id' => (string) $THEUSER->user_id()]);
