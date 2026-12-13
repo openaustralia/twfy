@@ -83,7 +83,7 @@
 @if (!$since)
 <div class="mt-7 grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-x-10 gap-y-6 border-0 border-t border-solid border-white/20 pt-5">
 <x-members.timeline title="Party history" :entries="$history->parties()" :label="$theme->label" />
-<x-members.timeline title="Electorate history" :entries="$history->seats()" :label="$theme->label" />
+<x-members.timeline title="Electorate history" :entries="$history->seats()" :label="$theme->label" :house="$house" />
 </div>
 @endif
 </section>
