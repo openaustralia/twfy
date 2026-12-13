@@ -5,6 +5,7 @@ namespace OpenAustralia\TWFY\NswImport;
 use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Parliament\StateChamber;
+use OpenAustralia\TWFY\States\StateMembers;
 
 /**
  * The two chambers of the NSW Parliament, with the numbers and names twfy stores them under.
@@ -87,7 +88,7 @@ enum NswChamber: int implements StateChamber {
      * {@inheritdoc}
      */
     public function profileUrl(Member $member): string {
-        return route('states.member', ['parliament' => State::NewSouthWales->value, 'stateMember' => NswMembers::nswIdOfMember($member->member_id)], false);
+        return route('states.member', ['parliament' => State::NewSouthWales->value, 'stateMember' => StateMembers::stateIdOfMember(State::NewSouthWales, $member->member_id)], false);
     }
 
     /**
