@@ -222,9 +222,11 @@ function find_members(array $args) {
                 $party = $parties[$party];
             }
             $s .= htmlentities($party) . ')';
+            // The search index holds only federal speeches, so a state member's speeches are on their profile.
             $MOREURL = new URL('search');
             $MOREURL->insert(['pid' => $term->person_id, 'pop' => 1, 's' => null]);
-            $s .= ' - <a href="' . htmlentities($MOREURL->generate()) . '">View recent appearances</a>';
+            $more = $term->memberHouse()->state() === null ? $MOREURL->generate() : $term->profile_url . '#hansard';
+            $s .= ' - <a href="' . htmlentities($more) . '">View recent appearances</a>';
             $elsewhere = $own->reject(fn (Member $each): bool => $each->memberHouse()->state() === $term->memberHouse()->state())
               ->unique(fn (Member $each): string => $each->memberHouse()->state()->value);
             foreach ($elsewhere as $other) {
