@@ -204,6 +204,14 @@ describe('GET /states', function () {
         it('says why Tasmania is blocked', function () {
             expect(($this->page)())->toContain('Blocked by robots.txt and by publishing only in PDF.');
         });
+
+        it('marks the Northern Territory manual only', function () {
+            expect(($this->page)())->toContain('popovertarget="manual-nt"');
+        });
+
+        it('says why it is manual only', function () {
+            expect(($this->page)())->toContain('We load these debates by hand, so new sitting days can take a while to appear.');
+        });
     });
 });
 

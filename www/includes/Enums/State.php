@@ -73,6 +73,16 @@ enum State: string {
     }
 
     /**
+     * Why its debates are loaded by hand rather than fetched each day, or null when they are fetched.
+     */
+    public function manualReason(): ?string {
+        return match ($this) {
+            self::NorthernTerritory => 'We load these debates by hand, so new sitting days can take a while to appear.',
+            default => null,
+        };
+    }
+
+    /**
      * The chambers whose debates and members are loaded, the lower house first.
      *
      * @return list<\OpenAustralia\TWFY\Parliament\StateChamber>
