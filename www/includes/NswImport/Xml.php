@@ -15,7 +15,7 @@ class Xml {
      * @param bool $isFile
      *   Whether $source is a path.
      *
-     * @throws \RuntimeException
+     * @throws \OpenAustralia\TWFY\NswImport\NswImportException
      *   When it is not XML.
      */
     public static function load(string $source, bool $isFile = false): \DOMDocument {
@@ -28,7 +28,7 @@ class Xml {
             libxml_use_internal_errors($previous);
         }
         if (!$loaded) {
-            throw new \RuntimeException($isFile ? "Could not parse $source" : 'Could not parse a NSW fragment');
+            throw new NswImportException($isFile ? "Could not parse $source" : 'Could not parse a NSW fragment');
         }
         return $document;
     }

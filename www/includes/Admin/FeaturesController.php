@@ -78,44 +78,62 @@ class FeaturesController extends AdminController {
      * Makes the posted change, and returns what happened, as a key of RESULTS.
      */
     private function apply(): string {
-        global $THEUSER;
-
-        if ($THEUSER->status() !== 'Superuser') {
-            return 'forbidden';
-        }
-        $token = UserRoles::token((int) $THEUSER->user_id(), (string) $THEUSER->password(), self::TOKEN_PURPOSE);
-        if (!hash_equals($token, (string) ($_POST['token'] ?? ''))) {
-            return 'bad_token';
-        }
-
         $feature = (string) ($_POST['feature'] ?? '');
         $on = ($_POST['state'] ?? '') === 'on';
-        if (!array_key_exists($feature, UserFeatures::all())) {
+
+        return $this->refusal($feature) ?? match ((string) ($_POST['action'] ?? '')) {
+            'site' => $this->setSite($feature, $on),
+            'override' => $this->setOverride($feature, $on),
+            'remove' => $this->removeOverride($feature),
+            default => 'invalid',
+        };
+    }
+
+    /**
+     * Why the posted change can't be made, as a key of RESULTS, or null when it can.
+     */
+    private function refusal(string $feature): ?string {
+        global $THEUSER;
+
+        $token = UserRoles::token((int) $THEUSER->user_id(), (string) $THEUSER->password(), self::TOKEN_PURPOSE);
+        return match (true) {
+            $THEUSER->status() !== 'Superuser' => 'forbidden',
+            !hash_equals($token, (string) ($_POST['token'] ?? '')) => 'bad_token',
+            !array_key_exists($feature, UserFeatures::all()) => 'invalid',
+            default => null,
+        };
+    }
+
+    /**
+     * Sets a feature on or off for the whole site.
+     */
+    private function setSite(string $feature, bool $on): string {
+        UserFeatures::setSite($feature, $on);
+        return 'site';
+    }
+
+    /**
+     * Gives the person with the posted email address their own setting of a feature.
+     */
+    private function setOverride(string $feature, bool $on): string {
+        $user = User::where('email', trim((string) ($_POST['email'] ?? '')))->first();
+        if ($user === null) {
+            return 'no_user';
+        }
+        UserFeatures::setOverride($user, $feature, $on);
+        return 'override';
+    }
+
+    /**
+     * Removes the posted person's own setting of a feature, so they follow the site's again.
+     */
+    private function removeOverride(string $feature): string {
+        $user = User::find((int) ($_POST['user_id'] ?? 0));
+        if ($user === null) {
             return 'invalid';
         }
-
-        switch ($_POST['action'] ?? '') {
-            case 'site':
-                UserFeatures::setSite($feature, $on);
-              return 'site';
-
-            case 'override':
-                $user = User::where('email', trim((string) ($_POST['email'] ?? '')))->first();
-                if ($user === null) {
-                    return 'no_user';
-                }
-                UserFeatures::setOverride($user, $feature, $on);
-              return 'override';
-
-            case 'remove':
-                $user = User::find((int) ($_POST['user_id'] ?? 0));
-                if ($user === null) {
-                    return 'invalid';
-                }
-                UserFeatures::removeOverride($user, $feature);
-              return 'removed';
-        }
-        return 'invalid';
+        UserFeatures::removeOverride($user, $feature);
+        return 'removed';
     }
 
 }
