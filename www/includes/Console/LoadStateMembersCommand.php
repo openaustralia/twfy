@@ -5,6 +5,7 @@ namespace OpenAustralia\TWFY\Console;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use OpenAustralia\TWFY\Enums\State;
+use OpenAustralia\TWFY\States\StateImportException;
 use OpenAustralia\TWFY\States\StateMembers;
 use OpenAustralia\TWFY\States\StateMembersCsv;
 
@@ -37,7 +38,7 @@ class LoadStateMembersCommand extends Command {
             $stints = $csv->read($directory);
             $members = new StateMembers($state, $csv->links((string) ($this->option('links') ?: dirname($directory) . '/person-links.csv')));
         }
-        catch (\RuntimeException $e) {
+        catch (StateImportException $e) {
             $this->components->error($e->getMessage());
             return self::FAILURE;
         }
