@@ -82,6 +82,10 @@ describe('find_members()', function () {
             expect(search_members_html('Stella Searchable'))->toContain('<a href="/states/nsw/members/97702"><strong>Stella Searchable</strong></a>');
         });
 
+        it('sends a state member to their speeches', function () {
+            expect(search_members_html('Stella Searchable'))->toContain('<a href="/states/nsw/members/97702#hansard">View recent appearances</a>');
+        });
+
         it('does not send a state member to the senator page', function () {
             expect(search_members_html('Stella Searchable'))->not->toContain('href="/senator/');
         });
