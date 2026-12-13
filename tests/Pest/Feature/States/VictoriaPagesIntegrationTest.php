@@ -98,12 +98,12 @@ describe('GET /states/vic/...', function () {
             $this->page = fn (string $address): string => MemberPageStubs::get($address)->getContent();
         });
 
-        it('lists the Assembly\'s days', function () {
-            expect(($this->page)('/states/vic/assembly'))->toContain('Victorian Legislative Assembly debates', 'href="http://localhost/states/vic/assembly/2026-09-24"');
+        it('sends the Assembly to its week', function () {
+            expect(MemberPageStubs::get('/states/vic/assembly')->headers->get('Location'))->toBe('http://localhost/states/vic/debates?house=assembly');
         });
 
-        it('groups the days by year', function () {
-            expect(($this->page)('/states/vic/assembly'))->toContain('<div id="year-2026">', '(1 sitting day)');
+        it('links the Assembly\'s day', function () {
+            expect(($this->page)('/states/vic/debates?house=assembly&week=' . VIC_SPEC_DAY))->toContain('href="/states/vic/assembly/2026-09-24"');
         });
 
         it('lists a day\'s topics', function () {
