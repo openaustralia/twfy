@@ -1,5 +1,5 @@
 // Dev container for VS Code, RubyMine, PhpStorm, Codespaces and the devcontainer CLI. It opens the `webhost`
-// container of the same stack `make up` starts. See "Docker development environment" in AGENTS.md.
+// container of the same stack `make up` starts. See docs/development.md.
 {
   "name": "OpenAustralia (twfy)",
   "dockerComposeFile": "../compose.yaml",
