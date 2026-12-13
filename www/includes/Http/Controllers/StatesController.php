@@ -25,23 +25,35 @@ class StatesController {
             'loaded' => $state->isLoaded(),
             'blocked' => $state->blockedReason(),
             'manual' => $state->manualReason(),
-            'houses' => $state->isLoaded()
-              ? array_map(fn (StateChamber $chamber): array => [
-                  'name' => $chamber->apiName(),
-                  'upper' => $chamber->isUpperHouse(),
-                  'debates' => route('states.debates', [$state->value, $chamber->slug()]),
-                  'members' => route('states.members', [$state->value, $chamber->slug()]),
-              ], $state->chambers())
-              : array_map(fn (string $house, int $index): array => [
-                  'name' => $house,
-                  // The lower house comes first, and a parliament with one house has neither.
-                  'upper' => count($state->houses()) === 2 ? $index === 1 : null,
-                  'debates' => null,
-                  'members' => null,
-              ], $state->houses(), array_keys($state->houses())),
+            'houses' => $this->houses($state),
         ], State::cases());
 
         return view('states.index', ['page' => 'states', 'states' => $states]);
+    }
+
+    /**
+     * A state's houses, each with links to its debates and members once the state has debates loaded.
+     *
+     * @return list<array{name: string, upper: bool|null, debates: string|null, members: string|null}>
+     *   The houses, lower house first.
+     */
+    private function houses(State $state): array {
+        if ($state->isLoaded()) {
+            return array_map(fn (StateChamber $chamber): array => [
+                'name' => $chamber->apiName(),
+                'upper' => $chamber->isUpperHouse(),
+                'debates' => route('states.debates', [$state->value, $chamber->slug()]),
+                'members' => route('states.members', [$state->value, $chamber->slug()]),
+            ], $state->chambers());
+        }
+
+        return array_map(fn (string $house, int $index): array => [
+            'name' => $house,
+            // The lower house comes first, and a parliament with one house has neither.
+            'upper' => count($state->houses()) === 2 ? $index === 1 : null,
+            'debates' => null,
+            'members' => null,
+        ], $state->houses(), array_keys($state->houses()));
     }
 
 }

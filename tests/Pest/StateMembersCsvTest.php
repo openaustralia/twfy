@@ -7,6 +7,7 @@
 
 use Illuminate\Support\Facades\File;
 use OpenAustralia\TWFY\Enums\State;
+use OpenAustralia\TWFY\States\StateImportException;
 use OpenAustralia\TWFY\States\StateMembersCsv;
 use OpenAustralia\TWFY\VicImport\VicChamber;
 
@@ -107,47 +108,47 @@ describe('StateMembersCsv::read()', function () {
 
     describe('with a mistake', function () {
         it('names an id missing from people.csv', function () {
-            expect(fn () => ($this->readRows)("8,Nobody,Legislative Assembly,,,,,,\n"))->toThrow(RuntimeException::class, 'members.csv line 2: vic id 8 is not in people.csv');
+            expect(fn () => ($this->readRows)("8,Nobody,Legislative Assembly,,,,,,\n"))->toThrow(StateImportException::class, 'members.csv line 2: vic id 8 is not in people.csv');
         });
 
         it('names a date not written d.m.yyyy', function () {
-            expect(fn () => ($this->readRows)("7,Ada Example,Legislative Assembly,,,2023-03-25,,,\n"))->toThrow(RuntimeException::class, "'2023-03-25' is not a date written d.m.yyyy");
+            expect(fn () => ($this->readRows)("7,Ada Example,Legislative Assembly,,,2023-03-25,,,\n"))->toThrow(StateImportException::class, "'2023-03-25' is not a date written d.m.yyyy");
         });
 
         it('names a date that does not exist', function () {
-            expect(fn () => ($this->readRows)("7,Ada Example,Legislative Assembly,,,31.2.2023,,,\n"))->toThrow(RuntimeException::class, "'31.2.2023' is not a date");
+            expect(fn () => ($this->readRows)("7,Ada Example,Legislative Assembly,,,31.2.2023,,,\n"))->toThrow(StateImportException::class, "'31.2.2023' is not a date");
         });
 
         it('names a reason it does not accept', function () {
-            expect(fn () => ($this->readRows)("7,Ada Example,Legislative Assembly,,,,defeated,,\n"))->toThrow(RuntimeException::class, "'defeated' is not one of");
+            expect(fn () => ($this->readRows)("7,Ada Example,Legislative Assembly,,,,defeated,,\n"))->toThrow(StateImportException::class, "'defeated' is not one of");
         });
 
         it('names a chamber it does not know', function () {
-            expect(fn () => ($this->readRows)("7,Ada Example,House of Examples,,,,,,\n"))->toThrow(RuntimeException::class, "'House of Examples' is not Legislative Assembly");
+            expect(fn () => ($this->readRows)("7,Ada Example,House of Examples,,,,,,\n"))->toThrow(StateImportException::class, "'House of Examples' is not Legislative Assembly");
         });
 
         it('names an id that is not a number', function () {
-            expect(fn () => ($this->readRows)("seven,Ada Example,Legislative Assembly,,,,,,\n"))->toThrow(RuntimeException::class, "'seven' is not a number in the vic id column");
+            expect(fn () => ($this->readRows)("seven,Ada Example,Legislative Assembly,,,,,,\n"))->toThrow(StateImportException::class, "'seven' is not a number in the vic id column");
         });
 
         it('refuses a member id used twice', function () {
-            expect(fn () => ($this->readRaw)("4000071,7,Ada Example,Legislative Assembly,,,,,,\n4000071,9,Bo Sample,Legislative Council,,,,,,\n"))->toThrow(RuntimeException::class, 'member id 4000071 is already used on line 2');
+            expect(fn () => ($this->readRaw)("4000071,7,Ada Example,Legislative Assembly,,,,,,\n4000071,9,Bo Sample,Legislative Council,,,,,,\n"))->toThrow(StateImportException::class, 'member id 4000071 is already used on line 2');
         });
 
         it('names a member id that is not a number', function () {
-            expect(fn () => ($this->readRaw)("abc,7,Ada Example,Legislative Assembly,,,,,,\n"))->toThrow(RuntimeException::class, "'abc' is not a number in the member id column");
+            expect(fn () => ($this->readRaw)("abc,7,Ada Example,Legislative Assembly,,,,,,\n"))->toThrow(StateImportException::class, "'abc' is not a number in the member id column");
         });
 
         it('refuses two stints at the same time', function () {
-            expect(fn () => ($this->readRows)("7,Ada Example,Legislative Assembly,,,1.1.2020,,,\n7,Ada Example,Legislative Council,,,1.1.2022,,,\n"))->toThrow(RuntimeException::class, 'line 3: vic id 7 is a member at the same time on line 2');
+            expect(fn () => ($this->readRows)("7,Ada Example,Legislative Assembly,,,1.1.2020,,,\n7,Ada Example,Legislative Council,,,1.1.2022,,,\n"))->toThrow(StateImportException::class, 'line 3: vic id 7 is a member at the same time on line 2');
         });
 
         it('refuses two stints with no dates', function () {
-            expect(fn () => ($this->readRows)("7,Ada Example,Legislative Assembly,,,,,,\n7,Ada Example,Legislative Assembly,,,,,,\n"))->toThrow(RuntimeException::class, 'is a member at the same time');
+            expect(fn () => ($this->readRows)("7,Ada Example,Legislative Assembly,,,,,,\n7,Ada Example,Legislative Assembly,,,,,,\n"))->toThrow(StateImportException::class, 'is a member at the same time');
         });
 
         it('names a name that is not the person\'s', function () {
-            expect(fn () => ($this->readRows)("7,Bo Sample,Legislative Assembly,,,,,,\n"))->toThrow(RuntimeException::class, "the name 'Bo Sample' is not vic id 7's name in people.csv, 'Ada Example'");
+            expect(fn () => ($this->readRows)("7,Bo Sample,Legislative Assembly,,,,,,\n"))->toThrow(StateImportException::class, "the name 'Bo Sample' is not vic id 7's name in people.csv, 'Ada Example'");
         });
 
         it('ignores the case of a name', function () {
@@ -157,17 +158,17 @@ describe('StateMembersCsv::read()', function () {
         it('refuses a person listed twice', function () {
             ($this->write)(VIC_CSV_PEOPLE . "7,Ms,Ada,Example\n");
 
-            expect($this->read)->toThrow(RuntimeException::class, 'vic id 7 is listed twice');
+            expect($this->read)->toThrow(StateImportException::class, 'vic id 7 is listed twice');
         });
 
         it('names a column that is missing', function () {
             ($this->write)("vic id,title\n7,Ms\n");
 
-            expect($this->read)->toThrow(RuntimeException::class, 'people.csv needs the columns');
+            expect($this->read)->toThrow(StateImportException::class, 'people.csv needs the columns');
         });
 
         it('names a file that is missing', function () {
-            expect(fn () => (new StateMembersCsv(State::Victoria))->read($this->directory . '/nowhere'))->toThrow(RuntimeException::class, "Can't read");
+            expect(fn () => (new StateMembersCsv(State::Victoria))->read($this->directory . '/nowhere'))->toThrow(StateImportException::class, "Can't read");
         });
     });
 });
@@ -176,7 +177,7 @@ describe('StateMembersCsv::read() member ids', function () {
     it('refuses a member id outside the range', function () {
         ($this->write)(VIC_CSV_PEOPLE, VIC_CSV_HEADER . "4000092,7,Ada Example,Legislative Assembly,,,,,,\n");
 
-        expect($this->read)->toThrow(RuntimeException::class, 'member id 4000092 is not 4000071 to 4000079');
+        expect($this->read)->toThrow(StateImportException::class, 'member id 4000092 is not 4000071 to 4000079');
     });
 });
 
@@ -201,10 +202,10 @@ describe('StateMembersCsv::links()', function () {
     });
 
     it('refuses a member listed twice', function () {
-        expect(fn () => ($this->links)("10555,VIC,7,Ada Example\n10556,VIC,7,Ada Example\n"))->toThrow(RuntimeException::class, 'person-links.csv line 3: vic id 7 is listed twice');
+        expect(fn () => ($this->links)("10555,VIC,7,Ada Example\n10556,VIC,7,Ada Example\n"))->toThrow(StateImportException::class, 'person-links.csv line 3: vic id 7 is listed twice');
     });
 
     it('refuses a person id that isn\'t a number', function () {
-        expect(fn () => ($this->links)("ten,VIC,7,Ada Example\n"))->toThrow(RuntimeException::class, "'ten' is not a number in the person id column");
+        expect(fn () => ($this->links)("ten,VIC,7,Ada Example\n"))->toThrow(StateImportException::class, "'ten' is not a number in the person id column");
     });
 });

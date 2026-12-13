@@ -6,6 +6,7 @@ use OpenAustralia\TWFY\Enums\HansardType;
 use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Hansard;
+use OpenAustralia\TWFY\States\StateImportException;
 use OpenAustralia\TWFY\States\StateMembers;
 use OpenAustralia\TWFY\XmlImport\HansardRowWriter;
 
@@ -90,10 +91,10 @@ class VicDayLoader {
      *   missing, so its items keep their gids when that one is saved later.
      */
     private function pages(string $directory, VicDay $day): array {
-        $first = $this->read($directory, $day->firstPage) ?? throw new \RuntimeException("The day's first page, {$day->firstPage}, was not saved");
+        $first = $this->read($directory, $day->firstPage) ?? throw new StateImportException("The day's first page, {$day->firstPage}, was not saved");
         $contents = $this->parser->contents($first);
         if ($contents === []) {
-            throw new \RuntimeException("The day's first page has no table of contents");
+            throw new StateImportException("The day's first page has no table of contents");
         }
         $pages = [];
         $missing = 0;
@@ -121,7 +122,7 @@ class VicDayLoader {
             return null;
         }
         $html = gzdecode((string) file_get_contents($path));
-        return $html === false ? throw new \RuntimeException("$path is not gzipped") : $html;
+        return $html === false ? throw new StateImportException("$path is not gzipped") : $html;
     }
 
     /**
