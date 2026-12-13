@@ -4,7 +4,7 @@
 <x-states.card>
 <x-states.header :state="$parliament" :trail="[['Debates', null]]" :title="$week ? 'Debates for the week of ' . $week->start->format('j F Y') : 'Debates'" :lead="'In the ' . implode(' and the ', array_map(fn ($house): string => $house->name, $shown)) . '.'">
 <x-slot:aside>
-<nav aria-label="More about this parliament" class="flex flex-wrap gap-5 text-base font-semibold">
+<nav aria-label="More about this parliament" class="flex flex-wrap gap-x-5 gap-y-2 text-base font-semibold lg:flex-col lg:items-start">
 @foreach ($parliament->chambers() as $chamber)
 <a href="{{ route('states.members', [$parliament->value, $chamber->slug()]) }}" class="inline-flex items-center gap-1.5 !text-white !underline">
 {{-- A person. --}}

@@ -18,7 +18,7 @@ $theme = \OpenAustralia\TWFY\Http\HouseTheme::forState($state);
 @if ($section)
 <p class="!m-0 !mt-2 text-base font-semibold {{ $theme->label }}">{{ $section }}</p>
 @endif
-<h2 class="!m-0 !mt-2 text-3xl font-bold leading-tight !text-white md:text-4xl">{{ $title }}</h2>
+<h2 class="!m-0 !mt-2 text-[clamp(26px,4vw,36px)] font-extrabold !leading-tight !text-white">{{ $title }}</h2>
 @if ($lead)
 <p class="!m-0 !mt-2 text-[17px] {{ $theme->label }}">{{ $lead }}</p>
 @endif
