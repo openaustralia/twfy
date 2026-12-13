@@ -87,13 +87,10 @@ class LoadSaCommand extends Command {
      *   Each day's folder and its details.
      */
     private function days(array $paths, int &$failed): array {
-        $from = (string) $this->option('from');
-        $to = (string) $this->option('to');
         $days = [];
         foreach (array_filter($paths, 'is_dir') as $path) {
             foreach (Finder::create()->files()->name('event.json')->in($path) as $file) {
-                // Other states' days can sit in the same orig folder, under their own house folders.
-                if (preg_match('{/([a-z]+)_\w+_debates/}', $file->getPathname(), $house) && $house[1] !== 'sa') {
+                if ($this->isOtherState($file->getPathname())) {
                     continue;
                 }
                 try {
@@ -103,13 +100,30 @@ class LoadSaCommand extends Command {
                     $this->components->error($file->getPath() . ': ' . $e->getMessage());
                     continue;
                 }
-                if (($from === '' || $day->date >= $from) && ($to === '' || $day->date <= $to)) {
+                if ($this->inRange($day->date)) {
                     $days[$file->getPath()] = $day;
                 }
             }
         }
         uasort($days, fn (SaDay $a, SaDay $b): int => [$a->date, $a->chamber->value] <=> [$b->date, $b->chamber->value]);
         return $days;
+    }
+
+    /**
+     * Whether a saved file is another state's, as other states' days can sit in the same orig folder, under their own
+     * house folders.
+     */
+    private function isOtherState(string $path): bool {
+        return preg_match('{/([a-z]+)_\w+_debates/}', $path, $house) === 1 && $house[1] !== 'sa';
+    }
+
+    /**
+     * Whether a date is within the --from and --to options, each of which can be left out.
+     */
+    private function inRange(string $date): bool {
+        $from = (string) $this->option('from');
+        $to = (string) $this->option('to');
+        return ($from === '' || $date >= $from) && ($to === '' || $date <= $to);
     }
 
 }
