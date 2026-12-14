@@ -6,57 +6,20 @@
  */
 
 require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__ . '/Support/UserCheckFixtures.php';
 
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use OpenAustralia\TWFY\EmailDomains\DomainChecks;
 use OpenAustralia\TWFY\Models\EmailDomainCheck;
 
 uses(TransactionalTestCase::class);
 
-/**
- * A domain check made some days ago, for the budget and memory specs.
- */
-function domain_check_row(string $domain, string $outcome = 'checked', int $daysAgo = 1, bool $disposable = false): EmailDomainCheck {
-    $verdict = $outcome === 'checked'
-      ? ['disposable' => $disposable, 'relay_domain' => false, 'mx' => true, 'spam' => false, 'blocklisted' => false]
-      : [];
-    return EmailDomainCheck::create([
-        'domain' => $domain,
-        'outcome' => $outcome,
-        'checked_at' => DB::raw("NOW() - INTERVAL $daysAgo DAY"),
-    ] + $verdict);
-}
-
-/**
- * What UserCheck says about a domain.
- *
- * @return array<string, mixed>
- */
-function usercheck_reply(bool $disposable = false, bool $relay = false, bool $mx = true, bool $spam = false): array {
-    return [
-        'status' => 200,
-        'domain' => 'example.test',
-        'mx' => $mx,
-        'disposable' => $disposable,
-        'public_domain' => false,
-        'relay_domain' => $relay,
-        'spam' => $spam,
-        'blocklisted' => false,
-    ];
-}
-
 beforeEach(function () {
-    twfy_laravel();
-    Cache::forget('usercheck:throttle');
-    // Stubs from an earlier spec would otherwise stay registered, and the first one registered wins.
-    Http::swap(new HttpFactory());
-    Http::preventStrayRequests();
-    $this->checks = new DomainChecks('test-key', 'https://api.usercheck.test', 1000, 300);
+    UserCheckFixtures::reset();
+    $this->checks = UserCheckFixtures::checks();
 });
 
 describe('DomainChecks::domainOf()', function () {
@@ -87,7 +50,7 @@ describe('DomainChecks::enabled()', function () {
 describe('DomainChecks::check()', function () {
     describe('with a disposable domain', function () {
         beforeEach(function () {
-            Http::fake(['*' => Http::response(usercheck_reply(disposable: true))]);
+            Http::fake(['*' => Http::response(UserCheckFixtures::reply(disposable: true))]);
             $this->result = $this->checks->check('Alice@Throwaway.test');
         });
 
@@ -114,7 +77,7 @@ describe('DomainChecks::check()', function () {
 
     describe('with a relay domain that has no mailbox', function () {
         beforeEach(function () {
-            Http::fake(['*' => Http::response(usercheck_reply(relay: true, mx: false, spam: true))]);
+            Http::fake(['*' => Http::response(UserCheckFixtures::reply(relay: true, mx: false, spam: true))]);
             $this->result = $this->checks->check('alice@forwarder.test');
         });
 
@@ -161,7 +124,7 @@ describe('DomainChecks::check()', function () {
     describe('with a result from the last 28 days', function () {
         beforeEach(function () {
             Http::fake();
-            domain_check_row('recent.test', daysAgo: 27, disposable: true);
+            UserCheckFixtures::row('recent.test', daysAgo: 27, disposable: true);
             $this->result = $this->checks->check('alice@recent.test');
         });
 
@@ -180,8 +143,8 @@ describe('DomainChecks::check()', function () {
 
     describe('with a result older than 28 days', function () {
         beforeEach(function () {
-            Http::fake(['*' => Http::response(usercheck_reply(disposable: false))]);
-            domain_check_row('stale.test', daysAgo: 29, disposable: true);
+            Http::fake(['*' => Http::response(UserCheckFixtures::reply(disposable: false))]);
+            UserCheckFixtures::row('stale.test', daysAgo: 29, disposable: true);
             $this->result = $this->checks->check('alice@stale.test');
         });
 
@@ -252,7 +215,7 @@ describe('DomainChecks::check()', function () {
         beforeEach(function () {
             Http::fake();
             foreach (range(1, 1000) as $n) {
-                domain_check_row("used$n.test", 'failed');
+                UserCheckFixtures::row("used$n.test", 'failed');
             }
             $this->result = $this->checks->check('alice@example.test');
         });
@@ -272,9 +235,9 @@ describe('DomainChecks::check()', function () {
 
     describe('when only the live reserve is left', function () {
         beforeEach(function () {
-            Http::fake(['*' => Http::response(usercheck_reply())]);
+            Http::fake(['*' => Http::response(UserCheckFixtures::reply())]);
             foreach (range(1, 700) as $n) {
-                domain_check_row("used$n.test", 'failed');
+                UserCheckFixtures::row("used$n.test", 'failed');
             }
         });
 
@@ -310,26 +273,26 @@ describe('DomainChecks::check()', function () {
 
 describe('DomainChecks::used()', function () {
     it('counts failed attempts as well as results', function () {
-        domain_check_row('a.test');
-        domain_check_row('b.test', 'failed');
+        UserCheckFixtures::row('a.test');
+        UserCheckFixtures::row('b.test', 'failed');
         expect($this->checks->used())->toBe(2);
     });
 
     it('leaves out attempts older than 31 days', function () {
-        domain_check_row('a.test', daysAgo: 32);
+        UserCheckFixtures::row('a.test', daysAgo: 32);
         expect($this->checks->used())->toBe(0);
     });
 });
 
 describe('DomainChecks::latest()', function () {
     it('returns the newest result, however old', function () {
-        domain_check_row('old.test', daysAgo: 90, disposable: true);
+        UserCheckFixtures::row('old.test', daysAgo: 90, disposable: true);
         expect(DomainChecks::latest('old.test')->disposable)->toBeTrue();
     });
 
     it('ignores a failed attempt', function () {
-        domain_check_row('old.test', daysAgo: 90, disposable: true);
-        domain_check_row('old.test', 'failed', daysAgo: 1);
+        UserCheckFixtures::row('old.test', daysAgo: 90, disposable: true);
+        UserCheckFixtures::row('old.test', 'failed', daysAgo: 1);
         expect(DomainChecks::latest('old.test')->outcome)->toBe('checked');
     });
 
