@@ -58,6 +58,7 @@ require_once __DIR__ . '/../request.php';
 
 use Illuminate\Database\Capsule\Manager as DB;
 use OpenAustralia\TWFY\Auth\LoginResponse;
+use OpenAustralia\TWFY\EmailDomains\DomainChecks;
 use OpenAustralia\TWFY\Models\Alert as AlertModel;
 use OpenAustralia\TWFY\Models\User as UserModel;
 
@@ -223,6 +224,8 @@ class USER {
 
             // Add that to the DB.
             $user->update(['registrationtoken' => $this->registrationtoken]);
+
+            DomainChecks::checkSignUp($details['email']);
 
             if ($details['mp_alert'] && $details['constituency']) {
                 $MEMBER = new MEMBER(['constituency' => $details['constituency']]);

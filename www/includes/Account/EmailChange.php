@@ -4,6 +4,7 @@ namespace OpenAustralia\TWFY\Account;
 
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
+use OpenAustralia\TWFY\EmailDomains\DomainChecks;
 use OpenAustralia\TWFY\Models\User;
 
 /**
@@ -44,6 +45,8 @@ class EmailChange {
         }
 
         $user->forceFill(['pending_email' => $email])->save();
+
+        DomainChecks::checkSignUp($email);
 
         $this->sendLink($user);
         $user->sendTemplate('email_change_notice', ['NEWEMAIL' => $email, 'ACCOUNTURL' => route('account.show')]);

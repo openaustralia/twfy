@@ -37,6 +37,8 @@ class DomainChecks {
 
     private const THROTTLE_KEY = 'usercheck:throttle';
 
+    private static ?self $replacement = null;
+
     /**
      * @param string $apiKey
      *   The UserCheck API key. Without one nothing is sent.
@@ -65,6 +67,34 @@ class DomainChecks {
             defined('USERCHECK_MONTHLY_LIMIT') ? (int) USERCHECK_MONTHLY_LIMIT : 10000,
             defined('USERCHECK_LIVE_RESERVE') ? (int) USERCHECK_LIVE_RESERVE : 3000,
         );
+    }
+
+    /**
+     * Records the domain check for an address that has just signed up or changed to it.
+     *
+     * Nothing that goes wrong in here may reach the caller, whether a missing table, a database error or a broken
+     * setting, because a domain check never stands in the way of a sign-up. The exception is dropped, not logged, as
+     * its message can hold the address.
+     *
+     * @param string $email
+     *   The address. Only its domain is used.
+     */
+    public static function checkSignUp(string $email): void {
+        try {
+            (self::$replacement ?? self::fromSettings())->check($email);
+        } catch (\Throwable) {
+            // Deliberately ignored.
+        }
+    }
+
+    /**
+     * Has sign-ups use this checker instead of the one conf/general sets up. For specs, which can't change a constant.
+     *
+     * @param self|null $checks
+     *   The checker to use, or null to go back to conf/general.
+     */
+    public static function useInstead(?self $checks): void {
+        self::$replacement = $checks;
     }
 
     /**
