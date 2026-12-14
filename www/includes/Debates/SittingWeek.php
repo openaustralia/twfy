@@ -185,7 +185,7 @@ final class SittingWeek {
      * @param list<int> $majors
      *   The houses' hansard.major.
      * @param string $side
-     *   '<', '<=' or '>'.
+     *   One of '<', '<=' or '>'.
      * @param string $date
      *   The date, as YYYY-MM-DD.
      */
