@@ -17,12 +17,12 @@ if ($q_method = get_http_var('method')) {
         $key = 'DOCS';
     } else {
         if (!get_http_var('key')) {
-            api_error('No API key provided. Please see http://www.openaustralia.org/api/key for more information.');
+            api_error('No API key provided. Please see http://www.openaustralia.org/api/key for more information.', 401);
             exit;
         }
         $key = get_http_var('key');
         if ($key && !api_check_key($key)) {
-            api_error('Invalid API key.');
+            api_error('Invalid API key.', 401);
             exit;
         }
     }
@@ -62,6 +62,7 @@ if ($q_method = get_http_var('method')) {
     }
     if (!$match) {
         api_log_call($key);
+        http_response_code(404);
         api_front_page('Unknown function "' . htmlspecialchars($q_method) .
             '". Possible functions are: ' .
             implode(', ', array_keys($methods)));

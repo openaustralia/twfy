@@ -52,5 +52,5 @@ if (isset($data['rows'])) {
     }
     api_output($out);
 } else {
-    api_error('No data to display');
+    api_error('No data to display', 404);
 }
