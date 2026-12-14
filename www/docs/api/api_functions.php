@@ -90,12 +90,7 @@ function api_log_call(string $key): void {
  *
  */
 function api_check_key($key) {
-
-    $q = parlDBQuery('SELECT user_id FROM api_key WHERE api_key = ?', $key);
-    if (!$q->rows()) {
-        return false;
-    }
-    return true;
+    return ApiKey::where('api_key', $key)->whereNull('disabled')->exists();
 }
 
 /**
