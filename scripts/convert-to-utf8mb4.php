@@ -18,7 +18,7 @@ if (array_diff(array_slice($argv, 1), ['--run']) !== []) {
     exit(2);
 }
 $run = in_array('--run', $argv, true);
-require __DIR__ . '/../conf/general';
+require_once __DIR__ . '/../conf/general';
 
 const TARGET = 'utf8mb4_0900_ai_ci';
 
