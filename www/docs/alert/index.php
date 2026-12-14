@@ -259,7 +259,7 @@ function display_form($details = [], $errors = []) {
                     print $MEMBER->full_name();
                     print '<input type="hidden" name="pid" value="' . htmlspecialchars($details['pid']) . '">';
                 } else { ?>
-                    <select name="pid">
+                    <select name="pid" id="pid">
                         <option value="Any">Any Representative or Senator</option>
                         <?php
                         // Get a list of MPs/Lords for displaying in the form using the PEOPLE class.
