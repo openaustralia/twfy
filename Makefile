@@ -160,7 +160,7 @@ docker-load-nsw-members: vendor/autoload.php
 	docker compose run --rm \
 		-e DB_HOST=mysql -e DB_USER=$(TEST_DB_USER) -e DB_PASSWORD=$(TEST_DB_PASSWORD) -e DB_NAME=$(DEV_DB_NAME) \
 		-v $(abspath $(PARSER_PATH)):/work/openaustralia-parser:ro -v $(CURDIR):/app -w /app webhost \
-		php artisan hansard:load-nsw-members /work/openaustralia-parser/data/nsw
+		php artisan hansard:load-state-members nsw /work/openaustralia-parser/data/nsw
 
 # Loads the NSW Hansard that fetch-nsw.rb has saved under the parser's tmp/pwdata/orig into the dev database. Load
 # the members first. Pass NSW_ARGS for the command's options, e.g. `make docker-load-nsw NSW_ARGS="--from=2026-11-01"`.

@@ -6,7 +6,6 @@ use Illuminate\Console\Command;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\NswImport\NswDay;
 use OpenAustralia\TWFY\NswImport\NswDayLoader;
-use OpenAustralia\TWFY\NswImport\NswMembers;
 use OpenAustralia\TWFY\XmlImport\HansardRowWriter;
 use OpenAustralia\TWFY\XmlImport\Messages;
 use Symfony\Component\Finder\Finder;
@@ -27,10 +26,7 @@ class LoadNswCommand extends Command {
      * Loads each day, oldest first. A day that fails is rolled back and reported, and the rest still load.
      */
     public function handle(): int {
-        $loader = new NswDayLoader(
-          new HansardRowWriter(new Messages(false), !$this->output->isVerbose()),
-          new NswMembers(),
-        );
+        $loader = new NswDayLoader(new HansardRowWriter(new Messages(false), !$this->output->isVerbose()));
         $failed = 0;
         $days = $this->days($this->argument('paths'), $failed);
         if ($days === [] && $failed === 0) {
@@ -41,6 +37,7 @@ class LoadNswCommand extends Command {
         $connection = Hansard::query()->getConnection();
         foreach ($days as $directory => $day) {
             $label = $day->label();
+            $this->line("Loading {$label}");
             try {
                 $result = $connection->transaction(fn (): array => $loader->load($directory));
             } catch (\Throwable $e) {
