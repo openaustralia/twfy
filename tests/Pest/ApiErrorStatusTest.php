@@ -5,10 +5,15 @@
  */
 
 require_once __DIR__ . '/../PageRenderingIntegrationTestCase.php';
+require_once __DIR__ . '/../../www/includes/utility.php';
 require_once __DIR__ . '/../../www/docs/api/api_functions.php';
 require_once __DIR__ . '/../../www/docs/api/api_getDebates.php';
 require_once __DIR__ . '/../../www/includes/postcode.php';
 require_once __DIR__ . '/../../www/docs/api/api_getConstituency.php';
+
+use OpenAustralia\TWFY\Models\ApiDailyUsage;
+use OpenAustralia\TWFY\Models\ApiKey;
+use OpenAustralia\TWFY\Models\ApiStat;
 
 uses(PageRenderingIntegrationTestCase::class);
 
@@ -36,6 +41,48 @@ function api_error_spec_postcode(string $value): void {
     $GLOBALS['last_postcode_value'] = $value;
     api_getconstituency_postcode('2000');
 }
+
+describe('API requests with a valid key', function () {
+    beforeEach(function () {
+        $this->key = ApiKey::create([
+            'api_key' => bin2hex(random_bytes(12)),
+            'user_id' => 1,
+            'commercial' => false,
+            'created' => '2026-01-01 00:00:00',
+            'reason' => 'Test',
+        ]);
+    });
+
+    afterEach(function () {
+        // The page logs each request on a separate database connection.
+        ApiStat::where('api_key', $this->key->api_key)->delete();
+        ApiDailyUsage::where('api_key_id', $this->key->id)->delete();
+        $this->key->delete();
+    });
+
+    it('rejects an option on its own', function (array $query) {
+        $page = $this->renderPage(__DIR__ . '/../../www/docs/api/index.php', 'GET', $query + ['key' => $this->key->api_key]);
+        expect([$page['status'], $page['output']])->toBe([400, '{"error":"API call not yet functional"}']);
+    })->with([
+        'page without a search' => [['method' => 'getHansard', 'page' => '2']],
+        'year without a type' => [['method' => 'getDebates', 'year' => '2024']],
+        'always_return without a division' => [['method' => 'getRepresentative', 'always_return' => '1']],
+    ]);
+
+    it('distinguishes invalid and empty dates', function (string $date, int $status) {
+        $page = $this->renderPage(__DIR__ . '/../../www/docs/api/index.php', 'GET', [
+            'key' => $this->key->api_key,
+            'method' => 'getDebates',
+            'type' => 'senate',
+            'date' => $date,
+        ]);
+        expect($page['status'])->toBe($status);
+    })->with([
+        'impossible date' => ['2024-02-31', 400],
+        'malformed date' => ['invalid', 400],
+        'valid date without debates' => ['1800-01-01', 404],
+    ]);
+});
 
 describe('api_error()', function () {
     it('sends the status', function (callable $call, int $status, string $body) {

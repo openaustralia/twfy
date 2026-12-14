@@ -25,6 +25,7 @@ function api_get_methods() {
         ],
         'getRepresentative' => [
             'parameters' => ['id', 'division', 'always_return'],
+            'options' => ['always_return'],
             'required' => true,
             'help' => 'Returns main details for a member of the House of Representatives'
         ],
@@ -45,11 +46,13 @@ function api_get_methods() {
         ],
         'getDebates' => [
             'parameters' => ['type', 'date', 'search', 'person', 'gid', 'year', 'order', 'page', 'num'],
+            'options' => ['year', 'order', 'page', 'num'],
             'required' => true,
             'help' => 'Returns Debates (either House of Representatives or Senate)',
         ],
         'getHansard' => [
             'parameters' => ['search', 'person', 'order', 'page', 'num'],
+            'options' => ['order', 'page', 'num'],
             'required' => true,
             'help' => 'Returns any of the above',
         ],
