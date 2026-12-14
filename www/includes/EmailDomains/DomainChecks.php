@@ -138,7 +138,22 @@ class DomainChecks {
      */
     public function check(string $email, bool $live = true): ?EmailDomainCheck {
         $domain = self::domainOf($email);
-        if (!$this->enabled() || $domain === null) {
+        return $domain === null ? null : $this->checkDomain($domain, $live);
+    }
+
+    /**
+     * What is known about a domain, asking UserCheck first if it is due.
+     *
+     * @param string $domain
+     *   A domain name, as DomainChecks::domainOf() returns it.
+     * @param bool $live
+     *   As for check().
+     *
+     * @return \OpenAustralia\TWFY\Models\EmailDomainCheck|null
+     *   As for check().
+     */
+    public function checkDomain(string $domain, bool $live = true): ?EmailDomainCheck {
+        if (!$this->enabled()) {
             return null;
         }
         if (!self::due($domain)) {
