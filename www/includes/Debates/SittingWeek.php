@@ -243,7 +243,7 @@ final class SittingWeek {
                       'title' => $title,
                       'url' => $heading ? $house->proceedingUrl($day, $heading) : $house->dayUrl($day),
                       'speeches' => $spoken->count(),
-                      'people' => self::people($spoken, $members),
+                      'people' => People::from($spoken, $members),
                   ];
               })
               ->values()
@@ -256,36 +256,9 @@ final class SittingWeek {
             'date' => $day,
             'sat' => array_values(array_filter($houses, fn (DebatesHouse $house): bool => $sitting->has($house->major))),
             'houses' => $sat,
-            'people' => self::people($speeches, $members),
+            'people' => People::from($speeches, $members),
             'speeches' => $speeches->count(),
         ];
-    }
-
-    /**
-     * The people who gave some speeches, most speeches first.
-     *
-     * @param \Illuminate\Support\Collection<int, \OpenAustralia\TWFY\Models\Hansard> $speeches
-     *   The speeches.
-     * @param \Illuminate\Support\Collection<int, \OpenAustralia\TWFY\Models\Member> $members
-     *   The speakers, by member_id.
-     *
-     * @return list<array{name: string, initials: string, photo: string|null, speeches: int}>
-     *   Each person once, even when they spoke as a member of two houses.
-     */
-    private static function people(Collection $speeches, Collection $members): array {
-        return $speeches
-          ->map(fn (Hansard $speech): ?Member => $members->get($speech->speaker_id))
-          ->filter()
-          ->groupBy('person_id')
-          ->map(fn (Collection $given): array => [
-              'name' => $given->first()->full_name,
-              'initials' => mb_strtoupper(mb_substr((string) $given->first()->first_name, 0, 1) . mb_substr((string) $given->first()->last_name, 0, 1)),
-              'photo' => $given->first()->photo_url,
-              'speeches' => $given->count(),
-          ])
-          ->sortByDesc('speeches')
-          ->values()
-          ->all();
     }
 
 }
