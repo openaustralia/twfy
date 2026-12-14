@@ -11,6 +11,7 @@
  * Without --run it lists what it would change. It converts the smallest tables first and stops at the first that
  * fails, which is left as it was, so running it again carries on from there. Each table is copied as it converts, so
  * the database needs free space for the largest, and nothing can write to a table while it converts.
+ * Converting from latin1 or utf8mb3 widens TEXT to MEDIUMTEXT and MEDIUMTEXT to LONGTEXT, so no text is cut short.
  */
 
 if (array_diff(array_slice($argv, 1), ['--run']) !== []) {
