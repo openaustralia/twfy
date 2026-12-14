@@ -2,7 +2,7 @@
 
 @section('content')
 <x-states.card>
-<x-debates.header :house="$house" :date="$date" :trail="[[$title, null]]" :section="$date->format('l j F Y')" :title="$title" :lead="count($topics) . ' ' . \Illuminate\Support\Str::plural('topic', count($topics)) . ' · ' . number_format(array_sum(array_column($topics, 'speeches'))) . ' ' . \Illuminate\Support\Str::plural('speech', array_sum(array_column($topics, 'speeches')))">
+<x-debates.header :house="$house" :date="$date" :trail="[[$title, null]]" :title="$title" :about="'These are the topics debated in the ' . $house->title() . ' on ' . $date->format('l j F Y') . ', in the section called ' . $title . '.'" :lead="count($topics) . ' ' . \Illuminate\Support\Str::plural('topic', count($topics)) . ' · ' . number_format(array_sum(array_column($topics, 'speeches'))) . ' ' . \Illuminate\Support\Str::plural('speech', array_sum(array_column($topics, 'speeches')))">
 <a href="{{ $weekUrl }}" class="!text-white !underline hover:!no-underline" title="See every debate that week">All debates that week</a>
 </x-debates.header>
 

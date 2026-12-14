@@ -11,9 +11,9 @@ if ($single) {
 $speeches = $items->where('htype', HansardType::Speech->value)->count();
 $lastTime = null;
 @endphp
-<x-debates.header :house="$house" :date="$date" :trail="$trail" :section="$section['title']" :title="$title" :lead="$single ? null : $speeches . ' ' . \Illuminate\Support\Str::plural('speech', $speeches) . ' by ' . count($people) . ' ' . (count($people) === 1 ? 'member' : 'members')">
+<x-debates.header :house="$house" :date="$date" :trail="$trail" :title="$title" :about="'This is a transcript of what was said in the ' . $house->title() . ' on ' . $date->format('l j F Y') . ', in the section called ' . $section['title'] . '.'" :lead="$single ? null : $speeches . ' ' . \Illuminate\Support\Str::plural('speech', $speeches) . ' by ' . count($people) . ' ' . (count($people) === 1 ? 'member' : 'members')">
 <a href="{{ $section['url'] }}" class="!text-white !underline hover:!no-underline" title="See every topic of this proceeding">All of {{ $section['title'] }}</a>
-<a href="{{ $weekUrl }}" class="!text-white !underline hover:!no-underline" title="See every debate that week">{{ $date->format('l j F Y') }}</a>
+<a href="{{ $weekUrl }}" class="!text-white !underline hover:!no-underline" title="See every debate that week">All debates that week</a>
 @if (!$single && $people !== [])
 <x-slot:aside>
 <x-debates.faces :people="$people" :max="8" :label="count($people) . ' members spoke'" />

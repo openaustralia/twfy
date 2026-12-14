@@ -97,7 +97,7 @@ class FederalDebatesController {
         $title = $common['section']['title'];
 
         return view('debates.proceeding', $common + [
-            'metadata' => ['title' => e("$title: " . $common['date']->format('j M Y'))],
+            'metadata' => ['title' => e("{$house->title()}: $title: " . $common['date']->format('j M Y'))],
             'title' => $title,
             'topics' => $headings->map(fn (Hansard $topic): array => [
                 'title' => $this->text($titles[$topic->epobject_id]),
@@ -133,7 +133,7 @@ class FederalDebatesController {
         $speech = [HansardType::Speech, HansardType::Procedural];
 
         return view('debates.topic', $common + [
-            'metadata' => ['title' => e("$title: " . $common['date']->format('j M Y'))],
+            'metadata' => ['title' => e("{$house->title()}: $title: " . $common['date']->format('j M Y'))],
             'title' => $title,
             'topicUrl' => $topic ? $house->debateUrl($topic->anchor) : null,
             'single' => $single,

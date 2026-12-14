@@ -90,6 +90,10 @@ describe('GET /debates/?id=', function () {
             expect(($this->page)('2036-03-04.3.2'))->toContain('I move that the made-up bill be read a second time.');
         });
 
+        it('says what the page is', function () {
+            expect(($this->page)('2036-03-04.3.2'))->toContain('This is a transcript of what was said in the House of Representatives on Tuesday 4 March 2036, in the section called Made-up Bills.');
+        });
+
         it('names its proceeding', function () {
             expect(($this->page)('2036-03-04.3.2'))->toContain('>All of Made-up Bills</a>');
         });
