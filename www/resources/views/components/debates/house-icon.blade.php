@@ -1,0 +1,3 @@
+{{-- A parliament building whose upper or lower floor, or both, is filled in, to mark which house something is about. --}}
+@props(['upper' => true, 'lower' => true, 'size' => 18])
+<svg aria-hidden="true" focusable="false" width="{{ $size }}" height="{{ $size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" {{ $attributes->class('block flex-none') }}><path d="M3 8.5L12 3l9 5.5"></path><rect x="5" y="8.5" width="14" height="6" fill="{{ $upper ? 'currentColor' : 'none' }}"></rect><rect x="5" y="14.5" width="14" height="6" fill="{{ $lower ? 'currentColor' : 'none' }}"></rect></svg>

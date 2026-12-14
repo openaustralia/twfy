@@ -12,7 +12,7 @@
 
 <section aria-label="Contents">
 @foreach ($proceedings as $proceeding)
-<h3 class="{{ $loop->first ? '' : 'border-0 border-t border-solid border-slate-200 pt-6 ' }}text-2xl font-bold text-slate-900">{{ $proceeding['name'] }}</h3>
+<h3 id="proceeding-{{ $proceeding['id'] }}" class="{{ $loop->first ? '' : 'border-0 border-t border-solid border-slate-200 pt-6 ' }}text-2xl font-bold text-slate-900">{{ $proceeding['name'] }}</h3>
 <ul class="!m-0 !mt-3 list-none space-y-2 !p-0">
 @foreach ($proceeding['topics'] as $topic)
 <li class="!m-0 flex flex-wrap items-baseline justify-between gap-x-4">

@@ -342,23 +342,62 @@ describe('GET /states/nsw/{chamber}', function () {
         expect(MemberPageStubs::get('/states/nsw/assembly')->getStatusCode())->toBe(404);
     });
 
-    describe('for someone it was turned on for, listing a chamber\'s days', function () {
+    describe('for someone it was turned on for, at a chamber', function () {
         beforeEach(function () {
             MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
         });
 
-        it('lists sitting days, each linked', function () {
-            $page = MemberPageStubs::get('/states/nsw/assembly')->getContent();
-
-            expect($page)->toContain('New South Wales Legislative Assembly debates', 'Thursday 5 March 2026', '4 items', 'href="http://localhost/states/nsw/assembly/2026-03-05"');
-        });
-
-        it('says so with nothing loaded', function () {
-            expect(MemberPageStubs::get('/states/nsw/council')->getContent())->toContain('No New South Wales Legislative Council debates have been loaded yet.');
+        it('sends them to the week, showing the chamber', function () {
+            expect(MemberPageStubs::get('/states/nsw/assembly')->headers->get('Location'))->toBe('http://localhost/states/nsw/debates?house=assembly');
         });
 
         it('answers 404 for no such chamber', function () {
             expect(MemberPageStubs::get('/states/nsw/senate')->getStatusCode())->toBe(404);
+        });
+    });
+});
+
+describe('GET /states/nsw/debates', function () {
+    it('answers 404 when signed out', function () {
+        expect(MemberPageStubs::get('/states/nsw/debates')->getStatusCode())->toBe(404);
+    });
+
+    describe('for someone it was turned on for, by week', function () {
+        beforeEach(function () {
+            MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
+            $this->page = fn (string $query = '?week=' . STATES_SPEC_DAY): string => MemberPageStubs::get('/states/nsw/debates' . $query)->getContent();
+        });
+
+        it('names the parliament', function () {
+            expect(($this->page)())->toContain('NSW Parliament debates for the week of 2 March 2026');
+        });
+
+        it('shows the week asked for', function () {
+            expect(($this->page)())->toContain('Debates for the week of 2 March 2026</h2>');
+        });
+
+        it('shows the state\'s flag', function () {
+            expect(($this->page)())->toContain('alt="Flag of New South Wales"');
+        });
+
+        it('shows who spoke on a day', function () {
+            expect(($this->page)())->toContain('1 member spoke · 1 speech');
+        });
+
+        it('links a proceeding to its day', function () {
+            expect(($this->page)())->toContain('href="/states/nsw/assembly/' . STATES_SPEC_DAY . '#proceeding-');
+        });
+
+        it('says when only the other house sat', function () {
+            expect(($this->page)('?house=council&week=' . STATES_SPEC_DAY))->toContain('Council did not sit');
+        });
+
+        it('answers 404 for no such house', function () {
+            expect(MemberPageStubs::get('/states/nsw/debates?house=senate')->getStatusCode())->toBe(404);
+        });
+
+        it('answers 404 for a date that isn\'t one', function () {
+            expect(MemberPageStubs::get('/states/nsw/debates?week=2026-02-30')->getStatusCode())->toBe(404);
         });
     });
 });
@@ -495,6 +534,10 @@ describe('GET /states/nsw/{chamber}/{date}', function () {
 
         it('shows the house, state and date', function () {
             expect(($this->page)())->toContain('New South Wales Legislative Assembly', 'Thursday 5 March 2026');
+        });
+
+        it('marks each proceeding for links', function () {
+            expect(($this->page)())->toContain('id="proceeding-');
         });
 
         it('lists proceedings and linked topics', function () {

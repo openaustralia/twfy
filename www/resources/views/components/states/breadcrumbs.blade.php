@@ -1,9 +1,10 @@
-{{-- Where a State parliaments page sits: the parliaments, the state's house, then the page's own trail, each a [label, url] pair. The last is this page. --}}
-@props(['chamber', 'trail' => []])
+{{-- Where a State parliaments page sits: the parliaments, the state's house (or the state, on a page for both), then the page's own trail, each a [label, url] pair. The last is this page. --}}
+@props(['chamber' => null, 'state' => null, 'trail' => []])
 @php
+$state ??= $chamber->state();
 $crumbs = [
     ['State parliaments', route('states.index', [], false)],
-    [$chamber->state()->abbreviation() . ' ' . $chamber->apiName(), route('states.index', [], false) . '#' . $chamber->state()->value],
+    [$chamber ? $state->abbreviation() . ' ' . $chamber->apiName() : $state->title(), route('states.index', [], false) . '#' . $state->value],
     ...$trail,
 ];
 @endphp

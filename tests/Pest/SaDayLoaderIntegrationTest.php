@@ -203,6 +203,10 @@ describe('hansard:load-sa', function () {
         expect(($this->items)()->count())->toBe(7);
     });
 
+    it('says which day it is loading', function () {
+        expect(Artisan::output())->toContain('Loading ' . SA_LOADER_DATE);
+    });
+
     it('leaves other states\' days alone', function () {
         expect($this->exit)->toBe(0);
     });
