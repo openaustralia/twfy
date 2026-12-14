@@ -170,13 +170,11 @@ class DomainChecks {
             return null;
         }
         $result = $this->checkDomain($domain) ?? self::latest($domain);
-        if ($result === null) {
-            return null;
-        }
-        if ($result->disposable) {
-            return self::DISPOSABLE_MESSAGE;
-        }
-        return $result->mx === false ? self::NO_MAILBOX_MESSAGE : null;
+        return match (true) {
+            $result?->disposable === true => self::DISPOSABLE_MESSAGE,
+            $result?->mx === false => self::NO_MAILBOX_MESSAGE,
+            default => null,
+        };
     }
 
     /**
@@ -222,10 +220,7 @@ class DomainChecks {
         if (!self::due($domain)) {
             return self::latest($domain);
         }
-        if (!$this->claim($live)) {
-            return null;
-        }
-        return $this->ask($domain);
+        return $this->claim($live) ? $this->ask($domain) : null;
     }
 
     /**
