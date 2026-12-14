@@ -327,7 +327,7 @@ jobs:
         uses: actions/checkout@v7
       - name: Post in-progress schema check comment on PR
         if: github.event_name == 'pull_request'
-        uses: marocchino/sticky-pull-request-comment@v2
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           header: schema-drift
           only_update: true  # edit the existing comment in place; never create a new one
@@ -399,7 +399,7 @@ jobs:
           fi
       - name: Post schema check comment on PR
         if: github.event_name == 'pull_request'
-        uses: marocchino/sticky-pull-request-comment@v2
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           header: schema-drift
           recreate: true
