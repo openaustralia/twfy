@@ -92,7 +92,7 @@ class DomainFilter {
      *
      * @return array<string, string>
      *   For each address in lower case, the flags found joined with commas ('Disposable, flagged as spam'), '' for a
-     *   domain with none, or 'Not checked' for a domain that has never had a successful check.
+     *   domain with none, or 'Unchecked' for a domain that has never had a successful check.
      */
     public static function labels(iterable $emails): array {
         $domains = [];
@@ -109,7 +109,7 @@ class DomainFilter {
         $labels = [];
         foreach ($domains as $email => $domain) {
             $check = $domain === null ? null : $checks->get($domain);
-            $labels[$email] = $check === null ? 'Not checked' : self::describe($check);
+            $labels[$email] = $check === null ? 'Unchecked' : self::describe($check);
         }
         return $labels;
     }

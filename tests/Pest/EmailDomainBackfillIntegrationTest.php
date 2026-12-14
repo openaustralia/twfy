@@ -9,6 +9,7 @@ require_once __DIR__ . '/../bootstrap.php';
 require_once __DIR__ . '/Support/AlertFixtures.php';
 require_once __DIR__ . '/Support/UserCheckFixtures.php';
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use OpenAustralia\TWFY\EmailDomains\Backfill;
@@ -16,6 +17,8 @@ use OpenAustralia\TWFY\Models\EmailDomainCheck;
 use OpenAustralia\TWFY\Models\User as UserModel;
 
 uses(TransactionalTestCase::class);
+
+afterEach(fn () => UserCheckFixtures::restore());
 
 /**
  * A user with a fictional address.
@@ -30,7 +33,7 @@ beforeEach(function () {
     $this->pauses = [];
     $this->pause = function (int $seconds): void {
         $this->pauses[] = $seconds;
-        Illuminate\Support\Facades\Cache::forget('usercheck:throttle');
+        Cache::forget('usercheck:throttle');
     };
 });
 

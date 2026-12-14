@@ -111,8 +111,8 @@ describe('DomainFilter::labels()', function () {
             'a@disposable.test' => 'Disposable',
             'b@both.test' => 'Disposable, flagged as spam',
             'c@clean.test' => '',
-            'd@never.test' => 'Not checked',
-            'e@failed.test' => 'Not checked',
+            'd@never.test' => 'Unchecked',
+            'e@failed.test' => 'Unchecked',
         ]);
     });
 });

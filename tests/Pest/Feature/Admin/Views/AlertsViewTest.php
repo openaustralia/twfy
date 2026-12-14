@@ -16,7 +16,7 @@ describe('admin.alerts', function () use ($hostile) {
     beforeEach(function () use ($hostile) {
         $this->view = $this->view('admin.alerts', [
             'totals' => [['Total', 1]],
-            'lists' => ['Active alerts' => [['who' => $hostile, 'url' => null, 'description' => "containing the word '" . $hostile . "'", 'created' => '', 'domain' => 'Not checked']]],
+            'lists' => ['Active alerts' => [['who' => $hostile, 'url' => null, 'description' => "containing the word '" . $hostile . "'", 'created' => '', 'domain' => 'Unchecked']]],
             'domain_filters' => [['All', '/admin/alerts.php', true], ['Disposable', '/admin/alerts.php?domain=disposable', false]],
             'email_sort_url' => '/admin/alerts.php?domain=relay',
             'created_sort_url' => '/admin/alerts.php?o=c&domain=relay',
@@ -48,6 +48,6 @@ describe('admin.alerts', function () use ($hostile) {
     });
 
     it('shows what UserCheck found for the domain', function () {
-        $this->view->assertSee('Not checked');
+        $this->view->assertSee('Unchecked');
     });
 });
