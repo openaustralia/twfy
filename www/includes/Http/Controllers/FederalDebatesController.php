@@ -8,10 +8,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use OpenAustralia\TWFY\Debates\DebatesHouse;
+use OpenAustralia\TWFY\Debates\ExpectedSittings;
 use OpenAustralia\TWFY\Debates\People;
+use OpenAustralia\TWFY\Debates\SittingWeek;
 use OpenAustralia\TWFY\Debates\SpeechText;
 use OpenAustralia\TWFY\Enums\HansardType;
 use OpenAustralia\TWFY\Enums\House;
+use OpenAustralia\TWFY\Http\HouseTheme;
 use OpenAustralia\TWFY\Models\Gidredirect;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\Member;
@@ -53,17 +57,24 @@ class FederalDebatesController {
         $section = $item->type === HansardType::MajorHeading ? $item : Hansard::with('epobject')->find($item->section_id);
         abort_if($section === null, 404);
         $date = $item->hdate;
+        $sections = $this->sections($section);
+        $title = $this->text($section);
+        $first = $sections->first(fn (Hansard $heading): bool => $this->text($heading) === $title) ?? $section;
+        $debatesHouse = collect(DebatesHouse::federal())->firstWhere('key', $house->hansardKey());
         $common = [
             'page' => $house === House::Senate ? 'lordsdebates' : 'debates',
             'house' => $house,
+            'theme' => HouseTheme::for($house),
             'date' => $date,
             'weekUrl' => route('hansard', ['house' => $house->hansardKey(), 'week' => $date->toDateString()], false),
-            'section' => ['title' => $this->text($section), 'url' => $house->debateUrl($section->anchor)],
+            'section' => ['title' => $title, 'url' => $house->debateUrl($first->anchor)],
             'isProof' => Hansard::onDay($house->debatesMajor(), $date->toDateString())->where('proof', true)->exists(),
+            'week' => SittingWeek::around([$debatesHouse], $debatesHouse, $date, ExpectedSittings::federal()),
+            'debatesHouse' => $debatesHouse,
         ];
 
         if ($item->type === HansardType::MajorHeading) {
-            return $this->proceeding($request, $house, $item, $common);
+            return $this->proceeding($house, $sections, $common);
         }
 
         return $this->topic($request, $house, $item, $common);
@@ -72,29 +83,30 @@ class FederalDebatesController {
     /**
      * A proceeding, such as Bills, as a list of its topics, with who spoke in each.
      *
-     * @param \Illuminate\Http\Request $request
-     *   The request, whose query a redirect keeps.
+     * A house can take up the same proceeding several times in a day, so this gathers every heading of that name.
+     *
      * @param \OpenAustralia\TWFY\Enums\House $house
      *   The house.
-     * @param \OpenAustralia\TWFY\Models\Hansard $heading
-     *   The proceeding's heading.
+     * @param \Illuminate\Support\Collection<int, \OpenAustralia\TWFY\Models\Hansard> $sections
+     *   Every proceeding's heading that day, in order.
      * @param array<string, mixed> $common
      *   What every debate page is given.
      */
-    private function proceeding(Request $request, House $house, Hansard $heading, array $common): View|RedirectResponse {
-        $rows = Hansard::where('section_id', $heading->epobject_id)
+    private function proceeding(House $house, Collection $sections, array $common): View {
+        $title = $common['section']['title'];
+        $same = $sections->filter(fn (Hansard $heading): bool => $this->text($heading) === $title);
+        $rows = Hansard::whereIn('section_id', $same->pluck('epobject_id'))
           ->whereIn('htype', [HansardType::MinorHeading->value, HansardType::Speech->value])
           ->orderBy('hpos')
           ->get(['epobject_id', 'gid', 'htype', 'subsection_id', 'speaker_id', 'hpos']);
         $headings = $rows->where('htype', HansardType::MinorHeading->value)->values();
-        if ($headings->count() === 1 && $rows->where('subsection_id', $heading->epobject_id)->isEmpty()) {
-            return $this->redirect($request, $house, $headings->first()->anchor);
-        }
-
         $titles = Hansard::with('epobject')->whereIn('epobject_id', $headings->pluck('epobject_id'))->get()->keyBy('epobject_id');
         $speeches = $rows->where('htype', HansardType::Speech->value)->groupBy('subsection_id');
         $members = $this->members($rows);
-        $title = $common['section']['title'];
+
+        $names = $sections->unique(fn (Hansard $heading): string => $this->text($heading))->values();
+        $position = $names->search(fn (Hansard $heading): bool => $this->text($heading) === $title);
+        $link = fn (?Hansard $heading): ?array => $heading ? ['title' => $this->text($heading), 'url' => $house->debateUrl($heading->anchor)] : null;
 
         return view('debates.proceeding', $common + [
             'metadata' => ['title' => e("{$house->title()}: $title: " . $common['date']->format('j M Y'))],
@@ -105,9 +117,23 @@ class FederalDebatesController {
                 'speeches' => $speeches->get($topic->epobject_id, collect())->count(),
                 'people' => People::from($speeches->get($topic->epobject_id, collect()), $members),
             ])->all(),
-            'previous' => $this->neighbour($heading, '<', [HansardType::MajorHeading]),
-            'next' => $this->neighbour($heading, '>', [HansardType::MajorHeading]),
+            'previous' => $position > 0 ? $link($names[$position - 1]) : null,
+            'next' => $link($names->get($position + 1)),
         ]);
+    }
+
+    /**
+     * Every proceeding's heading on a heading's day in its house, in order, with its text.
+     *
+     * @return \Illuminate\Support\Collection<int, \OpenAustralia\TWFY\Models\Hansard>
+     *   The headings.
+     */
+    private function sections(Hansard $heading): Collection {
+        return Hansard::onDay($heading->major, $heading->hdate->toDateString())
+          ->where('htype', HansardType::MajorHeading->value)
+          ->with('epobject')
+          ->orderBy('hpos')
+          ->get();
     }
 
     /**

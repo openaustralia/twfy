@@ -1,4 +1,4 @@
-{{-- One federal speech. $speech is a Hansard row with its speaker loaded, $body its HTML, already escaped by the loader, and $showTime whether to show when it was said. --}}
+{{-- One federal speech. $speech is a Hansard row with its speaker loaded, $body its HTML, already escaped by the loader, $showTime whether to show when it was said, and $topicUrl the whole debate's address, if there is one. --}}
 @php
 $speaker = $speech->speaker;
 $profile = $speaker?->profile_url;
@@ -7,8 +7,8 @@ $interjection = !$speaker && preg_match('/\binterjecting\b/i', $body);
 $about = $speaker ? implode(', ', array_filter([$speaker->isPresidingOfficer() ? null : $speaker->display_constituency, $speaker->party_name])) : '';
 @endphp
 <div id="{{ $speech->anchor }}" @class([
-    'flex items-start gap-5',
-    'border-0 border-l-4 border-solid border-teal-700 -ml-4 pl-4' => $marked,
+    'flex scroll-mt-16 items-start gap-5',
+    'border-0 border-l-4 border-solid -ml-4 pl-4 ' . $theme->rule => $marked,
     'border-0 border-l-4 border-solid border-amber-400 bg-amber-50/60 rounded-r-lg -ml-4 py-2 pl-4' => $interjection,
 ])>
 @if ($profile)
@@ -19,7 +19,7 @@ $about = $speaker ? implode(', ', array_filter([$speaker->isPresidingOfficer() ?
 <div class="min-w-0 flex-grow">
 @if ($speaker)
 <p class="mb-3 text-lg">
-<a href="{{ $profile }}" class="font-bold !text-slate-900 !underline hover:!text-teal-700">{{ $speaker->full_name }}</a>
+<a href="{{ $profile }}" class="font-bold !text-slate-900 !underline hover:!no-underline">{{ $speaker->full_name }}</a>
 @if ($about !== '')
 <span class="text-slate-500">({{ $about }})</span>
 @endif
@@ -31,16 +31,22 @@ $about = $speaker ? implode(', ', array_filter([$speaker->isPresidingOfficer() ?
 <p class="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">{{ \Illuminate\Support\Carbon::parse($speech->htime)->format('g:i a') }}</p>
 @endif
 <div @class([
-    'text-base leading-[1.75] [&_p]:mb-4 [&_p:last-child]:mb-0 [&_.hi]:bg-amber-200 [&_a]:!text-teal-700',
+    'text-base leading-[1.75] [&_p]:mb-4 [&_p:last-child]:mb-0 [&_.hi]:bg-amber-200',
+    $house === \OpenAustralia\TWFY\Enums\House::Senate ? '[&_a]:!text-rose-900' : '[&_a]:!text-teal-700',
     '[&_.moved]:font-semibold [&_.moved]:text-emerald-700 [&_.italic]:italic [&_.italic]:text-emerald-700 [&_.indentitalic]:ml-[4em] [&_.indentitalic]:italic [&_.indentitalic]:text-emerald-700',
     'italic text-slate-500' => $interjection,
     'text-slate-800' => !$interjection,
 ])>{!! $body !!}</div>
-<p class="!m-0 !mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-@if ($speech->source_url)
-<a href="{{ $speech->source_url }}" class="!text-slate-500 !no-underline hover:!text-teal-700" title="The source of this piece of text">Hansard source</a>
+<p class="!m-0 !mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-slate-500">
+<span>Link to this speech:</span>
+@if ($topicUrl)
+<a href="{{ $topicUrl }}#{{ $speech->anchor }}" class="!text-slate-600 !underline hover:!no-underline" title="This speech in the whole debate">In context</a>
 @endif
-<a href="{{ $house->debateUrl($speech->anchor) }}" class="!text-slate-500 !no-underline hover:!text-teal-700" title="Copy this address to link straight to this speech">Link to this</a>
+<a href="{{ $house->debateUrl($speech->anchor) }}" class="!text-slate-600 !underline hover:!no-underline" title="This speech on a page of its own">On its own</a>
+@if ($speech->source_url)
+<span aria-hidden="true">·</span>
+<a href="{{ $speech->source_url }}" class="!text-slate-600 !underline hover:!no-underline" title="Where this text comes from">Hansard source</a>
+@endif
 </p>
 </div>
 </div>

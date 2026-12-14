@@ -52,6 +52,9 @@ describe('GET /debates/?id=', function () {
         $statements = federal_debates_spec_item(1, '7.1', 10, 'Made-up Statements', 7);
         $only = federal_debates_spec_item(1, '7.2', 11, 'Made-up Anniversary', 8, $statements);
         federal_debates_spec_item(1, '7.3', 12, '<p>A made-up statement.</p>', 9, $statements, $only);
+        $later = federal_debates_spec_item(1, '9.1', 10, 'Made-up Bills', 10);
+        $levy = federal_debates_spec_item(1, '9.2', 11, 'Made-up Levy Bill 2036; Second Reading', 11, $later);
+        federal_debates_spec_item(1, '9.3', 12, '<p>A made-up levy.</p>', 12, $later, $levy);
         Gidredirect::create(['gid_from' => 'uk.org.publicwhip/debate/2036-03-04.2.9', 'gid_to' => 'uk.org.publicwhip/debate/2036-03-04.3.2', 'hdate' => '2036-03-04', 'major' => 1]);
         $this->page = fn (string $id): string => MemberPageStubs::get('/debates/?id=' . $id)->getContent();
     });
@@ -74,14 +77,28 @@ describe('GET /debates/?id=', function () {
             expect(($this->page)('2036-03-04.3.1'))->toContain('href="/debates/?id=2036-03-04.7.1" rel="next"');
         });
 
+        it('names the week it links to', function () {
+            expect(($this->page)('2036-03-04.3.1'))->toContain('Debates in the week of Monday 3 March until Friday 7 March 2036');
+        });
+
         it('links to its week of debates', function () {
             expect(($this->page)('2036-03-04.3.1'))->toContain('href="/hansard?house=representatives&amp;week=2036-03-04"');
         });
     });
 
     describe('when the proceeding has one topic', function () {
-        it('sends people to the topic', function () {
-            expect(MemberPageStubs::get('/debates/?id=2036-03-04.7.1')->headers->get('Location'))->toBe('http://localhost/debates/?id=2036-03-04.7.2');
+        it('lists it', function () {
+            expect(($this->page)('2036-03-04.7.1'))->toContain('>Made-up Anniversary</a>');
+        });
+    });
+
+    describe('when the proceeding comes up again', function () {
+        it('lists the later topics too', function () {
+            expect(($this->page)('2036-03-04.3.1'))->toContain('>Made-up Levy Bill 2036; Second Reading</a>');
+        });
+
+        it('links later topics to the first', function () {
+            expect(($this->page)('2036-03-04.9.2'))->toContain('href="/debates/?id=2036-03-04.3.1"');
         });
     });
 
@@ -95,11 +112,19 @@ describe('GET /debates/?id=', function () {
         });
 
         it('names its proceeding', function () {
-            expect(($this->page)('2036-03-04.3.2'))->toContain('>All of Made-up Bills</a>');
+            expect(($this->page)('2036-03-04.3.2'))->toContain('>All Made-up Bills on Tuesday 4 March 2036</a>');
         });
 
         it('links to the next topic', function () {
             expect(($this->page)('2036-03-04.3.2'))->toContain('href="/debates/?id=2036-03-04.5.1" rel="next"');
+        });
+
+        it('links each speech in context', function () {
+            expect(($this->page)('2036-03-04.3.2'))->toContain('href="/debates/?id=2036-03-04.3.2#2036-03-04.3.3"');
+        });
+
+        it('links each speech on its own', function () {
+            expect(($this->page)('2036-03-04.3.2'))->toContain('href="/debates/?id=2036-03-04.3.3"');
         });
 
         it('marks an unnamed interjection', function () {
