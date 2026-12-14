@@ -2,7 +2,6 @@
 
 namespace OpenAustralia\TWFY\Http\Requests;
 
-use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -46,7 +45,7 @@ class UpdateAccountRequest extends FormRequest {
      * Refuses a new address on a disposable domain, or one that can't receive email. Keeping the current address is
      * always fine, and a lookup that fails lets the address through.
      */
-    public function domainAllowed(string $attribute, mixed $value, Closure $fail): void {
+    public function domainAllowed(string $attribute, mixed $value, \Closure $fail): void {
         if (strcasecmp((string) $value, (string) $this->user()->email) === 0) {
             return;
         }
