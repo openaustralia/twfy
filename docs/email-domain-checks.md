@@ -78,5 +78,6 @@ To turn it off, empty `USERCHECK_API_KEY`. Results already recorded stay and sti
 
 ## Not verified
 
-The monthly credits and per-second limit of OAF's current UserCheck plan are not in UserCheck's public API docs, which
-give 1 request a second only for the free plan. Check the plan page before setting the limits above.
+The credits and per-second limit of OAF's UserCheck plan are not checked against the plan page. The CEO says the
+plan has 200,000 credits across all OAF sites, and UserCheck's public API docs give 1 request a second only for the
+free plan. Check the plan page before setting the limits above.

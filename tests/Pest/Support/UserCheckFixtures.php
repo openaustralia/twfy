@@ -60,6 +60,13 @@ final class UserCheckFixtures {
     }
 
     /**
+     * Takes the faked Http factory off the facade, so no later spec file inherits it.
+     */
+    public static function restore(): void {
+        Http::swap(new HttpFactory());
+    }
+
+    /**
      * A fresh Http facade and an unthrottled cache, so stubs from an earlier spec can't answer this one. The first
      * stub registered wins, and the facade keeps them between specs.
      */

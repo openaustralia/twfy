@@ -17,6 +17,8 @@ use OpenAustralia\TWFY\Models\EmailDomainCheck;
 
 uses(TransactionalTestCase::class);
 
+afterEach(fn () => UserCheckFixtures::restore());
+
 beforeEach(function () {
     UserCheckFixtures::reset();
     $this->checks = UserCheckFixtures::checks();

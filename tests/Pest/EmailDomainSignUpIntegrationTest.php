@@ -51,6 +51,7 @@ beforeEach(function () {
 
 afterEach(function () {
     DomainChecks::useInstead(null);
+    UserCheckFixtures::restore();
     unset($GLOBALS['mail_transport']);
     unset($_SERVER['REMOTE_ADDR']);
     laravel_spec_new_request();

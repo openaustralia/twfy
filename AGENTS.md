@@ -93,11 +93,11 @@ The ORM is Eloquent, from `laravel/framework` ^13. Each table has a model in `ww
 
 ## Email domain checks
 
-Sign-ups, alert sign-ups and email changes record what UserCheck says about the email's domain
-(`www/includes/EmailDomains/`, `email_domain_checks`). Only the domain is ever sent, nothing logs it, a check never
-blocks anyone, and it is off unless `USERCHECK_API_KEY` is set. Call `DomainChecks::checkSignUp()` from a new sign-up
-path rather than the checker directly, as it swallows every error. Read [`docs/email-domain-checks.md`](docs/email-domain-checks.md)
-before changing the budget, the settings or the rollout.
+Sign-ups, alert sign-ups and email changes record UserCheck's verdict on the email's domain
+(`www/includes/EmailDomains/`, `email_domain_checks`). A check never blocks anyone, and stays off without
+`USERCHECK_API_KEY`. Send only the domain and log nothing. A new sign-up path calls `DomainChecks::checkSignUp()`,
+which swallows every error. Before changing the budget, settings or rollout, read
+[`docs/email-domain-checks.md`](docs/email-domain-checks.md).
 
 ## Docker development environment
 
