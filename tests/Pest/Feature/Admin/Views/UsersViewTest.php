@@ -24,13 +24,14 @@ function users_view_data(array $overrides = []): array {
         'role' => '',
         'roles' => User::ROLES,
         'filters' => [['All', '/admin/users.php', true], ['Moderator', '/admin/users.php?role=Moderator', false]],
+        'domain_filters' => [['All', '/admin/users.php', true], ['Disposable', '/admin/users.php?domain=disposable', false]],
         'result' => null,
         'can_edit' => $can_edit,
         'token' => 'tok&en',
         'form_url' => '/admin/users.php?role=User&page=2',
         'users' => [
-            ['id' => 1, 'name' => 'Bea <Spec>', 'url' => '/user/?u=1', 'email' => 'bea@example.test', 'role' => 'Superuser', 'is_you' => $can_edit, 'editable' => false, 'account' => ''],
-            ['id' => 2, 'name' => 'Max <Spec>', 'url' => '/user/?u=2', 'email' => 'max@example.test', 'role' => 'User', 'is_you' => false, 'editable' => $can_edit, 'account' => 'Unconfirmed'],
+            ['id' => 1, 'name' => 'Bea <Spec>', 'url' => '/user/?u=1', 'email' => 'bea@example.test', 'domain' => '', 'role' => 'Superuser', 'is_you' => $can_edit, 'editable' => false, 'account' => ''],
+            ['id' => 2, 'name' => 'Max <Spec>', 'url' => '/user/?u=2', 'email' => 'max@example.test', 'domain' => 'Disposable, flagged as spam', 'role' => 'User', 'is_you' => false, 'editable' => $can_edit, 'account' => 'Unconfirmed'],
         ],
         'page' => 1,
         'pages' => 1,
@@ -43,6 +44,14 @@ function users_view_data(array $overrides = []): array {
 describe('admin.users for a Superuser', function () {
     beforeEach(function () {
         $this->view = $this->view('admin.users', users_view_data());
+    });
+
+    it('shows what UserCheck found for a domain', function () {
+        $this->view->assertSee('Disposable, flagged as spam');
+    });
+
+    it('links to each email domain filter', function () {
+        $this->view->assertSee('href="/admin/users.php?domain=disposable"', false);
     });
 
     it('gives other users a form', function () {
