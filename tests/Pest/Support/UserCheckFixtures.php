@@ -18,10 +18,13 @@ final class UserCheckFixtures {
 
     /**
      * A domain check made some days ago.
+     *
+     * @param array<string, bool> $flags
+     *   Verdict columns to change from a clean result: relay_domain, mx, spam, blocklisted.
      */
-    public static function row(string $domain, string $outcome = 'checked', int $daysAgo = 1, bool $disposable = false): EmailDomainCheck {
+    public static function row(string $domain, string $outcome = 'checked', int $daysAgo = 1, bool $disposable = false, array $flags = []): EmailDomainCheck {
         $verdict = $outcome === 'checked'
-          ? ['disposable' => $disposable, 'relay_domain' => false, 'mx' => true, 'spam' => false, 'blocklisted' => false]
+          ? $flags + ['disposable' => $disposable, 'relay_domain' => false, 'mx' => true, 'spam' => false, 'blocklisted' => false]
           : [];
         return EmailDomainCheck::create([
             'domain' => $domain,

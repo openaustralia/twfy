@@ -169,7 +169,7 @@ class DomainChecks {
      * The newest successful result for a domain, however old.
      */
     public static function latest(string $domain): ?EmailDomainCheck {
-        return EmailDomainCheck::checked()->where('domain', $domain)->orderByDesc('checked_at')->orderByDesc('check_id')->first();
+        return EmailDomainCheck::checked()->where('domain', $domain)->orderByDesc('check_id')->first();
     }
 
     /**
