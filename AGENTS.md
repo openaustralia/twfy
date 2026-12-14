@@ -50,7 +50,7 @@ connection `eloquent.php` made, so both share one connection. Settings come from
 them), not `.env`. Composer runs `artisan package:discover` after installing, which writes `bootstrap/cache/`.
 
 Apache sends only Laravel's own routes to Laravel, through `www/docs/laravel.php`: `/user/login`, `/user/password...`,
-`/account...`, `/mps`, `/senators`, `/mp...`, `/senator...`, `/hansard` and `/states...`. Production's rewrite rules are templated by Ansible in the
+`/account...`, `/mps`, `/senators`, `/mp...`, `/senator...`, `/hansard`, `/debates/?id=` and `/senate/?id=` (only when they name an item) and `/states...`. Production's rewrite rules are templated by Ansible in the
 infrastructure repo, so a new route needs a rule there too.
 
 The Representative and Senator pages (lists, profiles, and the postcode and ID lookups at `/mp/` and `/senator/`) use

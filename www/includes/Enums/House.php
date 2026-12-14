@@ -102,4 +102,44 @@ enum House: int implements MemberHouse {
         };
     }
 
+    /**
+     * The hansard.major its debates are stored under.
+     */
+    public function debatesMajor(): int {
+        return match ($this) {
+            self::Representatives => 1,
+            self::Senate => 101,
+        };
+    }
+
+    /**
+     * What every gid of its debates starts with.
+     */
+    public function gidPrefix(): string {
+        return match ($this) {
+            self::Representatives => 'uk.org.publicwhip/debate/',
+            self::Senate => 'uk.org.publicwhip/lords/',
+        };
+    }
+
+    /**
+     * The address of an item of its debates, from the end of the item's gid, such as "2026-10-29.3.1".
+     */
+    public function debateUrl(string $id): string {
+        return match ($this) {
+            self::Representatives => '/debates/',
+            self::Senate => '/senate/',
+        } . '?id=' . $id;
+    }
+
+    /**
+     * Its key in the address of the week of debates, as in /hansard/?house=senate.
+     */
+    public function hansardKey(): string {
+        return match ($this) {
+            self::Representatives => 'representatives',
+            self::Senate => 'senate',
+        };
+    }
+
 }
