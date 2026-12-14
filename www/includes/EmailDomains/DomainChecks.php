@@ -1,0 +1,210 @@
+<?php
+
+namespace OpenAustralia\TWFY\EmailDomains;
+
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use OpenAustralia\TWFY\Models\EmailDomainCheck;
+
+/**
+ * Asks UserCheck (https://www.usercheck.com/) about the domain of an email address, and remembers what it said.
+ *
+ * Only the domain is ever sent, never the part before the @, and nothing here logs it. A domain check is a record for
+ * admins to filter by: it never decides whether someone can sign up, so anything that goes wrong (no key, a slow reply,
+ * the budget used up) just leaves the domain unchecked.
+ *
+ * Every attempt is a row in email_domain_checks. The newest successful row for a domain is its result, and is asked
+ * for again once it is a month old. The rows in the last 31 days, failed ones too, are what the budget counts, as
+ * UserCheck may charge for an attempt that failed.
+ */
+class DomainChecks {
+
+    /**
+     * Days a result stands before the domain is asked about again.
+     */
+    public const RESULT_DAYS = 28;
+
+    /**
+     * Days of attempts the monthly limit counts, never shorter than a billing month.
+     */
+    public const BUDGET_DAYS = 31;
+
+    /**
+     * Seconds to wait for UserCheck, for connecting and for its reply. A sign-up waits this long at most.
+     */
+    public const TIMEOUT_SECONDS = 2;
+
+    private const THROTTLE_KEY = 'usercheck:throttle';
+
+    /**
+     * @param string $apiKey
+     *   The UserCheck API key. Without one nothing is sent.
+     * @param string $baseUrl
+     *   Where the API is, with no trailing slash.
+     * @param int $monthlyLimit
+     *   The most attempts to make in BUDGET_DAYS.
+     * @param int $liveReserve
+     *   How many of those attempts checks made on demand must leave for sign-ups.
+     */
+    public function __construct(
+      private readonly string $apiKey,
+      private readonly string $baseUrl,
+      private readonly int $monthlyLimit,
+      private readonly int $liveReserve,
+    ) {
+    }
+
+    /**
+     * The checker set up from conf/general. Each USERCHECK_ constant is optional.
+     */
+    public static function fromSettings(): self {
+        return new self(
+            defined('USERCHECK_API_KEY') ? (string) USERCHECK_API_KEY : '',
+            rtrim(defined('USERCHECK_API_URL') ? (string) USERCHECK_API_URL : 'https://api.usercheck.com', '/'),
+            defined('USERCHECK_MONTHLY_LIMIT') ? (int) USERCHECK_MONTHLY_LIMIT : 10000,
+            defined('USERCHECK_LIVE_RESERVE') ? (int) USERCHECK_LIVE_RESERVE : 3000,
+        );
+    }
+
+    /**
+     * The part of an email address after the last @, in lower case.
+     *
+     * @return string|null
+     *   Null when there is no @, or what follows it can't be a domain name.
+     */
+    public static function domainOf(string $email): ?string {
+        $at = strrpos($email, '@');
+        if ($at === false) {
+            return null;
+        }
+        $domain = mb_strtolower(trim(substr($email, $at + 1)));
+        if ($domain !== '' && !preg_match('/^[a-z0-9.-]+$/', $domain) && function_exists('idn_to_ascii')) {
+            $ascii = idn_to_ascii($domain, IDNA_DEFAULT, INTL_IDNA_VARIANT_UTS46);
+            $domain = $ascii === false ? '' : $ascii;
+        }
+        return preg_match('/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/', $domain) ? $domain : null;
+    }
+
+    /**
+     * Whether there is a key to ask with.
+     */
+    public function enabled(): bool {
+        return $this->apiKey !== '';
+    }
+
+    /**
+     * What is known about the domain of an email address, asking UserCheck first if it is due.
+     *
+     * @param string $email
+     *   The address. Only its domain is used.
+     * @param bool $live
+     *   True for a sign-up, which may use the whole budget. False for a check made on demand, which leaves the live
+     *   reserve alone.
+     *
+     * @return \OpenAustralia\TWFY\Models\EmailDomainCheck|null
+     *   The domain's result, or null when it is unchecked: there is no key, the address has no usable domain, or
+     *   the attempt failed, was throttled or was over budget.
+     */
+    public function check(string $email, bool $live = true): ?EmailDomainCheck {
+        $domain = self::domainOf($email);
+        if (!$this->enabled() || $domain === null) {
+            return null;
+        }
+        if (!self::due($domain)) {
+            return self::latest($domain);
+        }
+        if (!$this->claim($live)) {
+            return null;
+        }
+        return $this->ask($domain);
+    }
+
+    /**
+     * The newest successful result for a domain, however old.
+     */
+    public static function latest(string $domain): ?EmailDomainCheck {
+        return EmailDomainCheck::checked()->where('domain', $domain)->orderByDesc('checked_at')->orderByDesc('check_id')->first();
+    }
+
+    /**
+     * Whether a domain has no result from the last RESULT_DAYS.
+     */
+    public static function due(string $domain): bool {
+        return !EmailDomainCheck::checked()
+          ->where('domain', $domain)
+          ->where('checked_at', '>=', DB::raw('NOW() - INTERVAL ' . self::RESULT_DAYS . ' DAY'))
+          ->exists();
+    }
+
+    /**
+     * Attempts made in the last BUDGET_DAYS, failed ones included.
+     */
+    public function used(): int {
+        return EmailDomainCheck::where('checked_at', '>=', DB::raw('NOW() - INTERVAL ' . self::BUDGET_DAYS . ' DAY'))->count();
+    }
+
+    /**
+     * Attempts left before a check made on demand has to stop, or before a live one does.
+     */
+    public function remaining(bool $live): int {
+        return max($this->monthlyLimit - ($live ? 0 : $this->liveReserve) - $this->used(), 0);
+    }
+
+    /**
+     * Whether an attempt may go ahead now: inside the budget, and not within a second of the last one anywhere.
+     *
+     * The throttle is Cache::add(), which only one process wins in each second, so it holds across web processes.
+     */
+    public function claim(bool $live): bool {
+        return $this->remaining($live) > 0 && Cache::add(self::THROTTLE_KEY, 1, 1);
+    }
+
+    /**
+     * Asks UserCheck about a domain and records what happened.
+     */
+    private function ask(string $domain): ?EmailDomainCheck {
+        $verdict = $this->lookup($domain);
+        $row = EmailDomainCheck::create([
+            'domain' => $domain,
+            'outcome' => $verdict === null ? EmailDomainCheck::FAILED : EmailDomainCheck::CHECKED,
+            'checked_at' => DB::raw('NOW()'),
+        ] + ($verdict ?? []));
+        return $verdict === null ? null : $row;
+    }
+
+    /**
+     * UserCheck's answer for a domain, as the columns it fills.
+     *
+     * @return array<string, bool|null>|null
+     *   Null when there was no usable answer, whatever the reason. The exception is dropped on purpose: its message
+     *   holds the address we asked about, and no log line may carry it.
+     */
+    private function lookup(string $domain): ?array {
+        try {
+            $response = Http::withToken($this->apiKey)
+              ->acceptJson()
+              ->withUserAgent('OpenAustralia.org.au')
+              ->connectTimeout(self::TIMEOUT_SECONDS)
+              ->timeout(self::TIMEOUT_SECONDS)
+              ->get($this->baseUrl . '/domain/' . rawurlencode($domain));
+        } catch (\Throwable) {
+            return null;
+        }
+
+        $body = $response->successful() ? $response->json() : null;
+        if (!is_array($body) || !is_bool($body['disposable'] ?? null)) {
+            return null;
+        }
+
+        $flag = fn (string $name): ?bool => is_bool($body[$name] ?? null) ? $body[$name] : null;
+        return [
+            'disposable' => $body['disposable'],
+            'relay_domain' => $flag('relay_domain'),
+            'mx' => $flag('mx'),
+            'spam' => $flag('spam'),
+            'blocklisted' => $flag('blocklisted'),
+        ];
+    }
+
+}
