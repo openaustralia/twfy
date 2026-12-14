@@ -1,13 +1,18 @@
 <x-admin.heading>Users and their roles</x-admin.heading>
 <x-admin.breadcrumbs :trail="[['Admin', '/admin/'], ['Users', null]]" />
 <div class="mb-4"><x-admin.filters :choices="$filters" /></div>
+<div class="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+<span class="font-semibold text-slate-500">Email domain</span>
+<x-admin.filters :choices="$domain_filters" />
+</div>
 <x-admin.note class="max-w-3xl">Administrators and Superusers can open the admin pages, and Moderators can moderate comments. {{ $can_edit ? 'Nobody can change their own role, so there is always a Superuser.' : 'Only a Superuser can change roles.' }}</x-admin.note>
 <x-admin.status :result="$result" />
-<x-admin.table :headings="['Name', 'Email', 'Role', 'Account']" :empty="$role === '' ? 'There are no users.' : 'No users have this role.'">
+<x-admin.table :headings="['Name', 'Email', 'Email domain', 'Role', 'Account']" :empty="$role === '' ? 'There are no users.' : 'No users have this role.'">
 @foreach ($users as $user)
 <x-admin.row>
 <x-admin.cell><x-admin.link :href="$user['url']">{{ $user['name'] }}</x-admin.link></x-admin.cell>
 <x-admin.cell>{{ $user['email'] }}</x-admin.cell>
+<x-admin.cell>{{ $user['domain'] }}</x-admin.cell>
 <x-admin.cell>
 @if ($user['editable'])
 <form method="post" action="{{ $form_url }}" class="flex items-center gap-2 !m-0">

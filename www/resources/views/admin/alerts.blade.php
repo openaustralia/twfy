@@ -8,9 +8,14 @@
 @endforeach
 </x-admin.table>
 
+<div class="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+<span class="font-semibold text-slate-500">Email domain</span>
+<x-admin.filters :choices="$domain_filters" />
+</div>
+
 @foreach ($lists as $title => $rows)
 <x-admin.heading>{{ $title }}</x-admin.heading>
-<x-admin.table :headings="[['label' => 'Email', 'href' => 'alerts.php'], 'Criteria', ['label' => 'Created', 'href' => 'alerts.php?o=c']]" empty="There are none.">
+<x-admin.table :headings="[['label' => 'Email', 'href' => $email_sort_url], 'Email domain', 'Criteria', ['label' => 'Created', 'href' => $created_sort_url]]" empty="There are none.">
 @foreach ($rows as $alert)
 <x-admin.row>
 <x-admin.cell>
@@ -20,6 +25,7 @@
 {{ $alert['who'] }}
 @endif
 </x-admin.cell>
+<x-admin.cell>{{ $alert['domain'] }}</x-admin.cell>
 <x-admin.cell>{{ $alert['description'] }}</x-admin.cell>
 <x-admin.cell>{{ $alert['created'] }}</x-admin.cell>
 </x-admin.row>

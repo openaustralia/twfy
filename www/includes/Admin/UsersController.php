@@ -2,6 +2,7 @@
 
 namespace OpenAustralia\TWFY\Admin;
 
+use OpenAustralia\TWFY\EmailDomains\DomainFilter;
 use OpenAustralia\TWFY\Models\User;
 use OpenAustralia\TWFY\Models\UserRoleChange;
 use OpenAustralia\TWFY\UserRoles;
@@ -58,16 +59,21 @@ class UsersController extends AdminController {
             global $THEUSER;
 
             $role = self::role();
+            $domain = self::domain();
             $page = self::pageNumber();
-            $pages = UserRoles::pages($role);
+            $pages = UserRoles::pages($role, $domain);
             $superuser = $THEUSER->isloggedin() && $THEUSER->status() === 'Superuser';
             $editor_id = $superuser ? (int) $THEUSER->user_id() : null;
 
-            $users = UserRoles::page($page, $role)->map(fn (User $user): array => [
+            $listed = UserRoles::page($page, $role, $domain);
+            $domains = DomainFilter::labels($listed->pluck('email'));
+
+            $users = $listed->map(fn (User $user): array => [
                 'id' => $user->user_id,
                 'name' => $user->fullName(),
                 'url' => $this->userUrl($user->user_id),
                 'email' => $user->email,
+                'domain' => $domains[strtolower($user->email)],
                 'role' => (string) $user->status,
                 'is_you' => $user->user_id === $editor_id,
                 'editable' => $editor_id !== null && $user->user_id !== $editor_id,
@@ -88,6 +94,7 @@ class UsersController extends AdminController {
                 'role' => $role,
                 'roles' => User::ROLES,
                 'filters' => $this->filters($role),
+                'domain_filters' => $this->domainFilters($role, $domain),
                 'result' => $result === null ? null : ['text' => $result[0], 'good' => $result[1]],
                 'can_edit' => $editor_id !== null,
                 'token' => $editor_id === null ? '' : UserRoles::token($editor_id, (string) $THEUSER->password()),
@@ -117,7 +124,23 @@ class UsersController extends AdminController {
     }
 
     /**
+     * Links to show every email domain, or only those UserCheck found something about, keeping the role.
+     *
+     * @return list<array{string, string, bool}>
+     *   Each choice's label, address and whether it is the current one.
+     */
+    private function domainFilters(string $role, string $domain): array {
+        $choices = [['All', $this->listUrl($role, 1, ['domain' => '']), $domain === '']];
+        foreach (DomainFilter::FILTERS as $key => $label) {
+            $choices[] = [$label, $this->listUrl($role, 1, ['domain' => $key]), $domain === $key];
+        }
+        return $choices;
+    }
+
+    /**
      * The address of the list, filtered to a role and on a page, leaving out the defaults.
+     *
+     * The email domain filter in the query string is kept, unless $more changes it.
      *
      * @param string $role
      *   The role to filter to, or '' for everyone.
@@ -127,7 +150,14 @@ class UsersController extends AdminController {
      *   More query parameters.
      */
     private function listUrl(string $role, int $page = 1, array $more = []): string {
-        return $this->adminUrl('users.php', ['role' => $role, 'page' => $page > 1 ? $page : null] + $more);
+        return $this->adminUrl('users.php', array_merge(['role' => $role, 'domain' => self::domain(), 'page' => $page > 1 ? $page : null], $more));
+    }
+
+    /**
+     * The email domain filter the list is limited to, from the query string only.
+     */
+    private static function domain(): string {
+        return DomainFilter::fromQuery($_GET);
     }
 
     /**
