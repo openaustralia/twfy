@@ -52,7 +52,9 @@ if ($titles && ($titles['TABLE_COLLATION'] !== TARGET || $titles['COLLATION_NAME
     $steps[] = ["titles ({$titles['TABLE_COLLATION']}, {$titles['ROW_FORMAT']}, {$titles['mb']} MB)", "ALTER TABLE `titles` MODIFY title varchar(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '', DEFAULT CHARACTER SET utf8mb4 COLLATE " . TARGET . $dynamic];
 }
 
-$tables = $db->query("SELECT TABLE_NAME, TABLE_COLLATION, ROW_FORMAT, ROUND((DATA_LENGTH + INDEX_LENGTH) / 1024 / 1024) AS mb FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND (TABLE_COLLATION <> '" . TARGET . "' OR ROW_FORMAT <> 'Dynamic') AND TABLE_NAME NOT IN ('phinxlog', 'titles') ORDER BY DATA_LENGTH + INDEX_LENGTH")->fetchAll(PDO::FETCH_ASSOC);
+$query = $db->prepare("SELECT TABLE_NAME, TABLE_COLLATION, ROW_FORMAT, ROUND((DATA_LENGTH + INDEX_LENGTH) / 1024 / 1024) AS mb FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND (TABLE_COLLATION <> ? OR ROW_FORMAT <> 'Dynamic') AND TABLE_NAME NOT IN ('phinxlog', 'titles') ORDER BY DATA_LENGTH + INDEX_LENGTH");
+$query->execute([TARGET]);
+$tables = $query->fetchAll(PDO::FETCH_ASSOC);
 foreach ($tables as $table) {
     // Compact rows limit an index key to 767 bytes, too few for some utf8mb4 keys.
     $dynamic = $table['ROW_FORMAT'] === 'Dynamic' ? '' : ', ROW_FORMAT=DYNAMIC';
