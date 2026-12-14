@@ -26,7 +26,8 @@ _Avoid_: Suspended, disabled, blocked
 
 **Domain check**:
 One lookup of the domain part of an email address (never the part before the `@`) with UserCheck, and what it said
-about that domain. A domain check is recorded and never stops anyone signing up.
+about that domain. Every check is recorded. A disposable or no mailbox verdict also refuses the sign-up, and a failed
+check never does.
 _Avoid_: Spam score, validation, verification
 
 **Disposable**:

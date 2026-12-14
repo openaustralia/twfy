@@ -10,9 +10,10 @@ use OpenAustralia\TWFY\Models\EmailDomainCheck;
 /**
  * Asks UserCheck (https://www.usercheck.com/) about the domain of an email address, and remembers what it said.
  *
- * Only the domain is ever sent, never the part before the @, and nothing here logs it. A domain check is a record for
- * admins to filter by: it never decides whether someone can sign up, so anything that goes wrong (no key, a slow reply,
- * the budget used up) just leaves the domain unchecked.
+ * Only the domain is ever sent, never the part before the @, and nothing here logs it. A domain whose newest result says
+ * it is disposable, or has no mailbox, is refused at sign-up (see refusal()). The gate fails open: anything that goes
+ * wrong (no key, a slow reply, the budget used up) falls back to the domain's newest result of any age, and with none
+ * the sign-up goes ahead and the domain stays unchecked.
  *
  * Every attempt is a row in email_domain_checks. The newest successful row for a domain is its result, and is asked
  * for again once it is a month old. The rows in the last 31 days, failed ones too, are what the budget counts, as
@@ -35,6 +36,16 @@ class DomainChecks {
      */
     public const TIMEOUT_SECONDS = 2;
 
+    /**
+     * What a person is told when their address is on a disposable domain.
+     */
+    public const DISPOSABLE_MESSAGE = "We don't accept disposable email addresses. Please use a different address.";
+
+    /**
+     * What a person is told when their address's domain can't receive email.
+     */
+    public const NO_MAILBOX_MESSAGE = "This email domain can't receive email. Please check for a typo, or use a different address.";
+
     private const THROTTLE_KEY = 'usercheck:throttle';
 
     private static ?self $replacement = null;
@@ -48,12 +59,15 @@ class DomainChecks {
      *   The most attempts to make in BUDGET_DAYS.
      * @param int $liveReserve
      *   How many of those attempts checks made on demand must leave for sign-ups.
+     * @param bool $blocking
+     *   Whether refusal() may refuse. False records domain checks only.
      */
     public function __construct(
       private readonly string $apiKey,
       private readonly string $baseUrl,
       private readonly int $monthlyLimit,
       private readonly int $liveReserve,
+      private readonly bool $blocking = true,
     ) {
     }
 
@@ -66,7 +80,28 @@ class DomainChecks {
             rtrim(defined('USERCHECK_API_URL') ? (string) USERCHECK_API_URL : 'https://api.usercheck.com', '/'),
             defined('USERCHECK_MONTHLY_LIMIT') ? (int) USERCHECK_MONTHLY_LIMIT : 10000,
             defined('USERCHECK_LIVE_RESERVE') ? (int) USERCHECK_LIVE_RESERVE : 3000,
+            defined('USERCHECK_BLOCK') ? (bool) USERCHECK_BLOCK : true,
         );
+    }
+
+    /**
+     * Why an address may not be used to sign up, or null if it may.
+     *
+     * Fails open: nothing that goes wrong in here, whether a missing table, a database error or a broken setting,
+     * refuses anyone. The exception is dropped, not logged, as its message can hold the address.
+     *
+     * @param string $email
+     *   The address. Only its domain is used.
+     *
+     * @return string|null
+     *   A message for the person, or null to let the sign-up go ahead.
+     */
+    public static function refuse(string $email): ?string {
+        try {
+            return (self::$replacement ?? self::fromSettings())->refusal($email);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**
@@ -114,6 +149,34 @@ class DomainChecks {
             $domain = $ascii === false ? '' : $ascii;
         }
         return preg_match('/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/', $domain) ? $domain : null;
+    }
+
+    /**
+     * Why an address may not be used to sign up, or null if it may.
+     *
+     * A domain is refused when its result says it is disposable, or has no mailbox (a mail server that can't receive
+     * email, which is mostly a typo). Relay and spam flags only record. When the lookup fails the domain's newest
+     * result of any age decides, and with none the address is let through.
+     *
+     * @param string $email
+     *   The address. Only its domain is used.
+     *
+     * @return string|null
+     *   A message for the person, or null to let the sign-up go ahead.
+     */
+    public function refusal(string $email): ?string {
+        $domain = self::domainOf($email);
+        if (!$this->blocking || $domain === null || !$this->enabled()) {
+            return null;
+        }
+        $result = $this->checkDomain($domain) ?? self::latest($domain);
+        if ($result === null) {
+            return null;
+        }
+        if ($result->disposable) {
+            return self::DISPOSABLE_MESSAGE;
+        }
+        return $result->mx === false ? self::NO_MAILBOX_MESSAGE : null;
     }
 
     /**
