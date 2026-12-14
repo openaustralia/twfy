@@ -91,6 +91,7 @@ define ("USERCHECK_API_KEY", "");
 // define ("USERCHECK_API_URL", "https://api.usercheck.com");
 // define ("USERCHECK_MONTHLY_LIMIT", 10000);
 // define ("USERCHECK_LIVE_RESERVE", 3000);
+// define ("USERCHECK_BLOCK", false); // true by default: refuse disposable and no-mailbox domains at sign-up
 
 // Timezone (only works in PHP5)
 define ("TIMEZONE", "Australia/Sydney");
