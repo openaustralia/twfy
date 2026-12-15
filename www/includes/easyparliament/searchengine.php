@@ -29,6 +29,7 @@ $extract = $searchengine->highlight($extract);
 
  */
 
+use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Search\SearchableHouses;
 
 include_once __DIR__ . '/../dbtypes.php';
@@ -253,9 +254,7 @@ class SEARCHENGINE {
         $speaker = [];
         foreach ($this->prefixed as $items) {
             if ($items[0] == 'speaker') {
-                $member = new MEMBER(['person_id' => $items[1]]);
-                $name = $member->full_name();
-                $speaker[] = $name;
+                $speaker[] = Member::query()->where('person_id', $items[1])->orderByDesc('entered_house')->first()?->full_name;
             } elseif ($items[0] == 'major') {
                 if (isset($hansardmajors[$items[1]]['title'])) {
                     $major[] = $hansardmajors[$items[1]]['title'];
