@@ -60,6 +60,6 @@ function api_getLord_id(int $id) {
         }
         api_output($output, $last_mod);
     } else {
-        api_error('Unknown person ID');
+        api_error('Unknown person ID', 404);
     }
 }
