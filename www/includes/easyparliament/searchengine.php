@@ -75,6 +75,13 @@ class SEARCHENGINE {
     public $majors = null;
 
     /**
+     * The query run_count() built, kept because XapianEnquire::get_query() crashes PHP.
+     *
+     * @var XapianQuery|null
+     */
+    public $xapian_query = null;
+
+    /**
      *
      */
     public function __construct($query) {
@@ -379,6 +386,7 @@ class SEARCHENGINE {
         twfy_debug("SEARCH", "queryparser description -- " . $query->get_description());
 
         $this->enquire->set_query($query);
+        $this->xapian_query = $query;
 
         // Set collapsing and sorting.
         global $PAGE;

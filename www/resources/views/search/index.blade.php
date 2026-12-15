@@ -86,6 +86,10 @@ $avatar = function ($member, string $size): string {
 </x-card>
 @endif
 
+@if ($results && count($results->byPeriod) > 1)
+@include('search.use-over-time', ['byPeriod' => $results->byPeriod])
+@endif
+
 <x-card>
 @if (!$available)
 <p class="!m-0">Searching debates isn’t available on this copy of the site.</p>

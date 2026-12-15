@@ -30,8 +30,10 @@ final readonly class SearchResults {
      *   How many results there are in all, which Xapian may estimate.
      * @param \Illuminate\Support\Collection<int, array<string, mixed>> $items
      *   The results on this page, each with its item, house, parliament, title, extract and address.
+     * @param array<string, int> $byPeriod
+     *   How many items match in each four-month period, keyed as "2024-1".
      */
-    private function __construct(public int $total, public Collection $items) {
+    private function __construct(public int $total, public Collection $items, public array $byPeriod = []) {
     }
 
     /**
@@ -53,6 +55,8 @@ final readonly class SearchResults {
         if ($total <= 0) {
             return new self(0, collect());
         }
+        global $xapiandb;
+        $byPeriod = UseOverTime::count($xapiandb, $engine->xapian_query);
         $engine->run_search(($page - 1) * self::PER_PAGE, self::PER_PAGE, $order);
         $gids = $engine->get_gids();
 
@@ -67,7 +71,7 @@ final readonly class SearchResults {
           ->map(fn (Hansard $item): array => self::result($item, $engine, $choices, $headings, $words))
           ->values();
 
-        return new self($total, $results);
+        return new self($total, $results, $byPeriod);
     }
 
     /**
