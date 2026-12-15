@@ -114,7 +114,7 @@ $avatar = function ($member, string $size): string {
 <div class="min-w-0 flex-1">
 <p class="!m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
 @if ($result['parliament']['flag'])
-<img src="{{ $result['parliament']['flag'] }}" alt="" width="20" height="10" class="h-2.5 w-5 rounded-sm">
+<img src="{{ $result['parliament']['flag'] }}" alt="" width="40" height="20" class="h-5 w-10 flex-none rounded-sm ring-1 ring-slate-200">
 @endif
 <x-debates.house-icon :upper="$result['house']->upper" :lower="!$result['house']->upper" :size="14" class="{{ $result['house']->upper ? 'text-rose-600' : 'text-teal-600' }}" />
 <span>{{ $result['parliament']['flag'] ? $result['parliament']['short'] . ' ' : '' }}{{ $result['house']->name }}</span>
@@ -171,7 +171,7 @@ $avatar = function ($member, string $size): string {
 <label class="flex min-h-9 cursor-pointer items-center gap-2 font-semibold text-slate-900">
 <input type="checkbox" name="in[]" value="{{ $parliament['key'] }}" @checked(in_array($parliament['key'], $chosen, true)) class="h-4 w-4">
 @if ($parliament['flag'])
-<img src="{{ $parliament['flag'] }}" alt="" width="24" height="12" class="h-3 w-6 flex-none rounded-sm">
+<img src="{{ $parliament['flag'] }}" alt="" width="48" height="24" class="h-6 w-12 flex-none rounded-sm ring-1 ring-slate-200">
 @endif
 {{ $parliament['name'] }}
 </label>
