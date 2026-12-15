@@ -10,9 +10,10 @@ use OpenAustralia\TWFY\Models\Indexbatch;
  * Writes Hansard into the Xapian search index, one document per item, as the search pages read it.
  *
  * Each document's data is the item's gid without "uk.org.publicwhip/". Its terms are its words with their positions,
- * the gid itself, and "speaker:", "major:" and "batch:" terms. Its values are, by slot: 0 the time it was said, 2 its
- * day, 3 and 4 its section and subsection, 5 the speaker's party, 6 when it was loaded with its position, and 7 the
- * page it is on, which search results are grouped by.
+ * the gid itself, and "speaker:", "major:", "parliament:" and "batch:" terms. Its values are, by slot: 0 the time it
+ * was said, 2 its day, 3 and 4 its section and subsection, 5 the speaker's party, 6 when it was loaded with its
+ * position, 7 the page it is on, which search results are grouped by, and 8 its parliament, which results are counted
+ * by.
  */
 final class SearchIndexer {
 
@@ -48,7 +49,7 @@ final class SearchIndexer {
           ->toBase()
           ->join('epobject', 'epobject.epobject_id', '=', 'hansard.epobject_id')
           ->leftJoin('member', 'member.member_id', '=', 'hansard.speaker_id')
-          ->where('hansard.major', '<', 200)
+          ->where(fn (Builder $query) => $query->where('hansard.major', '<', SearchableHouses::FIRST_STATE_MAJOR)->orWhereIn('hansard.major', SearchableHouses::stateMajors()))
           ->select([
               'epobject.epobject_id',
               'epobject.body',
@@ -135,6 +136,7 @@ final class SearchIndexer {
         $document->add_term('speaker:' . ($row->person_id ? $row->person_id : 'none'));
         $document->add_term('major:' . $row->major);
         $document->add_term('batch:' . $this->batch);
+        $document->add_term('parliament:' . SearchableHouses::parliament((int) $row->major));
         $document->add_term($gid);
         $document->add_value(0, sprintf('%010s', $row->unix_time));
         $document->add_value(2, (string) $row->hdate);
@@ -143,6 +145,7 @@ final class SearchIndexer {
         $document->add_value(5, strtolower((string) $row->party));
         $document->add_value(6, sprintf('%010s', $row->created) . ':' . sprintf('%05s', $row->hpos));
         $document->add_value(7, $row->section_id . ':' . ((int) $row->subsection_id === 0 ? $row->epobject_id : $row->subsection_id));
+        $document->add_value(8, SearchableHouses::parliament((int) $row->major));
         foreach (IndexedWords::of((string) $row->body) as $position => $word) {
             $document->add_posting($word, $position + 1);
         }

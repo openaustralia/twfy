@@ -75,6 +75,7 @@ describe('SearchIndexer', function () {
         $this->bill = search_indexer_spec_item('debate/2036-03-04.3.1', 'Made-up Bill 2036', ['htype' => 10, 'hpos' => 1]);
         search_indexer_spec_item('debate/2036-03-04.3.2', '<p>I move that the bill be read a second time.</p>', ['speaker_id' => 900001, 'hpos' => 2, 'htime' => '10:24:00', 'section_id' => $this->bill->epobject_id]);
         search_indexer_spec_item('nswla/2036-03-04.1.1', 'A made-up state bill', ['major' => 201]);
+        search_indexer_spec_item('ntla/2036-03-04.1.1', 'A territory not loaded yet', ['major' => 501]);
         $this->index = function (): int {
             return SearchIndexer::open($this->path)->index(SearchIndexer::items(), function (string $day, int $count): void {
             });
@@ -90,7 +91,7 @@ describe('SearchIndexer', function () {
 
     describe('index()', function () {
         it('counts the items written', function () {
-            expect(($this->index)())->toBe(2);
+            expect(($this->index)())->toBe(3);
         });
 
         it('keeps the gid as the data', function () {
@@ -128,15 +129,30 @@ describe('SearchIndexer', function () {
             expect(Indexbatch::query()->max('indexbatch_id'))->toBeGreaterThan(0);
         });
 
-        it('leaves out the state houses', function () {
+        it('names a federal parliament', function () {
             ($this->index)();
-            expect(search_indexer_spec_document($this->path, 'nswla/2036-03-04.1.1'))->toBeNull();
+            expect(search_indexer_spec_terms(search_indexer_spec_document($this->path, 'debate/2036-03-04.3.1')))->toContain('parliament:federal');
+        });
+
+        it('names a state parliament', function () {
+            ($this->index)();
+            expect(search_indexer_spec_terms(search_indexer_spec_document($this->path, 'nswla/2036-03-04.1.1')))->toContain('parliament:nsw');
+        });
+
+        it('keeps the parliament to count by', function () {
+            ($this->index)();
+            expect(search_indexer_spec_document($this->path, 'nswla/2036-03-04.1.1')->get_value(8))->toBe('nsw');
+        });
+
+        it('leaves out a house not loaded', function () {
+            ($this->index)();
+            expect(search_indexer_spec_document($this->path, 'ntla/2036-03-04.1.1'))->toBeNull();
         });
 
         it('replaces an item indexed before', function () {
             ($this->index)();
             ($this->index)();
-            expect((new XapianDatabase($this->path))->get_doccount())->toBe(2);
+            expect((new XapianDatabase($this->path))->get_doccount())->toBe(3);
         });
     });
 
