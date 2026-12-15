@@ -51,8 +51,8 @@ RUN update-alternatives --set php /usr/bin/php${PHP_VERSION} && \
     update-alternatives --set php-config /usr/bin/php-config${PHP_VERSION} && \
     update-alternatives --set phpize /usr/bin/phpize${PHP_VERSION}
 
-# Perl modules needed by search/index.pl (Xapian indexing)
-RUN apt-get install -y perl libdbi-perl libdbd-mysql-perl libsearch-xapian-perl libhtml-parser-perl liberror-perl
+# Perl modules the cron scripts need
+RUN apt-get install -y perl libdbi-perl libdbd-mysql-perl libhtml-parser-perl liberror-perl
 
 # Build tools for Xapian and its PHP bindings
 RUN apt-get install -y \

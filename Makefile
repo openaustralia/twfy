@@ -246,16 +246,11 @@ docker-test-db-shell:
 	docker compose up --wait -d mysql
 	docker compose exec mysql env MYSQL_PWD=$(TEST_DB_PASSWORD) mysql -u$(TEST_DB_USER) -h mysql $(TEST_DB_NAME)
 
-# index.pl reads ../conf/general and ../../perllib, so running it from /search gives it the docker config and
-# perllib without touching the host's conf/general. The index is handed back to whoever owns the checkout, as the
-# container runs as root.
+# Indexes what changed since the last run. The index is handed back to whoever owns the checkout, as the container
+# runs as root.
 xapian-index-docker:
 	docker compose up --wait -d
-	docker compose run --rm \
-		-v $(CURDIR)/search:/search:ro \
-		-v $(CURDIR)/conf/general-docker:/conf/general:ro \
-		-v $(abspath $(PERLLIB_PATH)):/perllib:ro \
-		webhost bash -lc "/search/index.pl $(XAPIANDB) sincefile $(XAPIANDB_LASTUPDATED) && chown -R $(shell id -u):$(shell id -g) /app/shared/search"
+	docker compose exec webhost bash -lc "php artisan search:index --db=$(XAPIANDB) --since-file=$(XAPIANDB_LASTUPDATED) && chown -R $(shell id -u):$(shell id -g) /app/shared/search"
 
 # Works out the numbers on member profiles, such as reading ages, from the dev database. mpinfoin.pl reads
 # ../conf/general and ../../perllib, as index.pl does. The image lacks XML::Twig, so each run installs it first.
@@ -273,7 +268,7 @@ lint-php-ci lint-php:
 	find -L www scripts -iregex '.*\.php$$' -print0 | xargs -0 -n 1 -P 4 php -l
 
 lint-perl-ci lint-perl:
-	find -L www scripts search -iregex '.*\.pl$$' ! -path '*/archived/*' -print0 | xargs -0 -n 1 perl -c
+	find -L www scripts -iregex '.*\.pl$$' ! -path '*/archived/*' -print0 | xargs -0 -n 1 perl -c
 
 lint-perl-critic:
 	# \( \| \): find's default regex mode treats plain parentheses and pipe
@@ -283,7 +278,7 @@ lint-perl-critic:
 	# -r (--no-run-if-empty) is a second, independent safety net: it stops
 	# xargs running perlcritic with no file argument if some future path
 	# change ever makes -iregex match nothing again.
-	find -L scripts search -iregex '.*\.\(pl\|pm\)$$' ! -path '*/archived/*' -print0 | xargs -0 -r -n 1 perlcritic --profile .perlcriticrc
+	find -L scripts -iregex '.*\.\(pl\|pm\)$$' ! -path '*/archived/*' -print0 | xargs -0 -r -n 1 perlcritic --profile .perlcriticrc
 
 phpcs:
 	./vendor/bin/phpcs --standard=phpcs.xml --tab-width=4 --report=summary www scripts $(PHPCS_ARGS)
