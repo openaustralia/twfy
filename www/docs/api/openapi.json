@@ -4,7 +4,7 @@
     "title": "OpenAustralia API",
     "version": "1.0.0",
     "summary": "Members of the Australian Parliament, electoral divisions and Hansard, from OpenAustralia.org.au.",
-    "description": "Every call needs an API key, which you can get from your account on OpenAustralia.org.au.\n\nEach method takes an `output` parameter: `js` (JSON, the default), `xml`, `php` (PHP `serialize()` format) or `rabx`. Only the JSON responses are described here; the other formats carry the same data.\n\nErrors come back with status 200, as an object with one `error` member.\n\nThe responses say `charset=iso-8859-1`, but the text in them is UTF-8.",
+    "description": "Every call needs an API key, which you can get from your account on OpenAustralia.org.au.\n\nEach method takes an `output` parameter: `js` (JSON, the default), `xml`, `php` (PHP `serialize()` format) or `rabx`. Only the JSON responses are described here; the other formats carry the same data.\n\nErrors come back as an object with one `error` member, with status 401 when the key is missing or refused and 400 when the parameters are wrong. An unknown method answers 404 with an HTML page.\n\nThe responses say `charset=iso-8859-1`, but the text in them is UTF-8.",
     "contact": {
       "name": "OpenAustralia Foundation",
       "url": "https://www.openaustralia.org.au/contact/"
@@ -35,7 +35,9 @@
           { "$ref": "#/components/parameters/callback" }
         ],
         "responses": {
-          "200": { "$ref": "#/components/responses/Members" }
+          "200": { "$ref": "#/components/responses/Members" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/KeyRefused" }
         }
       }
     },
@@ -53,19 +55,20 @@
         ],
         "responses": {
           "200": {
-            "description": "The member's terms, the member, or an error.",
+            "description": "The member's terms, or the member.",
             "content": {
               "text/javascript": {
                 "schema": {
                   "oneOf": [
                     { "type": "array", "items": { "$ref": "#/components/schemas/Member" } },
-                    { "$ref": "#/components/schemas/Member" },
-                    { "$ref": "#/components/schemas/Error" }
+                    { "$ref": "#/components/schemas/Member" }
                   ]
                 }
               }
             }
-          }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/KeyRefused" }
         }
       }
     },
@@ -83,7 +86,9 @@
           { "$ref": "#/components/parameters/callback" }
         ],
         "responses": {
-          "200": { "$ref": "#/components/responses/Members" }
+          "200": { "$ref": "#/components/responses/Members" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/KeyRefused" }
         }
       }
     },
@@ -98,7 +103,9 @@
           { "$ref": "#/components/parameters/callback" }
         ],
         "responses": {
-          "200": { "$ref": "#/components/responses/Members" }
+          "200": { "$ref": "#/components/responses/Members" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/KeyRefused" }
         }
       }
     },
@@ -116,18 +123,18 @@
         ],
         "responses": {
           "200": {
-            "description": "The divisions, or an error.",
+            "description": "The divisions.",
             "content": {
               "text/javascript": {
                 "schema": {
-                  "oneOf": [
-                    { "type": "array", "items": { "$ref": "#/components/schemas/Division" } },
-                    { "$ref": "#/components/schemas/Error" }
-                  ]
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Division" }
                 }
               }
             }
-          }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/KeyRefused" }
         }
       }
     },
@@ -151,19 +158,20 @@
         ],
         "responses": {
           "200": {
-            "description": "The debates, or an error.",
+            "description": "The debates.",
             "content": {
               "text/javascript": {
                 "schema": {
                   "oneOf": [
                     { "type": "array", "items": { "$ref": "#/components/schemas/Debate" } },
-                    { "type": "array", "items": { "$ref": "#/components/schemas/HansardItem" } },
-                    { "$ref": "#/components/schemas/Error" }
+                    { "type": "array", "items": { "$ref": "#/components/schemas/HansardItem" } }
                   ]
                 }
               }
             }
-          }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/KeyRefused" }
         }
       }
     },
@@ -183,18 +191,19 @@
         ],
         "responses": {
           "200": {
-            "description": "The matching items, or an error.",
+            "description": "The matching items.",
             "content": {
               "text/javascript": {
                 "schema": {
-                  "oneOf": [
-                    { "type": "object", "required": ["rows"], "properties": { "rows": { "type": "array", "items": { "$ref": "#/components/schemas/HansardItem" } } } },
-                    { "$ref": "#/components/schemas/Error" }
-                  ]
+                  "type": "object",
+                  "required": ["rows"],
+                  "properties": { "rows": { "type": "array", "items": { "$ref": "#/components/schemas/HansardItem" } } }
                 }
               }
             }
-          }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/KeyRefused" }
         }
       }
     }
@@ -223,15 +232,21 @@
       }
     },
     "responses": {
+      "BadRequest": {
+        "description": "A parameter is missing or wrong.",
+        "content": { "text/javascript": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "KeyRefused": {
+        "description": "The key is missing, unknown or disabled.",
+        "content": { "text/javascript": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
       "Members": {
-        "description": "The members, or an error.",
+        "description": "The members.",
         "content": {
           "text/javascript": {
             "schema": {
-              "oneOf": [
-                { "type": "array", "items": { "$ref": "#/components/schemas/Member" } },
-                { "$ref": "#/components/schemas/Error" }
-              ]
+              "type": "array",
+              "items": { "$ref": "#/components/schemas/Member" }
             }
           }
         }
