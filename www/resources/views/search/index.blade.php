@@ -99,6 +99,7 @@ $avatar = function ($member, string $size): string {
 <a href="{{ request()->fullUrlWithQuery(['o' => $value === 'relevance' ? 'r' : null, 'p' => null]) }}" class="rounded px-3 py-1.5 font-semibold !text-slate-900 !no-underline hover:bg-white/60">{{ $label }}</a>
 @endif
 @endforeach
+<a href="{{ request()->fullUrlWithQuery(['o' => 'p', 'p' => null]) }}" class="rounded px-3 py-1.5 font-semibold !text-slate-900 !no-underline hover:bg-white/60">Use by person</a>
 </nav>
 </div>
 <p class="!mb-0 !mt-3 text-sm text-slate-600">Items {{ $description }}</p>
@@ -209,6 +210,11 @@ $avatar = function ($member, string $size): string {
 </ul>
 </x-card>
 @endif
+
+<x-card class="!p-5 text-sm">
+<h3 class="!m-0 text-base font-bold text-slate-900">Search tips</h3>
+@include('help.search-tips')
+</x-card>
 </aside>
 </div>
 </div>
