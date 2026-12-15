@@ -3,16 +3,13 @@
 @php
 $theme = \OpenAustralia\TWFY\Http\HouseTheme::for($house);
 $upper = $house === \OpenAustralia\TWFY\Enums\House::Senate;
-$weekUrl = route('hansard', ['house' => $house->hansardKey(), 'week' => $date->toDateString()], false);
-$monday = $date->copy()->startOfWeek();
-$friday = $monday->copy()->addDays(4)->max($date);
 $crumbs = [
     ['Parliament debates', route('hansard', [], false)],
     [$house->title(), route('hansard', ['house' => $house->hansardKey()], false)],
     [$date->format('j F Y'), $trail === [] ? null : $house->dayUrl($date)],
     ...$trail,
 ];
-$links[] = ['Debates in the week of ' . $monday->format($monday->year === $friday->year ? 'l j F' : 'l j F Y') . ' until ' . $friday->format('l j F Y'), $weekUrl];
+$links[] = ['Sitting days in ' . $date->year, route('hansard', ['house' => $house->hansardKey(), 'year' => $date->year], false) . '#' . $date->format('F')];
 @endphp
 <div>
 <x-debates.breadcrumbs class="mb-3" :crumbs="$crumbs" />
