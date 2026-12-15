@@ -5,6 +5,8 @@ namespace OpenAustralia\TWFY\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
 use OpenAustralia\TWFY\Debates\DebatesHouse;
+use OpenAustralia\TWFY\Enums\State;
+use OpenAustralia\TWFY\Features\UserFeatures;
 
 /**
  * What a week or year of debates can be asked: one house, a day of the week or a year to show. Anything else answers
@@ -14,7 +16,7 @@ class SittingWeekRequest extends FormRequest {
 
     /**
      * @return array<string, list<string>>
-     *   Rules for each query parameter. house(), week(), day() and year() check them, as a bad address is a missing
+     *   Rules for each query parameter. house(), state(), week(), day() and year() check them, as a bad address is a missing
      *   page here.
      */
     public function rules(): array {
@@ -32,6 +34,21 @@ class SittingWeekRequest extends FormRequest {
             return null;
         }
         return collect($houses)->firstWhere('key', $this->query('house')) ?? abort(404);
+    }
+
+    /**
+     * The state or territory asked for, or null for the federal Parliament.
+     *
+     * Only one whose debates are loaded, and only for people who can see state parliaments.
+     */
+    public function state(): ?State {
+        if (!$this->filled('state')) {
+            return null;
+        }
+        $state = State::tryFrom((string) $this->query('state'));
+        abort_unless($state?->isLoaded() && UserFeatures::enabledForCurrentUser(UserFeatures::STATE_PARLIAMENTS), 404);
+
+        return $state;
     }
 
     /**
