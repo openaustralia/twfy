@@ -25,8 +25,8 @@ $shown = $current($date);
 @if (!$date->isSameMonth($month))
 @elseif ($sat !== [] && $link && count($sat) > 1)
 <details name="sitting-day" class="group relative">
-<summary @if ($shown) aria-current="date" @endif class="flex h-9 cursor-pointer list-none flex-col items-center justify-center rounded font-bold [&::-webkit-details-marker]:hidden {{ $shown ? 'bg-[#26343b] text-white' : 'bg-slate-100 text-slate-900 hover:bg-slate-200' }}">
-{{ $date->format('j') }}<span class="sr-only">: both houses sat</span>
+<summary aria-label="{{ $date->format('l j F Y') }}: both houses sat" @if ($shown) aria-current="date" @endif class="flex h-9 cursor-pointer list-none flex-col items-center justify-center rounded font-bold [&::-webkit-details-marker]:hidden {{ $shown ? 'bg-[#26343b] text-white' : 'bg-slate-100 text-slate-900 hover:bg-slate-200' }}">
+{{ $date->format('j') }}
 <span aria-hidden="true" class="flex gap-0.5">
 @foreach ($sat as $house)
 <span class="block h-1.5 w-1.5 rounded-full {{ $house->upper ? 'bg-rose-400' : 'bg-teal-400' }}"></span>
