@@ -122,3 +122,31 @@ describe('GET /hansard', function () {
         expect(MemberPageStubs::get('/hansard/?house=assembly')->getStatusCode())->toBe(404);
     });
 });
+
+describe('GET /senate/?y=', function () {
+    beforeEach(function () {
+        MemberPageStubs::bind();
+        hansard_year_spec_heading(1, '2036-03-04', 'Made-up Bill 2036');
+        hansard_year_spec_heading(101, '2036-03-08', 'Saturday Sitting Motion');
+    });
+
+    afterEach(function () {
+        laravel_spec_new_request();
+    });
+
+    it('names the house', function () {
+        expect(MemberPageStubs::get('/senate/?y=2036')->getContent())->toContain('Parliament debates in 2036, in the Senate</h2>');
+    });
+
+    it('links its days to their pages', function () {
+        expect(MemberPageStubs::get('/senate/?y=2036')->getContent())->toContain('href="/senate/?d=2036-03-08"');
+    });
+
+    it('leaves out the other house', function () {
+        expect(MemberPageStubs::get('/senate/?y=2036')->getContent())->not->toContain('href="/debates/?d=2036-03-04"');
+    });
+
+    it('answers 404 for no such year', function () {
+        expect(MemberPageStubs::get('/senate/?y=36')->getStatusCode())->toBe(404);
+    });
+});
