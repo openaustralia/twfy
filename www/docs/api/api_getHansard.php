@@ -59,6 +59,11 @@ function api_getHansard_person($pid) {
  *
  */
 function _api_getHansard_date($type, $d) {
+    // Check the date as display() does, so a bad one gets an API error, not the site's HTML error page.
+    if (!preg_match('/^(\d{4})-(\d{1,2})-(\d{1,2})$/', $d, $m) || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+        api_error('Invalid date format');
+        return;
+    }
     $args = ['date' => $d];
     $LIST = _api_getListObject($type);
     // Validation can print a message before the template sets the HTTP status.

@@ -218,6 +218,10 @@ describe('getDebates', function () {
         });
     });
 
+    it('refuses a date it cannot read', function (string $date) {
+        expect(api_methods_spec('getDebates', ['type' => 'representatives', 'date' => $date]))->toBe(['error' => 'Invalid date format']);
+    })->with(['wrong format' => '2009-10.22', 'no such day' => '2009-02-30']);
+
     it('says when a day has nothing', function () {
         expect(api_methods_spec('getDebates', ['type' => 'senate', 'date' => ApiFixtures::DATE]))->toBe(['error' => 'No data to display']);
     });
