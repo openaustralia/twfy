@@ -87,7 +87,7 @@ final class SittingWeek {
           ->orderBy('hpos')
           ->get(['epobject_id', 'gid', 'htype', 'section_id', 'speaker_id', 'hdate', 'major'])
           ->groupBy([fn (Hansard $row): string => $row->hdate->toDateString(), 'major']);
-        $headings = Epobject::whereIn('epobject_id', $rows->flatten()->where('htype', HansardType::MajorHeading->value)->pluck('epobject_id'))->pluck('body', 'epobject_id');
+        $headings = Epobject::whereIn('epobject_id', $rows->flatten()->whereIn('htype', [HansardType::MajorHeading->value, HansardType::MinorHeading->value])->pluck('epobject_id'))->pluck('body', 'epobject_id');
         $members = Member::whereIn('member_id', $rows->flatten()->where('htype', HansardType::Speech->value)->pluck('speaker_id')->unique())->get()->keyBy('member_id');
 
         $days = collect(range(0, 6))->map(function (int $offset) use ($start, $rows, $houses, $shown, $headings, $members): array {
@@ -214,7 +214,7 @@ final class SittingWeek {
      * @param \Illuminate\Support\Collection<int, \Illuminate\Support\Collection<int, \OpenAustralia\TWFY\Models\Hansard>> $sitting
      *   The day's items, by major.
      * @param \Illuminate\Support\Collection<int, string> $headings
-     *   The text of the week's headings, by epobject_id.
+     *   The text of the week's headings and topics, by epobject_id.
      * @param \Illuminate\Support\Collection<int, \OpenAustralia\TWFY\Models\Member> $members
      *   The week's speakers, by member_id.
      *
@@ -235,8 +235,9 @@ final class SittingWeek {
               ->groupBy(fn (Hansard $row): int => $row->type === HansardType::MajorHeading ? $row->epobject_id : $row->section_id, true)
               ->map(fn (Collection $rows, int $id): array => ['id' => $id, 'title' => StoredText::plain((string) ($headings[$id] ?? '')) ?: 'Proceedings', 'rows' => $rows])
               ->groupBy('title')
-              ->map(function (Collection $sections, string $title) use ($house, $day, $members): array {
-                  $spoken = $sections->pluck('rows')->flatten()->where('htype', HansardType::Speech->value);
+              ->map(function (Collection $sections, string $title) use ($house, $day, $members, $headings): array {
+                  $rows = $sections->pluck('rows')->flatten();
+                  $spoken = $rows->where('htype', HansardType::Speech->value);
                   $first = $sections->first();
                   $heading = $first['rows']->firstWhere('epobject_id', $first['id']);
                   return [
@@ -244,6 +245,10 @@ final class SittingWeek {
                       'url' => $heading ? $house->proceedingUrl($day, $heading) : $house->dayUrl($day),
                       'speeches' => $spoken->count(),
                       'people' => People::from($spoken, $members),
+                      'topics' => $rows->where('htype', HansardType::MinorHeading->value)->map(fn (Hansard $topic): array => [
+                          'title' => StoredText::plain((string) ($headings[$topic->epobject_id] ?? '')),
+                          'url' => $house->topicUrl($day, $topic),
+                      ])->values()->all(),
                   ];
               })
               ->values()

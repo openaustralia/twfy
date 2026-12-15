@@ -3,8 +3,8 @@
 @php
 $two = count($houses) > 1;
 $colours = fn ($house): array => $house->upper
-  ? ['pill' => 'bg-rose-100 !text-rose-900', 'rule' => 'border-rose-800', 'icon' => '!text-rose-800']
-  : ['pill' => 'bg-teal-100 !text-teal-800', 'rule' => 'border-teal-700', 'icon' => '!text-teal-700'];
+  ? ['pill' => 'bg-rose-100 !text-rose-900', 'rule' => 'border-rose-800', 'icon' => '!text-rose-800', 'link' => '!text-rose-900']
+  : ['pill' => 'bg-teal-100 !text-teal-800', 'rule' => 'border-teal-700', 'icon' => '!text-teal-700', 'link' => '!text-teal-700'];
 $query = fn (array $change): string => $url(array_filter($change + ['house' => $only?->key]));
 $sitting = $week ? $week->days->filter(fn (array $day): bool => $day['houses'] !== []) : collect();
 @endphp
@@ -72,10 +72,19 @@ $sitting = $week ? $week->days->filter(fn (array $day): bool => $day['houses'] !
 <h3 class="!m-0 flex items-center gap-2 border-0 border-b-[3px] border-solid pb-1.5 text-base font-bold text-slate-900 {{ $colours($sat['house'])['rule'] }}"><span class="inline-flex {{ $colours($sat['house'])['icon'] }}"><x-debates.house-icon :upper="$sat['house']->upper" :lower="!$sat['house']->upper" :size="20" /></span><a href="{{ $sat['url'] }}" class="!text-slate-900 !no-underline hover:!underline">{{ $sat['house']->name }}@if ($two) ({{ $sat['house']->upper ? 'upper' : 'lower' }} house)@endif</a></h3>
 <ul class="!m-0 list-none !p-0">
 @foreach ($sat['proceedings'] as $proceeding)
-<li class="!m-0 flex items-center justify-between gap-3 border-0 border-b border-solid border-slate-100 py-2.5">
-<a href="{{ $proceeding['url'] }}" class="text-[15px] !text-slate-900 underline hover:!text-slate-700">{{ $proceeding['title'] }}</a>
+<li class="!m-0 border-0 border-b border-solid border-slate-100 py-2.5">
+<div class="flex items-center justify-between gap-3">
+<a href="{{ $proceeding['url'] }}" class="text-base font-bold !text-slate-900 underline hover:!text-slate-700">{{ $proceeding['title'] }}</a>
 @if ($proceeding['people'] !== [])
 <x-debates.faces size="small" :people="$proceeding['people']" :max="4" :label="count($proceeding['people']) . ' ' . (count($proceeding['people']) === 1 ? 'member' : 'members') . ' spoke'" />
+@endif
+</div>
+@if ($proceeding['topics'] !== [])
+<ul class="!m-0 !mt-1 !ml-6 list-none !p-0">
+@foreach ($proceeding['topics'] as $topic)
+<li class="!m-0 py-1"><a href="{{ $topic['url'] }}" class="text-[15px] {{ $colours($sat['house'])['link'] }} underline hover:no-underline">{{ $topic['title'] }}</a></li>
+@endforeach
+</ul>
 @endif
 </li>
 @endforeach

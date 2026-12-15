@@ -42,7 +42,23 @@ describe('GET /hansard', function () {
     beforeEach(function () {
         MemberPageStubs::bind();
         hansard_week_spec_heading(1, '2036-02-26', 'Earlier Made-up Bill 2036');
-        hansard_week_spec_heading(1, '2036-03-04', 'Made-up Bill 2036');
+        $bill = hansard_week_spec_heading(1, '2036-03-04', 'Made-up Bill 2036');
+        $reading = Epobject::create(['title' => '', 'body' => 'Made-up Second Reading', 'type' => 1]);
+        Hansard::create([
+            'epobject_id' => $reading->epobject_id,
+            'gid' => 'uk.org.publicwhip/debate/2036-03-04.3.2',
+            'htype' => 11,
+            'speaker_id' => 0,
+            'major' => 1,
+            'minor' => 0,
+            'section_id' => $bill->epobject_id,
+            'subsection_id' => 0,
+            'hpos' => 2,
+            'hdate' => '2036-03-04',
+            'htime' => null,
+            'source_url' => '',
+            'proof' => false,
+        ]);
         hansard_week_spec_heading(101, '2036-03-08', 'Saturday Sitting Motion');
         hansard_week_spec_heading(1, '2036-03-13', 'Another Made-up Bill 2036');
         $this->page = fn (string $query): string => MemberPageStubs::get('/hansard/' . $query)->getContent();
@@ -91,6 +107,14 @@ describe('GET /hansard', function () {
 
     it('links a Representatives debate', function () {
         expect(($this->page)('?week=2036-03-04'))->toContain('href="/debates/?id=2036-03-04.3.1"');
+    });
+
+    it('lists a debate\'s topics', function () {
+        expect(($this->page)('?week=2036-03-04'))->toContain('>Made-up Second Reading</a>');
+    });
+
+    it('links a topic to its page', function () {
+        expect(($this->page)('?week=2036-03-04'))->toContain('href="/debates/?id=2036-03-04.3.2"');
     });
 
     it('links a Senate debate', function () {

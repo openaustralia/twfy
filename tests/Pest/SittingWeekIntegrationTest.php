@@ -161,7 +161,7 @@ describe('SittingWeek::around()', function () {
 
     describe('with nothing loaded', function () {
         it('has no week', function () {
-            $nowhere = new DebatesHouse('nowhere', 'Nowhere', 'Nowhere', false, 999, fn (): string => '', fn (): string => '');
+            $nowhere = new DebatesHouse('nowhere', 'Nowhere', 'Nowhere', false, 999, fn (): string => '', fn (): string => '', fn (): string => '');
 
             expect(SittingWeek::around([$nowhere], null, null))->toBeNull();
         });
