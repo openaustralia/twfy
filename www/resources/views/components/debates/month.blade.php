@@ -24,7 +24,7 @@ $shown = $current($date);
 <td class="!p-0.5">
 @if (!$date->isSameMonth($month))
 @elseif ($sat !== [] && $link && count($sat) > 1)
-<details class="group relative">
+<details name="sitting-day" class="group relative">
 <summary @if ($shown) aria-current="date" @endif class="flex h-9 cursor-pointer list-none flex-col items-center justify-center rounded font-bold [&::-webkit-details-marker]:hidden {{ $shown ? 'bg-[#26343b] text-white' : 'bg-slate-100 text-slate-900 hover:bg-slate-200' }}">
 {{ $date->format('j') }}<span class="sr-only">: both houses sat</span>
 <span aria-hidden="true" class="flex gap-0.5">
@@ -35,7 +35,7 @@ $shown = $current($date);
 </summary>
 <ul class="absolute top-full z-10 !m-0 mt-1 w-max list-none rounded-md border border-slate-200 bg-white !p-1 text-left shadow-lg {{ $offset >= 4 ? 'right-0' : 'left-0' }}">
 @foreach ($sat as $house)
-<li class="!m-0"><a href="{{ $link($date, $house) }}" class="flex items-center gap-2 rounded px-3 py-2 !text-slate-900 !no-underline hover:bg-slate-100"><span aria-hidden="true" class="block h-2 w-2 rounded-full {{ $house->upper ? 'bg-rose-400' : 'bg-teal-400' }}"></span>{{ $house->name }}, {{ $date->format('j F') }}</a></li>
+<li class="!m-0"><a href="{{ $link($date, $house) }}" class="flex items-center gap-2 rounded px-3 py-2 !text-slate-900 !no-underline hover:bg-slate-100"><x-debates.house-icon :upper="$house->upper" :lower="!$house->upper" class="{{ $house->upper ? 'text-rose-600' : 'text-teal-600' }}" />{{ $house->name }}, {{ $date->format('j F') }}</a></li>
 @endforeach
 </ul>
 </details>
