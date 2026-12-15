@@ -105,6 +105,7 @@ final readonly class SearchResults {
             'title' => html_entity_decode(strip_tags(implode(': ', array_unique(array_filter($titles)))), ENT_QUOTES | ENT_HTML5) ?: 'Untitled',
             'extract' => $isHeading ? '' : $engine->highlight(trim_characters($text, $start, self::EXTRACT_LENGTH)),
             'speaker' => $item->speaker,
+            'heading' => $isHeading,
             'url' => $url,
         ];
     }

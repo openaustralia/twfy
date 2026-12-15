@@ -108,8 +108,10 @@ $avatar = function ($member, string $size): string {
 <li class="flex gap-4 border-0 border-b border-solid border-slate-200 py-5 last:border-b-0">
 @if ($result['speaker'])
 <a href="{{ $result['speaker']->profile_url }}" aria-hidden="true" tabindex="-1" class="!no-underline">{!! $avatar($result['speaker'], 'small') !!}</a>
-@else
+@elseif ($result['heading'])
 <span class="w-10 flex-none"></span>
+@else
+<span aria-hidden="true" class="inline-flex h-10 w-10 flex-none items-center justify-center rounded-full bg-slate-200 text-sm font-bold text-slate-500">?</span>
 @endif
 <div class="min-w-0 flex-1">
 <p class="!m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
@@ -124,6 +126,8 @@ $avatar = function ($member, string $size): string {
 <h4 class="!mx-0 !mb-1 !mt-1 !p-0 text-base font-bold"><a href="{{ $result['url'] }}">{{ $result['title'] }}</a></h4>
 @if ($result['speaker'])
 <p class="!m-0 text-sm font-semibold text-slate-800">{{ $result['speaker']->full_name }}</p>
+@elseif (!$result['heading'])
+<p class="!m-0 text-sm font-semibold text-slate-600">Unknown speaker</p>
 @endif
 @if ($result['extract'] !== '')
 <p class="!mb-0 !mt-1 text-[15px] leading-relaxed text-slate-700 [&_.hi]:bg-amber-100 [&_.hi]:font-semibold">{!! $result['extract'] !!}</p>
