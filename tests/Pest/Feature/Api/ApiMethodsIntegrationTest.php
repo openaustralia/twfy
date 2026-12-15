@@ -144,6 +144,12 @@ describe('getSenator', function () {
         expect(api_methods_spec_people(api_methods_spec('getSenator', ['id' => (string) ApiFixtures::SENATOR])))->toBe([ApiFixtures::SENATOR]);
     });
 
+    it('gives the fields getSenators gives', function () {
+        $listed = collect(api_methods_spec('getSenators'))->firstWhere('person_id', (string) ApiFixtures::SENATOR);
+
+        expect(array_keys(api_methods_spec('getSenator', ['id' => (string) ApiFixtures::SENATOR])[0]))->toBe(array_keys($listed));
+    });
+
     it('refuses an id it does not know', function () {
         expect(api_methods_spec('getSenator', ['id' => '9819999']))->toHaveKey('error');
     });

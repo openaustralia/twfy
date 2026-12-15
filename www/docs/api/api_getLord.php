@@ -4,6 +4,8 @@
  * @file
  */
 
+include_once 'api_getMP.php';
+
 /**
  *
  */
@@ -23,25 +25,6 @@ function api_getLord_front() {
 /**
  *
  */
-function _api_getLord_row($row) {
-    global $parties;
-    $row['full_name'] = member_full_name(
-        $row['house'],
-        $row['title'],
-        $row['first_name'],
-        $row['last_name'],
-        $row['constituency']
-    );
-    if (isset($parties[$row['party']])) {
-        $row['party'] = $parties[$row['party']];
-    }
-    $row = array_map('html_entity_decode', $row);
-    return $row;
-}
-
-/**
- *
- */
 function api_getLord_id(int $id) {
 
     $q = parlDBQuery("SELECT * from member
@@ -51,7 +34,7 @@ function api_getLord_id(int $id) {
         $output = [];
         $last_mod = 0;
         for ($i = 0; $i < $q->rows(); $i++) {
-            $out = _api_getLord_row($q->row($i));
+            $out = _api_getMP_row($q->row($i));
             $output[] = $out;
             $time = strtotime($q->field($i, 'lastupdate'));
             if ($time > $last_mod) {
