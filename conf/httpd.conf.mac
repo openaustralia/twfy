@@ -34,7 +34,7 @@ RewriteRule ^/postal/event/?$ /postal/event.php [QSA]
 # The API, which Laravel handles. /api/key is still api/key.php.
 RewriteRule ^/api/?$                 /laravel.php [L]
 RewriteRule ^/api/docs(/.*)?$        /laravel.php [L]
-RewriteRule ^/api/(get|convert)      /laravel.php [L]
+RewriteRule ^/api/get                 /laravel.php [L]
 
 # The Representative and Senator pages, which Laravel handles
 RewriteRule ^/(mps|senators)/?$ /laravel.php [L]

@@ -31,6 +31,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
   ->withCommands([LoadNswCommand::class, LoadVicCommand::class, LoadSaCommand::class, LoadStateMembersCommand::class])
   ->withRouting(
         web: __DIR__ . '/../routes/web.php',
+        api: __DIR__ . '/../routes/api.php',
         commands: __DIR__ . '/../routes/console.php',
     )
   ->withMiddleware(function (Middleware $middleware): void {

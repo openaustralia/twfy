@@ -2,17 +2,16 @@
 
 /**
  * @file
- * Checking API keys before a call runs.
+ * Which API keys work.
  */
 
 require_once __DIR__ . '/../bootstrap.php';
-require_once __DIR__ . '/../../www/docs/api/api_functions.php';
 
 use OpenAustralia\TWFY\Models\ApiKey;
 
 uses(TransactionalTestCase::class);
 
-describe('api_check_key()', function () {
+describe('ApiKey::active()', function () {
     beforeEach(function () {
         $this->key = ApiKey::create([
             'user_id' => 1,
@@ -23,17 +22,14 @@ describe('api_check_key()', function () {
         ]);
     });
 
-    it('accepts an enabled key', function () {
-        expect(api_check_key($this->key->api_key))->toBeTrue();
+    it('includes an enabled key', function () {
+        expect(ApiKey::active()->where('api_key', $this->key->api_key)->exists())->toBeTrue();
     });
 
-    it('rejects a disabled key', function () {
+    it('leaves out a disabled key', function () {
         $this->key->update(['disabled' => '2025-01-02 00:00:00']);
 
-        expect(api_check_key($this->key->api_key))->toBeFalse();
+        expect(ApiKey::active()->where('api_key', $this->key->api_key)->exists())->toBeFalse();
     });
 
-    it('rejects an unknown key', function () {
-        expect(api_check_key('testkey991bbbbbbbbbbbbbb'))->toBeFalse();
-    });
 });

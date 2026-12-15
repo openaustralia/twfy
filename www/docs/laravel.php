@@ -16,4 +16,12 @@ $_SERVER['SCRIPT_FILENAME'] = __FILE__;
 
 include_once __DIR__ . '/../includes/easyparliament/init.php';
 
+// mod_php leaves the Authorization header out of $_SERVER, where Laravel reads it, for anything but Basic.
+if (!isset($_SERVER['HTTP_AUTHORIZATION']) && function_exists('getallheaders')) {
+    $authorization = array_change_key_case(getallheaders())['authorization'] ?? null;
+    if ($authorization !== null) {
+        $_SERVER['HTTP_AUTHORIZATION'] = $authorization;
+    }
+}
+
 twfy_laravel()->handleRequest(Request::capture());

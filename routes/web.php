@@ -5,14 +5,12 @@
  * Laravel's web routes. Apache sends each address here through www/docs/laravel.php. Fortify adds the sign-in routes.
  */
 
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
 use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Http\Controllers\AccountAlertController;
 use OpenAustralia\TWFY\Http\Controllers\AccountController;
-use OpenAustralia\TWFY\Http\Controllers\ApiController;
 use OpenAustralia\TWFY\Http\Controllers\EmailChangeController;
 use OpenAustralia\TWFY\Http\Controllers\HansardController;
 use OpenAustralia\TWFY\Http\Controllers\MemberLookupController;
@@ -83,12 +81,6 @@ Route::withoutMiddleware('web')->group(function (): void {
     Route::view('/getinvolved/{file?}', 'help.getinvolved', ['page' => 'getinvolved'])->where('file', 'index\.php')->name('getinvolved');
     Route::view('/houserules/{file?}', 'help.houserules', ['page' => 'houserules'])->where('file', 'index\.php')->name('houserules');
     Route::view('/privacy/{file?}', 'help.privacy', ['page' => 'privacy'])->where('file', 'index\.php')->name('privacy');
-    // The API. /api/key is still www/docs/api/key.php.
-    Route::get('/api', [ApiController::class, 'front'])->name('api');
-    // As the Apache rule did, the redirect names /api/ as written, so it keeps its slash.
-    Route::get('/api/docs', fn () => new RedirectResponse('/api/'))->name('api.docs.index');
-    Route::get('/api/docs/{method}', [ApiController::class, 'docs'])->where('method', '.*')->name('api.docs');
-    Route::match(['GET', 'POST'], '/api/{method}', [ApiController::class, 'call'])->where('method', '(get|convert).*')->name('api.call');
 });
 
 // Someone's own details and alerts. Only they can see them, and nobody's details are public.

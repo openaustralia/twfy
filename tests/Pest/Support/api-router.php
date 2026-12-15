@@ -14,7 +14,7 @@ $api_router_path = (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 if (preg_match('#^/api/key/?$#', $api_router_path)) {
     // Production finds key.php through MultiViews.
     $api_router_script = 'api/key.php';
-} elseif (preg_match('#^/api(/?$|/docs(/.*)?$|/(get|convert))#', $api_router_path)) {
+} elseif (preg_match('#^/api(/?$|/docs(/.*)?$|/get)#', $api_router_path)) {
     $api_router_script = 'laravel.php';
 } else {
     return false;

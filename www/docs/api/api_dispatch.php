@@ -2,89 +2,100 @@
 
 /**
  * @file
- * Answers an API request, whether Apache sent it to index.php or Laravel to ApiController.
+ * Answers the API's routes for ApiController.
  */
 
 /**
- * Answers the request the method and docs variables describe, printing the response and setting its headers.
+ * Answers a call to one of the API's functions, in the format the output variable asks for.
+ *
+ * @param string $name
+ *   The function's name, in any case.
+ * @param string $key
+ *   The API key the call came with, already checked.
  */
-function api_dispatch(): void {
-    $methods = api_get_methods();
-
-    if ($q_method = get_http_var('method')) {
-        if (get_http_var('docs')) {
-            $key = 'DOCS';
-        } else {
-            try {
-                $key = api_request_key();
-            }
-            catch (\UnexpectedValueException $e) {
-                api_error($e->getMessage());
-                return;
-            }
-            if ($key === null) {
-                api_error('No API key provided. Please see http://www.openaustralia.org/api/key for more information.', 401);
-                return;
-            }
-            if (!api_check_key($key)) {
-                api_error('Invalid API key.', 401);
-                return;
-            }
-        }
-        $match = 0;
-        $matched_method = '';
-        foreach ($methods as $method => $data) {
-            if (strtolower($q_method) == strtolower($method)) {
-                $matched_method = $method;
-                api_log_call($key);
-                $match++;
-                if (get_http_var('docs')) {
-                    $_GET['verbose'] = 1;
-                    ob_start();
-                }
-                foreach ($data['parameters'] as $parameter) {
-                    if ($q_param = trim(get_http_var($parameter))) {
-                        $match++;
-                        // Options only modify an earlier parameter. Keep the existing error body.
-                        if (in_array($parameter, $data['options'] ?? [], true)) {
-                            api_error('API call not yet functional');
-                            break;
-                        }
-                        include_once __DIR__ . '/api_' . $method . '.php';
-                        api_call_user_func_or_error('api_' . $method . '_' . $parameter, [$q_param], 'API call not yet functional', 'api');
-                        break;
-                    }
-                }
-                if ($match == 1 && (get_http_var('output') || !get_http_var('docs'))) {
-                    if ($data['required']) {
-                        api_error('No parameter provided to function "' .
-                            htmlspecialchars($q_method) .
-                            '". Possible choices are: ' .
-                            implode(', ', $data['parameters']));
-                    } else {
-                        include_once __DIR__ . '/api_' . $method . '.php';
-                        api_call_user_func_or_error('api_' . $method, [], 'API call not yet functional', 'api');
-                        break;
-                    }
-                }
-                break;
-            }
-        }
-        if (!$match) {
-            api_log_call($key);
-            http_response_code(404);
-            api_front_page('Unknown function "' . htmlspecialchars($q_method) .
-                '". Possible functions are: ' .
-                implode(', ', array_keys($methods)));
-        } else {
-            if (get_http_var('docs')) {
-                $explorer = ob_get_clean();
-                api_documentation_front($matched_method, $explorer);
-            }
-        }
-    } else {
-        api_front_page();
+function api_call(string $name, string $key): void {
+    api_log_call($key);
+    $method = api_find_method($name);
+    if ($method === null) {
+        api_unknown_function($name);
+        return;
     }
+    api_run($method, $name, true);
+}
+
+/**
+ * One function's documentation, with what its explorer returns when the request gives it something to call.
+ *
+ * @param string $name
+ *   The function's name, in any case.
+ */
+function api_documentation(string $name): void {
+    $method = api_find_method($name);
+    if ($method === null) {
+        api_unknown_function($name);
+        return;
+    }
+    // The output functions read these, to leave out headers and give the full result.
+    $_GET['docs'] = '1';
+    $_GET['verbose'] = 1;
+    ob_start();
+    api_run($method, $name, (bool) get_http_var('output'));
+    api_documentation_front($method, (string) ob_get_clean());
+}
+
+/**
+ * The function with this name, ignoring case, as api_get_methods() names it, or null if there is none.
+ */
+function api_find_method(string $name): ?string {
+    foreach (array_keys(api_get_methods()) as $method) {
+        if (strtolower($name) === strtolower($method)) {
+            return $method;
+        }
+    }
+    return null;
+}
+
+/**
+ * Runs a function with the first of its parameters the request gives.
+ *
+ * @param string $method
+ *   The function, as api_get_methods() names it.
+ * @param string $name
+ *   The function's name as the request gave it, for the error.
+ * @param bool $withoutParameter
+ *   Whether to run it, or say which parameter it needs, when the request gives none.
+ */
+function api_run(string $method, string $name, bool $withoutParameter): void {
+    $data = api_get_methods()[$method];
+    foreach ($data['parameters'] as $parameter) {
+        if ($value = trim(get_http_var($parameter))) {
+            // Options only modify an earlier parameter. Keep the existing error body.
+            if (in_array($parameter, $data['options'] ?? [], true)) {
+                api_error('API call not yet functional');
+                return;
+            }
+            include_once __DIR__ . '/api_' . $method . '.php';
+            api_call_user_func_or_error('api_' . $method . '_' . $parameter, [$value], 'API call not yet functional', 'api');
+            return;
+        }
+    }
+    if (!$withoutParameter) {
+        return;
+    }
+    if ($data['required']) {
+        api_error('No parameter provided to function "' . htmlspecialchars($name) . '". Possible choices are: ' . implode(', ', $data['parameters']));
+        return;
+    }
+    include_once __DIR__ . '/api_' . $method . '.php';
+    api_call_user_func_or_error('api_' . $method, [], 'API call not yet functional', 'api');
+}
+
+/**
+ * The front page, answering 404, listing the functions there are.
+ */
+function api_unknown_function(string $name): void {
+    http_response_code(404);
+    api_front_page('Unknown function "' . htmlspecialchars($name) . '". Possible functions are: ' . implode(', ', array_keys(api_get_methods())));
 }
 
 /**

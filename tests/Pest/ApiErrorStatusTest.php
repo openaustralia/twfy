@@ -61,7 +61,7 @@ describe('API requests with a valid key', function () {
     });
 
     it('rejects an option on its own', function (array $query) {
-        $page = $this->renderPage(__DIR__ . '/../../www/docs/api/index.php', 'GET', $query + ['key' => $this->key->api_key]);
+        $page = $this->renderPage(__DIR__ . '/../../www/docs/api/index.php', 'GET', $query + ['key' => $this->key->api_key], uri: '/api/' . $query['method']);
         expect([$page['status'], $page['output']])->toBe([400, '{"error":"API call not yet functional"}']);
     })->with([
         'page without a search' => [['method' => 'getHansard', 'page' => '2']],
@@ -75,7 +75,7 @@ describe('API requests with a valid key', function () {
             'method' => 'getDebates',
             'type' => 'senate',
             'date' => $date,
-        ]);
+        ], uri: '/api/getDebates');
         expect($page['status'])->toBe($status);
     })->with([
         'impossible date' => ['2024-02-31', 400],
@@ -97,7 +97,7 @@ describe('api_error()', function () {
         $page = $this->renderPage(__DIR__ . '/../../www/docs/api/index.php', 'GET', [
             'method' => 'getSenators',
             'output' => 'js',
-        ]);
+        ], uri: '/api/getSenators');
         expect([$page['status'], $page['output']])->toBe([
             401,
             '{"error":"No API key provided. Please see http://www.openaustralia.org/api/key for more information."}',

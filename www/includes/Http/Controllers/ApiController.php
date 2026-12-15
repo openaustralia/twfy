@@ -2,8 +2,9 @@
 
 namespace OpenAustralia\TWFY\Http\Controllers;
 
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use OpenAustralia\TWFY\Http\LegacyResponse;
+use OpenAustralia\TWFY\Http\LegacyApi;
 
 /**
  * The API, its front page and its documentation, answered by the legacy API code in www/docs/api.
@@ -13,38 +14,22 @@ class ApiController {
     /**
      * The API's front page.
      */
-    public function front(): Response {
-        return $this->dispatch([]);
+    public function index(): Response {
+        return LegacyApi::respond(fn () => api_front_page());
     }
 
     /**
-     * One function's documentation and explorer.
+     * One function's documentation, with an explorer that calls it.
      */
     public function docs(string $method): Response {
-        return $this->dispatch(['docs' => '1', 'method' => $method]);
+        return LegacyApi::respond(fn () => api_documentation($method));
     }
 
     /**
-     * A call to one function.
+     * A call to one function, with a key AuthenticateApiKey has checked.
      */
-    public function call(string $method): Response {
-        return $this->dispatch(['method' => $method]);
-    }
-
-    /**
-     * The legacy code's answer, given the variables Apache's rewrite rules used to add.
-     *
-     * @param array<string, string> $vars
-     *   The variables. As with a rewrite rule's QSA flag, one the request sends itself wins.
-     */
-    private function dispatch(array $vars): Response {
-        $api = dirname(__DIR__, 3) . '/docs/api';
-        require_once dirname(__DIR__, 2) . '/postcode.php';
-        require_once "$api/api_functions.php";
-        require_once "$api/api_dispatch.php";
-        $_GET = array_merge($vars, $_GET);
-
-        return LegacyResponse::capture(fn () => api_dispatch());
+    public function call(Request $request, string $method): Response {
+        return LegacyApi::respond(fn () => api_call($method, $request->attributes->get('apiKey')->api_key));
     }
 
 }

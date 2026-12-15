@@ -2,6 +2,7 @@
 
 namespace OpenAustralia\TWFY\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -32,6 +33,19 @@ class ApiKey extends Model {
     protected $casts = [
         'commercial' => 'bool',
     ];
+
+    /**
+     * Keys that haven't been disabled.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder<ApiKey> $query
+     *   The query to narrow.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<ApiKey>
+     *   The same query, limited to keys that work.
+     */
+    public function scopeActive(Builder $query): Builder {
+        return $query->whereNull('disabled');
+    }
 
     /**
      * The person the key belongs to.

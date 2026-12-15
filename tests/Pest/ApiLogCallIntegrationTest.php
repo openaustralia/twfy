@@ -102,21 +102,6 @@ describe('api_log_call()', function () {
         });
     });
 
-    describe('with the docs explorer key', function () {
-        beforeEach(function () {
-            $this->countsBefore = ApiDailyUsage::count();
-            api_log_spec_call('DOCS', '');
-        });
-
-        it('logs nothing', function () {
-            expect(ApiStat::where('api_key', 'DOCS')->count())->toBe(0);
-        });
-
-        it('counts nothing', function () {
-            expect(ApiDailyUsage::count())->toBe($this->countsBefore);
-        });
-    });
-
     describe('with an unknown key', function () {
         beforeEach(function () {
             $this->countsBefore = ApiDailyUsage::count();

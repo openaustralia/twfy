@@ -265,7 +265,7 @@ describe('the documentation', function () {
     });
 
     it('sends /api/docs to the front page', function () {
-        expect(ApiServer::get('/api/docs')['headers']['location'])->toBe('/api/');
+        expect(ApiServer::get('/api/docs')['headers']['location'])->toEndWith('/api');
     });
 
     it('lists the functions on the front page', function () {
