@@ -103,7 +103,7 @@ final class SearchIndexer {
      *   The gids removed from the index, and the gids of items search should find that the index lacks.
      */
     public function check(): array {
-        $wanted = array_flip(array_map(self::shortGid(...), self::items()->pluck('hansard.gid')->all()));
+        $wanted = array_flip(array_map(self::shortGid(...), self::items()->select('hansard.gid')->pluck('hansard.gid')->all()));
         $removed = [];
         $seen = [];
         $end = $this->database->allterms_end();
