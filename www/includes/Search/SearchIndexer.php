@@ -40,6 +40,8 @@ final class SearchIndexer {
      * The items search can find, with what the index needs of each.
      *
      * Raw SQL works out the times, as MySQL's own time zone has always turned them into the numbers the index sorts by.
+     * They are whole seconds, so every one pads to the same ten digits and sorts in order as text, the years before
+     * 2001 included.
      */
     public static function items(): Builder {
         return Hansard::query()
@@ -59,8 +61,8 @@ final class SearchIndexer {
               'hansard.subsection_id',
               'hansard.hpos',
           ])
-          ->selectRaw("unix_timestamp(concat(hansard.hdate, ' ', if(hansard.htime, hansard.htime, 0))) as unix_time")
-          ->selectRaw('unix_timestamp(hansard.created) as created');
+          ->selectRaw("floor(unix_timestamp(concat(hansard.hdate, ' ', if(hansard.htime, hansard.htime, 0)))) as unix_time")
+          ->selectRaw('floor(unix_timestamp(hansard.created)) as created');
     }
 
     /**
