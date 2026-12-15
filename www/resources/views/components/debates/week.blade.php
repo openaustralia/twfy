@@ -18,7 +18,7 @@ $sitting = $week ? $week->days->filter(fn (array $day): bool => $day['houses'] !
 @foreach ([null, ...$houses] as $choice)
 @php($current = $choice?->key === $only?->key)
 <a href="{{ $url(array_filter(['house' => $choice?->key, 'week' => $week?->start->toDateString()])) }}" @if ($current) aria-current="page" @endif class="inline-flex min-h-10 items-center gap-2 rounded px-3.5 text-[15px] font-semibold !text-slate-900 !no-underline {{ $current ? 'bg-white shadow' : 'hover:bg-white/60' }}">
-<x-debates.house-icon :upper="!$choice || $choice->upper" :lower="!$choice || !$choice->upper" />{{ $choice?->short ?? 'Both houses' }}
+<x-debates.house-icon :upper="!$choice || $choice->upper" :lower="!$choice || !$choice->upper" />{{ $choice?->short ?? 'Both Federal houses' }}
 </a>
 @endforeach
 </nav>

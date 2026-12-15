@@ -1,6 +1,6 @@
-{{-- What the page is, $about, and what debates are for, then the month of the page's day, with each sitting day of its house linking to that week of debates. --}}
+{{-- What the page is, $about, and what debates are for, then the month of the page's day, with each sitting day of its house linking to its day page, and arrows to the months either side in the year of sitting days. --}}
 @php
-$query = fn (array $change): string => route('hansard', ['house' => $house->hansardKey()] + $change);
+$monthUrl = fn ($month): string => route('hansard', ['house' => $house->hansardKey(), 'year' => $month->year], false) . '#' . $month->format('F');
 $month = collect($week->months)->first(fn ($month): bool => $month->isSameMonth($date)) ?? $week->months[1];
 $arrow = fn (string $path): string => '<svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="block"><path d="' . $path . '"></path></svg>';
 @endphp
@@ -19,18 +19,18 @@ $arrow = fn (string $path): string => '<svg aria-hidden="true" focusable="false"
 <div class="rounded-lg border border-solid border-slate-200 bg-white p-4 shadow-sm">
 <div class="mb-3 flex items-center justify-between gap-2">
 @if ($week->previousMonth)
-<a href="{{ $query(['week' => $week->previousMonth->toDateString()]) }}" class="flex h-9 w-9 items-center justify-center rounded border border-solid border-slate-300 !text-slate-900 hover:bg-slate-50" aria-label="Previous month, {{ $week->previousMonth->format('F Y') }}">{!! $arrow('M15 6l-6 6 6 6') !!}</a>
+<a href="{{ $monthUrl($week->previousMonth) }}" class="flex h-9 w-9 items-center justify-center rounded border border-solid border-slate-300 !text-slate-900 hover:bg-slate-50" aria-label="Previous month, {{ $week->previousMonth->format('F Y') }}">{!! $arrow('M15 6l-6 6 6 6') !!}</a>
 @else
 <span class="w-9"></span>
 @endif
 <h3 id="sitting-days" class="!m-0 text-base font-bold text-slate-900">Sitting days</h3>
 @if ($week->nextMonth)
-<a href="{{ $query(['week' => $week->nextMonth->toDateString()]) }}" class="flex h-9 w-9 items-center justify-center rounded border border-solid border-slate-300 !text-slate-900 hover:bg-slate-50" aria-label="Next month, {{ $week->nextMonth->format('F Y') }}">{!! $arrow('M9 6l6 6-6 6') !!}</a>
+<a href="{{ $monthUrl($week->nextMonth) }}" class="flex h-9 w-9 items-center justify-center rounded border border-solid border-slate-300 !text-slate-900 hover:bg-slate-50" aria-label="Next month, {{ $week->nextMonth->format('F Y') }}">{!! $arrow('M9 6l6 6-6 6') !!}</a>
 @else
 <span class="w-9"></span>
 @endif
 </div>
-<x-debates.month :month="$month" :week="$week" :query="$query" :current="fn ($day): bool => $day->isSameDay($date)" />
+<x-debates.month :month="$month" :week="$week" :link="fn ($day, $sat): string => $sat->dayUrl($day)" :current="fn ($day): bool => $day->isSameDay($date)" />
 <x-debates.calendar-key class="!mt-3" :week="$week" :houses="[$debatesHouse]" />
 </div>
 </section>

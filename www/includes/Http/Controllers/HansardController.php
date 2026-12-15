@@ -6,38 +6,51 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use OpenAustralia\TWFY\Debates\DebatesHouse;
 use OpenAustralia\TWFY\Debates\ExpectedSittings;
-use OpenAustralia\TWFY\Debates\SittingWeek;
+use OpenAustralia\TWFY\Debates\SittingYear;
 use OpenAustralia\TWFY\Http\Requests\SittingWeekRequest;
 
 /**
- * The federal Parliament's debates, a week at a time: the House of Representatives and the Senate together.
+ * The federal Parliament's sitting days, a year at a time: the House of Representatives and the Senate together.
  */
 class HansardController {
 
     /**
-     * A week of debates, both houses together, or one house when the address names it.
+     * A year of sitting days, both houses together, or one house when the address names it.
      *
-     * Old links ask for a day as ?d=, so those go to the week holding it.
+     * Links that ask for a week as ?week=, or a day as ?d= as old links do, go to that day's month in its year.
      */
-    public function week(SittingWeekRequest $request): View|RedirectResponse {
-        if ($request->filled('d') && !$request->filled('week')) {
-            return redirect()->route('hansard', ['week' => $request->query('d')], 301);
-        }
+    public function year(SittingWeekRequest $request): View|RedirectResponse {
         $houses = DebatesHouse::federal();
         $only = $request->house($houses);
 
-        $opened = $request->week();
-        $week = SittingWeek::around($houses, $only, $opened, ExpectedSittings::federal());
-        $title = $week?->title('Parliament', $only ? [$only] : $houses) ?? 'Parliament debates';
+        $date = $request->week() ?? $request->day();
+        if ($date) {
+            return redirect()->to(route('hansard', array_filter(['house' => $only?->key, 'year' => $date->year])) . '#' . $date->format('F'), 301);
+        }
 
-        return view('debates.week', [
+        return $this->page($only, $request->year());
+    }
+
+    /**
+     * A year of sitting days, for both houses or one.
+     *
+     * @param \OpenAustralia\TWFY\Debates\DebatesHouse|null $only
+     *   The one house to show, or null for both.
+     * @param int|null $year
+     *   The year, or null for the latest with a sitting.
+     */
+    public function page(?DebatesHouse $only, ?int $year): View {
+        $houses = DebatesHouse::federal();
+        $year = SittingYear::of($houses, $only, $year, ExpectedSittings::federal());
+        $title = 'Parliament debates in ' . $year->year . ', in ' . ($only ? 'the ' . $only->name : 'the House of Representatives and the Senate');
+
+        return view('debates.year', [
             'page' => 'hansard',
             'metadata' => ['subtitle' => e($title)],
             'title' => $title,
             'houses' => $houses,
             'only' => $only,
-            'week' => $week,
-            'opened' => $opened,
+            'year' => $year,
         ]);
     }
 

@@ -96,16 +96,7 @@ final class SittingWeek {
             return self::day($day, $houses, $shown, $sitting, $headings, $members);
         });
 
-        // The years still to come, up to next year, open at their first expected sitting so people can see what's ahead.
-        $years = collect();
-        $last = self::closest($majors, '<=', '9999-12-31');
-        for ($year = Carbon::now()->year + 1; $year > ($last?->year ?? Carbon::now()->year - 1); $year--) {
-            $first = $expected?->after(Carbon::create($year - 1, 12, 31));
-            $years[$year] = $first && $first->year === $year ? $first : Carbon::create($year, 1, 1);
-        }
-        for ($latest = $last; $latest; $latest = self::closest($majors, '<', $latest->year . '-01-01')) {
-            $years[$latest->year] = $latest;
-        }
+        $years = self::years($majors, $expected);
 
         return self::build($start, $days, $years, $houses, $shown, $expected);
     }
@@ -126,6 +117,32 @@ final class SittingWeek {
      */
     public static function calendarAround(array $houses, ?DebatesHouse $only, Carbon $date, ?ExpectedSittings $expected = null): self {
         return self::build($date->copy()->startOfWeek(Carbon::MONDAY), collect(), collect(), $houses, $only ? [$only] : $houses, $expected);
+    }
+
+    /**
+     * The years to offer: each year with a sitting, and any year still to come up to next year.
+     *
+     * @param list<int> $majors
+     *   The hansard.major of each house shown.
+     * @param \OpenAustralia\TWFY\Debates\ExpectedSittings|null $expected
+     *   The days the parliament was expected to sit, when known.
+     *
+     * @return \Illuminate\Support\Collection<int, \Illuminate\Support\Carbon>
+     *   The last sitting day of each year with any, by year, latest year first, after any year still to come up to next
+     *   year, as its first expected sitting day or 1 January.
+     */
+    public static function years(array $majors, ?ExpectedSittings $expected): Collection {
+        // The years still to come, up to next year, open at their first expected sitting so people can see what's ahead.
+        $years = collect();
+        $last = self::closest($majors, '<=', '9999-12-31');
+        for ($year = Carbon::now()->year + 1; $year > ($last?->year ?? Carbon::now()->year - 1); $year--) {
+            $first = $expected?->after(Carbon::create($year - 1, 12, 31));
+            $years[$year] = $first && $first->year === $year ? $first : Carbon::create($year, 1, 1);
+        }
+        for ($latest = $last; $latest; $latest = self::closest($majors, '<', $latest->year . '-01-01')) {
+            $years[$latest->year] = $latest;
+        }
+        return $years;
     }
 
     /**
@@ -230,7 +247,7 @@ final class SittingWeek {
      * @param string $date
      *   The date, as YYYY-MM-DD.
      */
-    private static function closest(array $majors, string $side, string $date): ?Carbon {
+    public static function closest(array $majors, string $side, string $date): ?Carbon {
         $found = array_filter(array_map(
           fn (int $major): ?string => $side === '>'
             ? Hansard::where('major', $major)->where('hdate', $side, $date)->min('hdate')
