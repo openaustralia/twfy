@@ -125,12 +125,6 @@ function api_check_key($key) {
 }
 
 /**
- *
- */
-function api_key_current_message() {
-}
-
-/**
  * Front-end sidebar of all methods.
  */
 function api_sidebar() {
