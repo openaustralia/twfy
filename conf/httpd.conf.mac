@@ -31,10 +31,10 @@ RewriteRule ^/account(/.*)?$ /laravel.php [L]
 # trailing slash, which would drop its body.
 RewriteRule ^/postal/event/?$ /postal/event.php [QSA]
 
-# API
-RewriteRule ^/api/((get|convert).*)$ /api/index.php?method=$1 [QSA]
-RewriteRule ^/api/docs/?$            /api/ [R]
-RewriteRule ^/api/docs/(.*)$         /api/index.php?docs=1&method=$1 [QSA]
+# The API, which Laravel handles. /api/key is still api/key.php.
+RewriteRule ^/api/?$                 /laravel.php [L]
+RewriteRule ^/api/docs(/.*)?$        /laravel.php [L]
+RewriteRule ^/api/(get|convert)      /laravel.php [L]
 
 # The Representative and Senator pages, which Laravel handles
 RewriteRule ^/(mps|senators)/?$ /laravel.php [L]

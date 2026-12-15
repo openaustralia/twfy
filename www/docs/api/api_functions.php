@@ -235,6 +235,8 @@ function api_output_rabx($arr) {
     return $out;
 }
 
+// Laravel includes this file inside a function, so the file's variables are declared global.
+global $api_xml_arr;
 $api_xml_arr = 0;
 
 /**
@@ -327,6 +329,9 @@ function api_call_user_func_or_error($function, $params, $error, $type) {
 }
 
 // Used for testing for conditional responses.
+
+global $cond_wkday_re, $cond_weekday_re, $cond_month_re, $cond_month_map,
+$cond_date1_re, $cond_date2_re, $cond_date3_re, $cond_time_re;
 
 $cond_wkday_re = '(Sun|Mon|Tue|Wed|Thu|Fri|Sat)';
 $cond_weekday_re = '(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)';
