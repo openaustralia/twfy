@@ -28,5 +28,12 @@ jobs:
       - name: Install ShellCheck
         run: sudo apt-get update && sudo apt-get install -y shellcheck
       - name: Lint update scripts
-        run: shellcheck -x weeklyupdate morningupdate dailyupdate rssgenerate
+        run: |
+          shellcheck -x weeklyupdate morningupdate dailyupdate rssgenerate
+          d() { printf '%s\n' "$1" | grep -oE 'href="enwiki/[0-9]{8}' | head -n 1 | grep -oE '[0-9]{8}' || true; }
+          grep -F 'href="enwiki/[0-9]{8}' weeklyupdate >/dev/null
+          test "$(d '<a href="enwiki/20261201">enwiki</a>')" = 20261201
+          test "$(d '<a href="enwiki/20260701/">enwiki</a>')" = 20260701
+          gcc -o /tmp/run-with-lockfile run-with-lockfile.c
+          /tmp/run-with-lockfile /tmp/lock "exit 1" && exit 1 || test $? -eq 1
         working-directory: scripts
