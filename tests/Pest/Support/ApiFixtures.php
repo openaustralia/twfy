@@ -59,7 +59,7 @@ final class ApiFixtures {
         ApiKey::forceCreate(['user_id' => self::USER_ID, 'api_key' => self::DISABLED_KEY, 'commercial' => 0, 'created' => '2026-01-01 00:00:00', 'disabled' => '2026-02-01 00:00:00', 'reason' => 'API specs']);
 
         self::member(self::REPRESENTATIVE, ['first_name' => self::REPRESENTATIVE_FIRST_NAME, 'last_name' => 'Exampleton']);
-        self::member(self::SENATOR, ['house' => 2, 'first_name' => 'Sam', 'last_name' => 'Senatorspec', 'constituency' => 'Tasmania', 'party' => 'Another Party']);
+        self::member(self::SENATOR, ['house' => 2, 'first_name' => 'Sam', 'last_name' => 'Senatorspec', 'constituency' => 'Queensland', 'party' => 'Another Party']);
         self::member(self::FORMER_REPRESENTATIVE, ['first_name' => 'Pat', 'last_name' => 'Formerton', 'constituency' => self::FORMER_DIVISION, 'entered_house' => '2004-10-09', 'left_house' => '2007-11-24', 'left_reason' => 'general_election']);
         Moffice::forceCreate(['moffice_id' => self::REPRESENTATIVE, 'dept' => '', 'position' => 'Minister for Examples', 'from_date' => '2025-01-01', 'to_date' => '9999-12-31', 'person' => self::REPRESENTATIVE, 'source' => '']);
 

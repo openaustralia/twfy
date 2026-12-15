@@ -4,6 +4,8 @@
  * @file
  */
 
+use OpenAustralia\TWFY\Enums\State;
+
 include_once 'api_getMP.php';
 
 /**
@@ -50,6 +52,15 @@ function api_getMembers_state($house, $s) {
     $canon_to_short = array_flip($parties);
     if (isset($canon_to_short[ucwords($s)])) {
         $s = $canon_to_short[ucwords($s)];
+    }
+    // Senators' states are stored as some abbreviations (NSW) and some full names (Queensland), so match either.
+    $state = State::tryFrom(strtolower($s)) ?? collect(State::cases())->first(fn (State $state): bool => strcasecmp($state->title(), $s) === 0);
+    if ($state) {
+        _api_getMembers_output('SELECT * from member
+                WHERE house = ?
+                AND constituency IN (?, ?) AND entered_house <= date(NOW()) AND date(NOW()) <= left_house',
+            $house, $state->abbreviation(), $state->title());
+        return;
     }
     _api_getMembers_output('SELECT * from member
                 WHERE house = ?

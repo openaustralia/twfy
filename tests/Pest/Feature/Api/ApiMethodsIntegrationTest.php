@@ -127,7 +127,11 @@ describe('getSenators', function () {
     });
 
     it('finds by state', function () {
-        expect(api_methods_spec_people(api_methods_spec('getSenators', ['state' => 'Tasmania'])))->toBe([ApiFixtures::SENATOR]);
+        expect(api_methods_spec_people(api_methods_spec('getSenators', ['state' => 'Queensland'])))->toBe([ApiFixtures::SENATOR]);
+    });
+
+    it('finds by the state\'s abbreviation', function () {
+        expect(api_methods_spec_people(api_methods_spec('getSenators', ['state' => 'qld'])))->toBe([ApiFixtures::SENATOR]);
     });
 
     it('finds by name', function () {
