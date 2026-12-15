@@ -4,6 +4,9 @@
  * @file
  */
 
+use OpenAustralia\TWFY\Enums\House;
+use OpenAustralia\TWFY\Models\Member;
+
 /**
  *
  */
@@ -42,27 +45,10 @@ function api_getConstituencies_search($s) {
 }
 
 /**
- *
+ * Current divisions whose names contain the search string.
  */
 function _api_getConstituencies_search($s) {
-    // FIXME timezones!
-    $q = parlDBQuery('SELECT c_main.name from constituency, constituency AS c_main
-		WHERE constituency.cons_id = c_main.cons_id
-		AND c_main.main_name AND constituency.name LIKE ? AND constituency.from_date <= date(NOW())
-		AND date(NOW()) <= constituency.to_date', "%$s%");
-    $output = [];
-    $done = [];
-    for ($i = 0; $i < $q->rows(); $i++) {
-        $name = html_entity_decode($q->field($i, 'name'));
-        if (!in_array($name, $done)) {
-            $output[] = [
-                // 'id' => $q->field($i, 'cons_id'),
-                'name' => $name
-            ];
-            $done[] = $name;
-        }
-    }
-    return $output;
+    return _api_getConstituencies_on(date('Y-m-d'), $s);
 }
 
 /**
@@ -80,19 +66,25 @@ function api_getConstituencies_date($date) {
  *
  */
 function api_getConstituencies($date = null) {
-    // FIXME timezones!
-    if ($date === null) {
-        $q = parlDBQuery('SELECT cons_id, name from constituency WHERE main_name AND from_date <= CURRENT_DATE AND CURRENT_DATE <= to_date');
-    } else {
-        $q = parlDBQuery('SELECT cons_id, name from constituency WHERE main_name AND from_date <= date(?) AND date(?) <= to_date',
-            $date, $date);
-    }
-    $output = [];
-    for ($i = 0; $i < $q->rows(); $i++) {
-        $output[] = [
-            // 'id' => $q->field($i, 'cons_id'),
-            'name' => html_entity_decode($q->field($i, 'name'))
-        ];
-    }
-    api_output($output);
+    api_output(_api_getConstituencies_on($date ?? date('Y-m-d')));
+}
+
+/**
+ * The divisions with a Representative on a date, as API rows.
+ *
+ * Read from the members, as the constituency table is never loaded: divisions.xml holds division elements, which
+ * neither loader reads, and gives every division the same dates anyway.
+ *
+ * @return list<array{name: string}>
+ *   The divisions, by name.
+ */
+function _api_getConstituencies_on(string $date, string $search = ''): array {
+    return Member::inHouse(House::Representatives)
+      ->coveringDate($date)
+      ->where('constituency', 'like', "%$search%")
+      ->distinct()
+      ->orderBy('constituency')
+      ->pluck('constituency')
+      ->map(fn (string $name): array => ['name' => html_entity_decode($name)])
+      ->all();
 }

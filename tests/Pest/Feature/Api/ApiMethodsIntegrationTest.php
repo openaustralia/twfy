@@ -150,16 +150,34 @@ describe('getSenator', function () {
 });
 
 describe('getDivisions', function () {
-    it('lists the divisions', function () {
-        expect(array_column(api_methods_spec('getDivisions'), 'name'))->toContain(ApiFixtures::DIVISION);
+    it('lists today\'s divisions', function () {
+        expect(array_column(api_methods_spec('getDivisions'), 'name'))->toContain(ApiFixtures::DIVISION)->not->toContain(ApiFixtures::FORMER_DIVISION);
     });
 
-    it('finds by postcode', function () {
-        expect(api_methods_spec('getDivisions', ['postcode' => ApiFixtures::POSTCODE]))->toBe([['name' => ApiFixtures::DIVISION]]);
+    describe('with postcode', function () {
+        it('finds by postcode', function () {
+            expect(api_methods_spec('getDivisions', ['postcode' => ApiFixtures::POSTCODE]))->toBe([['name' => ApiFixtures::DIVISION]]);
+        });
+
+        it('refuses a postcode it does not know', function () {
+            expect(api_methods_spec('getDivisions', ['postcode' => '9997']))->toBe(['error' => 'Unknown postcode']);
+        });
+
+        it('refuses one that is not a postcode', function () {
+            expect(api_methods_spec('getDivisions', ['postcode' => '12']))->toBe(['error' => 'Invalid postcode']);
+        });
     });
 
-    it('finds by name', function () {
-        expect(api_methods_spec('getDivisions', ['search' => 'Testv']))->toBe([['name' => ApiFixtures::DIVISION]]);
+    describe('with search', function () {
+        it('finds by name', function () {
+            expect(api_methods_spec('getDivisions', ['search' => 'Testv']))->toBe([['name' => ApiFixtures::DIVISION]]);
+        });
+    });
+
+    describe('with date', function () {
+        it('lists that day\'s divisions', function () {
+            expect(array_column(api_methods_spec('getDivisions', ['date' => '2006-01-01']), 'name'))->toContain(ApiFixtures::FORMER_DIVISION)->not->toContain(ApiFixtures::DIVISION);
+        });
     });
 });
 

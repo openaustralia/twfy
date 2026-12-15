@@ -8,7 +8,6 @@
 use OpenAustralia\TWFY\Models\ApiDailyUsage;
 use OpenAustralia\TWFY\Models\ApiKey;
 use OpenAustralia\TWFY\Models\ApiStat;
-use OpenAustralia\TWFY\Models\Constituency;
 use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\Member;
@@ -16,7 +15,7 @@ use OpenAustralia\TWFY\Models\Moffice;
 use OpenAustralia\TWFY\Models\PostcodeLookup;
 
 /**
- * A small fictional parliament: two keys held by one person, members, an electoral division and one sitting day.
+ * A small fictional parliament: two keys held by one person, members, two electoral divisions and one sitting day.
  *
  * Every id sits between FIRST_ID and LAST_ID, so remove() can clear them without touching anything else.
  */
@@ -35,6 +34,7 @@ final class ApiFixtures {
     // The parser stores names with HTML entities, and the API decodes them.
     public const REPRESENTATIVE_FIRST_NAME = 'Ren&eacute;e';
     public const DIVISION = 'Testvale';
+    public const FORMER_DIVISION = 'Oldvale';
     public const POSTCODE = '9998';
 
     public const DATE = '2026-03-04';
@@ -60,10 +60,9 @@ final class ApiFixtures {
 
         self::member(self::REPRESENTATIVE, ['first_name' => self::REPRESENTATIVE_FIRST_NAME, 'last_name' => 'Exampleton']);
         self::member(self::SENATOR, ['house' => 2, 'first_name' => 'Sam', 'last_name' => 'Senatorspec', 'constituency' => 'Tasmania', 'party' => 'Another Party']);
-        self::member(self::FORMER_REPRESENTATIVE, ['first_name' => 'Pat', 'last_name' => 'Formerton', 'entered_house' => '2004-10-09', 'left_house' => '2007-11-24', 'left_reason' => 'general_election']);
+        self::member(self::FORMER_REPRESENTATIVE, ['first_name' => 'Pat', 'last_name' => 'Formerton', 'constituency' => self::FORMER_DIVISION, 'entered_house' => '2004-10-09', 'left_house' => '2007-11-24', 'left_reason' => 'general_election']);
         Moffice::forceCreate(['moffice_id' => self::REPRESENTATIVE, 'dept' => '', 'position' => 'Minister for Examples', 'from_date' => '2025-01-01', 'to_date' => '9999-12-31', 'person' => self::REPRESENTATIVE, 'source' => '']);
 
-        Constituency::forceCreate(['name' => self::DIVISION, 'main_name' => true, 'from_date' => '1901-01-01', 'to_date' => '9999-12-31', 'cons_id' => self::REPRESENTATIVE]);
         PostcodeLookup::forceCreate(['postcode' => self::POSTCODE, 'name' => self::DIVISION]);
 
         self::day();
@@ -80,7 +79,6 @@ final class ApiFixtures {
         ApiKey::whereIn('api_key', [self::KEY, self::SECOND_KEY, self::DISABLED_KEY])->delete();
         Member::whereBetween('member_id', $range)->delete();
         Moffice::whereBetween('person', $range)->delete();
-        Constituency::whereBetween('cons_id', $range)->delete();
         PostcodeLookup::where('postcode', self::POSTCODE)->delete();
         Hansard::whereBetween('epobject_id', $range)->delete();
         Epobject::whereBetween('epobject_id', $range)->delete();
