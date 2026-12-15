@@ -171,6 +171,7 @@ abstract class PageRenderingIntegrationTestCase extends TestCase {
                 $collect .
                 '$_SERVER["DEVICE_TYPE"] = "desktop";' .
                 '$_SERVER["REQUEST_METHOD"] = ' . var_export($method, true) . ';' .
+                '$_SERVER["REMOTE_ADDR"] = "192.0.2.1";' .
                 '$_SERVER["REQUEST_URI"] = ' . var_export($uri, true) . ';' .
                 '$_SERVER["HTTP_HOST"] = "localhost";' .
                 '$_GET = ' . var_export($query, true) . '; $_POST = ' . var_export($post, true) . '; $_COOKIE = ' . var_export($cookies, true) . ';' .

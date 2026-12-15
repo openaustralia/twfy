@@ -78,5 +78,5 @@ if (isset($data['rows'])) {
     }
     api_output($out);
 } else {
-    api_error('Nothing');
+    api_error('Nothing', 404);
 }

@@ -61,7 +61,13 @@ function api_getHansard_person($pid) {
 function _api_getHansard_date($type, $d) {
     $args = ['date' => $d];
     $LIST = _api_getListObject($type);
-    $LIST->display('date', $args, 'api');
+    // Validation can print a message before the template sets the HTTP status.
+    ob_start();
+    try {
+        $LIST->display('date', $args, 'api');
+    } finally {
+        ob_end_flush();
+    }
 }
 
 /**

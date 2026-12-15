@@ -33,12 +33,12 @@ function api_getconstituency_postcode($pc) {
     if (is_postcode($pc)) {
         $constituency = postcode_to_constituency($pc);
         if ($constituency == 'CONNECTION_TIMED_OUT') {
-            api_error('Connection timed out');
+            api_error('Connection timed out', 500);
         } elseif ($constituency) {
             $output['name'] = html_entity_decode($constituency);
             api_output($output);
         } else {
-            api_error('Unknown postcode');
+            api_error('Unknown postcode', 404);
         }
     } else {
         api_error('Invalid postcode');

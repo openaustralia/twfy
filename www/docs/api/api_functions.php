@@ -25,6 +25,7 @@ function api_get_methods() {
         ],
         'getRepresentative' => [
             'parameters' => ['id', 'division', 'always_return'],
+            'options' => ['always_return'],
             'required' => true,
             'help' => 'Returns main details for a member of the House of Representatives'
         ],
@@ -45,11 +46,13 @@ function api_get_methods() {
         ],
         'getDebates' => [
             'parameters' => ['type', 'date', 'search', 'person', 'gid', 'year', 'order', 'page', 'num'],
+            'options' => ['year', 'order', 'page', 'num'],
             'required' => true,
             'help' => 'Returns Debates (either House of Representatives or Senate)',
         ],
         'getHansard' => [
             'parameters' => ['search', 'person', 'order', 'page', 'num'],
+            'options' => ['order', 'page', 'num'],
             'required' => true,
             'help' => 'Returns any of the above',
         ],
@@ -190,9 +193,21 @@ function api_header($o, $last_mod = null) {
 }
 
 /**
+ * Sends an error in the caller's output format.
  *
+ * The body stays a top-level error (js, xml, php or rabx). The status is
+ * 400 unless the caller names another. A documentation page captures the
+ * body, so it keeps its own status.
+ *
+ * @param string $e
+ *   The error message.
+ * @param int $status
+ *   The HTTP status to send with a real API response.
  */
-function api_error($e) {
+function api_error(string $e, int $status = 400): void {
+    if (!get_http_var('docs')) {
+        http_response_code($status);
+    }
     api_output(['error' => $e]);
 }
 
@@ -305,7 +320,7 @@ function api_call_user_func_or_error($function, $params, $error, $type) {
     if (function_exists($function)) {
         call_user_func_array($function, $params);
     } elseif ($type == 'api') {
-        api_error($error);
+        api_error($error, 500);
     } else {
         print "<p style='color:#cc0000'>$error</p>";
     }
