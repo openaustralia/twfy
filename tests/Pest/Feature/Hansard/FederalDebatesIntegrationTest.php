@@ -169,6 +169,34 @@ describe('GET /debates/?id=', function () {
         });
     });
 
+    describe('when it names a day', function () {
+        it('lists its proceedings', function () {
+            expect(MemberPageStubs::get('/debates/?d=2036-03-04')->getContent())->toContain('>Made-up Statements</a>');
+        });
+
+        it('lists their topics', function () {
+            expect(MemberPageStubs::get('/debates/?d=2036-03-04')->getContent())->toContain('>Made-up Anniversary</a>');
+        });
+
+        it('shows how each topic began', function () {
+            expect(MemberPageStubs::get('/debates/?d=2036-03-04')->getContent())->toContain('I move that the made-up bill be read a second time.');
+        });
+
+        it('answers 404 for a day with none', function () {
+            expect(MemberPageStubs::get('/debates/?d=2036-03-05')->getStatusCode())->toBe(404);
+        });
+
+        it('answers 404 for no such date', function () {
+            expect(MemberPageStubs::get('/debates/?d=2036-02-31')->getStatusCode())->toBe(404);
+        });
+    });
+
+    describe('when the item is in a day', function () {
+        it('links its date to the day', function () {
+            expect(($this->page)('2036-03-04.3.2'))->toContain('href="/debates/?d=2036-03-04"');
+        });
+    });
+
     describe('when the item has moved', function () {
         it('sends people on, keeping their search', function () {
             expect(MemberPageStubs::get('/debates/?id=2036-03-04.2.9&s=bill')->headers->get('Location'))->toBe('http://localhost/debates/?id=2036-03-04.3.2&s=bill');

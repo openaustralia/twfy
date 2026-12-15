@@ -31,7 +31,7 @@ $about = 'This is a transcript of what was said in the ' . $house->title() . ' o
 <ol class="!m-0 flex list-none flex-wrap items-center gap-x-2 gap-y-1 !p-0">
 <li class="!m-0"><a href="{{ route('hansard', ['house' => $house->hansardKey()], false) }}" class="!text-white !no-underline hover:!underline">{{ $house->title() }}</a></li>
 <li class="!m-0" aria-hidden="true">·</li>
-<li class="!m-0"><a href="{{ $weekUrl }}" class="!text-white !no-underline hover:!underline">{{ $date->format('l j F Y') }}</a></li>
+<li class="!m-0"><a href="{{ $dayUrl }}" class="!text-white !no-underline hover:!underline">{{ $date->format('l j F Y') }}</a></li>
 <li class="!m-0" aria-hidden="true">·</li>
 <li class="!m-0"><a href="{{ $section['url'] }}" class="!text-white !no-underline hover:!underline">{{ $section['title'] }}</a></li>
 <li class="!m-0" aria-hidden="true">&rsaquo;</li>

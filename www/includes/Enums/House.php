@@ -2,6 +2,7 @@
 
 namespace OpenAustralia\TWFY\Enums;
 
+use Illuminate\Support\Carbon;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Parliament\MemberHouse;
 use OpenAustralia\TWFY\Parliament\MemberUrls;
@@ -130,6 +131,16 @@ enum House: int implements MemberHouse {
             self::Representatives => '/debates/',
             self::Senate => '/senate/',
         } . '?id=' . $id;
+    }
+
+    /**
+     * The address of its debates on a day, as a list of what it debated.
+     */
+    public function dayUrl(Carbon $date): string {
+        return match ($this) {
+            self::Representatives => '/debates/',
+            self::Senate => '/senate/',
+        } . '?d=' . $date->toDateString();
     }
 
     /**

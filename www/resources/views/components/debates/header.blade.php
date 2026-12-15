@@ -1,4 +1,4 @@
-{{-- The top of a federal debates page: breadcrumbs, then in its house's colours the flag, the house, a lead line with who spoke, and links to nearby pages, each a [label, url] pair. --}}
+{{-- The top of a federal debates page: breadcrumbs, whose date is the day's page unless this is it, then in its house's colours the flag, the house, a lead line with who spoke, and links to nearby pages, each a [label, url] pair. --}}
 @props(['house', 'date', 'lead' => null, 'people' => [], 'trail' => [], 'links' => []])
 @php
 $theme = \OpenAustralia\TWFY\Http\HouseTheme::for($house);
@@ -9,7 +9,7 @@ $friday = $monday->copy()->addDays(4)->max($date);
 $crumbs = [
     ['Parliament debates', route('hansard', [], false)],
     [$house->title(), route('hansard', ['house' => $house->hansardKey()], false)],
-    [$date->format('j F Y'), $weekUrl],
+    [$date->format('j F Y'), $trail === [] ? null : $house->dayUrl($date)],
     ...$trail,
 ];
 $links[] = ['Debates in the week of ' . $monday->format($monday->year === $friday->year ? 'l j F' : 'l j F Y') . ' until ' . $friday->format('l j F Y'), $weekUrl];

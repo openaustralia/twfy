@@ -6,6 +6,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use OpenAustralia\TWFY\Debates\DebatesHouse;
@@ -16,13 +17,15 @@ use OpenAustralia\TWFY\Debates\SpeechText;
 use OpenAustralia\TWFY\Enums\HansardType;
 use OpenAustralia\TWFY\Enums\House;
 use OpenAustralia\TWFY\Http\HouseTheme;
+use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Gidredirect;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Support\StoredText;
 
 /**
- * One item of the federal Parliament's debates, at /debates/?id= or /senate/?id=: a proceeding, a topic or a speech.
+ * A day of the federal Parliament's debates, at /debates/?d= or /senate/?d=, or one item of them, at ?id=: a
+ * proceeding, a topic or a speech.
  */
 class FederalDebatesController {
 
@@ -41,9 +44,14 @@ class FederalDebatesController {
     }
 
     /**
-     * A proceeding lists its topics, a topic shows its speeches, and a speech is shown on its own.
+     * A day lists its proceedings, a proceeding lists its topics, a topic shows its speeches, and a speech is shown on
+     * its own.
      */
     private function show(Request $request, House $house): View|RedirectResponse {
+        if ($request->filled('d')) {
+            return $this->day($house, (string) $request->query('d'));
+        }
+
         $id = (string) $request->query('id', '');
         abort_if($id === '', 404);
 
@@ -60,17 +68,8 @@ class FederalDebatesController {
         $sections = $this->sections($section);
         $title = $this->text($section);
         $first = $sections->first(fn (Hansard $heading): bool => $this->text($heading) === $title) ?? $section;
-        $debatesHouse = collect(DebatesHouse::federal())->firstWhere('key', $house->hansardKey());
-        $common = [
-            'page' => $house === House::Senate ? 'lordsdebates' : 'debates',
-            'house' => $house,
-            'theme' => HouseTheme::for($house),
-            'date' => $date,
-            'weekUrl' => route('hansard', ['house' => $house->hansardKey(), 'week' => $date->toDateString()], false),
+        $common = $this->common($house, $date) + [
             'section' => ['title' => $title, 'url' => $house->debateUrl($first->anchor)],
-            'isProof' => Hansard::onDay($house->debatesMajor(), $date->toDateString())->where('proof', true)->exists(),
-            'week' => SittingWeek::around([$debatesHouse], $debatesHouse, $date, ExpectedSittings::federal()),
-            'debatesHouse' => $debatesHouse,
         ];
 
         if ($item->type === HansardType::MajorHeading) {
@@ -78,6 +77,79 @@ class FederalDebatesController {
         }
 
         return $this->topic($request, $house, $item, $common);
+    }
+
+    /**
+     * What every page of a house's debates on a day is given.
+     *
+     * @return array<string, mixed>
+     *   The values, by name.
+     */
+    private function common(House $house, Carbon $date): array {
+        $debatesHouse = collect(DebatesHouse::federal())->firstWhere('key', $house->hansardKey());
+        return [
+            'page' => $house === House::Senate ? 'lordsdebates' : 'debates',
+            'house' => $house,
+            'theme' => HouseTheme::for($house),
+            'date' => $date,
+            'dayUrl' => $house->dayUrl($date),
+            'isProof' => Hansard::onDay($house->debatesMajor(), $date->toDateString())->where('proof', true)->exists(),
+            'week' => SittingWeek::around([$debatesHouse], $debatesHouse, $date, ExpectedSittings::federal()),
+            'debatesHouse' => $debatesHouse,
+        ];
+    }
+
+    /**
+     * A sitting day as a contents list: each proceeding in order, with its topics, who spoke and how each began.
+     *
+     * @param \OpenAustralia\TWFY\Enums\House $house
+     *   The house.
+     * @param string $day
+     *   The day, as YYYY-MM-DD.
+     */
+    private function day(House $house, string $day): View {
+        abort_unless(preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $day, $parts) && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]), 404);
+        $date = Carbon::parse($day);
+        $rows = Hansard::onDay($house->debatesMajor(), $date->toDateString())
+          ->orderBy('hpos')
+          ->get(['epobject_id', 'gid', 'htype', 'section_id', 'subsection_id', 'speaker_id', 'hpos']);
+        abort_if($rows->isEmpty(), 404);
+
+        $headings = $rows->whereIn('htype', [HansardType::MajorHeading->value, HansardType::MinorHeading->value]);
+        $titles = Epobject::whereIn('epobject_id', $headings->pluck('epobject_id'))->pluck('body', 'epobject_id');
+        $said = $rows->whereIn('htype', [HansardType::Speech->value, HansardType::Procedural->value])->groupBy('subsection_id');
+        $openings = Epobject::whereIn('epobject_id', $said->map(fn (Collection $items): int => $items->first()->epobject_id))->pluck('body', 'epobject_id');
+        $members = $this->members($rows);
+        $entry = function (Hansard $heading) use ($house, $titles, $said, $openings, $members): array {
+            $items = $said->get($heading->epobject_id, collect());
+            $speeches = $items->where('htype', HansardType::Speech->value);
+            $opening = $items->isEmpty() ? '' : StoredText::plain((string) ($openings[$items->first()->epobject_id] ?? ''));
+            return [
+                'id' => $heading->anchor,
+                'title' => StoredText::plain((string) ($titles[$heading->epobject_id] ?? '')) ?: 'Proceedings',
+                'url' => $house->debateUrl($heading->anchor),
+                'speeches' => $speeches->count(),
+                'people' => People::from($speeches, $members),
+                'opening' => Str::limit($opening, 200, '…', true),
+            ];
+        };
+        $topics = $headings->where('htype', HansardType::MinorHeading->value)->groupBy('section_id');
+        $sections = $headings->where('htype', HansardType::MajorHeading->value)->map(fn (Hansard $section): array => $entry($section) + [
+            'topics' => $topics->get($section->epobject_id, collect())->map($entry)->values()->all(),
+        ])->values()->all();
+
+        $spoken = $rows->where('htype', HansardType::Speech->value);
+        $sitting = fn (string $side): ?Carbon => ($found = Hansard::where('major', $house->debatesMajor())->where('hdate', $side, $date->toDateString())->{$side === '<' ? 'max' : 'min'}('hdate')) ? Carbon::parse($found) : null;
+        $link = fn (?Carbon $other): ?array => $other ? ['title' => $other->format('l j F Y'), 'url' => $house->dayUrl($other)] : null;
+
+        return view('debates.day', $this->common($house, $date) + [
+            'metadata' => ['title' => e("{$house->title()} debates: " . $date->format('j M Y'))],
+            'sections' => $sections,
+            'speeches' => $spoken->count(),
+            'people' => People::from($spoken, $members),
+            'previous' => $link($sitting('<')),
+            'next' => $link($sitting('>')),
+        ]);
     }
 
     /**
