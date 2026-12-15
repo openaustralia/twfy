@@ -12,6 +12,7 @@
 static const char rcsid[] = "$Id: run-with-lockfile.c,v 1.1 2006/04/27 14:20:20 twfy-live Exp $";
 
 #include <sys/types.h>
+#include <sys/wait.h>
 
 #include <errno.h>
 #include <fcntl.h>
@@ -119,8 +120,18 @@ int main(int argc, char *argv[]) {
     } else if (n == 127 && errno != 0) {
         fprintf(stderr, "run-with-lockfile: /bin/sh: %s\n", strerror(errno));
         n = 101;
+    } else if (WIFEXITED(n)) {
+        /* system() returns a wait status. The process exit code keeps only
+           the low 8 bits, so a normal failure (1 becomes 256) was reported
+           as success. Return the command's own status. */
+        n = WEXITSTATUS(n);
+    } else if (WIFSIGNALED(n)) {
+        fprintf(stderr, "run-with-lockfile: %s: killed by signal %d\n", command, WTERMSIG(n));
+        n = 128 + WTERMSIG(n);
+    } else {
+        fprintf(stderr, "run-with-lockfile: %s: unexpected status %d\n", command, n);
+        n = 101;
     }
-    /* else n is the return code of the command... */
 
     close(fd);
 
