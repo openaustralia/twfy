@@ -90,6 +90,34 @@ function api_log_call(string $key): void {
 }
 
 /**
+ * The key a request sent, in an Authorization: Bearer header or the key parameter, or null if it sent none.
+ *
+ * @throws \UnexpectedValueException
+ *   When the header and the parameter give different keys.
+ */
+function api_request_key(): ?string {
+    $fromHeader = api_bearer_token();
+    $fromParameter = trim((string) get_http_var('key'));
+    $fromParameter = $fromParameter === '' ? null : $fromParameter;
+    if ($fromHeader !== null && $fromParameter !== null && !hash_equals($fromHeader, $fromParameter)) {
+        throw new \UnexpectedValueException('The Authorization header and the key parameter give different API keys.');
+    }
+    return $fromHeader ?? $fromParameter;
+}
+
+/**
+ * The token in the request's Authorization: Bearer header, or null if it has none.
+ */
+function api_bearer_token(): ?string {
+    $header = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+    // mod_php leaves the header out of $_SERVER.
+    if ($header === '' && function_exists('getallheaders')) {
+        $header = array_change_key_case(getallheaders())['authorization'] ?? '';
+    }
+    return preg_match('/^Bearer\s+(\S+)$/i', trim($header), $matches) ? $matches[1] : null;
+}
+
+/**
  *
  */
 function api_check_key($key) {

@@ -17,6 +17,9 @@
   ],
   "security": [
     {
+      "keyInHeader": []
+    },
+    {
       "keyInQuery": []
     }
   ],
@@ -210,6 +213,11 @@
   },
   "components": {
     "securitySchemes": {
+      "keyInHeader": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Your API key, as Authorization: Bearer KEY. If you also send the key parameter, both must give the same key."
+      },
       "keyInQuery": {
         "type": "apiKey",
         "in": "query",

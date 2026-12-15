@@ -82,6 +82,39 @@ describe('the key', function () {
         });
     });
 
+    describe('in an Authorization header', function () {
+        it('works', function () {
+            $reply = ApiServer::get('/api/getSenators', [], ['Authorization' => 'Bearer ' . ApiFixtures::KEY]);
+
+            expect(json_decode($reply['body'], true)[0]['full_name'])->toBe('Sam Senatorspec');
+        });
+
+        it('works with the same key as a parameter', function () {
+            $reply = ApiServer::get('/api/getSenators', ['key' => ApiFixtures::KEY], ['Authorization' => 'Bearer ' . ApiFixtures::KEY]);
+
+            expect(json_decode($reply['body'], true)[0]['full_name'])->toBe('Sam Senatorspec');
+        });
+
+        it('is refused when unknown', function () {
+            $reply = ApiServer::get('/api/getSenators', [], ['Authorization' => 'Bearer apispecUnknownAaaaaaaaaa']);
+
+            expect([$reply['status'], json_decode($reply['body'], true)])->toBe([401, ['error' => 'Invalid API key.']]);
+        });
+
+        it('is refused when the parameter gives a different key', function () {
+            $reply = ApiServer::get('/api/getSenators', ['key' => ApiFixtures::SECOND_KEY], ['Authorization' => 'Bearer ' . ApiFixtures::KEY]);
+
+            expect([$reply['status'], json_decode($reply['body'], true)])
+              ->toBe([400, ['error' => 'The Authorization header and the key parameter give different API keys.']]);
+        });
+
+        it('is ignored when it is not Bearer', function () {
+            $reply = ApiServer::get('/api/getSenators', [], ['Authorization' => 'Basic ' . base64_encode('someone:secret')]);
+
+            expect($reply['status'])->toBe(401);
+        });
+    });
+
     describe('in a call that is logged', function () {
         beforeEach(function () {
             ApiStat::where('api_key', ApiFixtures::KEY)->delete();
