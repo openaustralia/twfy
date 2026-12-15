@@ -27,7 +27,8 @@ class StateDebatesController {
         $houses = array_map(DebatesHouse::forChamber(...), $parliament->chambers());
         $only = $request->house($houses);
 
-        $week = SittingWeek::around($houses, $only, $request->week());
+        $opened = $request->week();
+        $week = SittingWeek::around($houses, $only, $opened);
         $shown = $only ? [$only] : $houses;
         $title = $week?->title($parliament->parliamentName(), $shown) ?? $parliament->parliamentName() . ' debates';
 
@@ -39,6 +40,7 @@ class StateDebatesController {
             'houses' => $houses,
             'only' => $only,
             'week' => $week,
+            'opened' => $opened,
         ]);
     }
 
