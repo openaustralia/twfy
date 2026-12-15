@@ -150,6 +150,10 @@ describe('GET /debates/?id=', function () {
             expect(($this->page)('2036-03-04.3.2'))->toContain('href="/debates/?id=2036-03-04.3.3"');
         });
 
+        it('keeps legacy links to a speech', function () {
+            expect(($this->page)('2036-03-04.3.2'))->toContain('id="g3.3"');
+        });
+
         it('marks an unnamed interjection', function () {
             expect(($this->page)('2036-03-04.3.2'))->toContain('Unidentified interjection');
         });

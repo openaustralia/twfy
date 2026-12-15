@@ -1,4 +1,4 @@
-{{-- One federal speech. $speech is a Hansard row with its speaker loaded, $body its HTML, already escaped by the loader, $showTime whether to show when it was said, and $topicUrl the whole debate's address, if there is one. --}}
+{{-- One federal speech. $speech is a Hansard row with its speaker loaded, $body its HTML, already escaped by the loader, $showTime whether to show when it was said, and $topicUrl the whole debate's address, if there is one. The g anchor is where legacy links to the speech point. --}}
 @php
 $speaker = $speech->speaker;
 $profile = $speaker?->profile_url;
@@ -17,6 +17,7 @@ $about = $speaker ? implode(', ', array_filter([$speaker->isPresidingOfficer() ?
 <div class="h-16 w-16 flex-shrink-0 rounded-full bg-slate-200"></div>
 @endif
 <div class="min-w-0 flex-grow">
+<span id="g{{ \Illuminate\Support\Str::after($speech->anchor, '.') }}" class="block scroll-mt-16"></span>
 @if ($speaker)
 <p class="mb-3 text-lg">
 <a href="{{ $profile }}" class="font-bold !text-slate-900 !underline hover:!no-underline">{{ $speaker->full_name }}</a>
