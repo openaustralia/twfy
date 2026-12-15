@@ -1,5 +1,5 @@
-{{-- A week of a parliament's debates: each day with the houses that sat and who spoke, opening to each house's proceedings. --}}
-@props(['week', 'houses', 'only', 'url'])
+{{-- A week of a parliament's debates: each day with the houses that sat and who spoke, opening to each house's proceedings. The day asked for, $opened, starts open. --}}
+@props(['week', 'houses', 'only', 'url', 'opened' => null])
 @php
 $two = count($houses) > 1;
 $colours = fn ($house): array => $house->upper
@@ -46,7 +46,7 @@ $sitting = $week ? $week->days->filter(fn (array $day): bool => $day['houses'] !
 @foreach ($week->days as $day)
 @if ($day['houses'] !== [])
 <li class="!m-0 border-0 border-b border-solid border-slate-200 py-4">
-<details class="group">
+<details class="group" @if ($opened && $day['date']->isSameDay($opened)) open @endif>
 <summary class="flex cursor-pointer list-none flex-wrap items-center gap-x-6 gap-y-3 [&::-webkit-details-marker]:hidden">
 <span class="min-w-0 flex-[1_1_260px]">
 <span class="-ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-md border border-solid border-slate-300 bg-white py-0 pl-1 pr-3 text-[19px] font-bold text-slate-900 group-open:bg-slate-100">

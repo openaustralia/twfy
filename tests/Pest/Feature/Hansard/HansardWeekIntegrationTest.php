@@ -109,6 +109,14 @@ describe('GET /hansard', function () {
         expect(($this->page)('?week=2036-03-04'))->toContain('href="/debates/?id=2036-03-04.3.1"');
     });
 
+    it('opens the day asked for', function () {
+        expect(($this->page)('?week=2036-03-04'))->toMatch('/<details class="group"\s+open\s*>/');
+    });
+
+    it('opens no day without one', function () {
+        expect(($this->page)(''))->not->toMatch('/<details class="group"\s+open\s*>/');
+    });
+
     it('lists a debate\'s topics', function () {
         expect(($this->page)('?week=2036-03-04'))->toContain('>Made-up Second Reading</a>');
     });
