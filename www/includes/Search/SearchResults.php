@@ -97,9 +97,11 @@ final readonly class SearchResults {
         $start = max(0, $engine->position_of_first_word($text) - self::EXTRACT_LENGTH / 2);
 
         $federal = $item->major < SearchableHouses::FIRST_STATE_MAJOR;
-        $url = $federal
-          ? $house->proceedingUrl($date, $item) . ($words !== '' ? '&s=' . urlencode($words) : '')
-          : $house->topicUrl($date, $item) . ($isHeading ? '' : '#' . $item->anchor);
+        $url = match (true) {
+            $federal => $house->proceedingUrl($date, $item) . ($words !== '' ? '&s=' . urlencode($words) : ''),
+            $item->type === HansardType::MajorHeading => $house->proceedingUrl($date, $item),
+            default => $house->topicUrl($date, $item) . '#' . $item->anchor,
+        };
 
         return [
             'item' => $item,
