@@ -55,6 +55,11 @@ describe('GET /debates/?id=', function () {
         $later = federal_debates_spec_item(1, '9.1', 10, 'Made-up Bills', 10);
         $levy = federal_debates_spec_item(1, '9.2', 11, 'Made-up Levy Bill 2036; Second Reading', 11, $later);
         federal_debates_spec_item(1, '9.3', 12, '<p>A made-up levy.</p>', 12, $later, $levy);
+        $petitions = federal_debates_spec_item(1, '11.1', 10, 'Made-up Petitions', 13);
+        federal_debates_spec_item(1, '11.2', 12, '<p>A made-up petition.</p>', 14, $petitions, $petitions);
+        federal_debates_spec_item(1, '11.3', 13, '<p>Made-up debate adjourned.</p>', 15, $petitions, $petitions);
+        $response = federal_debates_spec_item(1, '11.4', 11, 'Made-up Petition Response', 16, $petitions);
+        federal_debates_spec_item(1, '11.5', 12, '<p>A made-up response.</p>', 17, $petitions, $response);
         Gidredirect::create(['gid_from' => 'uk.org.publicwhip/debate/2036-03-04.2.9', 'gid_to' => 'uk.org.publicwhip/debate/2036-03-04.3.2', 'hdate' => '2036-03-04', 'major' => 1]);
         $this->page = fn (string $id): string => MemberPageStubs::get('/debates/?id=' . $id)->getContent();
     });
@@ -89,6 +94,24 @@ describe('GET /debates/?id=', function () {
     describe('when the proceeding has one topic', function () {
         it('lists it', function () {
             expect(($this->page)('2036-03-04.7.1'))->toContain('>Made-up Anniversary</a>');
+        });
+    });
+
+    describe('when the proceeding has text under no topic', function () {
+        it('shows its speeches', function () {
+            expect(($this->page)('2036-03-04.11.1'))->toContain('A made-up petition.');
+        });
+
+        it('shows its procedural text', function () {
+            expect(($this->page)('2036-03-04.11.1'))->toContain('Made-up debate adjourned.');
+        });
+
+        it('still lists its topics', function () {
+            expect(($this->page)('2036-03-04.11.1'))->toContain('>Made-up Petition Response</a>');
+        });
+
+        it('counts its speeches', function () {
+            expect(($this->page)('2036-03-04.11.1'))->toContain('1 topic · 2 speeches');
         });
     });
 

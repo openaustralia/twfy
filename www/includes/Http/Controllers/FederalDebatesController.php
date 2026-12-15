@@ -74,7 +74,7 @@ class FederalDebatesController {
         ];
 
         if ($item->type === HansardType::MajorHeading) {
-            return $this->proceeding($house, $sections, $common);
+            return $this->proceeding($request, $house, $sections, $common);
         }
 
         return $this->topic($request, $house, $item, $common);
@@ -84,7 +84,10 @@ class FederalDebatesController {
      * A proceeding, such as Bills, as a list of its topics, with who spoke in each.
      *
      * A house can take up the same proceeding several times in a day, so this gathers every heading of that name.
+     * Speeches and procedural text under no topic are shown in full, in their place among the topics.
      *
+     * @param \Illuminate\Http\Request $request
+     *   The request, with any member to mark.
      * @param \OpenAustralia\TWFY\Enums\House $house
      *   The house.
      * @param \Illuminate\Support\Collection<int, \OpenAustralia\TWFY\Models\Hansard> $sections
@@ -92,7 +95,7 @@ class FederalDebatesController {
      * @param array<string, mixed> $common
      *   What every debate page is given.
      */
-    private function proceeding(House $house, Collection $sections, array $common): View {
+    private function proceeding(Request $request, House $house, Collection $sections, array $common): View {
         $title = $common['section']['title'];
         $same = $sections->filter(fn (Hansard $heading): bool => $this->text($heading) === $title);
         $rows = Hansard::whereIn('section_id', $same->pluck('epobject_id'))
@@ -103,6 +106,26 @@ class FederalDebatesController {
         $titles = Hansard::with('epobject')->whereIn('epobject_id', $headings->pluck('epobject_id'))->get()->keyBy('epobject_id');
         $speeches = $rows->where('htype', HansardType::Speech->value)->groupBy('subsection_id');
         $members = $this->members($rows);
+        $direct = Hansard::whereIn('section_id', $same->pluck('epobject_id'))
+          ->whereColumn('subsection_id', 'section_id')
+          ->whereIn('htype', [HansardType::Speech->value, HansardType::Procedural->value])
+          ->with(['epobject', 'speaker'])
+          ->orderBy('hpos')
+          ->get();
+        $topics = $headings->map(fn (Hansard $topic): array => [
+            'hpos' => $topic->hpos,
+            'title' => $this->text($titles[$topic->epobject_id]),
+            'url' => $house->debateUrl($topic->anchor),
+            'speeches' => $speeches->get($topic->epobject_id, collect())->count(),
+            'people' => People::from($speeches->get($topic->epobject_id, collect()), $members),
+        ]);
+        $entries = $topics->map(fn (array $topic): array => ['hpos' => $topic['hpos'], 'topic' => $topic])
+          ->concat($direct->map(fn (Hansard $item): array => ['hpos' => $item->hpos, 'item' => $item]))
+          ->sortBy('hpos')
+          ->chunkWhile(fn (array $entry, int $key, Collection $chunk): bool => isset($entry['topic']) === isset($chunk->last()['topic']))
+          ->map(fn (Collection $chunk): array => ['topics' => isset($chunk->first()['topic']), 'entries' => $chunk->pluck(isset($chunk->first()['topic']) ? 'topic' : 'item')->all()])
+          ->values()
+          ->all();
 
         $names = $sections->unique(fn (Hansard $heading): string => $this->text($heading))->values();
         $position = $names->search(fn (Hansard $heading): bool => $this->text($heading) === $title);
@@ -111,12 +134,12 @@ class FederalDebatesController {
         return view('debates.proceeding', $common + [
             'metadata' => ['title' => e("{$house->title()}: $title: " . $common['date']->format('j M Y'))],
             'title' => $title,
-            'topics' => $headings->map(fn (Hansard $topic): array => [
-                'title' => $this->text($titles[$topic->epobject_id]),
-                'url' => $house->debateUrl($topic->anchor),
-                'speeches' => $speeches->get($topic->epobject_id, collect())->count(),
-                'people' => People::from($speeches->get($topic->epobject_id, collect()), $members),
-            ])->all(),
+            'topics' => $topics->all(),
+            'entries' => $entries,
+            'direct' => $direct->where('htype', HansardType::Speech->value)->count(),
+            'bodies' => SpeechText::for($direct, '', $request->query('ug') != 1),
+            'highlight' => $this->highlight($request),
+            'topicUrl' => $common['section']['url'],
             'previous' => $position > 0 ? $link($names[$position - 1]) : null,
             'next' => $link($names->get($position + 1)),
         ]);
