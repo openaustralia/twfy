@@ -4,7 +4,7 @@
 @php
 $pageUrl = fn (int $number): string => request()->fullUrlWithQuery(['p' => $number > 1 ? $number : null]);
 $lastPage = $results ? max(1, (int) ceil($results->total / $perPage)) : 1;
-$avatar = function ($member, string $size): string {
+$avatar = function (\OpenAustralia\TWFY\Models\Member $member, string $size): string {
     $box = $size === 'large' ? 'h-14 w-14 text-base' : 'h-10 w-10 text-sm';
     if ($member->avatar_url) {
         return '<img src="' . e($member->avatar_url) . '" alt="" class="' . $box . ' flex-none rounded-full bg-slate-200 object-cover object-top">';
