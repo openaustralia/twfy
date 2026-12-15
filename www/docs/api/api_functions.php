@@ -167,6 +167,8 @@ function api_output($arr, $last_mod = null) {
  *
  */
 function api_header($o, $last_mod = null) {
+    // The API is public and read-only, so any website may call it from a browser.
+    header('Access-Control-Allow-Origin: *');
     if ($last_mod && array_key_exists('HTTP_IF_MODIFIED_SINCE', $_SERVER)) {
         $t = cond_parse_http_date($_SERVER['HTTP_IF_MODIFIED_SINCE']);
         if (isset($t) && $t >= $last_mod) {

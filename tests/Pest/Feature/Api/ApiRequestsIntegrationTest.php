@@ -226,6 +226,16 @@ describe('caching', function () {
     })->skip('Answers 200 with the data. api_header() calls cond_parse_http_date(), which is defined in neither twfy nor phplib; not yet traced why no error shows.');
 });
 
+describe('a call from another website', function () {
+    it('may read a result', function () {
+        expect(api_spec_call('getSenators')['headers']['access-control-allow-origin'] ?? null)->toBe('*');
+    });
+
+    it('may read an error', function () {
+        expect(ApiServer::get('/api/getSenators')['headers']['access-control-allow-origin'] ?? null)->toBe('*');
+    });
+});
+
 describe('the documentation', function () {
     it('needs no key', function () {
         expect(ApiServer::get('/api/docs/getDebates')['body'])->toContain('getDebates function');
