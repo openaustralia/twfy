@@ -10,6 +10,7 @@ require_once __DIR__ . '/../../../../www/includes/utility.php';
 require_once __DIR__ . '/../../Support/MemberPageStubs.php';
 
 use Illuminate\Support\Carbon;
+use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Hansard;
 
@@ -148,5 +149,54 @@ describe('GET /senate/?y=', function () {
 
     it('answers 404 for no such year', function () {
         expect(MemberPageStubs::get('/senate/?y=36')->getStatusCode())->toBe(404);
+    });
+});
+
+describe('GET /hansard/?state=', function () {
+    beforeEach(function () {
+        MemberPageStubs::bind();
+        hansard_year_spec_heading(1, '2036-03-04', 'Made-up Bill 2036');
+        hansard_year_spec_heading(201, '2036-03-05', 'Made-up State Bill 2036');
+        $this->page = fn (string $query): string => MemberPageStubs::get('/hansard/' . $query)->getContent();
+    });
+
+    afterEach(function () {
+        laravel_spec_new_request();
+    });
+
+    describe('with state parliaments on', function () {
+        beforeEach(function () {
+            UserFeatures::setSite(UserFeatures::STATE_PARLIAMENTS, true);
+        });
+
+        it('offers each state', function () {
+            expect(($this->page)('?year=2036'))->toContain('href="http://localhost/hansard?state=vic&amp;year=2036"');
+        });
+
+        it('offers no state not loaded', function () {
+            expect(($this->page)('?year=2036'))->not->toContain('state=qld');
+        });
+
+        it('links to its day pages', function () {
+            expect(($this->page)('?state=nsw&year=2036'))->toContain('href="/states/nsw/assembly/2036-03-05"');
+        });
+
+        it('leaves out the federal days', function () {
+            expect(($this->page)('?state=nsw&year=2036'))->not->toContain('href="/debates/?d=2036-03-04"');
+        });
+
+        it('answers 404 for a state not loaded', function () {
+            expect(MemberPageStubs::get('/hansard/?state=qld')->getStatusCode())->toBe(404);
+        });
+    });
+
+    describe('with state parliaments off', function () {
+        it('offers no states', function () {
+            expect(($this->page)('?year=2036'))->not->toContain('state=nsw');
+        });
+
+        it('answers 404', function () {
+            expect(MemberPageStubs::get('/hansard/?state=nsw')->getStatusCode())->toBe(404);
+        });
     });
 });
