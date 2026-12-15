@@ -177,6 +177,32 @@ class HansardSearchLoaderIntegrationTest extends TransactionalTestCase {
     }
 
     /**
+     * The helper stores no section or subsection row for the speech, as happens in production (#941).
+     */
+    public function test_a_speech_whose_headings_are_missing_has_an_empty_parent_heading(): void {
+        $this->assertSame('', $this->search(900215, 12)['rows'][0]['parent']['body']);
+    }
+
+    /**
+     *
+     */
+    public function test_a_speech_whose_subsection_is_missing_takes_the_section_heading(): void {
+        Epobject::create(['epobject_id' => 900200, 'body' => 'Example Bill 2026', 'type' => 1]);
+        Hansard::create([
+            'epobject_id' => 900200,
+            'gid' => 'uk.org.publicwhip/debate/2026-03-08.900200.1',
+            'htype' => 10,
+            'major' => 1,
+            'section_id' => 0,
+            'subsection_id' => 0,
+            'hpos' => 1,
+            'hdate' => '2026-03-08',
+        ]);
+
+        $this->assertSame('Example Bill 2026', $this->search(900216, 12)['rows'][0]['parent']['body']);
+    }
+
+    /**
      *
      */
     public function test_json_output_quotes_the_integer_columns_for_search_results(): void {
