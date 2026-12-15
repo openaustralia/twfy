@@ -16,6 +16,12 @@ $avatar = function ($member, string $size): string {
 <div class="space-y-6">
 <x-card>
 @include('search.form')
+<details class="mt-4 text-sm leading-relaxed text-slate-600 [&_code]:rounded [&_code]:bg-slate-100 [&_code]:px-1 [&_code]:text-slate-800 [&_li]:!my-1 [&_li]:!text-sm [&_ul]:!m-0 [&_ul]:!list-disc [&_ul]:!pl-5">
+<summary class="w-fit cursor-pointer text-sm font-semibold text-slate-700 hover:text-slate-900">Search tips</summary>
+<div class="mt-2">
+@include('help.search-tips-list')
+</div>
+</details>
 </x-card>
 
 <div class="flex flex-wrap items-start gap-6">
@@ -210,11 +216,6 @@ $avatar = function ($member, string $size): string {
 </ul>
 </x-card>
 @endif
-
-<x-card class="!p-5 text-sm">
-<h3 class="!m-0 text-base font-bold text-slate-900">Search tips</h3>
-@include('help.search-tips')
-</x-card>
 </aside>
 </div>
 </div>
