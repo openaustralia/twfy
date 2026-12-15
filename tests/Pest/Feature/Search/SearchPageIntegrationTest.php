@@ -1,0 +1,104 @@
+<?php
+
+/**
+ * @file
+ * The search page at /search, through Laravel's routes. Search itself is off here, as XAPIANDB is not set.
+ */
+
+require_once __DIR__ . '/../../../bootstrap.php';
+require_once __DIR__ . '/../../../../www/includes/utility.php';
+require_once __DIR__ . '/../../Support/MemberPageStubs.php';
+
+use OpenAustralia\TWFY\Features\UserFeatures;
+use OpenAustralia\TWFY\Models\Member;
+
+uses(TransactionalTestCase::class);
+
+/**
+ * Saves a member with a made-up name.
+ */
+function search_page_spec_member(int $id, int $house, string $last): Member {
+    return Member::create([
+        'member_id' => $id,
+        'house' => $house,
+        'title' => '',
+        'first_name' => 'Quentin',
+        'last_name' => $last,
+        'constituency' => 'Testville',
+        'party' => 'Example Party',
+        'entered_house' => '2030-01-01',
+        'left_house' => '9999-12-31',
+        'person_id' => $id + 100,
+    ]);
+}
+
+describe('GET /search', function () {
+    beforeEach(function () {
+        MemberPageStubs::bind();
+        $this->page = fn (string $query): string => MemberPageStubs::get('/search/' . $query)->getContent();
+    });
+
+    afterEach(function () {
+        MemberPageStubs::restoreVisitor();
+        laravel_spec_new_request();
+    });
+
+    describe('without words', function () {
+        it('gives tips on searching', function () {
+            expect(($this->page)(''))->toContain('Tips for searching');
+        });
+    });
+
+    describe('with a date', function () {
+        it('goes to that day', function () {
+            expect(MemberPageStubs::get('/search/?s=4+March+2036')->headers->get('Location'))->toBe('http://localhost/hansard?d=2036-03-04');
+        });
+    });
+
+    describe('with words', function () {
+        it('offers the federal houses', function () {
+            expect(($this->page)('?s=budget'))->toContain('value="federal-senate"');
+        });
+
+        it('offers no state', function () {
+            expect(($this->page)('?s=budget'))->not->toContain('value="nsw"');
+        });
+
+        it('keeps the houses chosen', function () {
+            expect(($this->page)('?s=budget&in[]=federal-senate'))->toContain('value="federal-senate" checked');
+        });
+
+        it('says search is off', function () {
+            expect(($this->page)('?s=budget'))->toContain('isn’t available');
+        });
+
+        it('finds a federal member by name', function () {
+            search_page_spec_member(900001, 1, 'Zyxspec');
+            expect(($this->page)('?s=zyxspec'))->toContain('Quentin Zyxspec');
+        });
+
+        it('leaves out a state member', function () {
+            search_page_spec_member(900002, 3, 'Zyxspec');
+            expect(($this->page)('?s=zyxspec'))->not->toContain('Quentin Zyxspec');
+        });
+
+        it('offers a postcode lookup', function () {
+            expect(($this->page)('?s=2000'))->toContain('/mp/?pc=2000');
+        });
+    });
+
+    describe('with state parliaments on', function () {
+        beforeEach(function () {
+            UserFeatures::setSite(UserFeatures::STATE_PARLIAMENTS, true);
+        });
+
+        it('offers the loaded states', function () {
+            expect(($this->page)('?s=budget'))->toContain('value="nsw-council"');
+        });
+
+        it('finds a state member by name', function () {
+            search_page_spec_member(900002, 3, 'Zyxspec');
+            expect(($this->page)('?s=zyxspec'))->toContain('Quentin Zyxspec');
+        });
+    });
+});

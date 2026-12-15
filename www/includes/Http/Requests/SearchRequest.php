@@ -1,0 +1,80 @@
+<?php
+
+namespace OpenAustralia\TWFY\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+/**
+ * What a search can ask for: words, a person, a page, an order and the parliaments or houses to look in. Old links'
+ * section= and groupby= still work, as the search engine reads them as part of the words.
+ */
+class SearchRequest extends FormRequest {
+
+    /**
+     * @return array<string, list<string>>
+     *   Rules for each query parameter. The methods below read them leniently, as a search page answers anything.
+     */
+    public function rules(): array {
+        return [];
+    }
+
+    /**
+     * The words searched for, with any markup taken out.
+     */
+    public function words(): string {
+        return trim(strip_tags((string) $this->query('s', '')));
+    }
+
+    /**
+     * The person whose speeches to search, or null.
+     */
+    public function person(): ?int {
+        $pid = (string) $this->query('pid', '');
+        return ctype_digit($pid) ? (int) $pid : null;
+    }
+
+    /**
+     * The words as the search engine reads them: with the person, and the old section= and groupby= parameters.
+     */
+    public function searchString(): string {
+        $parts = [$this->words()];
+        if ($this->person() !== null) {
+            $parts[] = 'speaker:' . $this->person();
+        }
+        $section = (string) ($this->query('section') ?: $this->query('maj', ''));
+        $groupby = (string) $this->query('groupby', '');
+        foreach (['section' => $section, 'groupby' => $groupby] as $prefix => $value) {
+            if (preg_match('/^[a-z0-9]+$/i', $value) === 1) {
+                $parts[] = "$prefix:$value";
+            }
+        }
+        return trim(implode(' ', array_filter($parts)));
+    }
+
+    /**
+     * The page of results, from 1.
+     */
+    public function page(): int {
+        $page = (string) $this->query('p', '1');
+        return ctype_digit($page) && (int) $page > 0 ? (int) $page : 1;
+    }
+
+    /**
+     * The order of the results: "relevance" for ?o=r, otherwise "date", newest first.
+     */
+    public function order(): string {
+        return $this->query('o') === 'r' ? 'relevance' : 'date';
+    }
+
+    /**
+     * The parliament and house keys chosen with ?in[]=.
+     *
+     * @return list<string>
+     *   The keys, as given.
+     */
+    public function chosen(): array {
+        $in = $this->query('in', []);
+        return array_values(array_filter(is_array($in) ? $in : [$in], 'is_string'));
+    }
+
+}
