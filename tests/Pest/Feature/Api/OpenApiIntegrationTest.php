@@ -21,7 +21,7 @@ beforeAll(fn () => ApiFixtures::create());
 afterAll(fn () => ApiFixtures::remove());
 
 /**
- * The problems with a method's JSON response, as openapi.json describes it, or an empty list if there are none.
+ * The problems with a method's JSON response, as openapi.json describes a response with its status, or an empty list if there are none.
  *
  * @param array<string, string> $query
  *   The query variables, without the key.
@@ -31,8 +31,13 @@ afterAll(fn () => ApiFixtures::remove());
  */
 function openapi_spec_problems(string $method, array $query = []): array {
     $document = json_decode(file_get_contents(OPENAPI_SPEC_FILE), true);
-    $pointer = '/paths/' . str_replace('/', '~1', "/$method") . '/get/responses/200';
-    $response = $document['paths']["/$method"]['get']['responses']['200'];
+    $reply = ApiServer::get("/api/$method", ['key' => ApiFixtures::KEY] + $query);
+    $status = (string) $reply['status'];
+    $response = $document['paths']["/$method"]['get']['responses'][$status] ?? null;
+    if ($response === null) {
+        return ["openapi.json describes no $status response"];
+    }
+    $pointer = '/paths/' . str_replace('/', '~1', "/$method") . "/get/responses/$status";
     if (isset($response['$ref'])) {
         $pointer = substr($response['$ref'], 1);
     }
@@ -42,8 +47,7 @@ function openapi_spec_problems(string $method, array $query = []): array {
     // Otherwise opis fills in the schemas' default values, changing the data it checks.
     $validator->parser()->setOption('allowDefaults', false);
     $validator->resolver()->registerFile(OPENAPI_SPEC_ID, OPENAPI_SPEC_FILE);
-    $body = ApiServer::get("/api/$method", ['key' => ApiFixtures::KEY] + $query)['body'];
-    $result = $validator->validate(json_decode($body), OPENAPI_SPEC_ID . '#' . $pointer);
+    $result = $validator->validate(json_decode($reply['body']), OPENAPI_SPEC_ID . '#' . $pointer);
 
     return $result->isValid() ? [] : array_map(fn ($messages) => implode('; ', $messages), array_values((new ErrorFormatter())->format($result->error())));
 }

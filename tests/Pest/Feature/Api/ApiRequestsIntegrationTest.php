@@ -47,8 +47,8 @@ describe('the key', function () {
               ->toBe(['error' => 'No API key provided. Please see http://www.openaustralia.org/api/key for more information.']);
         });
 
-        it('still answers 200', function () {
-            expect(ApiServer::get('/api/getSenators')['status'])->toBe(200);
+        it('answers 401', function () {
+            expect(ApiServer::get('/api/getSenators')['status'])->toBe(401);
         });
     });
 
@@ -56,11 +56,19 @@ describe('the key', function () {
         it('is refused', function () {
             expect(json_decode(ApiServer::get('/api/getSenators', ['key' => 'apispecUnknownAaaaaaaaaa'])['body'], true))->toBe(['error' => 'Invalid API key.']);
         });
+
+        it('answers 401', function () {
+            expect(ApiServer::get('/api/getSenators', ['key' => 'apispecUnknownAaaaaaaaaa'])['status'])->toBe(401);
+        });
     });
 
     describe('when disabled', function () {
         it('is refused', function () {
             expect(json_decode(ApiServer::get('/api/getSenators', ['key' => ApiFixtures::DISABLED_KEY])['body'], true))->toBe(['error' => 'Invalid API key.']);
+        });
+
+        it('answers 401', function () {
+            expect(ApiServer::get('/api/getSenators', ['key' => ApiFixtures::DISABLED_KEY])['status'])->toBe(401);
         });
     });
 
@@ -106,8 +114,16 @@ describe('a request that is not right', function () {
         expect(api_spec_call('getNothing')['headers']['content-type'])->toStartWith('text/html');
     });
 
+    it('answers 404 for an unknown function', function () {
+        expect(api_spec_call('getNothing')['status'])->toBe(404);
+    });
+
     it('lists the parameters it needs', function () {
         expect(api_spec_json('getRepresentative'))->toBe(['error' => 'No parameter provided to function "getRepresentative". Possible choices are: id, division, always_return']);
+    });
+
+    it('answers 400 when a parameter is missing', function () {
+        expect(api_spec_call('getRepresentative')['status'])->toBe(400);
     });
 });
 
