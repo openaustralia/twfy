@@ -107,6 +107,47 @@ final class SittingWeek {
             $years[$latest->year] = $latest;
         }
 
+        return self::build($start, $days, $years, $houses, $shown, $expected);
+    }
+
+    /**
+     * The week holding a date with only its calendar: its months, who sat on each day and the months either side.
+     *
+     * For a page that shows the calendar but not the week, so it skips the week's debates, speakers and years.
+     *
+     * @param list<\OpenAustralia\TWFY\Debates\DebatesHouse> $houses
+     *   The parliament's houses, the lower house first.
+     * @param \OpenAustralia\TWFY\Debates\DebatesHouse|null $only
+     *   The one house to show, or null for all of them.
+     * @param \Illuminate\Support\Carbon $date
+     *   Any day of the week.
+     * @param \OpenAustralia\TWFY\Debates\ExpectedSittings|null $expected
+     *   The days the parliament was expected to sit, when known.
+     */
+    public static function calendarAround(array $houses, ?DebatesHouse $only, Carbon $date, ?ExpectedSittings $expected = null): self {
+        return self::build($date->copy()->startOfWeek(Carbon::MONDAY), collect(), collect(), $houses, $only ? [$only] : $houses, $expected);
+    }
+
+    /**
+     * Holds a week, working out its calendar and the weeks and months either side.
+     *
+     * @param \Illuminate\Support\Carbon $start
+     *   The Monday.
+     * @param \Illuminate\Support\Collection<int, array<string, mixed>> $days
+     *   Each day of the week, or none.
+     * @param \Illuminate\Support\Collection<int, \Illuminate\Support\Carbon> $years
+     *   The years to offer, or none.
+     * @param list<\OpenAustralia\TWFY\Debates\DebatesHouse> $houses
+     *   The parliament's houses.
+     * @param list<\OpenAustralia\TWFY\Debates\DebatesHouse> $shown
+     *   The houses to show.
+     * @param \OpenAustralia\TWFY\Debates\ExpectedSittings|null $expected
+     *   The days the parliament was expected to sit, when known.
+     */
+    private static function build(Carbon $start, Collection $days, Collection $years, array $houses, array $shown, ?ExpectedSittings $expected): self {
+        $majors = array_map(fn (DebatesHouse $house): int => $house->major, $shown);
+        $end = $start->copy()->addDays(6);
+
         // The week's month is the one its Thursday falls in, as most of its days do.
         $month = $start->copy()->addDays(3)->startOfMonth();
         $months = [$month->copy()->subMonth(), $month, $month->copy()->addMonth()];

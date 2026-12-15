@@ -94,7 +94,7 @@ class FederalDebatesController {
             'date' => $date,
             'dayUrl' => $house->dayUrl($date),
             'isProof' => Hansard::onDay($house->debatesMajor(), $date->toDateString())->where('proof', true)->exists(),
-            'week' => SittingWeek::around([$debatesHouse], $debatesHouse, $date, ExpectedSittings::federal()),
+            'week' => SittingWeek::calendarAround([$debatesHouse], $debatesHouse, $date, ExpectedSittings::federal()),
             'debatesHouse' => $debatesHouse,
         ];
     }
