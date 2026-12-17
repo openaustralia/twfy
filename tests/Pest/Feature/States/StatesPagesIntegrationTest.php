@@ -197,8 +197,13 @@ describe('GET /states', function () {
             expect(($this->page)())->toContain('popovertarget="blocked-tas"');
         });
 
+        it('links both Tasmanian member lists without offering debates', function () {
+            expect(($this->page)())->toContain('Members available', '/states/tas/assembly/members', '/states/tas/council/members')
+              ->not->toContain('/states/tas/assembly"');
+        });
+
         it('says why Tasmania is blocked', function () {
-            expect(($this->page)())->toContain('Blocked by robots.txt and by publishing only in PDF.');
+            expect(($this->page)())->toContain('Debates blocked by robots.txt and by publishing only in PDF.');
         });
     });
 });
