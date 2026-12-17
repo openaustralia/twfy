@@ -9,8 +9,10 @@ use Illuminate\Support\Facades\File;
 use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\NswImport\NswChamber;
 use OpenAustralia\TWFY\States\StateImportException;
+use OpenAustralia\TWFY\States\StateMembers;
 use OpenAustralia\TWFY\States\StateMembersCsv;
 use OpenAustralia\TWFY\VicImport\VicChamber;
+use OpenAustralia\TWFY\WaImport\WaChamber;
 
 const VIC_CSV_PEOPLE = "vic id,title,first name,last name\n7,Ms,Ada,Example\n9,The Hon,Bo,Sample\n";
 const VIC_CSV_HEADER = "member id,vic id,name,chamber,electorate,party,date of election,type of election,date ceased to be a member,reason\n";
@@ -218,3 +220,24 @@ describe('StateMembersCsv::read() for NSW', function () {
         expect((new StateMembersCsv(State::NewSouthWales))->read($this->directory)[0]->chamber)->toBe(NswChamber::LegislativeCouncil);
     });
 });
+
+it('keeps the Western Australian register id when numbering periods', function () {
+    ($this->write)("wa id,title,first name,last name\n500010,Ms,Ada,Example\n",
+        str_replace('vic id', 'wa id', VIC_CSV_HEADER) . "8500012,500010,Ada Example,Legislative Council,Western Australia,,22.5.2025,,,\n");
+    $wa = State::WesternAustralia;
+    $stint = (new StateMembersCsv($wa))->read($this->directory)[0];
+
+    expect($stint->chamber)->toBe(WaChamber::LegislativeCouncil);
+    expect(State::chamberForMajor(701))->toBe(WaChamber::LegislativeAssembly);
+    expect(State::chamberForMajor(702))->toBe($stint->chamber);
+    expect(StateMembers::memberId($wa, 500010, $stint->chamber))->toBe($stint->memberId);
+    expect(StateMembers::stateIdOfMember($wa, 8500013))->toBe(500010);
+    expect($wa->parliamentUrl($stint->stateId))->toEndWith('/viewMemberFMID/500010?OpenDocument');
+});
+
+it('rejects Western Australian ids that would overlap another range', function (int $id) {
+    ($this->write)("wa id,title,first name,last name\n$id,Ms,Ada,Example\n",
+        str_replace('vic id', 'wa id', VIC_CSV_HEADER) . (8000001 + $id) . ",$id,Ada Example,Legislative Assembly,Exampleton,,,,,\n");
+    expect(fn () => (new StateMembersCsv(State::WesternAustralia))->read($this->directory))
+      ->toThrow(StateImportException::class, "wa id $id");
+})->with([500011, 1000000]);

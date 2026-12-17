@@ -5,15 +5,16 @@ namespace OpenAustralia\TWFY\Http\Controllers;
 use Illuminate\Contracts\View\View;
 use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Http\HouseTheme;
+use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Parliament\StateChamber;
 
 /**
- * The State parliaments page. New South Wales, Victoria and South Australia are the parliaments with anything loaded so far.
+ * The State parliaments page.
  */
 class StatesController {
 
     /**
-     * Every state and territory with its houses. A house of a state with debates loaded links to its debates and members.
+     * Every state and territory with its houses.
      */
     public function index(): View {
         $states = array_map(fn (State $state): array => [
@@ -30,7 +31,7 @@ class StatesController {
     }
 
     /**
-     * A state's houses, each with links to its debates and members once the state has debates loaded.
+     * A state's houses, each with links to its debates and members where available.
      *
      * @return list<array{name: string, upper: bool|null, debates: string|null, members: string|null}>
      *   The houses, lower house first.
@@ -40,7 +41,8 @@ class StatesController {
             return array_map(fn (StateChamber $chamber): array => [
                 'name' => $chamber->apiName(),
                 'upper' => $chamber->isUpperHouse(),
-                'debates' => route('states.debates', [$state->value, $chamber->slug()]),
+                'debates' => $state === State::WesternAustralia && !Hansard::where('major', $chamber->major())->exists()
+                  ? null : route('states.debates', [$state->value, $chamber->slug()]),
                 'members' => route('states.members', [$state->value, $chamber->slug()]),
             ], $state->chambers());
         }

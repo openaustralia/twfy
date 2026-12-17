@@ -18,13 +18,23 @@ final class SaSubjectParser {
     private const SKIPPED = ['by', 'timeStamp', 'bookmark', 'page', 'heading'];
 
     /**
+     * Creates the parser.
+     *
+     * @param string $idAttribute
+     *   The talker attribute that holds a member's number: id in South Australia's Hansard, referenceid in Western
+     *   Australia's, whose id is the Hansard system's own.
+     */
+    public function __construct(private readonly string $idAttribute = 'id') {
+    }
+
+    /**
      * Reads a subject.
      *
      * @return array{proceeding: string, subject: string, draft: bool, items: list<array<string, mixed>>, speakers: array<int, array{names: list<string>, electorate: string}>}
      *   The proceeding's and subject's names, whether the Hansard is not published in its final form yet, the items in
      *   order, and each member who spoke by their number, with the names printed and their electorate. An item has a
      *   kind (speech or procedural) and its html; a speech also has its speaker's number, or null for an office such as
-     *   "The Speaker", the name printed and its time.
+     *   "The Speaker", the name printed, its time, and whether the speaker spoke as a member rather than an office.
      *
      * @throws \InvalidArgumentException
      *   When the XML is not a Hansard subject.
@@ -39,10 +49,31 @@ final class SaSubjectParser {
         if (!$subject instanceof \DOMElement) {
             throw new \InvalidArgumentException('The XML has no subject');
         }
+        return $this->parseSubject(
+          $subject,
+          self::squeeze($xpath->evaluate('string(/hansard/proceeding/name)')),
+          self::squeeze($xpath->evaluate('string(/hansard/reviewStage)')) !== 'published',
+        );
+    }
+
+    /**
+     * Reads a subject element, for Hansard that holds a whole day's subjects in one document.
+     *
+     * @param \DOMElement $subject
+     *   The subject.
+     * @param string $proceeding
+     *   The name of the proceeding it is in.
+     * @param bool $draft
+     *   Whether the Hansard is not published in its final form yet.
+     *
+     * @return array{proceeding: string, subject: string, draft: bool, items: list<array<string, mixed>>, speakers: array<int, array{names: list<string>, electorate: string}>}
+     *   What parse() returns.
+     */
+    public function parseSubject(\DOMElement $subject, string $proceeding, bool $draft): array {
         $result = [
-            'proceeding' => self::squeeze($xpath->evaluate('string(/hansard/proceeding/name)')),
-            'subject' => self::squeeze($xpath->evaluate('string(name)', $subject)),
-            'draft' => self::squeeze($xpath->evaluate('string(/hansard/reviewStage)')) !== 'published',
+            'proceeding' => $proceeding,
+            'subject' => self::squeeze($this->childText($subject, 'name')),
+            'draft' => $draft,
             'items' => [],
             'speakers' => [],
         ];
@@ -115,13 +146,14 @@ final class SaSubjectParser {
             return;
         }
         $name = self::squeeze($this->childText($talker, 'name'));
-        $id = $talker->getAttribute('role') === 'member' && ctype_digit($talker->getAttribute('id')) ? (int) $talker->getAttribute('id') : null;
+        $number = $talker->getAttribute($this->idAttribute);
+        $id = $talker->getAttribute('role') === 'member' && ctype_digit($number) ? (int) $number : null;
         if ($id !== null) {
             $electorate = self::squeeze($this->childText($talker, 'electorate'));
             $result['speakers'][$id]['names'][] = $name;
             $result['speakers'][$id]['electorate'] = ($result['speakers'][$id]['electorate'] ?? '') ?: $electorate;
         }
-        $result['items'][] = ['kind' => 'speech', 'html' => $html, 'speaker' => $id, 'speakername' => $name, 'time' => $this->time($talker)];
+        $result['items'][] = ['kind' => 'speech', 'html' => $html, 'speaker' => $id, 'speakername' => $name, 'time' => $this->time($talker), 'member' => $talker->getAttribute('role') === 'member'];
     }
 
     /**
@@ -241,7 +273,7 @@ final class SaSubjectParser {
     /**
      * Squeezes runs of white space, including non-breaking spaces, to one space, and trims the ends.
      */
-    private static function squeeze(string $text): string {
+    public static function squeeze(string $text): string {
         return trim((string) preg_replace('/\s+/u', ' ', $text));
     }
 

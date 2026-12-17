@@ -2,8 +2,8 @@
 
 /**
  * @file
- * The command that loads a state's members files into the member table, for New South Wales. The people are made
- * up.
+ * The command that loads a state's members files into the member table, for New South Wales and Western Australia.
+ * The people are made up.
  */
 
 require_once __DIR__ . '/../bootstrap.php';
@@ -13,7 +13,9 @@ use Illuminate\Support\Facades\File;
 use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\NswImport\NswChamber;
+use OpenAustralia\TWFY\Parliament\Houses;
 use OpenAustralia\TWFY\States\StateMembers;
+use OpenAustralia\TWFY\WaImport\WaChamber;
 
 uses(TransactionalTestCase::class);
 
@@ -147,4 +149,20 @@ describe('hansard:load-state-members with links', function () {
 
         expect(($this->runLinked)())->toBe(1);
     });
+});
+
+it('loads both Western Australian houses under one person on each run', function () {
+    File::put($this->directory . '/people.csv', "wa id,title,first name,last name\n500010,Ms,Ada,Example\n");
+    File::put($this->directory . '/members.csv', str_replace('nsw id', 'wa id', NSW_COMMAND_MEMBERS)
+      . "8500011,500010,Ada Example,Legislative Assembly,Exampleton,,1.2.2010,,1.3.2021,\n"
+      . "8500012,500010,Ada Example,Legislative Council,Western Australia,,22.5.2025,,,\n");
+
+    $args = ['state' => 'wa', 'directory' => $this->directory];
+    expect(Artisan::call('hansard:load-state-members', $args))->toBe(0);
+    expect(Artisan::call('hansard:load-state-members', $args))->toBe(0);
+    expect(Member::where('person_id', 8500010)->orderBy('member_id')->pluck('house', 'member_id')->all())
+      ->toBe([8500011 => 11, 8500012 => 12]);
+    expect(StateMembers::storedPersonId(State::WesternAustralia, 500009))->toBeNull();
+    expect(Houses::for(11))->toBe(WaChamber::LegislativeAssembly);
+    expect(Houses::for(12))->toBe(WaChamber::LegislativeCouncil);
 });
