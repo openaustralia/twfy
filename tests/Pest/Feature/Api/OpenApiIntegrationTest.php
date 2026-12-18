@@ -80,11 +80,15 @@ describe('a JSON response', function () {
         'getRepresentatives by postcode' => ['getRepresentatives', ['postcode' => ApiFixtures::POSTCODE]],
         'getRepresentatives with an error' => ['getRepresentatives', ['postcode' => '12']],
         'getRepresentatives with no match' => ['getRepresentatives', ['search' => 'Nosuchname']],
+        'getRepresentatives by unknown postcode' => ['getRepresentatives', ['postcode' => '9997']],
         'getRepresentative by id' => ['getRepresentative', ['id' => (string) ApiFixtures::REPRESENTATIVE]],
         'getRepresentative by division' => ['getRepresentative', ['division' => ApiFixtures::DIVISION]],
         'getRepresentative with no parameter' => ['getRepresentative', []],
+        'getRepresentative by unknown id' => ['getRepresentative', ['id' => '9819998']],
+        'getRepresentative by unknown division' => ['getRepresentative', ['division' => 'Nosuchdivision']],
         'getSenators' => ['getSenators', []],
         'getSenator' => ['getSenator', ['id' => (string) ApiFixtures::SENATOR]],
+        'getSenator by unknown id' => ['getSenator', ['id' => '9819998']],
         'getDivisions' => ['getDivisions', []],
         'getDivisions by postcode' => ['getDivisions', ['postcode' => ApiFixtures::POSTCODE]],
         'getDivisions with no match' => ['getDivisions', ['search' => 'Nosuchdivision']],
@@ -92,4 +96,10 @@ describe('a JSON response', function () {
         'getDebates by gid' => ['getDebates', ['type' => 'representatives', 'gid' => ApiFixtures::DATE . '.3.1']],
         'getDebates with an error' => ['getDebates', ['type' => 'assembly']],
     ]);
+});
+
+describe('getDivisions with an unknown postcode', function () {
+    it('matches openapi.json', function () {
+        expect(openapi_spec_problems('getDivisions', ['postcode' => '9997']))->toBe([]);
+    })->skip('Sends the error followed by {}, which is not valid JSON (openaustralia/openaustralia#502).');
 });

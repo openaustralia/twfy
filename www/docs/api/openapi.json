@@ -37,7 +37,8 @@
         "responses": {
           "200": { "$ref": "#/components/responses/Members" },
           "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/KeyRefused" }
+          "401": { "$ref": "#/components/responses/KeyRefused" },
+          "404": { "$ref": "#/components/responses/NotFound" }
         }
       }
     },
@@ -68,7 +69,8 @@
             }
           },
           "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/KeyRefused" }
+          "401": { "$ref": "#/components/responses/KeyRefused" },
+          "404": { "$ref": "#/components/responses/NotFound" }
         }
       }
     },
@@ -105,7 +107,8 @@
         "responses": {
           "200": { "$ref": "#/components/responses/Members" },
           "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/KeyRefused" }
+          "401": { "$ref": "#/components/responses/KeyRefused" },
+          "404": { "$ref": "#/components/responses/NotFound" }
         }
       }
     },
@@ -136,7 +139,8 @@
             }
           },
           "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/KeyRefused" }
+          "401": { "$ref": "#/components/responses/KeyRefused" },
+          "404": { "$ref": "#/components/responses/NotFound" }
         }
       }
     },
@@ -247,6 +251,10 @@
       },
       "KeyRefused": {
         "description": "The key is missing, unknown or disabled.",
+        "content": { "text/javascript": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "NotFound": {
+        "description": "Nothing matches the id, postcode or division asked for.",
         "content": { "text/javascript": { "schema": { "$ref": "#/components/schemas/Error" } } }
       },
       "Members": {
