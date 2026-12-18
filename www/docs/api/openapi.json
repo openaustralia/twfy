@@ -4,7 +4,7 @@
     "title": "OpenAustralia API",
     "version": "1.0.0",
     "summary": "Members of the Australian Parliament, electoral divisions and Hansard, from OpenAustralia.org.au.",
-    "description": "Every call needs an API key, which you can get from your account on OpenAustralia.org.au.\n\nEach method takes an `output` parameter: `js` (JSON, the default), `xml`, `php` (PHP `serialize()` format) or `rabx`. Only the JSON responses are described here; the other formats carry the same data.\n\nErrors come back as an object with one `error` member, with status 401 when the key is missing or refused and 400 when the parameters are wrong. An unknown method answers 404 with an HTML page.\n\nThe responses say `charset=iso-8859-1`, but the text in them is UTF-8.",
+    "description": "Every call needs an API key, which you can get from your account on OpenAustralia.org.au.\n\nEach method takes an `output` parameter: `js` (JSON, the default), `xml`, `php` (PHP `serialize()` format) or `rabx`. Only the JSON responses are described here; the other formats carry the same data.\n\nErrors come back as an object with one `error` member, with status 401 when the key is missing or refused, 400 when the parameters are wrong and 404 when no person, postcode or division matches. An unknown method also answers 404, but with an HTML page.\n\nThe responses say `charset=iso-8859-1`, but the text in them is UTF-8.",
     "contact": {
       "name": "OpenAustralia Foundation",
       "url": "https://www.openaustralia.org.au/contact/"
