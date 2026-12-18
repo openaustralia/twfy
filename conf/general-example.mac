@@ -79,6 +79,11 @@ define ("TIMEZONE", "Australia/Sydney");
 define ("RAWDATA", "/Library/WebServer/Documents/openaustralia/pwdata/");
 define ('PWMEMBERS', '/Library/WebServer/Documents/openaustralia/pwdata/members/');
 
+// Space-separated state codes for morningupdate, e.g. "nsw vic sa".
+// Reads the whole supported archive. See docs/stateupdate.md for prerequisites,
+// member-only states, dry runs and the per-run import limit.
+define ("STATE_HANSARD_UPDATE", "");
+
 // Path to directory where automated database backups are stored (by scripts/dumpallforbackup)
 define ("DBBACKUP", "/Library/WebServer/Documents/openaustralia/backup/");
 
