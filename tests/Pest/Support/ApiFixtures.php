@@ -51,6 +51,7 @@ final class ApiFixtures {
      * Adds the rows, after clearing any a failed run left behind.
      */
     public static function create(): void {
+        self::requireTestDatabase();
         self::remove();
 
         foreach ([self::KEY, self::SECOND_KEY] as $key) {
@@ -73,6 +74,7 @@ final class ApiFixtures {
      * Removes the rows, and the calls the specs logged with the fictional keys.
      */
     public static function remove(): void {
+        self::requireTestDatabase();
         $range = [self::FIRST_ID, self::LAST_ID];
         $keyIds = ApiKey::whereIn('api_key', [self::KEY, self::SECOND_KEY, self::DISABLED_KEY])->pluck('id');
         ApiDailyUsage::whereIn('api_key_id', $keyIds)->delete();
@@ -84,6 +86,16 @@ final class ApiFixtures {
         PostcodeLookup::where('postcode', self::POSTCODE)->delete();
         Hansard::whereBetween('epobject_id', $range)->delete();
         Epobject::whereBetween('epobject_id', $range)->delete();
+    }
+
+    /**
+     * Refuses to write unless the database's name contains "test", as remove() deletes a whole range of ids.
+     */
+    private static function requireTestDatabase(): void {
+        $name = (new Member())->getConnection()->getDatabaseName();
+        if (!str_contains($name, 'test')) {
+            throw new RuntimeException("The database is '$name'; the API fixtures only write to one whose name contains 'test'");
+        }
     }
 
     /**
