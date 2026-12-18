@@ -229,11 +229,20 @@ jobs:
           ./vendor/bin/phpcov merge --clover=coverage/clover.xml --text=php://stdout coverage
           php .github/scripts/merge-junit.php coverage/junit.xml coverage/junit-*.xml
       - name: SonarQube Scan
-        # Dependabot runs get no repository secrets, so the scan can't sign in
-        if: github.actor != 'dependabot[bot]'
+        # Dependabot and fork runs get no repository secrets, so the scan can't sign in
+        if: github.actor != 'dependabot[bot]' && !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
         uses: SonarSource/sonarqube-scan-action@v8.5.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      - name: Keep the reports for sonar-fork.yml
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+        uses: actions/upload-artifact@v7
+        with:
+          name: sonar-reports
+          path: |
+            coverage/clover.xml
+            coverage/junit.xml
+          if-no-files-found: error
 
   visual:
     name: Homepage screenshots
