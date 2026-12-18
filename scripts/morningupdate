@@ -24,13 +24,6 @@ elif [[ "$VERBOSE" == "0" ]]; then
     VERBOSE=false
 fi
 
-if [[ "$VERBOSE" == "true" ]]
-then
-    CRONQUIET_NODASH=""
-else
-    CRONQUIET_NODASH="cronquiet"
-fi
-
 # Make sure only one copy runs at once
 if [[ -z "${LOCKFILE:-}" ]]
 then
@@ -52,7 +45,9 @@ date +"%Y-%m-%d %H:%M:%S %Z"
 if [[ -n "${XAPIANDB:-}" ]]; then
     # Update Xapian index
     [[ "$VERBOSE" == "true" ]] && echo "Xapian indexing"
-    ../search/index.pl "$XAPIANDB" sincefile "$XAPIANDB/../searchdb-lastupdated" "$CRONQUIET_NODASH"
+    INDEX_ARGS=(--since-file="$XAPIANDB/../searchdb-lastupdated")
+    [[ "$VERBOSE" == "true" ]] || INDEX_ARGS+=(--quiet)
+    (cd .. && php artisan search:index "${INDEX_ARGS[@]}")
 else
     echo "SKIPPED Xapian indexing: XAPIANDB is blank"
 fi

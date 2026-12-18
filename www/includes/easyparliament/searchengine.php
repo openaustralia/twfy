@@ -29,6 +29,9 @@ $extract = $searchengine->highlight($extract);
 
  */
 
+use OpenAustralia\TWFY\Models\Member;
+use OpenAustralia\TWFY\Search\SearchableHouses;
+
 include_once __DIR__ . '/../dbtypes.php';
 if (defined('XAPIANDB') && XAPIANDB) {
     if (file_exists('/usr/local/share/php5/xapian.php')) {
@@ -64,6 +67,20 @@ class SEARCHENGINE {
     public $gids = [];
     public $created = [];
     public $relevances = [];
+
+    /**
+     * The hansard.major of each house to search, or null for the federal houses only.
+     *
+     * @var list<int>|null
+     */
+    public $majors = null;
+
+    /**
+     * The query run_count() built, kept because XapianEnquire::get_query() crashes PHP.
+     *
+     * @var XapianQuery|null
+     */
+    public $xapian_query = null;
 
     /**
      *
@@ -237,9 +254,7 @@ class SEARCHENGINE {
         $speaker = [];
         foreach ($this->prefixed as $items) {
             if ($items[0] == 'speaker') {
-                $member = new MEMBER(['person_id' => $items[1]]);
-                $name = $member->full_name();
-                $speaker[] = $name;
+                $speaker[] = Member::query()->where('person_id', $items[1])->orderByDesc('entered_house')->first()?->full_name;
             } elseif ($items[0] == 'major') {
                 if (isset($hansardmajors[$items[1]]['title'])) {
                     $major[] = $hansardmajors[$items[1]]['title'];
@@ -366,10 +381,11 @@ class SEARCHENGINE {
         // the query parser.  This is because the error handling in the query parser
         // is a bit knackered, and we want to be sure our highlighting etc. exactly
         // matches. XXX don't need to do this for more recent Xapians.
-        $query = $queryparser->parse_query($this->query_remade());
+        $query = $this->within_houses($queryparser->parse_query($this->query_remade()));
         twfy_debug("SEARCH", "queryparser description -- " . $query->get_description());
 
         $this->enquire->set_query($query);
+        $this->xapian_query = $query;
 
         // Set collapsing and sorting.
         global $PAGE;
@@ -413,6 +429,20 @@ class SEARCHENGINE {
         $duration = getmicrotime() - $start;
         twfy_debug("SEARCH", "Search count took $duration seconds.");
         return $count;
+    }
+
+    /**
+     * Narrows a query to the houses in $majors, or leaves out the state houses when there are none.
+     *
+     * The state houses are left out by their "major:" terms, which every document in the index has.
+     */
+    private function within_houses(XapianQuery $query): XapianQuery {
+        $terms = fn (array $majors): XapianQuery => new XapianQuery(XapianQuery::OP_OR, array_map(fn (int $major): XapianQuery => new XapianQuery('major:' . $major), $majors));
+        if ($this->majors !== null) {
+            return new XapianQuery(XapianQuery::OP_FILTER, $query, $terms($this->majors ?: [0]));
+        }
+        $states = SearchableHouses::stateMajors();
+        return $states === [] ? $query : new XapianQuery(XapianQuery::OP_AND_NOT, $query, $terms($states));
     }
 
     /**

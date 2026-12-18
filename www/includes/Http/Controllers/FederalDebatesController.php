@@ -24,8 +24,8 @@ use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Support\StoredText;
 
 /**
- * A day of the federal Parliament's debates, at /debates/?d= or /senate/?d=, or one item of them, at ?id=: a
- * proceeding, a topic or a speech.
+ * A year of a federal house's sitting days, at /debates/?y= or /senate/?y=, a day of its debates, at ?d=, or one item
+ * of them, at ?id=: a proceeding, a topic or a speech.
  */
 class FederalDebatesController {
 
@@ -44,12 +44,17 @@ class FederalDebatesController {
     }
 
     /**
-     * A day lists its proceedings, a proceeding lists its topics, a topic shows its speeches, and a speech is shown on
+     * A year shows the house's sitting days, a day lists its proceedings, a proceeding lists its topics, a topic shows its speeches, and a speech is shown on
      * its own.
      */
     private function show(Request $request, House $house): View|RedirectResponse {
         if ($request->filled('d')) {
             return $this->day($house, (string) $request->query('d'));
+        }
+        if ($request->filled('y')) {
+            $year = (string) $request->query('y');
+            abort_unless(preg_match('/^\d{4}$/', $year) === 1, 404);
+            return app(HansardController::class)->page(collect(DebatesHouse::federal())->firstWhere('key', $house->hansardKey()), (int) $year);
         }
 
         $id = (string) $request->query('id', '');

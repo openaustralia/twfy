@@ -34,7 +34,7 @@ file. Don't retrofit existing untyped code unless you're already changing its si
 It is consumed as a git submodule of [`openaustralia/openaustralia`](https://github.com/openaustralia/openaustralia)
 (the umbrella repository), which owns deployment. Sibling repos are wired in by **relative filesystem path**, not
 Composer: `../phplib` (a handful of includes: auth, rabx, tracking), `../perllib` (`use lib` in
-`search/index.pl` and the `scripts/*.pl` cron scripts), `../openaustralia-parser` (cron scripts and the postcode
+the `scripts/*.pl` cron scripts), `../openaustralia-parser` (cron scripts and the postcode
 seeder), `../shlib` (shellcheck CI). Docker mounts `../phplib`; CI checks siblings out and symlinks them, matching
 your branch name in the sibling repo if one exists, so a change that touches a sibling (most often `phplib`) needs a
 branch of the same name there. After merging here, the umbrella repository's submodule pointer needs bumping before a
@@ -50,7 +50,7 @@ connection `eloquent.php` made, so both share one connection. Settings come from
 them), not `.env`. Composer runs `artisan package:discover` after installing, which writes `bootstrap/cache/`.
 
 Apache sends only Laravel's own routes to Laravel, through `www/docs/laravel.php`: `/user/login`, `/user/password...`,
-`/account...`, `/mps`, `/senators`, `/mp...`, `/senator...`, `/hansard`, `/debates/` and `/senate/` (only when they name an item with `?id=`, or a day with `?d=` and no `?c=`) and `/states...`. Production's rewrite rules are templated by Ansible in the
+`/account...`, `/mps`, `/senators`, `/mp...`, `/senator...`, `/hansard`, `/search/` (except "who says this the most", `?o=p`), `/debates/` and `/senate/` (only when they name an item with `?id=`, a day with `?d=` and no `?c=`, or a year with `?y=`) and `/states...`. Production's rewrite rules are templated by Ansible in the
 infrastructure repo, so a new route needs a rule there too.
 
 The Representative and Senator pages (lists, profiles, and the postcode and ID lookups at `/mp/` and `/senator/`) use
