@@ -127,8 +127,10 @@
             "content": {
               "text/javascript": {
                 "schema": {
-                  "type": "array",
-                  "items": { "$ref": "#/components/schemas/Division" }
+                  "oneOf": [
+                    { "type": "array", "items": { "$ref": "#/components/schemas/Division" } },
+                    { "$ref": "#/components/schemas/EmptyList" }
+                  ]
                 }
               }
             }
@@ -197,7 +199,14 @@
                 "schema": {
                   "type": "object",
                   "required": ["rows"],
-                  "properties": { "rows": { "type": "array", "items": { "$ref": "#/components/schemas/HansardItem" } } }
+                  "properties": {
+                    "rows": {
+                      "oneOf": [
+                        { "type": "array", "items": { "$ref": "#/components/schemas/HansardItem" } },
+                        { "$ref": "#/components/schemas/EmptyList" }
+                      ]
+                    }
+                  }
                 }
               }
             }
@@ -245,14 +254,21 @@
         "content": {
           "text/javascript": {
             "schema": {
-              "type": "array",
-              "items": { "$ref": "#/components/schemas/Member" }
+              "oneOf": [
+                { "type": "array", "items": { "$ref": "#/components/schemas/Member" } },
+                { "$ref": "#/components/schemas/EmptyList" }
+              ]
             }
           }
         }
       }
     },
     "schemas": {
+      "EmptyList": {
+        "description": "No results. The API sends an empty list as {}, not [].",
+        "type": "object",
+        "maxProperties": 0
+      },
       "Error": {
         "type": "object",
         "required": ["error"],
