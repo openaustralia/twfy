@@ -122,7 +122,7 @@ function api_getMP_id($id) {
         }
         api_output($output, $last_mod);
     } else {
-        api_error('Unknown person ID');
+        api_error('Unknown person ID', 404);
     }
 }
 
@@ -135,13 +135,13 @@ function api_getMP_postcode($pc) {
     if (is_postcode($pc)) {
         $constituency = postcode_to_constituency($pc);
         if ($constituency == 'CONNECTION_TIMED_OUT') {
-            api_error('Connection timed out');
+            api_error('Connection timed out', 500);
         } elseif ($constituency) {
             $person = _api_getMP_constituency($constituency);
             $output = $person;
             api_output($output, strtotime($output['lastupdate']));
         } else {
-            api_error('Unknown postcode');
+            api_error('Unknown postcode', 404);
         }
     } else {
         api_error('Invalid postcode');
@@ -157,7 +157,7 @@ function api_getMP_constituency($constituency) {
         $output = $person;
         api_output($output, strtotime($output['lastupdate']));
     } else {
-        api_error('Unknown constituency, or no MP for that constituency');
+        api_error('Unknown constituency, or no MP for that constituency', 404);
     }
 }
 

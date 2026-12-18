@@ -52,5 +52,6 @@ if (isset($data['rows'])) {
     }
     api_output($out);
 } else {
-    api_error('No data to display');
+    // Only a valid date reaches the lookup and sets info.date.
+    api_error('No data to display', isset($data['info']['date']) ? 404 : 400);
 }

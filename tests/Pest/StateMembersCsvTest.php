@@ -2,11 +2,12 @@
 
 /**
  * @file
- * Reading a state's members files and checking them, for Victoria. The people are made up.
+ * Reading a state's members files and checking them, mostly for Victoria. The people are made up.
  */
 
 use Illuminate\Support\Facades\File;
 use OpenAustralia\TWFY\Enums\State;
+use OpenAustralia\TWFY\NswImport\NswChamber;
 use OpenAustralia\TWFY\States\StateImportException;
 use OpenAustralia\TWFY\States\StateMembersCsv;
 use OpenAustralia\TWFY\VicImport\VicChamber;
@@ -207,5 +208,13 @@ describe('StateMembersCsv::links()', function () {
 
     it('refuses a person id that isn\'t a number', function () {
         expect(fn () => ($this->links)("ten,VIC,7,Ada Example\n"))->toThrow(StateImportException::class, "'ten' is not a number in the person id column");
+    });
+});
+
+describe('StateMembersCsv::read() for NSW', function () {
+    it('reads the NSW chamber', function () {
+        ($this->write)("nsw id,title,first name,last name\n7,Ms,Ada,Example\n", str_replace('vic id', 'nsw id', VIC_CSV_HEADER) . "3000072,7,Ada Example,Legislative Council,,,,,,\n");
+
+        expect((new StateMembersCsv(State::NewSouthWales))->read($this->directory)[0]->chamber)->toBe(NswChamber::LegislativeCouncil);
     });
 });

@@ -3,10 +3,14 @@
 namespace OpenAustralia\TWFY\Http\Controllers;
 
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use OpenAustralia\TWFY\Debates\DebatesHouse;
+use OpenAustralia\TWFY\Debates\SittingWeek;
 use OpenAustralia\TWFY\Enums\HansardType;
 use OpenAustralia\TWFY\Enums\State;
+use OpenAustralia\TWFY\Http\Requests\SittingWeekRequest;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Parliament\StateChamber;
 use OpenAustralia\TWFY\States\DayOutline;
@@ -17,22 +21,34 @@ use OpenAustralia\TWFY\States\DayOutline;
 class StateDebatesController {
 
     /**
-     * One chamber's loaded sitting days, newest first.
+     * A week of a parliament's debates, every house together, or one house when the address names it.
      */
-    public function index(State $parliament, StateChamber $chamber): View {
-        $days = Hansard::query()
-          ->where('major', $chamber->major())
-          ->selectRaw('hdate, COUNT(*) AS items')
-          ->groupBy('hdate')
-          ->orderByDesc('hdate')
-          ->get()
-          ->map(fn (Hansard $row): array => [
-              'date' => $row->hdate,
-              'items' => (int) $row->items,
-              'url' => route('states.show', [$parliament->value, $chamber->slug(), $row->hdate->toDateString()]),
-          ]);
+    public function week(SittingWeekRequest $request, State $parliament): View {
+        $houses = array_map(DebatesHouse::forChamber(...), $parliament->chambers());
+        $only = $request->house($houses);
 
-        return view('states.debates', ['page' => 'states', 'chamber' => $chamber, 'days' => $days]);
+        $opened = $request->week();
+        $week = SittingWeek::around($houses, $only, $opened);
+        $shown = $only ? [$only] : $houses;
+        $title = $week?->title($parliament->parliamentName(), $shown) ?? $parliament->parliamentName() . ' debates';
+
+        return view('states.week', [
+            'page' => 'states',
+            'metadata' => ['subtitle' => e($title)],
+            'shown' => $shown,
+            'parliament' => $parliament,
+            'houses' => $houses,
+            'only' => $only,
+            'week' => $week,
+            'opened' => $opened,
+        ]);
+    }
+
+    /**
+     * Sends a chamber's debates address to its parliament's week of debates, showing that chamber.
+     */
+    public function index(State $parliament, StateChamber $chamber): RedirectResponse {
+        return redirect()->route('states.week', [$parliament->value, 'house' => $chamber->slug()]);
     }
 
     /**
@@ -46,7 +62,8 @@ class StateDebatesController {
             'page' => 'states',
             'chamber' => $chamber,
             'date' => $date,
-            'proceedings' => $outline->groupBy('sectionId')->map(fn (Collection $topics): array => [
+            'proceedings' => $outline->groupBy('sectionId')->map(fn (Collection $topics, int $id): array => [
+                'id' => $id,
                 'name' => $topics->first()['section'],
                 'topics' => $topics->map(fn (array $topic): array => $topic + ['url' => DayOutline::topicUrl($chamber, $date, $topic['number'])])->all(),
             ])->values(),

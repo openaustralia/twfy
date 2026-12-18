@@ -22,7 +22,7 @@ function api_getDivisions_postcode($pc) {
     if (is_postcode($pc)) {
         $constituency = postcode_to_constituency($pc);
         if ($constituency == 'CONNECTION_TIMED_OUT') {
-            api_error('Connection timed out');
+            api_error('Connection timed out', 500);
         } elseif ($constituency) {
             if (is_array($constituency)) {
                 $constituencies = $constituency;
@@ -33,7 +33,7 @@ function api_getDivisions_postcode($pc) {
                 $output[] = ['name' => html_entity_decode($c)];
             }
         } else {
-            api_error('Unknown postcode');
+            api_error('Unknown postcode', 404);
         }
     } else {
         api_error('Invalid postcode');

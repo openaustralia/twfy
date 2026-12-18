@@ -12,6 +12,8 @@ use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Http\Controllers\AccountAlertController;
 use OpenAustralia\TWFY\Http\Controllers\AccountController;
 use OpenAustralia\TWFY\Http\Controllers\EmailChangeController;
+use OpenAustralia\TWFY\Http\Controllers\FederalDebatesController;
+use OpenAustralia\TWFY\Http\Controllers\HansardController;
 use OpenAustralia\TWFY\Http\Controllers\MemberLookupController;
 use OpenAustralia\TWFY\Http\Controllers\RepresentativeController;
 use OpenAustralia\TWFY\Http\Controllers\SenatorController;
@@ -46,6 +48,10 @@ Route::bind('stateMember', function (string $id, $route): Person {
 Route::withoutMiddleware('web')->group(function (): void {
     Route::get('/mps', [RepresentativeController::class, 'index'])->name('representatives.index');
     Route::get('/senators', [SenatorController::class, 'index'])->name('senators.index');
+    Route::get('/hansard/{file?}', [HansardController::class, 'year'])->where('file', 'index\.php')->name('hansard');
+    // Apache sends these only when they name an item, as ?id=. Day and year pages stay with the legacy site.
+    Route::get('/debates/{file?}', [FederalDebatesController::class, 'representatives'])->where('file', 'index\.php')->name('debates.representatives');
+    Route::get('/senate/{file?}', [FederalDebatesController::class, 'senate'])->where('file', 'index\.php')->name('debates.senate');
     Route::get('/mp', MemberLookupController::class)->name('representatives.lookup');
     Route::get('/senator', MemberLookupController::class)->name('senators.lookup');
     // Old bookmarks name the file that once answered. These come first, so the file isn't read as someone's name.
@@ -59,6 +65,7 @@ Route::withoutMiddleware('web')->group(function (): void {
         Route::get('/states', [StatesController::class, 'index'])->name('states.index');
         Route::get('/states/{parliament}/members/{stateMember}', [StateMemberController::class, 'show'])->name('states.member');
         Route::get('/states/{parliament}/members/{stateMember}/feed', [StateMemberController::class, 'feed'])->name('states.member.feed');
+        Route::get('/states/{parliament}/debates', [StateDebatesController::class, 'week'])->name('states.week');
         Route::get('/states/{parliament}/{chamber}', [StateDebatesController::class, 'index'])->name('states.debates');
         Route::get('/states/{parliament}/{chamber}/members', [StateMemberController::class, 'index'])->name('states.members');
         Route::get('/states/{parliament}/{chamber}/{date}', [StateDebatesController::class, 'show'])

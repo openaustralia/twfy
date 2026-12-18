@@ -9,6 +9,7 @@ require_once __DIR__ . '/../bootstrap.php';
 
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
+use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\Member;
@@ -16,8 +17,8 @@ use OpenAustralia\TWFY\NswImport\NswChamber;
 use OpenAustralia\TWFY\NswImport\NswDay;
 use OpenAustralia\TWFY\NswImport\NswDayLoader;
 use OpenAustralia\TWFY\NswImport\NswImportException;
-use OpenAustralia\TWFY\NswImport\NswMembers;
-use OpenAustralia\TWFY\NswImport\NswStint;
+use OpenAustralia\TWFY\States\StateMembers;
+use OpenAustralia\TWFY\States\StateStint;
 use OpenAustralia\TWFY\XmlImport\HansardRowWriter;
 use OpenAustralia\TWFY\XmlImport\Messages;
 
@@ -69,7 +70,7 @@ function nsw_loader_save_day(string $directory, array $fragments): void {
 
 beforeEach(function () {
     $this->directory = sys_get_temp_dir() . '/nsw-loader-spec-' . uniqid();
-    $this->loader = new NswDayLoader(new HansardRowWriter(new Messages(true), true), new NswMembers());
+    $this->loader = new NswDayLoader(new HansardRowWriter(new Messages(true), true));
     $this->items = fn (): int => Hansard::onDay(NswChamber::LegislativeAssembly->value, NSW_LOADER_DATE)->count();
 });
 
@@ -93,7 +94,7 @@ describe('NswDayLoader::load()', function () {
         });
 
         it('makes a row for the speaker', function () {
-            expect(Member::find(NswMembers::memberId(7, NswChamber::LegislativeAssembly))->full_name)->toBe('Ada Example');
+            expect(Member::find(StateMembers::memberId(State::NewSouthWales, 7, NswChamber::LegislativeAssembly))->full_name)->toBe('Ada Example');
         });
 
         it('counts the speaker once', function () {
@@ -128,13 +129,13 @@ describe('NswDayLoader::load()', function () {
 
     describe('with a speaker who is in the database', function () {
         beforeEach(function () {
-            (new NswMembers())->save(new NswStint(NswMembers::memberId(7, NswChamber::LegislativeAssembly), 7, NswChamber::LegislativeAssembly, 'Ms', 'Adaline', 'Example', 'Exampleton', 'Example Party', null, 'unknown', null, 'still_in_office'));
+            (new StateMembers(State::NewSouthWales))->save(new StateStint(StateMembers::memberId(State::NewSouthWales, 7, NswChamber::LegislativeAssembly), 7, NswChamber::LegislativeAssembly, 'Ms', 'Adaline', 'Example', 'Exampleton', 'Example Party', null, 'unknown', null, 'still_in_office'));
             nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.')]);
             $this->result = $this->loader->load($this->directory);
         });
 
         it('leaves their stored name alone', function () {
-            expect(Member::find(NswMembers::memberId(7, NswChamber::LegislativeAssembly))->first_name)->toBe('Adaline');
+            expect(Member::find(StateMembers::memberId(State::NewSouthWales, 7, NswChamber::LegislativeAssembly))->first_name)->toBe('Adaline');
         });
 
         it('lists no one as missing from the files', function () {
@@ -144,9 +145,9 @@ describe('NswDayLoader::load()', function () {
 
     describe('with a speaker who changed party that day', function () {
         beforeEach(function () {
-            $members = new NswMembers();
-            $members->save(new NswStint(3000073, 7, NswChamber::LegislativeAssembly, 'Ms', 'Ada', 'Example', 'Exampleton', 'First Party', '2020-01-01', 'general_election', NSW_LOADER_DATE, 'changed_party'));
-            $members->save(new NswStint(3000074, 7, NswChamber::LegislativeAssembly, 'Ms', 'Ada', 'Example', 'Exampleton', 'Second Party', NSW_LOADER_DATE, 'changed_party', null, 'still_in_office'));
+            $members = new StateMembers(State::NewSouthWales);
+            $members->save(new StateStint(3000073, 7, NswChamber::LegislativeAssembly, 'Ms', 'Ada', 'Example', 'Exampleton', 'First Party', '2020-01-01', 'general_election', NSW_LOADER_DATE, 'changed_party'));
+            $members->save(new StateStint(3000074, 7, NswChamber::LegislativeAssembly, 'Ms', 'Ada', 'Example', 'Exampleton', 'Second Party', NSW_LOADER_DATE, 'changed_party', null, 'still_in_office'));
             nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.')]);
             $this->result = $this->loader->load($this->directory);
         });
@@ -172,6 +173,16 @@ describe('NswDayLoader::load()', function () {
 
         it('gives the name the Hansard printed', function () {
             expect($this->unlisted[7])->toBe('Ms Ada Example');
+        });
+    });
+
+    describe('with a speaker printed two ways', function () {
+        it('saves the fullest name', function () {
+            $fragment = preg_replace('/Ms ADA EXAMPLE/', 'Ms EXAMPLE', nsw_loader_fragment('First bill', 'I move.'), 1);
+            nsw_loader_save_day($this->directory, ['A' => $fragment]);
+            $this->loader->load($this->directory);
+
+            expect(Member::find(StateMembers::memberId(State::NewSouthWales, 7, NswChamber::LegislativeAssembly))->first_name)->toBe('Ada');
         });
     });
 
@@ -325,6 +336,10 @@ describe('hansard:load-nsw with two days', function () {
 
     it('loads both', function () {
         expect($this->exit)->toBe(0);
+    });
+
+    it('says which day it is loading', function () {
+        expect(Artisan::output())->toContain('Loading 2026-03-05');
     });
 
     it('loads the earlier day first', function () {

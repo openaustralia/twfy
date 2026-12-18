@@ -27,6 +27,5 @@ jobs:
         run: ln -s "${{ github.workspace }}/shlib-checkout" ../shlib
       - name: Install ShellCheck
         run: sudo apt-get update && sudo apt-get install -y shellcheck
-      - name: Lint update scripts
-        run: shellcheck -x weeklyupdate morningupdate dailyupdate rssgenerate
-        working-directory: scripts
+      - name: Check cron scripts
+        run: .github/scripts/check-cron-scripts.sh

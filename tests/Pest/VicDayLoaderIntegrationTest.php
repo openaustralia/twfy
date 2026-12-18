@@ -204,6 +204,10 @@ describe('hansard:load-vic', function () {
         expect(($this->items)()->count())->toBe(6);
     });
 
+    it('says which day it is loading', function () {
+        expect(Artisan::output())->toContain('Loading ' . VIC_LOADER_DATE);
+    });
+
     it('leaves other states\' days alone', function () {
         expect($this->exit)->toBe(0);
     });

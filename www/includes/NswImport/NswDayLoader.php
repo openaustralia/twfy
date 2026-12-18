@@ -3,8 +3,10 @@
 namespace OpenAustralia\TWFY\NswImport;
 
 use OpenAustralia\TWFY\Enums\HansardType;
+use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Hansard;
+use OpenAustralia\TWFY\States\StateMembers;
 use OpenAustralia\TWFY\XmlImport\HansardRowWriter;
 
 /**
@@ -33,14 +35,14 @@ class NswDayLoader {
      *
      * @param \OpenAustralia\TWFY\XmlImport\HansardRowWriter $writer
      *   Saves each item.
-     * @param \OpenAustralia\TWFY\NswImport\NswMembers $members
+     * @param \OpenAustralia\TWFY\States\StateMembers $members
      *   Makes member rows for speakers.
      * @param \OpenAustralia\TWFY\NswImport\NswFragmentParser $parser
      *   Reads the fragments.
      */
     public function __construct(
       private readonly HansardRowWriter $writer,
-      private readonly NswMembers $members,
+      private readonly StateMembers $members = new StateMembers(State::NewSouthWales),
       private readonly NswFragmentParser $parser = new NswFragmentParser(),
     ) {
     }
@@ -143,12 +145,35 @@ class NswDayLoader {
         }
         $memberIds = $unlisted = [];
         foreach ($speakers as $id => $speaker) {
+            $people = array_values(array_filter($speaker['names'], fn (string $name): bool => !NswName::isRole($name)));
+            usort($people, fn (string $a, string $b): int => str_word_count($b) <=> str_word_count($a));
             if (!$this->members->covers($id, $day->date)) {
-                $unlisted[$id] = $this->members->printedName($speaker['names']);
+                $unlisted[$id] = $this->printedName($people, $speaker['names']);
             }
-            $memberIds[$id] = $this->members->ensure($id, $speaker['names'], $speaker['electorate'], $day->chamber, $day->date);
+            $stored = StateMembers::storedPersonId(State::NewSouthWales, $id) !== null;
+            // An office such as "The PRESIDENT" is no one's name, so a speaker known only by one gets no row of their own.
+            $memberIds[$id] = !$stored && $people === []
+              ? 0
+              : $this->members->ensure($id, NswName::parse($people[0] ?? ''), $speaker['electorate'], $day->chamber, $day->date);
         }
         return [$memberIds, $unlisted];
+    }
+
+    /**
+     * The name the Hansard printed for a speaker: the fullest person's name, or else the office.
+     *
+     * @param list<string> $people
+     *   The person's names printed, fullest first.
+     * @param list<string> $names
+     *   Every name printed, offices included.
+     */
+    private function printedName(array $people, array $names): string {
+        if ($people === []) {
+            $office = $names[0] ?? '';
+            return $office === '' ? 'Unknown' : mb_convert_case(mb_strtolower($office), MB_CASE_TITLE);
+        }
+        $name = NswName::parse($people[0]);
+        return implode(' ', array_filter([$name['title'], $name['first'], $name['last']], fn (string $part): bool => $part !== ''));
     }
 
     /**
