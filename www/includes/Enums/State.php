@@ -3,6 +3,7 @@
 namespace OpenAustralia\TWFY\Enums;
 
 use OpenAustralia\TWFY\NswImport\NswChamber;
+use OpenAustralia\TWFY\NtImport\NtChamber;
 use OpenAustralia\TWFY\Parliament\StateChamber;
 use OpenAustralia\TWFY\SaImport\SaChamber;
 use OpenAustralia\TWFY\VicImport\VicChamber;
@@ -72,6 +73,16 @@ enum State: string {
     }
 
     /**
+     * Why its debates are loaded by hand rather than fetched each day, or null when they are fetched.
+     */
+    public function manualReason(): ?string {
+        return match ($this) {
+            self::NorthernTerritory => 'We add these debates by hand. The Legislative Assembly publishes its Hansard as PDF files on Territory Stories, a library site that asks automated tools not to search it. The Assembly doesn\'t give its members profile pages or ID numbers, so we match each speaker by name. New sitting days can take a while to appear here.',
+            default => null,
+        };
+    }
+
+    /**
      * The chambers whose debates and members are loaded, the lower house first.
      *
      * @return list<\OpenAustralia\TWFY\Parliament\StateChamber>
@@ -82,6 +93,7 @@ enum State: string {
             self::NewSouthWales => NswChamber::cases(),
             self::Victoria => VicChamber::cases(),
             self::SouthAustralia => SaChamber::cases(),
+            self::NorthernTerritory => NtChamber::cases(),
             default => [],
         };
     }
@@ -117,6 +129,7 @@ enum State: string {
             self::NewSouthWales => 3000000,
             self::Victoria => 4000000,
             self::SouthAustralia => 5000000,
+            self::NorthernTerritory => 6000000,
             default => throw new \LogicException("{$this->title()} has no members loaded"),
         };
     }
@@ -158,6 +171,7 @@ enum State: string {
             self::NewSouthWales => 'NSW Parliament',
             self::Victoria => 'Parliament of Victoria',
             self::SouthAustralia => 'Parliament of South Australia',
+            self::NorthernTerritory => 'Legislative Assembly of the Northern Territory',
             default => $this->title() . ' Parliament',
         };
     }

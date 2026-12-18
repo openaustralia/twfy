@@ -25,7 +25,10 @@
 @if ($member->photo_url)
 <img src="{{ $member->photo_url }}" alt="" width="64" height="86" class="{{ $photo }} object-cover">
 @else
-<span aria-hidden="true" class="{{ $photo }}"></span>
+{{-- A plain silhouette where there's no photo. --}}
+<span aria-hidden="true" class="{{ $photo }} flex items-end justify-center overflow-hidden">
+<svg viewBox="0 0 64 86" width="64" height="86" class="h-full w-full fill-slate-300"><circle cx="32" cy="34" r="14"/><path d="M6 86c0-17 12-28 26-28s26 11 26 28z"/></svg>
+</span>
 @endif
 @else
 <span aria-hidden="true" class="hidden w-16 flex-none md:block"></span>
