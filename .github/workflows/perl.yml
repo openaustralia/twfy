@@ -32,6 +32,7 @@ jobs:
             libdbd-mysql-perl \
             libdbi-perl \
             libperl-critic-perl \
+            libsearch-xapian-perl \
             libxml-rss-perl \
             libxml-twig-perl \
             libxml-simple-perl
