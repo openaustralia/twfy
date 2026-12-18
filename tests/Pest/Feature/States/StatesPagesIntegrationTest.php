@@ -189,7 +189,22 @@ describe('GET /states', function () {
             expect(($this->page)())->toContain('Not added yet', 'aria-disabled="true">Debates<', 'aria-disabled="true">Members<');
         });
 
-        it('links no house of those states', function () {
+        it('links both Western Australian member lists without offering debates', function () {
+            expect(($this->page)())->toContain('Members available', '/states/wa/assembly/members', '/states/wa/council/members');
+        });
+
+        it('links each WA archive when that house has a sitting day', function () {
+            states_spec_item('Historical sitting', 1, [
+                'major' => 702,
+                'hdate' => '1874-08-06',
+                'gid' => 'uk.org.publicwhip/walc/1874-08-06.1.1',
+            ]);
+            expect(($this->page)())->toContain('href="http://localhost/states/wa/council"')
+              ->not->toContain('href="http://localhost/states/wa/assembly"');
+            expect(MemberPageStubs::get('/states/wa/council/1874-08-06')->getStatusCode())->toBe(200);
+        });
+
+        it('disables debates where unavailable', function () {
             expect(substr_count(($this->page)(), 'aria-disabled="true">Debates<'))->toBe(7);
         });
 

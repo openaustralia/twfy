@@ -13,7 +13,7 @@ use OpenAustralia\TWFY\Parliament\StateChamber;
  * The member_id and person_id twfy stores come from that id, in the state's own range far above the federal ones (see
  * State::idOffset()), so loading the same day again finds the same rows. A person has a member_id for each period in
  * a chamber: the id times ten plus a digit from 1 to 9, 1 for a first period in the lower house, 2 for a first period
- * in the upper house, and 3 to 9 for later periods.
+ * in the upper house, and 3 to 9 for later periods. WA ids already have a trailing zero for this digit.
  */
 class StateMembers {
 
@@ -42,7 +42,7 @@ class StateMembers {
      * The member_id of a member's first period in a chamber.
      */
     public static function memberId(State $state, int $stateId, StateChamber $chamber): int {
-        return $state->idOffset() + $stateId * 10 + array_search($chamber, $state->chambers(), true) + 1;
+        return self::memberIdRange($state, $stateId)[0] + array_search($chamber, $state->chambers(), true);
     }
 
     /**
@@ -53,26 +53,38 @@ class StateMembers {
     }
 
     /**
+     * WA register ids reserve their final digit for period numbering in twfy.
+     */
+    public static function validStateId(State $state, int $id): bool {
+        return $state !== State::WesternAustralia || ($id > 0 && $id < 1000000 && $id % 10 === 0);
+    }
+
+    /**
      * The member_ids a member's rows may have.
      *
      * @return array{int, int}
      *   The lowest and highest.
      */
     public static function memberIdRange(State $state, int $stateId): array {
-        return [$state->idOffset() + $stateId * 10 + 1, $state->idOffset() + $stateId * 10 + 9];
+        $base = $state->idOffset() + ($state === State::WesternAustralia ? $stateId : $stateId * 10);
+        return [$base + 1, $base + 9];
     }
 
     /**
      * The state's own id of the member a member_id belongs to.
      */
     public static function stateIdOfMember(State $state, int $memberId): int {
-        return intdiv($memberId - $state->idOffset(), 10);
+        $id = intdiv($memberId - $state->idOffset(), 10);
+        return $state === State::WesternAustralia ? $id * 10 : $id;
     }
 
     /**
      * The person_id a member's rows are stored under, or null when they have none.
      */
     public static function storedPersonId(State $state, int $stateId): ?int {
+        if (!self::validStateId($state, $stateId)) {
+            return null;
+        }
         return Member::whereBetween('member_id', self::memberIdRange($state, $stateId))->value('person_id');
     }
 
