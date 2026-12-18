@@ -87,7 +87,7 @@ final class SittingWeek {
           ->orderBy('hpos')
           ->get(['epobject_id', 'gid', 'htype', 'section_id', 'speaker_id', 'hdate', 'major'])
           ->groupBy([fn (Hansard $row): string => $row->hdate->toDateString(), 'major']);
-        $headings = Epobject::whereIn('epobject_id', $rows->flatten()->where('htype', HansardType::MajorHeading->value)->pluck('epobject_id'))->pluck('body', 'epobject_id');
+        $headings = Epobject::whereIn('epobject_id', $rows->flatten()->whereIn('htype', [HansardType::MajorHeading->value, HansardType::MinorHeading->value])->pluck('epobject_id'))->pluck('body', 'epobject_id');
         $members = Member::whereIn('member_id', $rows->flatten()->where('htype', HansardType::Speech->value)->pluck('speaker_id')->unique())->get()->keyBy('member_id');
 
         $days = collect(range(0, 6))->map(function (int $offset) use ($start, $rows, $houses, $shown, $headings, $members): array {
@@ -106,6 +106,47 @@ final class SittingWeek {
         for ($latest = $last; $latest; $latest = self::closest($majors, '<', $latest->year . '-01-01')) {
             $years[$latest->year] = $latest;
         }
+
+        return self::build($start, $days, $years, $houses, $shown, $expected);
+    }
+
+    /**
+     * The week holding a date with only its calendar: its months, who sat on each day and the months either side.
+     *
+     * For a page that shows the calendar but not the week, so it skips the week's debates, speakers and years.
+     *
+     * @param list<\OpenAustralia\TWFY\Debates\DebatesHouse> $houses
+     *   The parliament's houses, the lower house first.
+     * @param \OpenAustralia\TWFY\Debates\DebatesHouse|null $only
+     *   The one house to show, or null for all of them.
+     * @param \Illuminate\Support\Carbon $date
+     *   Any day of the week.
+     * @param \OpenAustralia\TWFY\Debates\ExpectedSittings|null $expected
+     *   The days the parliament was expected to sit, when known.
+     */
+    public static function calendarAround(array $houses, ?DebatesHouse $only, Carbon $date, ?ExpectedSittings $expected = null): self {
+        return self::build($date->copy()->startOfWeek(Carbon::MONDAY), collect(), collect(), $houses, $only ? [$only] : $houses, $expected);
+    }
+
+    /**
+     * Holds a week, working out its calendar and the weeks and months either side.
+     *
+     * @param \Illuminate\Support\Carbon $start
+     *   The Monday.
+     * @param \Illuminate\Support\Collection<int, array<string, mixed>> $days
+     *   Each day of the week, or none.
+     * @param \Illuminate\Support\Collection<int, \Illuminate\Support\Carbon> $years
+     *   The years to offer, or none.
+     * @param list<\OpenAustralia\TWFY\Debates\DebatesHouse> $houses
+     *   The parliament's houses.
+     * @param list<\OpenAustralia\TWFY\Debates\DebatesHouse> $shown
+     *   The houses to show.
+     * @param \OpenAustralia\TWFY\Debates\ExpectedSittings|null $expected
+     *   The days the parliament was expected to sit, when known.
+     */
+    private static function build(Carbon $start, Collection $days, Collection $years, array $houses, array $shown, ?ExpectedSittings $expected): self {
+        $majors = array_map(fn (DebatesHouse $house): int => $house->major, $shown);
+        $end = $start->copy()->addDays(6);
 
         // The week's month is the one its Thursday falls in, as most of its days do.
         $month = $start->copy()->addDays(3)->startOfMonth();
@@ -214,7 +255,7 @@ final class SittingWeek {
      * @param \Illuminate\Support\Collection<int, \Illuminate\Support\Collection<int, \OpenAustralia\TWFY\Models\Hansard>> $sitting
      *   The day's items, by major.
      * @param \Illuminate\Support\Collection<int, string> $headings
-     *   The text of the week's headings, by epobject_id.
+     *   The text of the week's headings and topics, by epobject_id.
      * @param \Illuminate\Support\Collection<int, \OpenAustralia\TWFY\Models\Member> $members
      *   The week's speakers, by member_id.
      *
@@ -235,15 +276,20 @@ final class SittingWeek {
               ->groupBy(fn (Hansard $row): int => $row->type === HansardType::MajorHeading ? $row->epobject_id : $row->section_id, true)
               ->map(fn (Collection $rows, int $id): array => ['id' => $id, 'title' => StoredText::plain((string) ($headings[$id] ?? '')) ?: 'Proceedings', 'rows' => $rows])
               ->groupBy('title')
-              ->map(function (Collection $sections, string $title) use ($house, $day, $members): array {
-                  $spoken = $sections->pluck('rows')->flatten()->where('htype', HansardType::Speech->value);
+              ->map(function (Collection $sections, string $title) use ($house, $day, $members, $headings): array {
+                  $rows = $sections->pluck('rows')->flatten();
+                  $spoken = $rows->where('htype', HansardType::Speech->value);
                   $first = $sections->first();
                   $heading = $first['rows']->firstWhere('epobject_id', $first['id']);
                   return [
                       'title' => $title,
                       'url' => $heading ? $house->proceedingUrl($day, $heading) : $house->dayUrl($day),
                       'speeches' => $spoken->count(),
-                      'people' => self::people($spoken, $members),
+                      'people' => People::from($spoken, $members),
+                      'topics' => $rows->where('htype', HansardType::MinorHeading->value)->map(fn (Hansard $topic): array => [
+                          'title' => StoredText::plain((string) ($headings[$topic->epobject_id] ?? '')),
+                          'url' => $house->topicUrl($day, $topic),
+                      ])->values()->all(),
                   ];
               })
               ->values()
@@ -256,36 +302,9 @@ final class SittingWeek {
             'date' => $day,
             'sat' => array_values(array_filter($houses, fn (DebatesHouse $house): bool => $sitting->has($house->major))),
             'houses' => $sat,
-            'people' => self::people($speeches, $members),
+            'people' => People::from($speeches, $members),
             'speeches' => $speeches->count(),
         ];
-    }
-
-    /**
-     * The people who gave some speeches, most speeches first.
-     *
-     * @param \Illuminate\Support\Collection<int, \OpenAustralia\TWFY\Models\Hansard> $speeches
-     *   The speeches.
-     * @param \Illuminate\Support\Collection<int, \OpenAustralia\TWFY\Models\Member> $members
-     *   The speakers, by member_id.
-     *
-     * @return list<array{name: string, initials: string, photo: string|null, speeches: int}>
-     *   Each person once, even when they spoke as a member of two houses.
-     */
-    private static function people(Collection $speeches, Collection $members): array {
-        return $speeches
-          ->map(fn (Hansard $speech): ?Member => $members->get($speech->speaker_id))
-          ->filter()
-          ->groupBy('person_id')
-          ->map(fn (Collection $given): array => [
-              'name' => $given->first()->full_name,
-              'initials' => mb_strtoupper(mb_substr((string) $given->first()->first_name, 0, 1) . mb_substr((string) $given->first()->last_name, 0, 1)),
-              'photo' => $given->first()->photo_url,
-              'speeches' => $given->count(),
-          ])
-          ->sortByDesc('speeches')
-          ->values()
-          ->all();
     }
 
 }

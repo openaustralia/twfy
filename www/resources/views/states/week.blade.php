@@ -15,6 +15,6 @@
 </nav>
 </x-slot:aside>
 </x-states.header>
-<x-debates.week :week="$week" :houses="$houses" :only="$only" :url="fn (array $query): string => route('states.week', [$parliament->value, ...$query])" />
+<x-debates.week :week="$week" :houses="$houses" :only="$only" :opened="$opened" :url="fn (array $query): string => route('states.week', [$parliament->value, ...$query])" />
 </x-states.card>
 @endsection

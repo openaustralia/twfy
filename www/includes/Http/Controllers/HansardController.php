@@ -26,7 +26,8 @@ class HansardController {
         $houses = DebatesHouse::federal();
         $only = $request->house($houses);
 
-        $week = SittingWeek::around($houses, $only, $request->week(), ExpectedSittings::federal());
+        $opened = $request->week();
+        $week = SittingWeek::around($houses, $only, $opened, ExpectedSittings::federal());
         $title = $week?->title('Parliament', $only ? [$only] : $houses) ?? 'Parliament debates';
 
         return view('debates.week', [
@@ -36,6 +37,7 @@ class HansardController {
             'houses' => $houses,
             'only' => $only,
             'week' => $week,
+            'opened' => $opened,
         ]);
     }
 
