@@ -45,4 +45,24 @@ describe('HouseChoices', function () {
             expect(HouseChoices::offered(false)->known(['federal-senate', 'nsw', 'atlantis']))->toBe(['federal-senate']);
         });
     });
+
+    describe('house()', function () {
+        it('finds an offered house', function () {
+            expect(HouseChoices::offered(true)->house(202)->major)->toBe(202);
+        });
+
+        it('finds no house not offered', function () {
+            expect(HouseChoices::offered(false)->house(201))->toBeNull();
+        });
+    });
+
+    describe('parliamentOf()', function () {
+        it('finds the house\'s parliament', function () {
+            expect(HouseChoices::offered(true)->parliamentOf(301)['key'])->toBe('vic');
+        });
+
+        it('finds none for a house not offered', function () {
+            expect(HouseChoices::offered(false)->parliamentOf(301))->toBeNull();
+        });
+    });
 });

@@ -7,11 +7,13 @@
 
 require_once __DIR__ . '/../../bootstrap.php';
 
+use Illuminate\Support\Facades\Artisan;
 use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\Indexbatch;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Search\SearchIndexer;
+use OpenAustralia\TWFY\Search\UseOverTime;
 
 uses(TransactionalTestCase::class);
 
@@ -168,6 +170,108 @@ describe('SearchIndexer', function () {
             ($this->index)();
             search_indexer_spec_item('debate/2036-03-04.3.3', 'Later words', ['hpos' => 3]);
             expect(SearchIndexer::open($this->path)->check()['missing'])->toBe(['debate/2036-03-04.3.3']);
+        });
+    });
+});
+
+describe('search:index', function () {
+    beforeEach(function () {
+        if (!class_exists('XapianWritableDatabase')) {
+            $this->markTestSkipped('PHP has no Xapian extension here');
+        }
+        $this->path = sys_get_temp_dir() . '/search-index-command-spec-' . bin2hex(random_bytes(4));
+        $this->bill = search_indexer_spec_item('debate/2036-03-04.3.1', 'Made-up Bill 2036', ['htype' => 10]);
+        search_indexer_spec_item('debate/2036-03-05.3.1', 'Another made-up day', ['hdate' => '2036-03-05']);
+        search_indexer_spec_item('nswla/2036-03-04.1.1', 'A made-up state bill', ['major' => 201]);
+        $this->run = fn (array $options = []): int => Artisan::call('search:index', $options + ['--db' => $this->path]);
+    });
+
+    afterEach(function () {
+        if (isset($this->path) && is_dir($this->path)) {
+            array_map('unlink', glob($this->path . '/*'));
+            rmdir($this->path);
+        }
+        if (isset($this->path) && is_file($this->path . '-lastupdated')) {
+            unlink($this->path . '-lastupdated');
+        }
+    });
+
+    it('needs an index folder', function () {
+        expect(Artisan::call('search:index'))->toBe(1);
+    })->skip(defined('XAPIANDB') && XAPIANDB, 'XAPIANDB is set here');
+
+    it('indexes everything', function () {
+        ($this->run)();
+        expect(Artisan::output())->toContain('Indexed 3 items.');
+    });
+
+    it('indexes from a day', function (string $option, string $day, int $count) {
+        ($this->run)([$option => $day]);
+        expect(Artisan::output())->toContain("Indexed {$count} items.");
+    })->with([
+        'from' => ['--from', '2036-03-05', 1],
+        'to' => ['--to', '2036-03-04', 2],
+    ]);
+
+    it('indexes one house', function () {
+        ($this->run)(['--major' => 201]);
+        expect(Artisan::output())->toContain('Indexed 1 items.');
+    });
+
+    it('records when it started', function () {
+        ($this->run)(['--since-file' => $this->path . '-lastupdated']);
+        expect(file_get_contents($this->path . '-lastupdated'))->toMatch('/^\d+$/');
+    });
+
+    it('skips what has not changed since', function () {
+        file_put_contents($this->path . '-lastupdated', (string) (time() + 3600));
+        ($this->run)(['--since-file' => $this->path . '-lastupdated']);
+        expect(Artisan::output())->toContain('Indexed 0 items.');
+    });
+
+    describe('with --check', function () {
+        it('removes an item no longer there', function () {
+            ($this->run)();
+            $this->bill->delete();
+            ($this->run)(['--check' => true]);
+            expect(Artisan::output())->toContain('Removed debate/2036-03-04.3.1');
+        });
+
+        it('fails when an item is missing', function () {
+            ($this->run)(['--major' => 201]);
+            expect(($this->run)(['--check' => true]))->toBe(1);
+        });
+    });
+});
+
+describe('UseOverTime', function () {
+    beforeEach(function () {
+        if (!class_exists('XapianWritableDatabase')) {
+            $this->markTestSkipped('PHP has no Xapian extension here');
+        }
+        $this->path = sys_get_temp_dir() . '/use-over-time-spec-' . bin2hex(random_bytes(4));
+        search_indexer_spec_item('debate/2036-03-04.3.1', 'Made-up Bill 2036');
+        search_indexer_spec_item('debate/2036-10-01.3.1', 'A made-up spring day', ['hdate' => '2036-10-01']);
+        search_indexer_spec_item('debate/2009-05-01.3.1', 'Too long ago', ['hdate' => '2009-05-01']);
+        SearchIndexer::open($this->path)->index(SearchIndexer::items(), function (string $day, int $count): void {
+        });
+        $this->count = fn (XapianQuery $query): array => UseOverTime::count(new XapianDatabase($this->path), $query);
+    });
+
+    afterEach(function () {
+        if (isset($this->path) && is_dir($this->path)) {
+            array_map('unlink', glob($this->path . '/*'));
+            rmdir($this->path);
+        }
+    });
+
+    describe('count()', function () {
+        it('counts each third of a year', function () {
+            expect(($this->count)(new XapianQuery('major:1')))->toBe(['2036-1' => 1, '2036-2' => 0, '2036-3' => 1]);
+        });
+
+        it('counts nothing without a match', function () {
+            expect(($this->count)(new XapianQuery('nosuchterm')))->toBe([]);
         });
     });
 });
