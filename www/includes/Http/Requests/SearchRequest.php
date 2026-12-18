@@ -41,14 +41,24 @@ class SearchRequest extends FormRequest {
         if ($this->person() !== null) {
             $parts[] = 'speaker:' . $this->person();
         }
-        $section = (string) ($this->query('section') ?: $this->query('maj', ''));
-        $groupby = (string) $this->query('groupby', '');
-        foreach (['section' => $section, 'groupby' => $groupby] as $prefix => $value) {
-            if (preg_match('/^[a-z0-9]+$/i', $value) === 1) {
-                $parts[] = "$prefix:$value";
-            }
+        foreach ($this->filters() as $prefix => $value) {
+            $parts[] = "$prefix:$value";
         }
         return trim(implode(' ', array_filter($parts)));
+    }
+
+    /**
+     * The old section= (or maj=) and groupby= parameters, for the forms to carry along.
+     *
+     * @return array<string, string>
+     *   The valid ones, keyed section and groupby.
+     */
+    public function filters(): array {
+        $filters = [
+            'section' => (string) ($this->query('section') ?: $this->query('maj', '')),
+            'groupby' => (string) $this->query('groupby', ''),
+        ];
+        return array_filter($filters, fn (string $value): bool => preg_match('/^[a-z0-9]+$/i', $value) === 1);
     }
 
     /**

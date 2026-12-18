@@ -178,6 +178,9 @@ $avatar = function (\OpenAustralia\TWFY\Models\Member $member, string $size): st
 @if ($order === 'relevance')
 <input type="hidden" name="o" value="r">
 @endif
+@foreach ($filters as $name => $value)
+<input type="hidden" name="{{ $name }}" value="{{ $value }}">
+@endforeach
 <fieldset class="!m-0 flex flex-col gap-3 border-0 !p-0">
 <legend class="mb-1 text-base font-bold text-slate-900">Search in</legend>
 <p class="!m-0 text-sm text-slate-600">{{ $chosen === [] ? 'Every parliament. Tick some to narrow the search.' : 'Only the ones ticked.' }}</p>
@@ -213,7 +216,7 @@ $avatar = function (\OpenAustralia\TWFY\Models\Member $member, string $size): st
 <h3 class="!m-0 text-base font-bold text-slate-900">Hear about new results</h3>
 <ul class="!mb-0 !mt-3 flex list-none flex-col gap-2 !p-0 text-sm [&>li]:!m-0">
 <li><a href="/alert/?only=1{{ $words !== '' ? '&keyword=' . urlencode($words) : '' }}{{ $person ? '&pid=' . $person->person_id : '' }}">Get an email alert</a> for items {{ $description }}</li>
-<li><a href="/search/rss/?s={{ urlencode(trim($words . ($person ? ' speaker:' . $person->person_id : ''))) }}" class="inline-flex items-center gap-1.5 align-middle"><x-rss-icon :size="16" />Get an RSS feed</a> of federal results (<a href="{{ WEBPATH }}help/#rss" title="An explanation of what RSS feeds are for">?</a>)</li>
+<li><a href="/search/rss/?s={{ urlencode($feedQuery) }}" class="inline-flex items-center gap-1.5 align-middle"><x-rss-icon :size="16" />Get an RSS feed</a> of federal results (<a href="{{ WEBPATH }}help/#rss" title="An explanation of what RSS feeds are for">?</a>)</li>
 @if ($words !== '')
 <li><a href="/search/?s={{ urlencode($words) }}&amp;o=p">Who says this the most?</a></li>
 @endif

@@ -68,6 +68,18 @@ describe('GET /search', function () {
             expect(($this->page)('?s=budget&in[]=federal-senate'))->toContain('value="federal-senate" checked');
         });
 
+        it('keeps an old filter', function (string $query, string $input) {
+            expect(($this->page)('?s=budget&' . $query))->toContain($input);
+        })->with([
+            'section' => ['section=senate', '<input type="hidden" name="section" value="senate">'],
+            'maj' => ['maj=senate', '<input type="hidden" name="section" value="senate">'],
+            'groupby' => ['groupby=speech', '<input type="hidden" name="groupby" value="speech">'],
+        ]);
+
+        it('drops a malformed filter', function () {
+            expect(($this->page)('?s=budget&section=sen%22ate'))->not->toContain('name="section"');
+        });
+
         it('says search is off', function () {
             expect(($this->page)('?s=budget'))->toContain('isn’t available');
         });

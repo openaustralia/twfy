@@ -12,6 +12,9 @@
 @foreach ($chosen ?? [] as $key)
 <input type="hidden" name="in[]" value="{{ $key }}">
 @endforeach
+@foreach ($filters ?? [] as $name => $value)
+<input type="hidden" name="{{ $name }}" value="{{ $value }}">
+@endforeach
 @if (($order ?? 'date') === 'relevance')
 <input type="hidden" name="o" value="r">
 @endif

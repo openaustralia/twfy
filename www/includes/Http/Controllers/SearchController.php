@@ -67,6 +67,8 @@ class SearchController {
             'glossary' => $words !== '' && $request->page() === 1 ? Glossary::query()->where('visible', 1)->where('title', 'like', '%' . $words . '%')->orderBy('title')->get() : collect(),
             'choices' => $choices,
             'chosen' => $chosen,
+            'filters' => $request->filters(),
+            'feedQuery' => $request->searchString(),
             'order' => $request->order(),
             'pageNumber' => $request->page(),
             'perPage' => SearchResults::PER_PAGE,
