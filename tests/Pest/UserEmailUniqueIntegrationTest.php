@@ -8,6 +8,7 @@
 require_once __DIR__ . '/../bootstrap.php';
 
 use Illuminate\Database\UniqueConstraintViolationException;
+use OpenAustralia\TWFY\Models\Alert;
 use OpenAustralia\TWFY\Models\User;
 
 uses(TransactionalTestCase::class);
@@ -46,5 +47,46 @@ describe('users.email', function () {
 
     it('allows a different address', function () {
         expect(account_with('sam.uniquespec@example.test')->exists)->toBeTrue();
+    });
+});
+
+describe('USER::update_other_user()', function () {
+    describe('with an address another account has', function () {
+        beforeEach(function () {
+            $this->savedUser = $GLOBALS['THEUSER'] ?? null;
+            $this->savedPage = $GLOBALS['PAGE'] ?? null;
+            // The legacy page object prints the error, which these specs don't need.
+            $GLOBALS['PAGE'] = new class {
+
+                /**
+                 * Ignores the message.
+                 */
+                public function error_message(string $message): void {
+                }
+
+            };
+            account_with('pat.uniquespec@example.test');
+            $sam = account_with('sam.uniquespec@example.test');
+            $this->alert = Alert::create(['email' => 'sam.uniquespec@example.test', 'criteria' => 'uniquespec', 'registrationtoken' => 'x', 'confirmed' => true]);
+            $admin = User::create(['firstname' => 'Cat', 'lastname' => 'Uniquespec', 'email' => 'cat.uniquespec@example.test', 'password' => 'stored-hash', 'status' => 'Superuser']);
+            twfy_laravel()->make('auth')->guard()->setUser($admin);
+            $GLOBALS['THEUSER'] = new THEUSER();
+
+            $this->result = $GLOBALS['THEUSER']->update_other_user(['user_id' => $sam->user_id, 'firstname' => 'Sam', 'lastname' => 'Uniquespec', 'email' => 'pat.uniquespec@example.test', 'constituency' => '', 'optin' => false]);
+        });
+
+        afterEach(function () {
+            $GLOBALS['THEUSER'] = $this->savedUser;
+            $GLOBALS['PAGE'] = $this->savedPage;
+            laravel_spec_new_request();
+        });
+
+        it('fails', function () {
+            expect($this->result)->toBeFalse();
+        });
+
+        it('leaves the alerts on the old address', function () {
+            expect($this->alert->fresh()->email)->toBe('sam.uniquespec@example.test');
+        });
     });
 });
