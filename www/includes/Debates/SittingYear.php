@@ -50,21 +50,23 @@ final class SittingYear {
     public static function of(array $houses, ?DebatesHouse $only, ?int $year, ?ExpectedSittings $expected = null): self {
         $shown = $only ? [$only] : $houses;
         $majors = array_map(fn (DebatesHouse $house): int => $house->major, $shown);
-        $year ??= SittingWeek::closest($majors, '<=', '9999-12-31')?->year ?? Carbon::now()->year;
+        $year ??= HansardCache::remember('hansard.latest.' . implode('-', $majors), fn (): ?int => SittingWeek::closest($majors, '<=', '9999-12-31')?->year) ?? Carbon::now()->year;
         $first = Carbon::create($year, 1, 1);
         $last = $first->copy()->endOfYear();
 
         $calendar = collect();
         $loaded = collect();
         foreach ($houses as $house) {
-            $sat = Hansard::where('major', $house->major)
+            $sat = HansardCache::remember("hansard.sat.{$house->major}.{$year}", fn (): array => Hansard::where('major', $house->major)
               ->whereBetween('hdate', [$first->toDateString(), $last->toDateString()])
               ->distinct()
-              ->pluck('hdate');
+              ->pluck('hdate')
+              ->map(fn (Carbon $date): string => $date->toDateString())
+              ->all());
             foreach ($sat as $date) {
-                $loaded[$date->toDateString()] = true;
+                $loaded[$date] = true;
                 if (in_array($house->key, array_column($shown, 'key'), true)) {
-                    $calendar[$date->toDateString()] = [...$calendar->get($date->toDateString(), []), $house];
+                    $calendar[$date] = [...$calendar->get($date, []), $house];
                 }
             }
         }

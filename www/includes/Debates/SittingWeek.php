@@ -132,17 +132,21 @@ final class SittingWeek {
      *   year, as its first expected sitting day or 1 January.
      */
     public static function years(array $majors, ?ExpectedSittings $expected): Collection {
-        // The years still to come, up to next year, open at their first expected sitting so people can see what's ahead.
-        $years = collect();
-        $last = self::closest($majors, '<=', '9999-12-31');
-        for ($year = Carbon::now()->year + 1; $year > ($last?->year ?? Carbon::now()->year - 1); $year--) {
-            $first = $expected?->after(Carbon::create($year - 1, 12, 31));
-            $years[$year] = $first && $first->year === $year ? $first : Carbon::create($year, 1, 1);
-        }
-        for ($latest = $last; $latest; $latest = self::closest($majors, '<', $latest->year . '-01-01')) {
-            $years[$latest->year] = $latest;
-        }
-        return $years;
+        $key = 'hansard.years.' . implode('-', $majors) . ($expected ? '.expected' : '');
+        $years = HansardCache::remember($key, function () use ($majors, $expected): array {
+            // The years still to come, up to next year, open at their first expected sitting so people can see what's ahead.
+            $years = [];
+            $last = self::closest($majors, '<=', '9999-12-31');
+            for ($year = Carbon::now()->year + 1; $year > ($last?->year ?? Carbon::now()->year - 1); $year--) {
+                $first = $expected?->after(Carbon::create($year - 1, 12, 31));
+                $years[$year] = ($first && $first->year === $year ? $first : Carbon::create($year, 1, 1))->toDateString();
+            }
+            for ($latest = $last; $latest; $latest = self::closest($majors, '<', $latest->year . '-01-01')) {
+                $years[$latest->year] = $latest->toDateString();
+            }
+            return $years;
+        });
+        return collect($years)->map(fn (string $date): Carbon => Carbon::parse($date));
     }
 
     /**
