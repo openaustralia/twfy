@@ -308,7 +308,6 @@ jobs:
     needs: lint
     permissions:
       contents: read
-      pull-requests: write
     services:
       mysql:
         image: mysql:8.4
@@ -325,20 +324,6 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
-      - name: Post in-progress schema check comment on PR
-        if: github.event_name == 'pull_request'
-        uses: marocchino/sticky-pull-request-comment@v2
-        with:
-          header: schema-drift
-          only_update: true  # edit the existing comment in place; never create a new one
-          message: |
-            ## ⏳ Schema check running…
-
-            Applying Phinx migrations to a fresh database and comparing
-            against `db/schema.sql`. This comment will update with the
-            result when the job finishes.
-
-            See the [job run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) for live progress.
       - name: Setup PHP 8.3
         uses: shivammathur/setup-php@v2
         with:
@@ -373,7 +358,7 @@ jobs:
               echo "## ✅ Schema matches migrations"
               echo
               echo "The committed \`db/schema.sql\` matches the schema produced by running all Phinx migrations from scratch."
-            } > /tmp/schema-drift-comment.md
+            } >> "$GITHUB_STEP_SUMMARY"
           else
             echo "matches=false" >> "$GITHUB_OUTPUT"
             {
@@ -386,7 +371,7 @@ jobs:
               echo "<details><summary>Diff (committed vs. migrated)</summary>"
               echo
               echo '```diff'
-              # Cap to keep the comment within GitHub's 65k char limit.
+              # The full diff is in the log of the step that fails.
               head -c 60000 /tmp/schema.diff
               if [ "$(wc -c < /tmp/schema.diff)" -gt 60000 ]; then
                 echo
@@ -395,15 +380,8 @@ jobs:
               echo '```'
               echo
               echo "</details>"
-            } > /tmp/schema-drift-comment.md
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
-      - name: Post schema check comment on PR
-        if: github.event_name == 'pull_request'
-        uses: marocchino/sticky-pull-request-comment@v2
-        with:
-          header: schema-drift
-          recreate: true
-          path: /tmp/schema-drift-comment.md
       - name: Fail if schema drifted
         if: steps.schema_diff.outputs.matches == 'false'
         run: |

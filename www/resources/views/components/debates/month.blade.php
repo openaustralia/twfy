@@ -1,5 +1,5 @@
-{{-- One month of a calendar of sitting days, each linking to its week. $current says which days to mark as the ones the page shows. --}}
-@props(['month', 'week', 'query', 'current'])
+{{-- One month of a calendar of sitting days, $week being the week or year whose days it marks. Each day links to its week through $query, or to each house's day page through $link when given, a day both houses sat offering each in a menu. $current says which days to mark as the ones the page shows. --}}
+@props(['month', 'week', 'current', 'query' => null, 'link' => null])
 @php
 $days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 @endphp
@@ -23,8 +23,24 @@ $shown = $current($date);
 @endphp
 <td class="!p-0.5">
 @if (!$date->isSameMonth($month))
+@elseif ($sat !== [] && $link && count($sat) > 1)
+<details name="sitting-day" class="group relative">
+<summary aria-label="{{ $date->format('l j F Y') }}: both houses sat" @if ($shown) aria-current="date" @endif class="flex h-9 cursor-pointer list-none flex-col items-center justify-center rounded font-bold [&::-webkit-details-marker]:hidden {{ $shown ? 'bg-[#26343b] text-white' : 'bg-slate-100 text-slate-900 hover:bg-slate-200' }}">
+{{ $date->format('j') }}
+<span aria-hidden="true" class="flex gap-0.5">
+@foreach ($sat as $house)
+<span class="block h-1.5 w-1.5 rounded-full {{ $house->upper ? 'bg-rose-400' : 'bg-teal-400' }}"></span>
+@endforeach
+</span>
+</summary>
+<ul class="absolute top-full z-10 !m-0 mt-1 w-max list-none rounded-md border border-slate-200 bg-white !p-1 text-left shadow-lg {{ $offset >= 4 ? 'right-0' : 'left-0' }}">
+@foreach ($sat as $house)
+<li class="!m-0"><a href="{{ $link($date, $house) }}" class="flex items-center gap-2 rounded px-3 py-2 !text-slate-900 !no-underline hover:bg-slate-100"><x-debates.house-icon :upper="$house->upper" :lower="!$house->upper" class="{{ $house->upper ? 'text-rose-600' : 'text-teal-600' }}" />{{ $house->name }}, {{ $date->format('j F') }}</a></li>
+@endforeach
+</ul>
+</details>
 @elseif ($sat !== [])
-<a href="{{ $query(['week' => $date->toDateString()]) }}" @if ($shown) aria-current="date" @endif aria-label="{{ $date->format('l j F Y') }}: {{ implode(' and ', array_map(fn ($house): string => $house->short, $sat)) }} sat" class="flex h-9 flex-col items-center justify-center rounded font-bold !no-underline {{ $shown ? 'bg-[#26343b] !text-white' : 'bg-slate-100 !text-slate-900 hover:bg-slate-200' }}">
+<a href="{{ $link ? $link($date, $sat[0]) : $query(['week' => $date->toDateString()]) }}" @if ($shown) aria-current="date" @endif title="{{ implode(' and ', array_map(fn ($house): string => $house->name, $sat)) }}" aria-label="{{ $date->format('l j F Y') }}: {{ implode(' and ', array_map(fn ($house): string => $house->short, $sat)) }} sat" class="flex h-9 flex-col items-center justify-center rounded font-bold !no-underline {{ $shown ? 'bg-[#26343b] !text-white' : 'bg-slate-100 !text-slate-900 hover:bg-slate-200' }}">
 {{ $date->format('j') }}
 <span aria-hidden="true" class="flex gap-0.5">
 @foreach ($sat as $house)

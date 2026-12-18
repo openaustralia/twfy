@@ -82,12 +82,8 @@ describe('GET /debates/?id=', function () {
             expect(($this->page)('2036-03-04.3.1'))->toContain('href="/debates/?id=2036-03-04.7.1" rel="next"');
         });
 
-        it('names the week it links to', function () {
-            expect(($this->page)('2036-03-04.3.1'))->toContain('Debates in the week of Monday 3 March until Friday 7 March 2036');
-        });
-
-        it('links to its week of debates', function () {
-            expect(($this->page)('2036-03-04.3.1'))->toContain('href="/hansard?house=representatives&amp;week=2036-03-04"');
+        it('links to its year of sitting days', function () {
+            expect(($this->page)('2036-03-04.3.1'))->toContain('href="/hansard?house=representatives&amp;year=2036#March"');
         });
     });
 

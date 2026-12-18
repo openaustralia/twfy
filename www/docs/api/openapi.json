@@ -1,0 +1,372 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "OpenAustralia API",
+    "version": "1.0.0",
+    "summary": "Members of the Australian Parliament, electoral divisions and Hansard, from OpenAustralia.org.au.",
+    "description": "Every call needs an API key, which you can get from your account on OpenAustralia.org.au.\n\nEach method takes an `output` parameter: `js` (JSON, the default), `xml`, `php` (PHP `serialize()` format) or `rabx`. Only the JSON responses are described here; the other formats carry the same data.\n\nErrors come back as an object with one `error` member, with status 401 when the key is missing or refused, 400 when the parameters are wrong and 404 when no person, postcode or division matches. An unknown method also answers 404, but with an HTML page.\n\nThe responses say `charset=iso-8859-1`, but the text in them is UTF-8.",
+    "contact": {
+      "name": "OpenAustralia Foundation",
+      "url": "https://www.openaustralia.org.au/contact/"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://www.openaustralia.org.au/api"
+    }
+  ],
+  "security": [
+    {
+      "keyInQuery": []
+    }
+  ],
+  "paths": {
+    "/getRepresentatives": {
+      "get": {
+        "operationId": "getRepresentatives",
+        "summary": "Members of the House of Representatives",
+        "description": "The sitting members, or those matching one of the parameters. Only the first parameter given, in the order listed, is used.",
+        "parameters": [
+          { "name": "postcode", "in": "query", "description": "Members whose electoral division lies within this postcode. There may be more than one.", "schema": { "type": "string", "pattern": "^[0-9]{4}$" } },
+          { "name": "party", "in": "query", "description": "Members of a party, matched by part of its name.", "schema": { "type": "string" } },
+          { "name": "date", "in": "query", "description": "Members as the House was on this date.", "schema": { "type": "string" } },
+          { "name": "search", "in": "query", "description": "Members whose name contains this text.", "schema": { "type": "string" } },
+          { "$ref": "#/components/parameters/output" },
+          { "$ref": "#/components/parameters/callback" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Members" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/KeyRefused" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/getRepresentative": {
+      "get": {
+        "operationId": "getRepresentative",
+        "summary": "One member of the House of Representatives",
+        "description": "With `id`, every term the person served, as a list. With `division`, the sitting member for that division, as one object.",
+        "parameters": [
+          { "name": "id", "in": "query", "description": "A person id, as getRepresentatives returns.", "schema": { "type": "string", "pattern": "^[0-9]+$" } },
+          { "name": "division", "in": "query", "description": "The name of an electoral division.", "schema": { "type": "string" } },
+          { "name": "always_return", "in": "query", "description": "With division, return a member even when the seat is vacant.", "schema": { "type": "string" } },
+          { "$ref": "#/components/parameters/output" },
+          { "$ref": "#/components/parameters/callback" }
+        ],
+        "responses": {
+          "200": {
+            "description": "The member's terms, or the member.",
+            "content": {
+              "text/javascript": {
+                "schema": {
+                  "oneOf": [
+                    { "type": "array", "items": { "$ref": "#/components/schemas/Member" } },
+                    { "$ref": "#/components/schemas/Member" }
+                  ]
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/KeyRefused" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/getSenators": {
+      "get": {
+        "operationId": "getSenators",
+        "summary": "Senators",
+        "description": "The sitting Senators, or those matching one of the parameters. Only the first parameter given, in the order listed, is used.",
+        "parameters": [
+          { "name": "date", "in": "query", "description": "Senators as the Senate was on this date.", "schema": { "type": "string" } },
+          { "name": "party", "in": "query", "description": "Senators of a party, matched by part of its name.", "schema": { "type": "string" } },
+          { "name": "state", "in": "query", "description": "Senators for a state or territory, such as Tasmania.", "schema": { "type": "string" } },
+          { "name": "search", "in": "query", "description": "Senators whose name or state contains this text.", "schema": { "type": "string" } },
+          { "$ref": "#/components/parameters/output" },
+          { "$ref": "#/components/parameters/callback" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Members" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/KeyRefused" }
+        }
+      }
+    },
+    "/getSenator": {
+      "get": {
+        "operationId": "getSenator",
+        "summary": "One Senator",
+        "description": "Every term the person served as a Senator.",
+        "parameters": [
+          { "name": "id", "in": "query", "required": true, "description": "A person id, as getSenators returns.", "schema": { "type": "string", "pattern": "^[0-9]+$" } },
+          { "$ref": "#/components/parameters/output" },
+          { "$ref": "#/components/parameters/callback" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Members" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/KeyRefused" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/getDivisions": {
+      "get": {
+        "operationId": "getDivisions",
+        "summary": "Electoral divisions",
+        "description": "Every division, or those matching one of the parameters.",
+        "parameters": [
+          { "name": "postcode", "in": "query", "description": "Divisions that lie within this postcode.", "schema": { "type": "string", "pattern": "^[0-9]{4}$" } },
+          { "name": "date", "in": "query", "description": "Divisions as they were on this date.", "schema": { "type": "string" } },
+          { "name": "search", "in": "query", "description": "Divisions whose name contains this text.", "schema": { "type": "string" } },
+          { "$ref": "#/components/parameters/output" },
+          { "$ref": "#/components/parameters/callback" }
+        ],
+        "responses": {
+          "200": {
+            "description": "The divisions.",
+            "content": {
+              "text/javascript": {
+                "schema": {
+                  "oneOf": [
+                    { "type": "array", "items": { "$ref": "#/components/schemas/Division" } },
+                    { "$ref": "#/components/schemas/EmptyList" }
+                  ]
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/KeyRefused" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/getDebates": {
+      "get": {
+        "operationId": "getDebates",
+        "summary": "Debates in the House of Representatives or the Senate",
+        "description": "Needs `type`, and then one of `date`, `search`, `person`, `gid` or `year`. With `date`, the day's debates and their parts. With `gid`, the debate containing that item, item by item.",
+        "parameters": [
+          { "name": "type", "in": "query", "required": true, "schema": { "type": "string", "enum": ["representatives", "senate"] } },
+          { "name": "date", "in": "query", "description": "A sitting day, as YYYY-MM-DD.", "schema": { "type": "string", "format": "date" } },
+          { "name": "search", "in": "query", "description": "Items containing this text.", "schema": { "type": "string" } },
+          { "name": "person", "in": "query", "description": "Items spoken by this person id.", "schema": { "type": "string" } },
+          { "name": "gid", "in": "query", "description": "An item's gid, as other results give it.", "schema": { "type": "string" } },
+          { "name": "year", "in": "query", "description": "The sitting days in a year.", "schema": { "type": "string" } },
+          { "name": "order", "in": "query", "description": "With search or person: d for date, r for relevance.", "schema": { "type": "string", "enum": ["d", "r"] } },
+          { "name": "page", "in": "query", "description": "With search or person: the page of results.", "schema": { "type": "string" } },
+          { "name": "num", "in": "query", "description": "With search or person: results on a page.", "schema": { "type": "string" } },
+          { "$ref": "#/components/parameters/output" },
+          { "$ref": "#/components/parameters/callback" }
+        ],
+        "responses": {
+          "200": {
+            "description": "The debates.",
+            "content": {
+              "text/javascript": {
+                "schema": {
+                  "oneOf": [
+                    { "type": "array", "items": { "$ref": "#/components/schemas/Debate" } },
+                    { "type": "array", "items": { "$ref": "#/components/schemas/HansardItem" } }
+                  ]
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/KeyRefused" }
+        }
+      }
+    },
+    "/getHansard": {
+      "get": {
+        "operationId": "getHansard",
+        "summary": "Items from both houses",
+        "description": "Needs one of `search` or `person`.",
+        "parameters": [
+          { "name": "search", "in": "query", "description": "Items containing this text.", "schema": { "type": "string" } },
+          { "name": "person", "in": "query", "description": "Items spoken by this person id.", "schema": { "type": "string" } },
+          { "name": "order", "in": "query", "description": "d for date, r for relevance, p for use by person.", "schema": { "type": "string", "enum": ["d", "r", "p"] } },
+          { "name": "page", "in": "query", "description": "The page of results.", "schema": { "type": "string" } },
+          { "name": "num", "in": "query", "description": "Results on a page.", "schema": { "type": "string" } },
+          { "$ref": "#/components/parameters/output" },
+          { "$ref": "#/components/parameters/callback" }
+        ],
+        "responses": {
+          "200": {
+            "description": "The matching items.",
+            "content": {
+              "text/javascript": {
+                "schema": {
+                  "type": "object",
+                  "required": ["rows"],
+                  "properties": {
+                    "rows": {
+                      "oneOf": [
+                        { "type": "array", "items": { "$ref": "#/components/schemas/HansardItem" } },
+                        { "$ref": "#/components/schemas/EmptyList" }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/KeyRefused" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "keyInQuery": {
+        "type": "apiKey",
+        "in": "query",
+        "name": "key",
+        "description": "Your API key."
+      }
+    },
+    "parameters": {
+      "output": {
+        "name": "output",
+        "in": "query",
+        "description": "The response format. Only js is described here.",
+        "schema": { "type": "string", "enum": ["js", "xml", "php", "rabx"], "default": "js" }
+      },
+      "callback": {
+        "name": "callback",
+        "in": "query",
+        "description": "With js output, wraps the JSON in a call to this function (JSONP). Letters, digits, dots, underscores and square brackets only.",
+        "schema": { "type": "string", "pattern": "^[A-Za-z0-9._\\[\\]]+$" }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "A parameter is missing or wrong.",
+        "content": { "text/javascript": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "KeyRefused": {
+        "description": "The key is missing, unknown or disabled.",
+        "content": { "text/javascript": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "NotFound": {
+        "description": "Nothing matches the id, postcode or division asked for.",
+        "content": { "text/javascript": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Members": {
+        "description": "The members.",
+        "content": {
+          "text/javascript": {
+            "schema": {
+              "oneOf": [
+                { "type": "array", "items": { "$ref": "#/components/schemas/Member" } },
+                { "$ref": "#/components/schemas/EmptyList" }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "EmptyList": {
+        "description": "No results. The API sends an empty list as {}, not [].",
+        "type": "object",
+        "maxProperties": 0
+      },
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "Member": {
+        "type": "object",
+        "description": "One term in one house. Numbers and dates come as strings.",
+        "required": ["member_id", "house", "first_name", "last_name", "constituency", "party", "entered_house", "left_house", "entered_reason", "left_reason", "person_id", "title", "full_name"],
+        "properties": {
+          "member_id": { "type": "string", "pattern": "^[0-9]+$" },
+          "house": { "type": "string", "enum": ["1", "2"], "description": "1 for the House of Representatives, 2 for the Senate." },
+          "first_name": { "type": "string" },
+          "last_name": { "type": "string" },
+          "constituency": { "type": "string", "description": "The electoral division, or for a Senator the state or territory." },
+          "party": { "type": "string" },
+          "entered_house": { "type": "string", "format": "date" },
+          "left_house": { "type": "string", "format": "date", "description": "9999-12-31 while still sitting." },
+          "entered_reason": { "type": "string" },
+          "left_reason": { "type": "string" },
+          "person_id": { "type": "string", "pattern": "^[0-9]+$" },
+          "title": { "type": "string" },
+          "lastupdate": { "type": ["string", "null"] },
+          "created_at": { "type": ["string", "null"] },
+          "updated_at": { "type": ["string", "null"] },
+          "full_name": { "type": "string" },
+          "name": { "type": "string", "description": "The same as full_name, kept for older callers." },
+          "image": { "type": "string", "description": "The address of a photo, when there is one." },
+          "office": { "type": "array", "items": { "$ref": "#/components/schemas/Office" } }
+        }
+      },
+      "Office": {
+        "type": "object",
+        "description": "A position the person holds now, such as a ministry.",
+        "required": ["moffice_id", "position", "from_date", "to_date", "person"],
+        "properties": {
+          "moffice_id": { "type": "string", "pattern": "^[0-9]+$" },
+          "dept": { "type": "string" },
+          "position": { "type": "string" },
+          "from_date": { "type": "string", "format": "date" },
+          "to_date": { "type": "string", "format": "date" },
+          "person": { "type": "string", "pattern": "^[0-9]+$" },
+          "source": { "type": "string" },
+          "created_at": { "type": ["string", "null"] },
+          "updated_at": { "type": ["string", "null"] }
+        }
+      },
+      "Division": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string" }
+        }
+      },
+      "Debate": {
+        "type": "object",
+        "description": "A debate on a day, and its parts.",
+        "required": ["entry"],
+        "properties": {
+          "entry": { "$ref": "#/components/schemas/HansardItem" },
+          "subs": { "type": "array", "items": { "$ref": "#/components/schemas/HansardItem" } }
+        }
+      },
+      "HansardItem": {
+        "type": "object",
+        "description": "A heading or speech. Numbers come as strings.",
+        "required": ["epobject_id", "htype", "gid", "hpos", "section_id", "subsection_id", "hdate", "major", "proof", "body"],
+        "properties": {
+          "epobject_id": { "type": "string", "pattern": "^[0-9]+$" },
+          "htype": { "type": "string", "description": "10 for a debate's heading, 11 for a part's heading, 12 for a speech, 13 for a procedural note." },
+          "gid": { "type": "string" },
+          "hpos": { "type": "string", "pattern": "^[0-9]+$" },
+          "section_id": { "type": "string", "pattern": "^[0-9]+$" },
+          "subsection_id": { "type": "string", "pattern": "^[0-9]+$" },
+          "hdate": { "type": "string", "format": "date" },
+          "htime": { "type": ["string", "null"] },
+          "source_url": { "type": "string" },
+          "major": { "type": "string" },
+          "proof": { "type": ["boolean", "null"], "description": "true when the Parliament had not yet published the final text when we fetched it, false when it had, null when we do not know." },
+          "body": { "type": "string" },
+          "contentcount": { "type": "string" },
+          "excerpt": { "type": "string" },
+          "listurl": { "type": "string" },
+          "commentsurl": { "type": "string" },
+          "totalcomments": { "type": "string" }
+        }
+      }
+    }
+  }
+}

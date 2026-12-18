@@ -49,7 +49,7 @@ Route::bind('stateMember', function (string $id, $route): Person {
 Route::withoutMiddleware('web')->group(function (): void {
     Route::get('/mps', [RepresentativeController::class, 'index'])->name('representatives.index');
     Route::get('/senators', [SenatorController::class, 'index'])->name('senators.index');
-    Route::get('/hansard/{file?}', [HansardController::class, 'week'])->where('file', 'index\.php')->name('hansard');
+    Route::get('/hansard/{file?}', [HansardController::class, 'year'])->where('file', 'index\.php')->name('hansard');
     Route::get('/search/{file?}', [SearchController::class, 'index'])->where('file', 'index\.php')->name('search');
     // Apache sends these only when they name an item, as ?id=. Day and year pages stay with the legacy site.
     Route::get('/debates/{file?}', [FederalDebatesController::class, 'representatives'])->where('file', 'index\.php')->name('debates.representatives');
