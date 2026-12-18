@@ -50,6 +50,9 @@ use OpenAustralia\TWFY\Models\Hansard;
  */
 class HANSARDLIST {
 
+    public const DEFAULT_SEARCH_PAGE_SIZE = 20;
+    public const MAX_SEARCH_PAGE_SIZE = 1000;
+
     protected $listpage;
     protected $commentspage;
     protected $url;
@@ -1108,10 +1111,10 @@ class HANSARDLIST {
         if (isset($args['num']) && $args['num']) {
             $results_per_page = $args['num'];
         } else {
-            $results_per_page = 20;
+            $results_per_page = self::DEFAULT_SEARCH_PAGE_SIZE;
         }
-        if ($results_per_page > 1000) {
-            $results_per_page = 1000;
+        if ($results_per_page > self::MAX_SEARCH_PAGE_SIZE) {
+            $results_per_page = self::MAX_SEARCH_PAGE_SIZE;
         }
 
         $data['info']['results_per_page'] = $results_per_page;
