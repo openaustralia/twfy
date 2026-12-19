@@ -75,7 +75,7 @@ class DebatesLoader {
       private readonly Options $options,
       private readonly Messages $messages,
       private readonly string $directory,
-      private readonly int $major,
+      public readonly int $major,
     ) {
         $this->writer = new HansardRowWriter($messages, $options->quiet);
     }
