@@ -35,6 +35,35 @@ class HansardRowWriter {
     }
 
     /**
+     * The stored rows of the gids fetched up front, each with its text as body; a gid with no row maps to null.
+     *
+     * @var array<string, object|null>
+     */
+    private array $fetched = [];
+
+    /**
+     * Reads the stored rows for a day's gids in a few queries, and clears their old redirects, so that save() needs no
+     * query for a row that has not changed.
+     *
+     * @param list<string> $gids
+     *   The gids about to be saved.
+     */
+    public function fetch(array $gids): void {
+        $this->fetched = array_fill_keys($gids, null);
+        foreach (array_chunk($gids, 1000) as $chunk) {
+            Gidredirect::query()->toBase()->whereIn('gid_from', $chunk)->delete();
+            $rows = Hansard::query()->toBase()
+              ->leftJoin('epobject', 'epobject.epobject_id', '=', 'hansard.epobject_id')
+              ->whereIn('hansard.gid', $chunk)
+              ->select('hansard.*', 'epobject.body', 'epobject.epobject_id as text_id')
+              ->get();
+            foreach ($rows as $row) {
+                $this->fetched[$row->gid] = $row;
+            }
+        }
+    }
+
+    /**
      * Saves one item and its text, returning the epobject id.
      *
      * @param string $body
@@ -44,6 +73,17 @@ class HansardRowWriter {
      */
     public function save(string $body, array $row): int {
         $gid = $row[0];
+        if (array_key_exists($gid, $this->fetched)) {
+            $current = $this->fetched[$gid];
+            unset($this->fetched[$gid]);
+            if ($current !== null && $current->text_id !== null) {
+                $this->update($current, $current->body, $body, $row);
+                return (int) $current->epobject_id;
+            }
+            if ($current === null) {
+                return $this->insert($body, $row);
+            }
+        }
         Gidredirect::query()->toBase()->where('gid_from', $gid)->delete();
 
         $existing = Hansard::query()->toBase()->where('gid', $gid)->get();
@@ -65,6 +105,18 @@ class HansardRowWriter {
             }
         }
 
+        return $this->insert($body, $row);
+    }
+
+    /**
+     * Saves a new item and its text, returning the epobject id.
+     *
+     * @param string $body
+     *   The text.
+     * @param list<string|int|null> $row
+     *   The hansard values, as for save().
+     */
+    private function insert(string $body, array $row): int {
         $epobjectId = (int) Epobject::query()->toBase()->insertGetId([
             'title' => '',
             'body' => $body,
