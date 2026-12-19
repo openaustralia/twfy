@@ -11,6 +11,7 @@
  */
 
 use Illuminate\Database\Capsule\Manager as Capsule;
+use OpenAustralia\TWFY\XmlImport\HansardLoadLock;
 use OpenAustralia\TWFY\XmlImport\Importer;
 use OpenAustralia\TWFY\XmlImport\Messages;
 use OpenAustralia\TWFY\XmlImport\Options;
@@ -63,6 +64,12 @@ try {
     ]);
     $capsule->setAsGlobal();
     $capsule->bootEloquent();
+
+    if (!HansardLoadLock::acquire()) {
+        fwrite(STDERR, "Another Hansard load is running against this database. Try again when it has finished.\n");
+        // EX_TEMPFAIL, so it can't be mistaken for days that failed to load.
+        exit(75);
+    }
 
     $importer = new Importer(
       $options,
