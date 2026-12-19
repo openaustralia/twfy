@@ -15,6 +15,7 @@ use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\SittingDayPhrase;
 use OpenAustralia\TWFY\Themes\MonthlyThemes;
 use OpenAustralia\TWFY\Themes\SittingDayPhrases;
+use OpenAustralia\TWFY\Themes\ThemeGroups;
 
 uses(TransactionalTestCase::class);
 
@@ -40,6 +41,13 @@ function themes_spec_day(string $date, string $heading, string $speech): void {
             'source_url' => '',
         ]);
     }
+}
+
+/**
+ * A phrase as MonthlyThemes finds it.
+ */
+function themes_spec_phrase(string $label, float $score, array $days): array {
+    return ['phrase' => mb_strtolower($label), 'label' => $label, 'score' => $score, 'days' => $days];
 }
 
 beforeEach(function () {
@@ -143,6 +151,57 @@ describe('debates:day-phrases', function () {
 
     it('fails for an unknown house', function () {
         expect(Artisan::call('debates:day-phrases', ['--house' => ['lords']]))->toBe(1);
+    });
+});
+
+describe('ThemeGroups::group()', function () {
+    beforeEach(function () {
+        $this->themes = [
+            themes_spec_phrase('gas supply', 5.0, ['2036-05-05', '2036-05-06']),
+            themes_spec_phrase('defence security', 4.0, ['2036-05-05', '2036-05-07']),
+            themes_spec_phrase('gas market', 3.0, ['2036-05-06', '2036-05-08']),
+            themes_spec_phrase('market reform', 1.0, ['2036-05-09', '2036-05-10']),
+        ];
+        $this->groups = (new ThemeGroups())->group(1, Carbon::parse('2036-05-01'), $this->themes);
+    });
+
+    it('joins phrases that share a word', function () {
+        expect(array_column($this->groups, 'label'))->toBe(['gas supply', 'defence security', 'market reform']);
+    });
+
+    it('adds up the scores', function () {
+        expect($this->groups[0]['score'])->toBe(8.0);
+    });
+
+    it('counts each sitting day once', function () {
+        expect($this->groups[0]['days'])->toBe(['2036-05-05', '2036-05-06', '2036-05-08']);
+    });
+
+    it('lists the phrases it joined', function () {
+        expect($this->groups[0]['joined'])->toBe(['gas market']);
+    });
+
+    it('does not join through a joined phrase', function () {
+        expect($this->groups[2]['joined'])->toBe([]);
+    });
+
+    describe('with a word in the key phrases of most days', function () {
+        beforeEach(function () {
+            $now = Carbon::now();
+            $rows = [];
+            foreach (range(1, 10) as $day) {
+                $rows[] = ['major' => 1, 'hdate' => sprintf('2036-04-%02d', $day), 'phrase' => 'state government', 'label' => 'state government', 'score' => 1, 'occurrences' => 1, 'created_at' => $now, 'updated_at' => $now];
+            }
+            SittingDayPhrase::query()->insert($rows);
+            $this->common = (new ThemeGroups())->group(1, Carbon::parse('2036-05-01'), [
+                themes_spec_phrase('federal government', 5.0, ['2036-05-05']),
+                themes_spec_phrase('state government', 4.0, ['2036-05-06']),
+            ]);
+        });
+
+        it('keeps phrases that share only that word apart', function () {
+            expect(array_column($this->common, 'label'))->toBe(['federal government', 'state government']);
+        });
     });
 });
 

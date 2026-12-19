@@ -80,7 +80,17 @@ final class PhraseRank {
     private array $stopwords;
 
     public function __construct() {
-        $this->stopwords = array_fill_keys(self::STOPWORDS, true);
+        $this->stopwords = self::stopwords();
+    }
+
+    /**
+     * The stopwords, as keys, for quick lookup.
+     *
+     * @return array<string, true>
+     *   The stopwords.
+     */
+    public static function stopwords(): array {
+        return array_fill_keys(self::STOPWORDS, true);
     }
 
     /**

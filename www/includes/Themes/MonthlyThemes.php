@@ -18,6 +18,7 @@ final class MonthlyThemes {
 
     public function __construct(
       private readonly PhraseHistory $history = new PhraseHistory(),
+      private readonly ThemeGroups $groups = new ThemeGroups(),
     ) {
     }
 
@@ -81,9 +82,9 @@ final class MonthlyThemes {
 
         $phrases = [];
         foreach ($rows as $row) {
-            $phrase = $phrases[$row->phrase] ?? ['phrase' => $row->phrase, 'label' => $row->label, 'best' => 0.0, 'score' => 0.0, 'sitting_days' => 0];
+            $phrase = $phrases[$row->phrase] ?? ['phrase' => $row->phrase, 'label' => $row->label, 'best' => 0.0, 'score' => 0.0, 'days' => []];
             $phrase['score'] += $row->score;
-            $phrase['sitting_days']++;
+            $phrase['days'][$row->hdate->toDateString()] = true;
             if ($row->score > $phrase['best']) {
                 $phrase['best'] = $row->score;
                 $phrase['label'] = $row->label;
@@ -95,12 +96,17 @@ final class MonthlyThemes {
         $themes = [];
         foreach ($phrases as $key => $phrase) {
             $score = $phrase['score'] * $weights[$key];
-            if ($phrase['sitting_days'] >= min(2, $days) && $score > 0) {
-                $themes[] = ['phrase' => (string) $key, 'label' => $phrase['label'], 'score' => $score, 'sitting_days' => $phrase['sitting_days']];
+            if (count($phrase['days']) >= min(2, $days) && $score > 0) {
+                $themes[] = ['phrase' => (string) $key, 'label' => $phrase['label'], 'score' => $score, 'days' => array_map('strval', array_keys($phrase['days']))];
             }
         }
         usort($themes, fn (array $a, array $b): int => [$b['score'], $a['phrase']] <=> [$a['score'], $b['phrase']]);
-        return array_slice(Overlaps::remove($themes), 0, self::COUNT);
+
+        $found = array_map(
+            fn (array $group): array => ['phrase' => $group['phrase'], 'label' => $group['label'], 'score' => $group['score'], 'sitting_days' => count($group['days'])],
+            Overlaps::remove($this->groups->group($major, $start, $themes)),
+        );
+        return array_slice($found, 0, self::COUNT);
     }
 
 }

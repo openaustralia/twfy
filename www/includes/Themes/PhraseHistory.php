@@ -64,4 +64,53 @@ final class PhraseHistory {
         return $weights;
     }
 
+    /**
+     * How unusual each word is for a house, from the sitting days in the year before that a key phrase held it.
+     *
+     * @param int $major
+     *   The house's hansard.major number.
+     * @param \Illuminate\Support\Carbon $before
+     *   The day the history ends before.
+     * @param list<string> $stems
+     *   The words, as PhraseWords::stems() gives them.
+     *
+     * @return array<string, float>
+     *   Each word's weight, from 0 for a word in a key phrase of every day. Every word weighs 1 when there is no history yet.
+     */
+    public function wordWeights(int $major, Carbon $before, array $stems): array {
+        $from = $before->copy()->subMonths(self::MONTHS);
+        $window = SittingDayPhrase::query()
+          ->where('major', $major)
+          ->where('hdate', '>=', $from->toDateString())
+          ->where('hdate', '<', $before->toDateString());
+
+        $days = (clone $window)->distinct()->count('hdate');
+        if ($days === 0 || $stems === []) {
+            return array_fill_keys($stems, 1.0);
+        }
+
+        $rows = (clone $window)
+          ->where(function ($query) use ($stems): void {
+              foreach ($stems as $stem) {
+                  $query->orWhere('phrase', 'like', '%' . mb_substr($stem, 0, max(3, mb_strlen($stem) - 1)) . '%');
+              }
+          })
+          ->distinct()
+          ->select('hdate', 'phrase')
+          ->toBase()
+          ->get();
+        $seen = [];
+        foreach ($rows as $row) {
+            foreach (PhraseWords::stems($row->phrase) as $stem) {
+                $seen[$stem][$row->hdate] = true;
+            }
+        }
+
+        $weights = [];
+        foreach ($stems as $stem) {
+            $weights[$stem] = log(($days + 1) / (count($seen[$stem] ?? []) + 1));
+        }
+        return $weights;
+    }
+
 }
