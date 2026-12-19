@@ -2,6 +2,7 @@
 
 namespace OpenAustralia\TWFY\Themes;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use OpenAustralia\TWFY\Models\SittingDayPhrase;
 
@@ -33,12 +34,7 @@ final class PhraseHistory {
      *   Each phrase's weight, from 0 for a phrase of every day. Every phrase weighs 1 when there is no history yet.
      */
     public function weights(int $major, Carbon $before, array $phrases): array {
-        $from = $before->copy()->subMonths(self::MONTHS);
-        $window = SittingDayPhrase::query()
-          ->where('major', $major)
-          ->where('hdate', '>=', $from->toDateString())
-          ->where('hdate', '<', $before->toDateString());
-
+        $window = $this->window($major, $before);
         $days = (clone $window)->distinct()->count('hdate');
         if ($days === 0) {
             return array_fill_keys($phrases, 1.0);
@@ -78,12 +74,7 @@ final class PhraseHistory {
      *   Each word's weight, from 0 for a word in a key phrase of every day. Every word weighs 1 when there is no history yet.
      */
     public function wordWeights(int $major, Carbon $before, array $stems): array {
-        $from = $before->copy()->subMonths(self::MONTHS);
-        $window = SittingDayPhrase::query()
-          ->where('major', $major)
-          ->where('hdate', '>=', $from->toDateString())
-          ->where('hdate', '<', $before->toDateString());
-
+        $window = $this->window($major, $before);
         $days = (clone $window)->distinct()->count('hdate');
         if ($days === 0 || $stems === []) {
             return array_fill_keys($stems, 1.0);
@@ -111,6 +102,19 @@ final class PhraseHistory {
             $weights[$stem] = log(($days + 1) / (count($seen[$stem] ?? []) + 1));
         }
         return $weights;
+    }
+
+    /**
+     * The house's saved phrases from the twelve months before a day.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<\OpenAustralia\TWFY\Models\SittingDayPhrase>
+     *   The query.
+     */
+    private function window(int $major, Carbon $before): Builder {
+        return SittingDayPhrase::query()
+          ->where('major', $major)
+          ->where('hdate', '>=', $before->copy()->subMonths(self::MONTHS)->toDateString())
+          ->where('hdate', '<', $before->toDateString());
     }
 
 }

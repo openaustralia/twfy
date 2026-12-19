@@ -50,6 +50,36 @@ final class SittingDayPhrases {
     }
 
     /**
+     * Works out the phrases of each sitting day in a range that has none saved yet.
+     *
+     * @param int $major
+     *   The house's hansard.major number.
+     * @param \Illuminate\Support\Carbon $from
+     *   The first day.
+     * @param \Illuminate\Support\Carbon $to
+     *   The last day.
+     * @param \Closure(\Illuminate\Support\Carbon, int): void|null $saved
+     *   Told each day worked out, with how many phrases were saved.
+     *
+     * @return int
+     *   How many days already had phrases.
+     */
+    public function calculateMissing(int $major, Carbon $from, Carbon $to, ?\Closure $saved = null): int {
+        $kept = 0;
+        foreach ($this->sittingDays($major, $from, $to) as $day) {
+            if ($this->calculated($major, $day)) {
+                $kept++;
+                continue;
+            }
+            $count = $this->calculate($major, $day);
+            if ($saved !== null) {
+                $saved($day, $count);
+            }
+        }
+        return $kept;
+    }
+
+    /**
      * Whether a day's phrases have been worked out.
      */
     public function calculated(int $major, Carbon $date): bool {

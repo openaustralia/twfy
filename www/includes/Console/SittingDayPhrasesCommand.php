@@ -11,6 +11,8 @@ use OpenAustralia\TWFY\Themes\SittingDayPhrases;
  */
 class SittingDayPhrasesCommand extends Command {
 
+    use ThemeCommandInput;
+
     /**
      * How many days back it looks by default, so days loaded late or replaced by the final Hansard are redone.
      */
@@ -27,9 +29,8 @@ class SittingDayPhrasesCommand extends Command {
      * Works out each sitting day in the range, for each house.
      */
     public function handle(SittingDayPhrases $phrases): int {
-        $houses = Houses::chosen($this->option('house'));
-        if ($houses === []) {
-            $this->components->error('No house is called ' . implode(' or ', $this->option('house')) . '.');
+        $houses = $this->chosenHouses();
+        if ($houses === null) {
             return self::FAILURE;
         }
         $to = $this->option('to') ? Carbon::parse($this->option('to')) : Carbon::today();

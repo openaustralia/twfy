@@ -13,6 +13,8 @@ use OpenAustralia\TWFY\Themes\SittingDayPhrases;
  */
 class DebateThemesCommand extends Command {
 
+    use ThemeCommandInput;
+
     protected $signature = 'debates:themes
         {--month= : The month (YYYY-MM), by default last month}
         {--house=* : Only these houses, such as "representatives" or "senate"}';
@@ -25,13 +27,12 @@ class DebateThemesCommand extends Command {
      * A house is refused, and its saved themes kept, until every sitting day in the twelve months before has phrases.
      */
     public function handle(SittingDayPhrases $days, MonthlyThemes $themes): int {
-        $houses = Houses::chosen($this->option('house'));
-        if ($houses === []) {
-            $this->components->error('No house is called ' . implode(' or ', $this->option('house')) . '.');
+        $houses = $this->chosenHouses();
+        if ($houses === null) {
             return self::FAILURE;
         }
-        $month = $this->month();
-        if ($month === null) {
+        $month = $this->monthOption($this->option('month'), Carbon::today()->startOfMonth()->subMonth());
+        if ($month === false) {
             $this->components->error('Give the month as YYYY-MM.');
             return self::FAILURE;
         }
@@ -43,11 +44,7 @@ class DebateThemesCommand extends Command {
                 $result = self::FAILURE;
                 continue;
             }
-            foreach ($days->sittingDays($house->major, $month, $month->copy()->endOfMonth()) as $day) {
-                if (!$days->calculated($house->major, $day)) {
-                    $days->calculate($house->major, $day);
-                }
-            }
+            $days->calculateMissing($house->major, $month, $month->copy()->endOfMonth());
             $found = $themes->calculate($house->major, $month);
             if ($found === []) {
                 $this->line('  No themes: the house did not sit.');
@@ -81,20 +78,6 @@ class DebateThemesCommand extends Command {
         ));
         $this->line("  php artisan debates:day-phrases --from={$from->toDateString()} --to={$to->toDateString()} --house=$key");
         return false;
-    }
-
-    /**
-     * The first day of the month asked for, or of last month, or null when the month can't be read.
-     */
-    private function month(): ?Carbon {
-        $option = $this->option('month');
-        if ($option === null) {
-            return Carbon::today()->startOfMonth()->subMonth();
-        }
-        if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $option) !== 1) {
-            return null;
-        }
-        return Carbon::createFromFormat('Y-m-d', $option . '-01')->startOfDay();
     }
 
 }

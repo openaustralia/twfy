@@ -13,6 +13,8 @@ use OpenAustralia\TWFY\Themes\SittingDayPhrases;
  */
 class DebateThemesHistoryCommand extends Command {
 
+    use ThemeCommandInput;
+
     protected $signature = 'debates:themes-history
         {--from= : The first month (YYYY-MM), by default the first with a year of sittings before it}
         {--to= : The last month (YYYY-MM), by default last month}
@@ -26,13 +28,12 @@ class DebateThemesHistoryCommand extends Command {
      * Days already saved are kept, so an interrupted run carries on where it stopped. Months are always redone.
      */
     public function handle(SittingDayPhrases $days, MonthlyThemes $themes): int {
-        $houses = Houses::chosen($this->option('house'));
-        if ($houses === []) {
-            $this->components->error('No house is called ' . implode(' or ', $this->option('house')) . '.');
+        $houses = $this->chosenHouses();
+        if ($houses === null) {
             return self::FAILURE;
         }
-        $from = $this->month($this->option('from'));
-        $to = $this->month($this->option('to'), Carbon::today()->startOfMonth()->subMonth());
+        $from = $this->monthOption($this->option('from'));
+        $to = $this->monthOption($this->option('to'), Carbon::today()->startOfMonth()->subMonth());
         if ($from === false || $to === false) {
             $this->components->error('Give the months as YYYY-MM.');
             return self::FAILURE;
@@ -66,28 +67,10 @@ class DebateThemesHistoryCommand extends Command {
      * Works out the phrases of each sitting day in the range that has none saved, saying each day as it is done.
      */
     private function phrases(SittingDayPhrases $days, int $major, string $name, Carbon $from, Carbon $to): void {
-        $kept = 0;
-        foreach ($days->sittingDays($major, $from, $to) as $day) {
-            if ($days->calculated($major, $day)) {
-                $kept++;
-                continue;
-            }
-            $this->components->twoColumnDetail($name . ' ' . $day->toDateString(), $days->calculate($major, $day) . ' phrases');
-        }
+        $kept = $days->calculateMissing($major, $from, $to, function (Carbon $day, int $count) use ($name): void {
+            $this->components->twoColumnDetail($name . ' ' . $day->toDateString(), "$count phrases");
+        });
         $this->line("  $kept days already had phrases.");
-    }
-
-    /**
-     * The first day of the month given, the default when none is given, or false when it can't be read.
-     */
-    private function month(?string $option, ?Carbon $default = null): Carbon|false|null {
-        if ($option === null) {
-            return $default;
-        }
-        if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $option) !== 1) {
-            return false;
-        }
-        return Carbon::createFromFormat('Y-m-d', $option . '-01')->startOfDay();
     }
 
 }
