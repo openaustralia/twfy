@@ -42,6 +42,14 @@ final class SittingDayPhrases {
     }
 
     /**
+     * The first day a house sat, or null when it has no sittings.
+     */
+    public function firstSittingDay(int $major): ?Carbon {
+        $date = Hansard::query()->where('major', $major)->min('hdate');
+        return $date === null ? null : Carbon::parse($date)->startOfDay();
+    }
+
+    /**
      * Whether a day's phrases have been worked out.
      */
     public function calculated(int $major, Carbon $date): bool {

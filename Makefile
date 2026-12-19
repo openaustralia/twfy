@@ -13,7 +13,7 @@ XAPIANDB_LASTUPDATED ?= $(XAPIANDB)/../searchdb-lastupdated
 PERLLIB_PATH ?= ../perllib
 PARSER_PATH ?= ../openaustralia-parser
 
-.PHONY: help up services-up down clean clobber status logs shell docker-build xapian-index-docker docker-member-numbers docker-load-nsw-members docker-load-nsw docker-load-vic-members docker-load-vic docker-load-sa-members docker-load-sa docker-day-phrases docker-themes lint lint-perl lint-perl-ci lint-perl-critic lint-php lint-php-ci phpcs phpcs-ci phpcs-verbose phpcs-sonar sonar-ci dependencies tailwind-build tailwind-watch playwright-update install setup test test-all install-xdebug test-coverage test-coverage-docker docker-test-db-create docker-test-db-migrate docker-test docker-db-shell docker-test-db-shell
+.PHONY: help up services-up down clean clobber status logs shell docker-build xapian-index-docker docker-member-numbers docker-load-nsw-members docker-load-nsw docker-load-vic-members docker-load-vic docker-load-sa-members docker-load-sa docker-day-phrases docker-themes docker-themes-history lintlint-perl lint-perl-ci lint-perl-critic lint-php lint-php-ci phpcs phpcs-ci phpcs-verbose phpcs-sonar sonar-ci dependencies tailwind-build tailwind-watch playwright-update install setup test test-all install-xdebug test-coverage test-coverage-docker docker-test-db-create docker-test-db-migrate docker-test docker-db-shell docker-test-db-shell
 
 help:
 	@echo "Available targets:"
@@ -43,6 +43,7 @@ help:
 	@echo "  docker-load-sa [SA_ARGS=...]       Load the South Australian Hansard the parser has fetched (tmp/pwdata/orig) into the dev database"
 	@echo "  docker-day-phrases [DAY_PHRASES_ARGS=...] Find each sitting day's key phrases in the dev database"
 	@echo "  docker-themes [THEMES_ARGS=...]     Work out a month's debate themes in the dev database"
+	@echo "  docker-themes-history [THEMES_HISTORY_ARGS=...] Work out every sitting day's phrases and every month's themes, for all of Hansard"
 	@echo "  help                                Output this help"
 	@echo "  lint                                Run lint-php and lint-perl on the www and scripts directories"
 	@echo "  dependencies                        Install PHP (Composer) dependencies into ./vendor"
@@ -226,6 +227,16 @@ docker-themes: vendor/autoload.php
 		-e DB_HOST=mysql -e DB_USER=$(TEST_DB_USER) -e DB_PASSWORD=$(TEST_DB_PASSWORD) -e DB_NAME=$(DEV_DB_NAME) \
 		-v $(CURDIR):/app -w /app webhost \
 		php artisan debates:themes $(THEMES_ARGS)
+
+# Works out every sitting day's phrases, then every month's themes, from each house's first sitting to last month.
+# Days already done are kept, so it can be stopped and run again. Pass THEMES_HISTORY_ARGS for the command's options,
+# e.g. `make docker-themes-history THEMES_HISTORY_ARGS="--house=senate --from=2015-01"`.
+docker-themes-history: vendor/autoload.php
+	docker compose up --wait -d mysql
+	docker compose run --rm \
+		-e DB_HOST=mysql -e DB_USER=$(TEST_DB_USER) -e DB_PASSWORD=$(TEST_DB_PASSWORD) -e DB_NAME=$(DEV_DB_NAME) \
+		-v $(CURDIR):/app -w /app webhost \
+		php artisan debates:themes-history $(THEMES_HISTORY_ARGS)
 
 # Dump the current docker mysql schema (no data) to db/schema.sql.
 docker-dump-schema:

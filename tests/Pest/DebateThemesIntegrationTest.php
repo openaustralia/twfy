@@ -146,6 +146,32 @@ describe('debates:day-phrases', function () {
     });
 });
 
+describe('debates:themes-history', function () {
+    it('saves the themes of each month in the range', function () {
+        Artisan::call('debates:themes-history', ['--from' => '2036-03', '--to' => '2036-03', '--house' => ['representatives']]);
+        expect(DebateTheme::where('major', 1)->whereDate('month', '2036-03-01')->value('label'))->toBe('cost of living');
+    });
+
+    it('works out the days not done yet', function () {
+        Artisan::call('debates:themes-history', ['--from' => '2036-03', '--to' => '2036-03', '--house' => ['representatives']]);
+        expect(SittingDayPhrase::where('major', 1)->whereDate('hdate', '2036-03-03')->exists())->toBeTrue();
+    });
+
+    it('starts a year after the first sitting day', function () {
+        Hansard::where('major', 1)->where('hdate', '<', '2036-01-01')->delete();
+        Artisan::call('debates:themes-history', ['--to' => '2037-01', '--house' => ['representatives']]);
+        expect(DebateTheme::where('major', 1)->count())->toBe(0);
+    });
+
+    it('fails for a month it can\'t read', function () {
+        expect(Artisan::call('debates:themes-history', ['--from' => 'March']))->toBe(1);
+    });
+
+    it('fails for an unknown house', function () {
+        expect(Artisan::call('debates:themes-history', ['--house' => ['lords']]))->toBe(1);
+    });
+});
+
 describe('debates:themes', function () {
     it('saves the month\'s themes', function () {
         Artisan::call('debates:themes', ['--month' => '2036-03', '--house' => ['representatives']]);
