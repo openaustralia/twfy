@@ -69,7 +69,8 @@ class Importer {
         foreach ($loader->datesToLoad() as $date) {
             $this->messages->info("db loading  $date\n");
             try {
-                $loader->loadDay($date);
+                // One commit a day, not one a row.
+                Hansard::query()->getConnection()->transaction(fn () => $loader->loadDay($date));
                 $this->recordSuccess($date, $major);
             } catch (\Throwable $error) {
                 $this->recordFailure($date, $major, $error->getMessage());
