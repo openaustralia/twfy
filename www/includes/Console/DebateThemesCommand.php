@@ -5,6 +5,7 @@ namespace OpenAustralia\TWFY\Console;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use OpenAustralia\TWFY\Themes\MonthlyThemes;
+use OpenAustralia\TWFY\Themes\PhraseHistory;
 use OpenAustralia\TWFY\Themes\SittingDayPhrases;
 
 /**
@@ -20,6 +21,8 @@ class DebateThemesCommand extends Command {
 
     /**
      * Works out any of the month's sitting days not done yet, then the month's themes, for each house.
+     *
+     * A house is refused, and its saved themes kept, until every sitting day in the twelve months before has phrases.
      */
     public function handle(SittingDayPhrases $days, MonthlyThemes $themes): int {
         $houses = Houses::chosen($this->option('house'));
@@ -33,14 +36,19 @@ class DebateThemesCommand extends Command {
             return self::FAILURE;
         }
 
+        $result = self::SUCCESS;
         foreach ($houses as $house) {
+            $this->components->info($house->name . ', ' . $month->format('F Y'));
+            if (!$this->historyReady($days, $house->major, $house->key, $month)) {
+                $result = self::FAILURE;
+                continue;
+            }
             foreach ($days->sittingDays($house->major, $month, $month->copy()->endOfMonth()) as $day) {
                 if (!$days->calculated($house->major, $day)) {
                     $days->calculate($house->major, $day);
                 }
             }
             $found = $themes->calculate($house->major, $month);
-            $this->components->info($house->name . ', ' . $month->format('F Y'));
             if ($found === []) {
                 $this->line('  No themes: the house did not sit.');
             }
@@ -48,7 +56,31 @@ class DebateThemesCommand extends Command {
                 $this->components->twoColumnDetail("{$theme->rank}. {$theme->label}", "{$theme->sitting_days} days");
             }
         }
-        return self::SUCCESS;
+        return $result;
+    }
+
+    /**
+     * Whether every sitting day in the twelve months before the month has phrases, saying what to run when not.
+     */
+    private function historyReady(SittingDayPhrases $days, int $major, string $key, Carbon $month): bool {
+        $from = $month->copy()->subMonths(PhraseHistory::MONTHS);
+        $to = $month->copy()->subDay();
+        $sat = $days->sittingDays($major, $from, $to);
+        if ($sat === []) {
+            $this->components->error("No themes: the house has no sitting days from {$from->toDateString()} to {$to->toDateString()} to compare the month with.");
+            return false;
+        }
+        $missing = array_filter($sat, fn (Carbon $day): bool => !$days->calculated($major, $day));
+        if ($missing === []) {
+            return true;
+        }
+        $this->components->error(sprintf(
+          'No themes: %d of the %d sitting days in the 12 months before have no phrases, so common phrases would look like themes. Run this first:',
+          count($missing),
+          count($sat),
+        ));
+        $this->line("  php artisan debates:day-phrases --from={$from->toDateString()} --to={$to->toDateString()} --house=$key");
+        return false;
     }
 
     /**

@@ -159,4 +159,30 @@ describe('debates:themes', function () {
     it('fails for an unknown house', function () {
         expect(Artisan::call('debates:themes', ['--house' => ['lords']]))->toBe(1);
     });
+
+    describe('when a day before has no phrases', function () {
+        beforeEach(function () {
+            SittingDayPhrase::where('major', 1)->whereDate('hdate', '2036-02-05')->delete();
+            DebateTheme::create(['major' => 1, 'month' => '2036-03-01', 'rank' => 1, 'phrase' => 'kept', 'label' => 'kept', 'score' => 1, 'sitting_days' => 2]);
+            $this->status = Artisan::call('debates:themes', ['--month' => '2036-03', '--house' => ['representatives']]);
+        });
+
+        it('fails', function () {
+            expect($this->status)->toBe(1);
+        });
+
+        it('keeps the themes saved before', function () {
+            expect(DebateTheme::where('major', 1)->whereDate('month', '2036-03-01')->value('label'))->toBe('kept');
+        });
+
+        it('says what to run', function () {
+            expect(Artisan::output())->toContain('debates:day-phrases --from=2035-03-01 --to=2036-02-29 --house=representatives');
+        });
+    });
+
+    describe('without sitting days before', function () {
+        it('fails', function () {
+            expect(Artisan::call('debates:themes', ['--month' => '2036-02', '--house' => ['representatives']]))->toBe(1);
+        });
+    });
 });
