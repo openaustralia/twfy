@@ -18,18 +18,20 @@ use OpenAustralia\TWFY\Auth\AuthServiceProvider;
 use OpenAustralia\TWFY\Auth\ErrorPage;
 use OpenAustralia\TWFY\Auth\LoginPage;
 use OpenAustralia\TWFY\Auth\LoginResponse;
+use OpenAustralia\TWFY\Console\DebateThemesCommand;
 use OpenAustralia\TWFY\Console\LoadNswCommand;
 use OpenAustralia\TWFY\Console\LoadSaCommand;
 use OpenAustralia\TWFY\Console\LoadStateMembersCommand;
 use OpenAustralia\TWFY\Console\LoadVicCommand;
 use OpenAustralia\TWFY\Console\SearchIndexCommand;
+use OpenAustralia\TWFY\Console\SittingDayPhrasesCommand;
 use OpenAustralia\TWFY\Features\FeatureServiceProvider;
 use Laravel\Pennant\PennantServiceProvider;
 use OpenAustralia\TWFY\Http\ComponentServiceProvider;
 
 $app = Application::configure(basePath: dirname(__DIR__))
   ->withProviders([AuthServiceProvider::class, ComponentServiceProvider::class, PennantServiceProvider::class, FeatureServiceProvider::class])
-  ->withCommands([LoadNswCommand::class, LoadVicCommand::class, LoadSaCommand::class, LoadStateMembersCommand::class, SearchIndexCommand::class])
+  ->withCommands([LoadNswCommand::class, LoadVicCommand::class, LoadSaCommand::class, LoadStateMembersCommand::class, SearchIndexCommand::class, SittingDayPhrasesCommand::class, DebateThemesCommand::class])
   ->withRouting(
         web: __DIR__ . '/../routes/web.php',
         commands: __DIR__ . '/../routes/console.php',

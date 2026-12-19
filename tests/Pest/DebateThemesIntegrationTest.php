@@ -1,0 +1,162 @@
+<?php
+
+/**
+ * @file
+ * Key phrases of sitting days and themes of months, for the House of Representatives. The debates are made up.
+ */
+
+require_once __DIR__ . '/../bootstrap.php';
+
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
+use OpenAustralia\TWFY\Models\DebateTheme;
+use OpenAustralia\TWFY\Models\Epobject;
+use OpenAustralia\TWFY\Models\Hansard;
+use OpenAustralia\TWFY\Models\SittingDayPhrase;
+use OpenAustralia\TWFY\Themes\MonthlyThemes;
+use OpenAustralia\TWFY\Themes\SittingDayPhrases;
+
+uses(TransactionalTestCase::class);
+
+/**
+ * Saves a day of the House of Representatives: a heading and a speech under it.
+ */
+function themes_spec_day(string $date, string $heading, string $speech): void {
+    static $position = 0;
+    foreach ([[10, $heading], [12, $speech]] as [$htype, $body]) {
+        $position++;
+        $text = Epobject::create(['title' => '', 'body' => $body, 'type' => 1]);
+        Hansard::create([
+            'epobject_id' => $text->epobject_id,
+            'gid' => "uk.org.publicwhip/debate/$date.$position.1",
+            'htype' => $htype,
+            'speaker_id' => 0,
+            'major' => 1,
+            'minor' => 0,
+            'section_id' => 0,
+            'subsection_id' => 0,
+            'hpos' => $position,
+            'hdate' => $date,
+            'source_url' => '',
+        ]);
+    }
+}
+
+beforeEach(function () {
+    $everyDay = 'The Prime Minister answered. The Prime Minister spoke again.';
+    themes_spec_day('2036-02-04', 'Defence', "<p>$everyDay The Defence Force and the Defence Force budget.</p>");
+    themes_spec_day('2036-02-05', 'Defence', "<p>$everyDay The Defence Force was praised.</p>");
+    themes_spec_day('2036-03-03', 'Cost of Living', "<p>$everyDay The cost of living bites. The cost of living is rising. Families feel the cost of living. The Fair Work Act and the Fair Work Act review.</p>");
+    themes_spec_day('2036-03-04', 'Cost of Living', "<p>$everyDay The cost of living again, and the cost of living crisis. Prices and the cost of living.</p>");
+    $this->days = new SittingDayPhrases();
+    $this->days->calculate(1, Carbon::parse('2036-02-04'));
+    $this->days->calculate(1, Carbon::parse('2036-02-05'));
+    $this->labels = fn (array $phrases): array => array_column($phrases, 'label');
+});
+
+describe('SittingDayPhrases::sittingDays()', function () {
+    it('lists the days the house sat', function () {
+        $days = $this->days->sittingDays(1, Carbon::parse('2036-03-01'), Carbon::parse('2036-03-31'));
+        expect(array_map(fn (Carbon $day): string => $day->toDateString(), $days))->toBe(['2036-03-03', '2036-03-04']);
+    });
+});
+
+describe('SittingDayPhrases::calculate()', function () {
+    it('saves the day\'s phrases', function () {
+        $this->days->calculate(1, Carbon::parse('2036-03-03'));
+        expect(SittingDayPhrase::where('major', 1)->whereDate('hdate', '2036-03-03')->pluck('phrase')->all())->toContain('cost of living');
+    });
+
+    it('replaces phrases saved before', function () {
+        $count = $this->days->calculate(1, Carbon::parse('2036-03-03'));
+        $this->days->calculate(1, Carbon::parse('2036-03-03'));
+        expect(SittingDayPhrase::where('major', 1)->whereDate('hdate', '2036-03-03')->count())->toBe($count);
+    });
+
+    it('saves nothing for a day without debates', function () {
+        expect($this->days->calculate(1, Carbon::parse('2036-03-05')))->toBe(0);
+    });
+});
+
+describe('SittingDayPhrases::top()', function () {
+    beforeEach(function () {
+        $this->days->calculate(1, Carbon::parse('2036-03-03'));
+        $this->top = ($this->labels)($this->days->top(1, Carbon::parse('2036-03-03'), 8));
+    });
+
+    it('says what the day was about', function () {
+        expect($this->top[0])->toBe('cost of living');
+    });
+
+    it('leaves out a phrase of every day', function () {
+        expect($this->top)->not->toContain('Prime Minister');
+    });
+
+    it('keeps a phrase new to the day', function () {
+        expect($this->top)->toContain('Fair Work Act');
+    });
+});
+
+describe('MonthlyThemes::calculate()', function () {
+    beforeEach(function () {
+        $this->days->calculate(1, Carbon::parse('2036-03-03'));
+        $this->days->calculate(1, Carbon::parse('2036-03-04'));
+        $this->themes = (new MonthlyThemes())->calculate(1, Carbon::parse('2036-03-15'));
+        $this->themeLabels = array_map(fn (DebateTheme $theme): string => $theme->label, $this->themes);
+    });
+
+    it('finds the month\'s theme', function () {
+        expect($this->themeLabels[0])->toBe('cost of living');
+    });
+
+    it('leaves out a phrase of every month', function () {
+        expect($this->themeLabels)->not->toContain('Prime Minister');
+    });
+
+    it('leaves out a phrase of one day', function () {
+        expect($this->themeLabels)->not->toContain('Fair Work Act');
+    });
+
+    it('numbers the themes from 1', function () {
+        expect($this->themes[0]->rank)->toBe(1);
+    });
+
+    it('saves them under the month', function () {
+        expect(DebateTheme::where('major', 1)->whereDate('month', '2036-03-01')->count())->toBe(count($this->themes));
+    });
+
+    it('replaces themes saved before', function () {
+        (new MonthlyThemes())->calculate(1, Carbon::parse('2036-03-01'));
+        expect(DebateTheme::where('major', 1)->whereDate('month', '2036-03-01')->count())->toBe(count($this->themes));
+    });
+
+    it('finds none in a month without sittings', function () {
+        expect((new MonthlyThemes())->calculate(1, Carbon::parse('2036-04-01')))->toBe([]);
+    });
+});
+
+describe('debates:day-phrases', function () {
+    it('saves each sitting day in the range', function () {
+        Artisan::call('debates:day-phrases', ['--from' => '2036-03-01', '--to' => '2036-03-31', '--house' => ['representatives']]);
+        expect(SittingDayPhrase::where('major', 1)->whereDate('hdate', '>=', '2036-03-01')->distinct()->count('hdate'))->toBe(2);
+    });
+
+    it('fails for an unknown house', function () {
+        expect(Artisan::call('debates:day-phrases', ['--house' => ['lords']]))->toBe(1);
+    });
+});
+
+describe('debates:themes', function () {
+    it('saves the month\'s themes', function () {
+        Artisan::call('debates:themes', ['--month' => '2036-03', '--house' => ['representatives']]);
+        expect(DebateTheme::where('major', 1)->whereDate('month', '2036-03-01')->value('label'))->toBe('cost of living');
+    });
+
+    it('fails for a month it can\'t read', function () {
+        expect(Artisan::call('debates:themes', ['--month' => 'March']))->toBe(1);
+    });
+
+    it('fails for an unknown house', function () {
+        expect(Artisan::call('debates:themes', ['--house' => ['lords']]))->toBe(1);
+    });
+});

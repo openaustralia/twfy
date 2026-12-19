@@ -1,0 +1,67 @@
+<?php
+
+namespace OpenAustralia\TWFY\Themes;
+
+use Illuminate\Support\Carbon;
+use OpenAustralia\TWFY\Models\SittingDayPhrase;
+
+/**
+ * How unusual a phrase is for a house, from the sitting days it was a key phrase of in the year before.
+ *
+ * A phrase that is a key phrase of nearly every sitting day, such as "second reading" or "Prime Minister", says
+ * nothing about what a day or month was about, so it weighs close to nothing. One that was rarely or never a key
+ * phrase weighs most. This is the inverse document frequency of tf-idf, with sitting days as the documents.
+ */
+final class PhraseHistory {
+
+    /**
+     * How far back the history reaches.
+     */
+    public const MONTHS = 12;
+
+    /**
+     * The weight of each phrase, against the house's sitting days in the twelve months before a day.
+     *
+     * @param int $major
+     *   The house's hansard.major number.
+     * @param \Illuminate\Support\Carbon $before
+     *   The day the history ends before.
+     * @param list<string> $phrases
+     *   The phrases, in lower case.
+     *
+     * @return array<string, float>
+     *   Each phrase's weight, from 0 for a phrase of every day. Every phrase weighs 1 when there is no history yet.
+     */
+    public function weights(int $major, Carbon $before, array $phrases): array {
+        $from = $before->copy()->subMonths(self::MONTHS);
+        $window = SittingDayPhrase::query()
+          ->where('major', $major)
+          ->where('hdate', '>=', $from->toDateString())
+          ->where('hdate', '<', $before->toDateString());
+
+        $days = (clone $window)->distinct()->count('hdate');
+        if ($days === 0) {
+            return array_fill_keys($phrases, 1.0);
+        }
+
+        $counts = [];
+        foreach (array_chunk($phrases, 500) as $chunk) {
+            $rows = (clone $window)
+              ->whereIn('phrase', $chunk)
+              ->groupBy('phrase')
+              ->selectRaw('phrase, COUNT(DISTINCT hdate) AS days')
+              ->toBase()
+              ->get();
+            foreach ($rows as $row) {
+                $counts[mb_strtolower($row->phrase)] = (int) $row->days;
+            }
+        }
+
+        $weights = [];
+        foreach ($phrases as $phrase) {
+            $weights[$phrase] = log(($days + 1) / (($counts[$phrase] ?? 0) + 1));
+        }
+        return $weights;
+    }
+
+}
