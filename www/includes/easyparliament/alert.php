@@ -37,6 +37,7 @@
 
 use Illuminate\Database\Capsule\Manager as DB;
 use Illuminate\Database\QueryException;
+use OpenAustralia\TWFY\EmailDomains\DomainChecks;
 use OpenAustralia\TWFY\Models\Alert as AlertModel;
 
 /**
@@ -250,6 +251,8 @@ class ALERT {
         $this->alert_id = $alert->alert_id;
         $this->criteria = $criteria;
         $this->registrationtoken = $token;
+
+        DomainChecks::checkSignUp($details['email']);
 
         if ($confirmation_email) {
             // Right, send the email...

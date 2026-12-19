@@ -91,6 +91,15 @@ The ORM is Eloquent, from `laravel/framework` ^13. Each table has a model in `ww
   change, but as its own commit. This is how the legacy calls get removed over time.
 - Keep raw SQL only where Eloquent can't express the query, and say why in the commit message.
 
+## Email domain checks
+
+Sign-ups, alert sign-ups and email changes ask UserCheck about the email's domain and record the verdict
+(`www/includes/EmailDomains/`, `email_domain_checks`). Disposable and no-mailbox domains are refused where the form is
+validated, through `DomainChecks::refuse()`, which fails open and swallows every error. Stays off without
+`USERCHECK_API_KEY`. Send only the domain and log nothing. A new sign-up path calls `refuse()` in its validation and
+`checkSignUp()` after saving. Before changing the budget, settings, refusals or rollout, read
+[`docs/email-domain-checks.md`](docs/email-domain-checks.md).
+
 ## Docker development environment
 
 One stack, defined in `.devcontainer/compose.yaml`, serves `make`, plain `docker compose` and the dev container. `make up`

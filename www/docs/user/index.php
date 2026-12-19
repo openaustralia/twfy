@@ -42,6 +42,7 @@ include_once __DIR__ . "/../../includes/easyparliament/init.php";
 include_once __DIR__ . "/../../includes/easyparliament/member.php";
 
 use OpenAustralia\TWFY\Account\LegacyUserPage;
+use OpenAustralia\TWFY\EmailDomains\DomainChecks;
 use OpenAustralia\TWFY\Models\User as UserModel;
 use OpenAustralia\TWFY\UserRoles;
 
@@ -277,6 +278,9 @@ function check_input($details) {
 
     } elseif (UserModel::emailTaken($details["email"], $this_page == "otheruseredit" ? (int) $details["user_id"] : null)) {
         $errors["email"] = $this_page == "userjoin" ? "There is already a user with this email address" : "Someone else has already joined with this email address";
+
+    } elseif ($this_page == "userjoin" && ($refusal = DomainChecks::refuse($details["email"]))) {
+        $errors["email"] = $refusal;
     }
 
     // Check passwords.
