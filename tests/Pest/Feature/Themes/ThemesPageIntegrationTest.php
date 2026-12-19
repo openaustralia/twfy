@@ -83,5 +83,27 @@ describe('GET /themes', function () {
         it('says when a house has none', function () {
             expect($this->response->getContent())->toContain('No themes yet.');
         });
+
+        it('offers the parliaments to pick from', function () {
+            expect($this->response->getContent())->toContain('aria-label="Show houses"');
+        });
+
+        it('links to one house\'s themes', function () {
+            expect($this->response->getContent())->toContain('/themes?house=senate');
+        });
+    });
+
+    describe('with one house picked', function () {
+        beforeEach(function () {
+            MemberPageStubs::visitor('', themes_page_spec_person(true)->user_id);
+        });
+
+        it('shows only that house', function () {
+            expect(MemberPageStubs::get('/themes?house=senate')->getContent())->not->toContain('House of Representatives</h3>');
+        });
+
+        it('answers 404 for an unknown house', function () {
+            expect(MemberPageStubs::get('/themes?house=lords')->getStatusCode())->toBe(404);
+        });
     });
 });

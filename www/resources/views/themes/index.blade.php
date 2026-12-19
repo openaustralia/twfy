@@ -1,7 +1,8 @@
 @extends('layout.legacy')
 
 @section('content')
-<div class="mx-auto w-full max-w-[1280px] space-y-8 px-4 pb-12 pt-6 md:px-8">
+<x-states.card>
+<x-debates.parliament-selector :federal="$federal" :states="$states" :only="$only" :state="$state" :link="fn ($house, $choice): string => route('themes', array_filter(['state' => $choice?->value, 'house' => $house?->key]))" />
 <h2 class="text-3xl font-bold leading-tight text-slate-900 md:text-4xl">Themes</h2>
 @foreach ($houses as $house)
 <section>
@@ -18,5 +19,5 @@
 @endif
 </section>
 @endforeach
-</div>
+</x-states.card>
 @endsection

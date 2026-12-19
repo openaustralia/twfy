@@ -6,26 +6,7 @@ $url = fn (array $query): string => route('hansard', array_filter($query + ['sta
 $arrow = fn (string $path): string => '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="block flex-none"><path d="' . $path . '"></path></svg>';
 @endphp
 <x-states.card>
-<nav aria-label="Show houses" class="flex w-fit flex-wrap gap-1 rounded-md bg-slate-100 p-1">
-@foreach ([null, ...$federal] as $choice)
-@php($current = !$state && $choice?->key === $only?->key)
-<a href="{{ route('hansard', array_filter(['house' => $choice?->key, 'year' => $year->year])) }}" @if ($current) aria-current="page" @endif class="inline-flex min-h-10 items-center gap-2 rounded px-3.5 text-[15px] font-semibold !text-slate-900 !no-underline {{ $current ? 'bg-white shadow' : 'hover:bg-white/60' }}">
-<x-debates.house-icon :upper="!$choice || $choice->upper" :lower="!$choice || !$choice->upper" />{{ $choice?->short ?? 'Both Federal houses' }}
-</a>
-@endforeach
-@foreach ($states as $choice)
-@if ($choice->isLoaded())
-@php($current = $choice === $state)
-<a href="{{ route('hansard', ['state' => $choice->value, 'year' => $year->year]) }}" @if ($current) aria-current="page" @endif title="{{ $choice->parliamentName() }}" class="inline-flex min-h-10 items-center gap-2 rounded px-3 text-[15px] font-semibold !text-slate-900 !no-underline {{ $current ? 'bg-white shadow' : 'hover:bg-white/60' }}">
-<img src="{{ $choice->flagUrl() }}" alt="" width="24" height="12" class="h-3 w-6 flex-none rounded-sm">{{ $choice->abbreviation() }}<span class="sr-only">: {{ $choice->title() }}</span>
-</a>
-@else
-<span title="{{ $choice->title() }}: debates not loaded yet" class="inline-flex min-h-10 items-center gap-2 px-3 text-[15px] font-semibold text-slate-500">
-<img src="{{ $choice->flagUrl() }}" alt="" width="24" height="12" class="h-3 w-6 flex-none rounded-sm opacity-50 grayscale">{{ $choice->abbreviation() }}<span class="sr-only">: {{ $choice->title() }}, debates not loaded yet</span>
-</span>
-@endif
-@endforeach
-</nav>
+<x-debates.parliament-selector :federal="$federal" :states="$states" :only="$only" :state="$state" :link="fn ($house, $choice): string => $choice ? route('hansard', ['state' => $choice->value, 'year' => $year->year]) : route('hansard', array_filter(['house' => $house?->key, 'year' => $year->year]))" />
 
 <h2 class="!m-0 text-2xl font-extrabold leading-tight text-slate-900 md:text-3xl">{{ $title }}</h2>
 
