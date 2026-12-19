@@ -15,6 +15,8 @@ use Symfony\Component\Finder\Finder;
  */
 class LoadVicCommand extends Command {
 
+    use HoldsHansardLoadLock;
+
     protected $signature = 'hansard:load-vic
         {paths* : A saved day folder under orig/, or any folder that holds some}
         {--from= : Only load days on or after this date (YYYY-MM-DD)}
@@ -25,7 +27,7 @@ class LoadVicCommand extends Command {
     /**
      * Loads each day, oldest first. A day that fails is rolled back and reported, and the rest still load.
      */
-    public function handle(): int {
+    public function load(): int {
         $loader = new VicDayLoader(new HansardRowWriter(new Messages(false), !$this->output->isVerbose()));
         $failed = 0;
         $days = $this->days($this->argument('paths'), $failed);
