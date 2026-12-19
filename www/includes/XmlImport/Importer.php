@@ -49,12 +49,16 @@ class Importer {
     public function run(): int {
         self::deleteLonelyEpobjects($this->messages);
 
-        if ($this->options->debates) {
-            $this->loadHouse('representatives_debates', 1);
+        $houses = array_filter([
+            'House' => $this->options->debates ? $this->loader('representatives_debates', 1) : null,
+            'Senate' => $this->options->senate ? $this->loader('senate_debates', 101) : null,
+        ]);
+        $days = array_map(fn (DebatesLoader $loader): array => $loader->datesToLoad(), $houses);
+        $this->messages->startDays(array_sum(array_map('count', $days)));
+        foreach ($houses as $house => $loader) {
+            $this->loadHouse($house, $loader, $days[$house]);
         }
-        if ($this->options->senate) {
-            $this->loadHouse('senate_debates', 101);
-        }
+        $this->messages->finishDays();
         if ($this->options->members) {
             (new MembersLoader($this->messages, $this->membersDirectory))->load();
         }
@@ -62,12 +66,26 @@ class Importer {
     }
 
     /**
-     * Loads each selected day of one house.
+     * A loader for one house's day files.
      */
-    private function loadHouse(string $directory, int $major): void {
-        $loader = new DebatesLoader($this->options, $this->messages, $this->dataDirectory . 'scrapedxml/' . $directory . '/', $major);
-        foreach ($loader->datesToLoad() as $date) {
-            $this->messages->info("db loading  $date\n");
+    private function loader(string $directory, int $major): DebatesLoader {
+        return new DebatesLoader($this->options, $this->messages, $this->dataDirectory . 'scrapedxml/' . $directory . '/', $major);
+    }
+
+    /**
+     * Loads each selected day of one house.
+     *
+     * @param string $house
+     *   The house's name for the progress bar.
+     * @param \OpenAustralia\TWFY\XmlImport\DebatesLoader $loader
+     *   The house's loader.
+     * @param list<string> $dates
+     *   The days to load.
+     */
+    private function loadHouse(string $house, DebatesLoader $loader, array $dates): void {
+        $major = $loader->major;
+        foreach ($dates as $date) {
+            $this->messages->day($house, $date);
             try {
                 // One commit a day, not one a row.
                 Hansard::query()->getConnection()->transaction(fn () => $loader->loadDay($date));
@@ -87,12 +105,12 @@ class Importer {
     private function recordFailure(string $date, int $major, string $message): void {
         $this->failedDays++;
         $message = rtrim($message);
-        fwrite(STDERR, "ERROR loading $date (major $major): $message\n");
+        $this->messages->error("ERROR loading $date (major $major): $message\n");
         try {
             ImportErrors::clear($date, $major, 'loader');
             ImportErrors::record($date, $major, 'loader', $message);
         } catch (\Throwable $error) {
-            fwrite(STDERR, 'Could not record the error in import_errors: ' . $error->getMessage() . "\n");
+            $this->messages->error('Could not record the error in import_errors: ' . $error->getMessage() . "\n");
         }
     }
 
@@ -103,7 +121,7 @@ class Importer {
         try {
             ImportErrors::clear($date, $major, 'loader');
         } catch (\Throwable $error) {
-            fwrite(STDERR, 'Could not clear import_errors: ' . $error->getMessage() . "\n");
+            $this->messages->error('Could not clear import_errors: ' . $error->getMessage() . "\n");
         }
     }
 
