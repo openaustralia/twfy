@@ -54,6 +54,7 @@ class Importer {
             'Senate' => $this->options->senate ? $this->loader('senate_debates', 101) : null,
         ]);
         $days = array_map(fn (DebatesLoader $loader): array => $loader->datesToLoad(), $houses);
+        $this->describe($days);
         $this->messages->startDays(array_sum(array_map('count', $days)));
         foreach ($houses as $house => $loader) {
             $this->loadHouse($house, $loader, $days[$house]);
@@ -63,6 +64,27 @@ class Importer {
             (new MembersLoader($this->messages, $this->membersDirectory))->load();
         }
         return $this->failedDays;
+    }
+
+    /**
+     * Says what the run is about to load, and where to.
+     *
+     * @param array<string, list<string>> $days
+     *   Each house's days to load, oldest first.
+     */
+    private function describe(array $days): void {
+        $database = Hansard::query()->getConnection()->getDatabaseName();
+        $this->messages->info("Loading Hansard from {$this->dataDirectory}scrapedxml/ into the $database database\n");
+        foreach ($days as $house => $dates) {
+            $range = $dates === [] ? '' : ', ' . $dates[0] . ($dates[0] === end($dates) ? '' : ' to ' . end($dates));
+            $this->messages->info("  $house: " . count($dates) . (count($dates) === 1 ? ' day' : ' days') . "$range\n");
+        }
+        if ($this->options->force) {
+            $this->messages->info("  --force: rows in the database that the XML no longer has will be deleted\n");
+        }
+        if ($this->options->members) {
+            $this->messages->info("  Members: loaded after the days\n");
+        }
     }
 
     /**
