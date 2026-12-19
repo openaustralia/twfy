@@ -627,6 +627,7 @@ class PAGE {
             'mps' => [],
             'peers' => [],
             'states' => [],
+            'themes' => [],
             'help' => []
         ];
 
@@ -640,6 +641,9 @@ class PAGE {
         // Not ready for everyone yet.
         if (!$this->feature_enabled(UserFeatures::STATE_PARLIAMENTS)) {
             unset($items['states']);
+        }
+        if (!$this->feature_enabled(UserFeatures::THEMES)) {
+            unset($items['themes']);
         }
 
         $top_links = [];

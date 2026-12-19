@@ -20,6 +20,7 @@ use OpenAustralia\TWFY\Http\Controllers\SenatorController;
 use OpenAustralia\TWFY\Http\Controllers\StateDebatesController;
 use OpenAustralia\TWFY\Http\Controllers\StateMemberController;
 use OpenAustralia\TWFY\Http\Controllers\StatesController;
+use OpenAustralia\TWFY\Http\Controllers\ThemesController;
 use OpenAustralia\TWFY\Http\Controllers\SearchController;
 use OpenAustralia\TWFY\Http\Middleware\BindRouteParameters;
 use OpenAustralia\TWFY\Http\Middleware\EnsureFeatureEnabled;
@@ -80,6 +81,9 @@ Route::withoutMiddleware('web')->group(function (): void {
     });
     // The help pages. They are static words, so a route and a view each, with the legacy page key that sets the title
     // and menu. Old bookmarks and production's phone rewrite name the file that once answered, so those load too.
+    Route::get('/themes', [ThemesController::class, 'index'])
+      ->middleware(EnsureFeatureEnabled::class . ':' . UserFeatures::THEMES)
+      ->name('themes');
     Route::view('/help/{file?}', 'help.index', ['page' => 'help'])->where('file', $oldFiles)->name('help');
     Route::view('/help/linktous/{file?}', 'help.linktous', ['page' => 'linktous'])->where('file', 'index\.php')->name('help.linktous');
     Route::view('/about/{file?}', 'help.about', ['page' => 'about'])->where('file', 'index\.php')->name('about');

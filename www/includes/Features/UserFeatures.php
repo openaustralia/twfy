@@ -24,6 +24,8 @@ class UserFeatures {
 
     public const STATE_PARLIAMENTS = 'state-parliaments';
 
+    public const THEMES = 'themes';
+
     /**
      * Every feature, with what to call it.
      *
@@ -33,6 +35,7 @@ class UserFeatures {
     public static function all(): array {
         return [
             self::STATE_PARLIAMENTS => 'State parliaments',
+            self::THEMES => 'Debate themes',
         ];
     }
 

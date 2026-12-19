@@ -457,6 +457,15 @@ class Metadata {
             'track' => true,
             'url' => 'states/'
         ],
+        'themes' => [
+            'menu' => [
+                'text' => 'Themes',
+                'title' => "What Parliament debated each month"
+            ],
+            'title' => 'Themes',
+            'track' => true,
+            'url' => 'themes/'
+        ],
 
         'mla' => [
             'title' => 'MLA',
