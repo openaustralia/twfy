@@ -90,10 +90,11 @@ class Messages {
      * Ends the progress bar, leaving it on screen.
      */
     public function finishDays(): void {
-        $this->bar?->finish();
-        if ($this->bar !== null) {
-            echo "\n";
+        if ($this->bar === null) {
+            return;
         }
+        $this->bar->finish();
+        echo "\n";
         $this->bar = null;
     }
 
