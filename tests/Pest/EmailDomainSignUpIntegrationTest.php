@@ -44,6 +44,7 @@ function sign_up_details(string $email): array {
 
 beforeEach(function () {
     UserCheckFixtures::reset();
+    UserCheckFixtures::feature();
     DomainChecks::useInstead(UserCheckFixtures::checks());
     $GLOBALS['mail_transport'] = fn (): bool => true;
     $_SERVER['REMOTE_ADDR'] = '203.0.113.7';
@@ -100,6 +101,15 @@ describe('USER::add()', function () {
     describe('without a key', function () {
         it('sends nothing', function () {
             DomainChecks::useInstead(null);
+            Http::fake();
+            (new USER())->add(sign_up_details('sam.signupspec@example.test'), false);
+            Http::assertNothingSent();
+        });
+    });
+
+    describe('with the feature off', function () {
+        it('sends nothing', function () {
+            UserCheckFixtures::feature(false);
             Http::fake();
             (new USER())->add(sign_up_details('sam.signupspec@example.test'), false);
             Http::assertNothingSent();

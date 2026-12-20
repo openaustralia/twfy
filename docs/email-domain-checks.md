@@ -19,6 +19,11 @@ personal domain, so the privacy policy needs to say a third party sees the domai
 
 All in `conf/general`, and all optional. Nothing is sent while `USERCHECK_API_KEY` is empty or missing.
 
+Sign-ups, alert sign-ups and email changes are also behind the Email domain checks feature flag
+(`UserFeatures::EMAIL_DOMAIN_CHECKS`), off until a Superuser switches it on at `/admin/features.php`. A Superuser can
+switch it on for one person by email first, which covers their own `/account` email change but not joining or alert
+sign-up, as those people aren't signed in. The flag doesn't touch `check-email-domains.php`, which needs only the key.
+
 | Constant | Default | Meaning |
 | --- | --- | --- |
 | `USERCHECK_API_KEY` | empty | The key for this site. Empty turns checks off. |
@@ -83,7 +88,7 @@ run it again to carry on.
 
 ## Rolling it out
 
-Nothing changes until a key is set, so merging is safe. Before turning it on in production:
+Nothing changes until a key is set and the feature flag is on, so merging is safe. Before turning it on in production:
 
 1. The privacy policy covers sending the domain, and only the domain, to UserCheck. The wording is a public position,
    so the CEO signs it off. So is refusing disposable and no-mailbox domains, so the join and alert pages should say so.
@@ -96,10 +101,11 @@ Then:
 1. Set `USERCHECK_API_KEY` and the limits in `conf/general`.
 2. Run `php check-email-domains.php --limit=50`, then look at the Email domain filters on the admin Users and Alerts pages.
 3. Run `php check-email-domains.php` for the rest, again if it exits 1.
-4. From then on sign-ups are checked as they happen.
+4. Switch the Email domain checks feature on for the site at `/admin/features.php`. From then on sign-ups are checked
+   as they happen.
 
-To stop refusing but keep recording, set `USERCHECK_BLOCK` to false. To turn everything off, empty
-`USERCHECK_API_KEY`. Results already recorded stay and still filter.
+To stop refusing but keep recording, set `USERCHECK_BLOCK` to false. To stop checking sign-ups, switch the feature
+off. To turn everything off, empty `USERCHECK_API_KEY`. Results already recorded stay and still filter.
 
 ## Not verified
 

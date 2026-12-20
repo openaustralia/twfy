@@ -96,7 +96,7 @@ The ORM is Eloquent, from `laravel/framework` ^13. Each table has a model in `ww
 Sign-ups, alert sign-ups and email changes ask UserCheck about the email's domain and record the verdict
 (`www/includes/EmailDomains/`, `email_domain_checks`). Disposable and no-mailbox domains are refused where the form is
 validated, through `DomainChecks::refuse()`, which fails open and swallows every error. Stays off without
-`USERCHECK_API_KEY`. Send only the domain and log nothing. A new sign-up path calls `refuse()` in its validation and
+`USERCHECK_API_KEY`, and sign-up checks also need the `email-domain-checks` feature flag. Send only the domain and log nothing. A new sign-up path calls `refuse()` in its validation and
 `checkSignUp()` after saving. Before changing the budget, settings, refusals or rollout, read
 [`docs/email-domain-checks.md`](docs/email-domain-checks.md).
 

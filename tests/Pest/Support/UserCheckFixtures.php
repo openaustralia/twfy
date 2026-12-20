@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use OpenAustralia\TWFY\EmailDomains\DomainChecks;
+use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Models\EmailDomainCheck;
 
 /**
@@ -57,6 +58,13 @@ final class UserCheckFixtures {
      */
     public static function checks(string $key = 'test-key'): DomainChecks {
         return new DomainChecks($key, 'https://api.usercheck.test', 1000, 300);
+    }
+
+    /**
+     * Switches the email domain checks feature on or off for the whole site.
+     */
+    public static function feature(bool $on = true): void {
+        UserFeatures::setSite(UserFeatures::EMAIL_DOMAIN_CHECKS, $on);
     }
 
     /**
