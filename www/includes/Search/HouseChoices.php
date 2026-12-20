@@ -27,7 +27,7 @@ final readonly class HouseChoices {
     public static function offered(bool $states): self {
         $parliaments = [self::parliament(SearchableHouses::FEDERAL, 'Federal Parliament', 'Federal', null, DebatesHouse::federal())];
         if ($states) {
-            $loaded = array_filter(State::cases(), fn (State $state): bool => $state->isLoaded());
+            $loaded = array_filter(State::cases(), fn (State $state): bool => $state->hasDebates());
             usort($loaded, fn (State $a, State $b): int => strcmp($a->abbreviation(), $b->abbreviation()));
             foreach ($loaded as $state) {
                 $parliaments[] = self::parliament($state->value, $state->parliamentName(), $state->abbreviation(), $state->flagUrl(), array_map(DebatesHouse::forChamber(...), $state->chambers()));

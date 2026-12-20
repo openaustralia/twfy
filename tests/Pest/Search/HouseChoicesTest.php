@@ -23,6 +23,10 @@ describe('HouseChoices', function () {
             expect(HouseChoices::offered(true)->majors([]))->toBe([1, 101, 201, 202, 401, 402, 301, 302]);
         });
 
+        it('does not offer a members-only parliament for debate search', function () {
+            expect(HouseChoices::offered(true)->majors(['tas']))->toBe([]);
+        });
+
         it('searches a parliament', function () {
             expect(HouseChoices::offered(true)->majors(['nsw']))->toBe([201, 202]);
         });

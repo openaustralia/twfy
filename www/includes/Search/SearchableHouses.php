@@ -30,6 +30,9 @@ final class SearchableHouses {
     public static function stateMajors(): array {
         $majors = [];
         foreach (State::cases() as $state) {
+            if (!$state->hasDebates()) {
+                continue;
+            }
             foreach ($state->chambers() as $chamber) {
                 $majors[] = $chamber->major();
             }
