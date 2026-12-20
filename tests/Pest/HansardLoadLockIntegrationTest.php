@@ -6,20 +6,13 @@
  */
 
 require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__ . '/Support/OtherLoad.php';
 require_once __DIR__ . '/Support/Xml2dbRunner.php';
 
 use Illuminate\Support\Facades\Artisan;
 use OpenAustralia\TWFY\XmlImport\HansardLoadLock;
 
 uses(TransactionalTestCase::class);
-
-/**
- * A second connection to the test database, standing in for another load.
- */
-function load_lock_spec_other_load(): PDO {
-    $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s', getenv('DB_HOST') ?: '127.0.0.1', getenv('DB_PORT') ?: '3306', getenv('DB_NAME'));
-    return new PDO($dsn, (string) getenv('DB_USER'), (string) getenv('DB_PASSWORD'));
-}
 
 describe('HansardLoadLock::acquire()', function () {
     afterEach(function () {
@@ -32,8 +25,12 @@ describe('HansardLoadLock::acquire()', function () {
 
     describe('when another load holds it', function () {
         beforeEach(function () {
-            $this->other = load_lock_spec_other_load();
-            $this->other->query("SELECT GET_LOCK(CONCAT('hansard-load:', DATABASE()), 0)");
+            $this->other = new OtherLoad();
+            $this->other->takeLock();
+        });
+
+        afterEach(function () {
+            $this->other->end();
         });
 
         it('gives up at once', function () {
@@ -41,7 +38,7 @@ describe('HansardLoadLock::acquire()', function () {
         });
 
         it('takes it once that load ends', function () {
-            $this->other = null;
+            $this->other->end();
             expect(HansardLoadLock::acquire())->toBeTrue();
         });
     });
@@ -49,8 +46,12 @@ describe('HansardLoadLock::acquire()', function () {
 
 describe('a load while another runs', function () {
     beforeEach(function () {
-        $this->other = load_lock_spec_other_load();
-        $this->other->query("SELECT GET_LOCK(CONCAT('hansard-load:', DATABASE()), 0)");
+        $this->other = new OtherLoad();
+        $this->other->takeLock();
+    });
+
+    afterEach(function () {
+        $this->other->end();
     });
 
     it('stops hansard:load-state-members', function () {

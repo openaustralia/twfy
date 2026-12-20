@@ -6,6 +6,7 @@
  */
 
 require_once __DIR__ . '/../../bootstrap.php';
+require_once __DIR__ . '/../Support/OtherLoad.php';
 
 use Illuminate\Support\Facades\Artisan;
 use OpenAustralia\TWFY\Models\Epobject;
@@ -232,14 +233,12 @@ describe('search:index', function () {
     describe('with --since-file while a load runs', function () {
         beforeEach(function () {
             $this->file = $this->path . '-lastupdated';
-            $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s', getenv('DB_HOST') ?: '127.0.0.1', getenv('DB_PORT') ?: '3306', getenv('DB_NAME'));
-            $this->other = new PDO($dsn, (string) getenv('DB_USER'), (string) getenv('DB_PASSWORD'));
-            $this->other->query("SELECT GET_LOCK(CONCAT('hansard-load:', DATABASE()), 0)");
+            $this->other = new OtherLoad();
+            $this->other->takeLock();
         });
 
         afterEach(function () {
-            $this->other->query("SELECT RELEASE_LOCK(CONCAT('hansard-load:', DATABASE()))");
-            $this->other = null;
+            $this->other->end();
         });
 
         it('fails', function () {
@@ -255,10 +254,7 @@ describe('search:index', function () {
     describe('with --since-file and no load', function () {
         it('gives the lock back', function () {
             ($this->run)(['--since-file' => $this->path . '-lastupdated']);
-            // A second connection, as MySQL lets the one that holds a named lock take it again.
-            $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s', getenv('DB_HOST') ?: '127.0.0.1', getenv('DB_PORT') ?: '3306', getenv('DB_NAME'));
-            $other = new PDO($dsn, (string) getenv('DB_USER'), (string) getenv('DB_PASSWORD'));
-            expect((int) $other->query("SELECT GET_LOCK(CONCAT('hansard-load:', DATABASE()), 0)")->fetchColumn())->toBe(1);
+            expect((new OtherLoad())->takeLock())->toBeTrue();
         });
     });
 
