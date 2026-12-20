@@ -14,7 +14,6 @@ use OpenAustralia\TWFY\Models\Indexbatch;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Search\SearchIndexer;
 use OpenAustralia\TWFY\Search\UseOverTime;
-use OpenAustralia\TWFY\XmlImport\HansardLoadLock;
 
 uses(TransactionalTestCase::class);
 
@@ -251,11 +250,10 @@ describe('search:index', function () {
     describe('with --since-file and no load', function () {
         it('gives the lock back', function () {
             ($this->run)(['--since-file' => $this->path . '-lastupdated']);
-            expect(HansardLoadLock::acquire())->toBeTrue();
-        });
-
-        afterEach(function () {
-            HansardLoadLock::release();
+            // A second connection, as MySQL lets the one that holds a named lock take it again.
+            $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s', getenv('DB_HOST') ?: '127.0.0.1', getenv('DB_PORT') ?: '3306', getenv('DB_NAME'));
+            $other = new PDO($dsn, (string) getenv('DB_USER'), (string) getenv('DB_PASSWORD'));
+            expect((int) $other->query("SELECT GET_LOCK(CONCAT('hansard-load:', DATABASE()), 0)")->fetchColumn())->toBe(1);
         });
     });
 
