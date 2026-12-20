@@ -21,7 +21,7 @@ non-zero exit code. Other states still run.
 | nsw | XML from 1991. Days with no table of contents are PDF-only. |
 | vic | Online debates from December 2018. The monthly index distinguishes online days from PDF-only days. |
 | sa | Hansard API events from 2007. Requires Chrome or Chromium. |
-| act | All years in the Assembly PDF index. Requires the ACT branches, Australian network access and pdftohtml. |
+| act | Eleventh Assembly PDFs from 6 November 2024. Earlier formats use separate manual extraction. Requires the ACT branches, Australian network access and pdftohtml. |
 | wa | Daily XML from 2021. Requires the WA branches and Chrome or Chromium. |
 | nt | Territory Stories collection supported by the NT downloader (15th Assembly). Requires the NT branches and pdftohtml. |
 | tas | Members and Electoral Commission results check only. Requires the Tasmania branches. |

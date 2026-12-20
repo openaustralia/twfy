@@ -79,7 +79,10 @@ class StateMemberController {
             'speaking' => SpeakingRecord::for($stateMember),
             'links' => [
                 ...OtherParliaments::for($stateMember, $parliament),
-                ['url' => $parliament->parliamentUrl($stateId), 'text' => $parliament->parliamentName() . ' web page for ' . $profile->name(), 'source' => null],
+                // The ACT's members have no page of their own to link to.
+                ...($parliament->parliamentUrl($stateId) === null ? [] : [
+                  ['url' => $parliament->parliamentUrl($stateId), 'text' => $parliament->parliamentName() . ' web page for ' . $profile->name(), 'source' => null],
+                ]),
             ],
             'feed' => $feed,
             // The breadcrumbs lead back instead.
