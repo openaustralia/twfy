@@ -68,8 +68,12 @@ class SearchIndexCommand extends Command {
     /**
      * Indexes the items, and with a since file, records when the run started.
      *
+     * @param \OpenAustralia\TWFY\Search\SearchIndexer $indexer
+     *   The open index.
      * @param \Illuminate\Database\Query\Builder $items
      *   The items to index.
+     * @param string|null $sinceFile
+     *   The file holding when the last run started, if one was given.
      */
     private function indexItems(SearchIndexer $indexer, Builder $items, ?string $sinceFile): int {
         $started = $items->getConnection()->scalar('select unix_timestamp(now())');
