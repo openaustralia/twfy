@@ -54,7 +54,8 @@ describe('a load while another runs', function () {
     });
 
     it('stops hansard:load-state-members', function () {
-        expect(Artisan::call('hansard:load-state-members', ['state' => 'nsw', 'directory' => '/nonexistent']))->toBe(1);
+        Artisan::call('hansard:load-state-members', ['state' => 'nsw', 'directory' => '/nonexistent']);
+        expect(Artisan::output())->toContain('Another Hansard load is running');
     });
 
     it('stops importxml.php', function () {

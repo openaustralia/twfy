@@ -14,6 +14,7 @@ use OpenAustralia\TWFY\Models\Indexbatch;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Search\SearchIndexer;
 use OpenAustralia\TWFY\Search\UseOverTime;
+use OpenAustralia\TWFY\XmlImport\HansardLoadLock;
 
 uses(TransactionalTestCase::class);
 
@@ -227,6 +228,35 @@ describe('search:index', function () {
         file_put_contents($this->path . '-lastupdated', (string) (time() + 3600));
         ($this->run)(['--since-file' => $this->path . '-lastupdated']);
         expect(Artisan::output())->toContain('Indexed 0 items.');
+    });
+
+    describe('with --since-file while a load runs', function () {
+        beforeEach(function () {
+            $this->file = $this->path . '-lastupdated';
+            $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s', getenv('DB_HOST') ?: '127.0.0.1', getenv('DB_PORT') ?: '3306', getenv('DB_NAME'));
+            $this->other = new PDO($dsn, (string) getenv('DB_USER'), (string) getenv('DB_PASSWORD'));
+            $this->other->query("SELECT GET_LOCK(CONCAT('hansard-load:', DATABASE()), 0)");
+        });
+
+        it('fails', function () {
+            expect(($this->run)(['--since-file' => $this->file]))->toBe(1);
+        });
+
+        it('leaves the marker unwritten', function () {
+            ($this->run)(['--since-file' => $this->file]);
+            expect(is_file($this->file))->toBeFalse();
+        });
+    });
+
+    describe('with --since-file and no load', function () {
+        it('gives the lock back', function () {
+            ($this->run)(['--since-file' => $this->path . '-lastupdated']);
+            expect(HansardLoadLock::acquire())->toBeTrue();
+        });
+
+        afterEach(function () {
+            HansardLoadLock::release();
+        });
     });
 
     describe('with --check', function () {
