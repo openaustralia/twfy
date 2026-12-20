@@ -237,6 +237,11 @@ describe('search:index', function () {
             $this->other->query("SELECT GET_LOCK(CONCAT('hansard-load:', DATABASE()), 0)");
         });
 
+        afterEach(function () {
+            $this->other->query("SELECT RELEASE_LOCK(CONCAT('hansard-load:', DATABASE()))");
+            $this->other = null;
+        });
+
         it('fails', function () {
             expect(($this->run)(['--since-file' => $this->file]))->toBe(1);
         });
