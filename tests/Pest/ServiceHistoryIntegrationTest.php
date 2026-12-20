@@ -182,6 +182,14 @@ describe('ServiceHistory::seats()', function () {
         });
     });
 
+    describe('with a seat that ended at a dissolution', function () {
+        it('says the house was dissolved', function () {
+            history_term(97601, '2019-05-18', ['left_house' => '2022-04-11', 'left_reason' => 'dissolution']);
+
+            expect(history()->seats()[0]['detail'])->toBe('House of Representatives. Entered at a federal election; house dissolved for an election.');
+        });
+    });
+
     describe('with a few days between terms', function () {
         it('reads them as one', function () {
             history_term(97601, '2019-05-18', ['left_house' => '2022-05-14']);

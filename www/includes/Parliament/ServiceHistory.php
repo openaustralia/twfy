@@ -34,6 +34,7 @@ final class ServiceHistory {
         'retired' => 'retired',
         'declared_void' => 'election declared void',
         'general_election_not_standing' => 'did not stand for re-election',
+        'dissolution' => 'house dissolved for an election',
     ];
 
     /**
