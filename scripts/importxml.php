@@ -65,20 +65,20 @@ try {
     $capsule->setAsGlobal();
     $capsule->bootEloquent();
 
-    if (!HansardLoadLock::acquire()) {
-        fwrite(STDERR, "Another Hansard load is running against this database. Try again when it has finished.\n");
-        // EX_TEMPFAIL, so it can't be mistaken for days that failed to load.
-        exit(75);
-    }
-
     $importer = new Importer(
       $options,
       new Messages($options->cronquiet),
       importxml_setting('RAWDATA'),
       $options->members ? importxml_setting('PWMEMBERS') : ''
     );
+    $failedDays = HansardLoadLock::get(fn (): int => $importer->run());
+    if ($failedDays === false) {
+        fwrite(STDERR, HansardLoadLock::BUSY . "\n");
+        // EX_TEMPFAIL, so it can't be mistaken for days that failed to load.
+        exit(75);
+    }
     // Some days failing is not a crash: they are in import_errors, and the rest loaded.
-    exit($importer->run() > 0 ? 1 : 0);
+    exit($failedDays > 0 ? 1 : 0);
 }
 catch (Throwable $error) {
     fwrite(STDERR, $error->getMessage() . "\n");

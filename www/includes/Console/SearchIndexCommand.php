@@ -51,18 +51,15 @@ class SearchIndexCommand extends Command {
         $sinceFile = $this->option('since-file');
         // A load saves a day in one transaction, so rows it has not committed are invisible here but get timestamps
         // earlier than the marker this run saves. Without the lock, the next run would skip them for good.
-        if ($sinceFile && !HansardLoadLock::acquire()) {
-            $this->components->error('A Hansard load is running against this database. Try again when it has finished.');
+        if (!$sinceFile) {
+            return $this->indexItems($indexer, $items, null);
+        }
+        $result = HansardLoadLock::get(fn (): int => $this->indexItems($indexer, $items, $sinceFile));
+        if ($result === false) {
+            $this->components->error(HansardLoadLock::BUSY);
             return self::FAILURE;
         }
-        try {
-            return $this->indexItems($indexer, $items, $sinceFile);
-        }
-        finally {
-            if ($sinceFile) {
-                HansardLoadLock::release();
-            }
-        }
+        return $result;
     }
 
     /**

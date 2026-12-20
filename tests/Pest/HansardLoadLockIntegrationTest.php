@@ -44,6 +44,49 @@ describe('HansardLoadLock::acquire()', function () {
     });
 });
 
+describe('HansardLoadLock::get()', function () {
+    it('returns what the callback returns', function () {
+        expect(HansardLoadLock::get(fn (): int => 3))->toBe(3);
+    });
+
+    it('gives the lock back afterwards', function () {
+        HansardLoadLock::get(fn (): int => 3);
+        expect((new OtherLoad())->takeLock())->toBeTrue();
+    });
+
+    it('gives the lock back when the callback throws', function () {
+        try {
+            HansardLoadLock::get(fn () => throw new RuntimeException('a made-up failure'));
+        }
+        catch (RuntimeException) {
+        }
+        expect((new OtherLoad())->takeLock())->toBeTrue();
+    });
+
+    describe('while another load holds it', function () {
+        beforeEach(function () {
+            $this->other = new OtherLoad();
+            $this->other->takeLock();
+        });
+
+        afterEach(function () {
+            $this->other->end();
+        });
+
+        it('returns false', function () {
+            expect(HansardLoadLock::get(fn (): int => 3))->toBeFalse();
+        });
+
+        it('skips the callback', function () {
+            $ran = false;
+            HansardLoadLock::get(function () use (&$ran): void {
+                $ran = true;
+            });
+            expect($ran)->toBeFalse();
+        });
+    });
+});
+
 describe('a load while another runs', function () {
     beforeEach(function () {
         $this->other = new OtherLoad();

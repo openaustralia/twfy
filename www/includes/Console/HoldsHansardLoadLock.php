@@ -13,16 +13,12 @@ trait HoldsHansardLoadLock {
      * Takes the load lock, runs the load, and gives the lock back.
      */
     public function handle(): int {
-        if (!HansardLoadLock::acquire()) {
-            $this->components->error('Another Hansard load is running against this database. Try again when it has finished.');
+        $result = HansardLoadLock::get(fn (): int => $this->load());
+        if ($result === false) {
+            $this->components->error(HansardLoadLock::BUSY);
             return self::FAILURE;
         }
-        try {
-            return $this->load();
-        }
-        finally {
-            HansardLoadLock::release();
-        }
+        return $result;
     }
 
 }

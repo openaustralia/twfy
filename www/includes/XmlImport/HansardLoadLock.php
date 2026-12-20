@@ -12,6 +12,24 @@ use OpenAustralia\TWFY\Models\Hansard;
  */
 final class HansardLoadLock {
 
+    public const BUSY = 'Another Hansard load is running against this database. Try again when it has finished.';
+
+    /**
+     * Runs the callback while holding the lock and returns what it returns, or false at once when another load holds
+     * the lock, as Laravel's Lock::get() does.
+     */
+    public static function get(\Closure $callback): mixed {
+        if (!self::acquire()) {
+            return false;
+        }
+        try {
+            return $callback();
+        }
+        finally {
+            self::release();
+        }
+    }
+
     /**
      * Takes the lock, or returns false at once when another load holds it.
      */
