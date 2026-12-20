@@ -81,7 +81,7 @@ class Hansard extends Model {
      *   The sitting date, as YYYY-MM-DD.
      */
     public function scopeOnDay(Builder $query, int $major, string $date): Builder {
-        return $query->where('major', $major)->whereDate('hdate', $date);
+        return $query->where('major', $major)->where('hdate', $date);
     }
 
     /**

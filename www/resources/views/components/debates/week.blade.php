@@ -1,10 +1,10 @@
-{{-- A week of a parliament's debates: each day with the houses that sat and who spoke, opening to each house's proceedings. --}}
-@props(['week', 'houses', 'only', 'url'])
+{{-- A week of a parliament's debates: each day with the houses that sat and who spoke, opening to each house's proceedings. The day asked for, $opened, starts open. --}}
+@props(['week', 'houses', 'only', 'url', 'opened' => null])
 @php
 $two = count($houses) > 1;
 $colours = fn ($house): array => $house->upper
-  ? ['pill' => 'bg-rose-100 !text-rose-900', 'rule' => 'border-rose-800', 'icon' => '!text-rose-800']
-  : ['pill' => 'bg-teal-100 !text-teal-800', 'rule' => 'border-teal-700', 'icon' => '!text-teal-700'];
+  ? ['pill' => 'bg-rose-100 !text-rose-900', 'rule' => 'border-rose-800', 'icon' => '!text-rose-800', 'link' => '!text-rose-900']
+  : ['pill' => 'bg-teal-100 !text-teal-800', 'rule' => 'border-teal-700', 'icon' => '!text-teal-700', 'link' => '!text-teal-700'];
 $query = fn (array $change): string => $url(array_filter($change + ['house' => $only?->key]));
 $sitting = $week ? $week->days->filter(fn (array $day): bool => $day['houses'] !== []) : collect();
 @endphp
@@ -46,7 +46,7 @@ $sitting = $week ? $week->days->filter(fn (array $day): bool => $day['houses'] !
 @foreach ($week->days as $day)
 @if ($day['houses'] !== [])
 <li class="!m-0 border-0 border-b border-solid border-slate-200 py-4">
-<details class="group">
+<details class="group" @if ($opened && $day['date']->isSameDay($opened)) open @endif>
 <summary class="flex cursor-pointer list-none flex-wrap items-center gap-x-6 gap-y-3 [&::-webkit-details-marker]:hidden">
 <span class="min-w-0 flex-[1_1_260px]">
 <span class="-ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-md border border-solid border-slate-300 bg-white py-0 pl-1 pr-3 text-[19px] font-bold text-slate-900 group-open:bg-slate-100">
@@ -72,10 +72,19 @@ $sitting = $week ? $week->days->filter(fn (array $day): bool => $day['houses'] !
 <h3 class="!m-0 flex items-center gap-2 border-0 border-b-[3px] border-solid pb-1.5 text-base font-bold text-slate-900 {{ $colours($sat['house'])['rule'] }}"><span class="inline-flex {{ $colours($sat['house'])['icon'] }}"><x-debates.house-icon :upper="$sat['house']->upper" :lower="!$sat['house']->upper" :size="20" /></span><a href="{{ $sat['url'] }}" class="!text-slate-900 !no-underline hover:!underline">{{ $sat['house']->name }}@if ($two) ({{ $sat['house']->upper ? 'upper' : 'lower' }} house)@endif</a></h3>
 <ul class="!m-0 list-none !p-0">
 @foreach ($sat['proceedings'] as $proceeding)
-<li class="!m-0 flex items-center justify-between gap-3 border-0 border-b border-solid border-slate-100 py-2.5">
-<a href="{{ $proceeding['url'] }}" class="text-[15px] !text-slate-900 underline hover:!text-slate-700">{{ $proceeding['title'] }}</a>
+<li class="!m-0 border-0 border-b border-solid border-slate-100 py-2.5">
+<div class="flex items-center justify-between gap-3">
+<a href="{{ $proceeding['url'] }}" class="text-base font-bold !text-slate-900 underline hover:!text-slate-700">{{ $proceeding['title'] }}</a>
 @if ($proceeding['people'] !== [])
 <x-debates.faces size="small" :people="$proceeding['people']" :max="4" :label="count($proceeding['people']) . ' ' . (count($proceeding['people']) === 1 ? 'member' : 'members') . ' spoke'" />
+@endif
+</div>
+@if ($proceeding['topics'] !== [])
+<ul class="!m-0 !mt-1 !ml-6 list-none !p-0">
+@foreach ($proceeding['topics'] as $topic)
+<li class="!m-0 py-1"><a href="{{ $topic['url'] }}" class="text-[15px] {{ $colours($sat['house'])['link'] }} underline hover:no-underline">{{ $topic['title'] }}</a></li>
+@endforeach
+</ul>
 @endif
 </li>
 @endforeach

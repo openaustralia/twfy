@@ -1,0 +1,230 @@
+<?php
+
+/**
+ * @file
+ * Each API method over HTTP, against a small fictional parliament.
+ *
+ * Specs marked skip describe behaviour the API should have and doesn't yet; the reason says what it does instead.
+ */
+
+require_once __DIR__ . '/../../../PageRenderingIntegrationTestCase.php';
+require_once __DIR__ . '/../../Support/ApiServer.php';
+require_once __DIR__ . '/../../Support/ApiFixtures.php';
+
+uses(PageRenderingIntegrationTestCase::class);
+
+beforeAll(fn () => ApiFixtures::create());
+afterAll(fn () => ApiFixtures::remove());
+
+/**
+ * The JSON a method answers with, decoded, called with the first fictional key.
+ *
+ * @param array<string, string> $query
+ *   The other query variables.
+ */
+function api_methods_spec(string $method, array $query = []): mixed {
+    return json_decode(ApiServer::get("/api/$method", ['key' => ApiFixtures::KEY] + $query)['body'], true);
+}
+
+/**
+ * The person ids in a list of members.
+ */
+function api_methods_spec_people(mixed $members): array {
+    return is_array($members) ? array_map('intval', array_column($members, 'person_id')) : [];
+}
+
+describe('getRepresentatives', function () {
+    it('lists sitting Representatives', function () {
+        expect(api_methods_spec_people(api_methods_spec('getRepresentatives')))->toContain(ApiFixtures::REPRESENTATIVE);
+    });
+
+    it('leaves out former ones', function () {
+        expect(api_methods_spec_people(api_methods_spec('getRepresentatives')))->not->toContain(ApiFixtures::FORMER_REPRESENTATIVE);
+    });
+
+    it('leaves out Senators', function () {
+        expect(api_methods_spec_people(api_methods_spec('getRepresentatives')))->not->toContain(ApiFixtures::SENATOR);
+    });
+
+    it('gives their offices', function () {
+        $rep = collect(api_methods_spec('getRepresentatives'))->firstWhere('person_id', (string) ApiFixtures::REPRESENTATIVE);
+
+        expect($rep['office'][0]['position'])->toBe('Minister for Examples');
+    });
+
+    it('gives the full name twice', function () {
+        $rep = collect(api_methods_spec('getRepresentatives'))->firstWhere('person_id', (string) ApiFixtures::REPRESENTATIVE);
+
+        expect([$rep['full_name'], $rep['name']])->toBe(["Ren\u{e9}e Exampleton", "Ren\u{e9}e Exampleton"]);
+    });
+
+    describe('with search', function () {
+        it('finds by last name', function () {
+            expect(api_methods_spec_people(api_methods_spec('getRepresentatives', ['search' => 'Exampleton'])))->toBe([ApiFixtures::REPRESENTATIVE]);
+        });
+    });
+
+    describe('with party', function () {
+        it('finds by party', function () {
+            expect(api_methods_spec_people(api_methods_spec('getRepresentatives', ['party' => 'Example Party'])))->toContain(ApiFixtures::REPRESENTATIVE);
+        });
+    });
+
+    describe('with postcode', function () {
+        it('finds the division\'s member', function () {
+            expect(api_methods_spec_people(api_methods_spec('getRepresentatives', ['postcode' => ApiFixtures::POSTCODE])))->toBe([ApiFixtures::REPRESENTATIVE]);
+        });
+
+        it('refuses a postcode it does not know', function () {
+            expect(api_methods_spec('getRepresentatives', ['postcode' => '9997']))->toBe(['error' => 'Unknown postcode']);
+        });
+
+        it('refuses one that is not a postcode', function () {
+            expect(api_methods_spec('getRepresentatives', ['postcode' => '12']))->toBe(['error' => 'Invalid postcode']);
+        });
+    });
+
+    describe('with date', function () {
+        it('lists who sat then', function () {
+            expect(api_methods_spec_people(api_methods_spec('getRepresentatives', ['date' => '2006-01-01'])))->toContain(ApiFixtures::FORMER_REPRESENTATIVE);
+        })->skip('Returns {}: api_getMembers_date() quotes the date before binding it, so MySQL reads no date.');
+
+        it('refuses a date it cannot read', function () {
+            expect(api_methods_spec('getRepresentatives', ['date' => 'not a date']))->toBe(['error' => 'Invalid date format']);
+        });
+    });
+});
+
+describe('getRepresentative', function () {
+    describe('with id', function () {
+        it('lists their terms', function () {
+            expect(api_methods_spec_people(api_methods_spec('getRepresentative', ['id' => (string) ApiFixtures::REPRESENTATIVE])))->toBe([ApiFixtures::REPRESENTATIVE]);
+        });
+
+        it('refuses an id it does not know', function () {
+            expect(api_methods_spec('getRepresentative', ['id' => '9819999']))->toBe(['error' => 'Unknown person ID']);
+        });
+    });
+
+    describe('with division', function () {
+        it('gives one member, not a list', function () {
+            expect(api_methods_spec('getRepresentative', ['division' => ApiFixtures::DIVISION])['person_id'])->toBe((string) ApiFixtures::REPRESENTATIVE);
+        });
+
+        it('refuses a division it does not know', function () {
+            expect(api_methods_spec('getRepresentative', ['division' => 'Nowhereville']))->toHaveKey('error');
+        });
+    });
+});
+
+describe('getSenators', function () {
+    it('lists sitting Senators', function () {
+        expect(api_methods_spec_people(api_methods_spec('getSenators')))->toContain(ApiFixtures::SENATOR);
+    });
+
+    it('leaves out Representatives', function () {
+        expect(api_methods_spec_people(api_methods_spec('getSenators')))->not->toContain(ApiFixtures::REPRESENTATIVE);
+    });
+
+    it('finds by state', function () {
+        expect(api_methods_spec_people(api_methods_spec('getSenators', ['state' => 'Tasmania'])))->toBe([ApiFixtures::SENATOR]);
+    });
+
+    it('finds by name', function () {
+        expect(api_methods_spec_people(api_methods_spec('getSenators', ['search' => 'Senatorspec'])))->toBe([ApiFixtures::SENATOR]);
+    });
+
+    it('finds by party', function () {
+        expect(api_methods_spec_people(api_methods_spec('getSenators', ['party' => 'Another Party'])))->toBe([ApiFixtures::SENATOR]);
+    });
+});
+
+describe('getSenator', function () {
+    it('gives their terms', function () {
+        expect(api_methods_spec_people(api_methods_spec('getSenator', ['id' => (string) ApiFixtures::SENATOR])))->toBe([ApiFixtures::SENATOR]);
+    });
+
+    it('refuses an id it does not know', function () {
+        expect(api_methods_spec('getSenator', ['id' => '9819999']))->toHaveKey('error');
+    });
+});
+
+describe('getDivisions', function () {
+    it('lists the divisions', function () {
+        expect(array_column(api_methods_spec('getDivisions'), 'name'))->toContain(ApiFixtures::DIVISION);
+    });
+
+    it('finds by postcode', function () {
+        expect(api_methods_spec('getDivisions', ['postcode' => ApiFixtures::POSTCODE]))->toBe([['name' => ApiFixtures::DIVISION]]);
+    });
+
+    it('finds by name', function () {
+        expect(api_methods_spec('getDivisions', ['search' => 'Testv']))->toBe([['name' => ApiFixtures::DIVISION]]);
+    });
+});
+
+describe('getDebates', function () {
+    describe('with type and date', function () {
+        beforeEach(function () {
+            $this->day = api_methods_spec('getDebates', ['type' => 'representatives', 'date' => ApiFixtures::DATE]);
+        });
+
+        it('lists the day\'s debates', function () {
+            expect($this->day[0]['entry']['body'] ?? null)->toBe('');
+        });
+
+        it('gives each debate its gid', function () {
+            expect($this->day[0]['entry']['gid'])->toBe(ApiFixtures::DATE . '.1.1');
+        });
+
+        it('lists the parts of a debate', function () {
+            expect($this->day[0]['subs'][0]['gid'])->toBe(ApiFixtures::DATE . '.2.1');
+        });
+
+        it('links each part', function () {
+            expect($this->day[0]['subs'][0]['listurl'])->toBe('/debates/?id=' . ApiFixtures::DATE . '.2.1');
+        });
+
+        it('says a part is final', function () {
+            expect($this->day[0]['subs'][0]['proof'])->toBeFalse();
+        });
+    });
+
+    it('says when a day has nothing', function () {
+        expect(api_methods_spec('getDebates', ['type' => 'senate', 'date' => ApiFixtures::DATE]))->toBe(['error' => 'No data to display']);
+    });
+
+    it('refuses an unknown type', function () {
+        expect(api_methods_spec('getDebates', ['type' => 'assembly']))->toBe(['error' => 'Unknown type']);
+    });
+
+    it('needs a type', function () {
+        expect(api_methods_spec('getDebates', ['date' => ApiFixtures::DATE]))->toBe(['error' => 'You must supply a type']);
+    });
+
+    it('needs more than a type', function () {
+        expect(api_methods_spec('getDebates', ['type' => 'senate']))->toBe(['error' => 'That is not a valid search.']);
+    });
+
+    it('gives a speech\'s debate by gid', function () {
+        expect(api_methods_spec('getDebates', ['type' => 'representatives', 'gid' => ApiFixtures::DATE . '.3.1'])[0]['gid'])->toBe(ApiFixtures::DATE . '.1.1');
+    });
+
+    it('gives a debate by its own gid', function () {
+        expect(api_methods_spec('getDebates', ['type' => 'representatives', 'gid' => ApiFixtures::DATE . '.1.1']))->toBeArray();
+    })->skip('Returns an empty body, labelled text/html.');
+
+    it('gives a year\'s sitting days', function () {
+        expect(api_methods_spec('getDebates', ['type' => 'representatives', 'year' => '2026']))->toBeArray();
+    })->skip('Returns an HTML page labelled JavaScript: the calendar display has no API format.');
+
+    it('finds by search', function () {
+        expect(api_methods_spec('getDebates', ['type' => 'representatives', 'search' => 'cafe']))->toBeArray();
+    })->skip('Needs a Xapian index, which the specs have none of.');
+});
+
+describe('getHansard', function () {
+    it('finds by person', function () {
+        expect(api_methods_spec('getHansard', ['person' => (string) ApiFixtures::REPRESENTATIVE]))->toBeArray();
+    })->skip('Needs a Xapian index, which the specs have none of.');
+});

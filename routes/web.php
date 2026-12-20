@@ -12,6 +12,7 @@ use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Http\Controllers\AccountAlertController;
 use OpenAustralia\TWFY\Http\Controllers\AccountController;
 use OpenAustralia\TWFY\Http\Controllers\EmailChangeController;
+use OpenAustralia\TWFY\Http\Controllers\FederalDebatesController;
 use OpenAustralia\TWFY\Http\Controllers\HansardController;
 use OpenAustralia\TWFY\Http\Controllers\MemberLookupController;
 use OpenAustralia\TWFY\Http\Controllers\RepresentativeController;
@@ -19,6 +20,7 @@ use OpenAustralia\TWFY\Http\Controllers\SenatorController;
 use OpenAustralia\TWFY\Http\Controllers\StateDebatesController;
 use OpenAustralia\TWFY\Http\Controllers\StateMemberController;
 use OpenAustralia\TWFY\Http\Controllers\StatesController;
+use OpenAustralia\TWFY\Http\Controllers\SearchController;
 use OpenAustralia\TWFY\Http\Middleware\BindRouteParameters;
 use OpenAustralia\TWFY\Http\Middleware\EnsureFeatureEnabled;
 use OpenAustralia\TWFY\Parliament\Person;
@@ -47,7 +49,11 @@ Route::bind('stateMember', function (string $id, $route): Person {
 Route::withoutMiddleware('web')->group(function (): void {
     Route::get('/mps', [RepresentativeController::class, 'index'])->name('representatives.index');
     Route::get('/senators', [SenatorController::class, 'index'])->name('senators.index');
-    Route::get('/hansard/{file?}', [HansardController::class, 'week'])->where('file', 'index\.php')->name('hansard');
+    Route::get('/hansard/{file?}', [HansardController::class, 'year'])->where('file', 'index\.php')->name('hansard');
+    Route::get('/search/{file?}', [SearchController::class, 'index'])->where('file', 'index\.php')->name('search');
+    // Apache sends these only when they name an item, as ?id=. Day and year pages stay with the legacy site.
+    Route::get('/debates/{file?}', [FederalDebatesController::class, 'representatives'])->where('file', 'index\.php')->name('debates.representatives');
+    Route::get('/senate/{file?}', [FederalDebatesController::class, 'senate'])->where('file', 'index\.php')->name('debates.senate');
     Route::get('/mp', MemberLookupController::class)->name('representatives.lookup');
     Route::get('/senator', MemberLookupController::class)->name('senators.lookup');
     // Old bookmarks name the file that once answered. These come first, so the file isn't read as someone's name.

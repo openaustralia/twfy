@@ -652,12 +652,8 @@ class USER {
         // $details is an array like that in $this->add().
         global $PAGE;
 
-        // Update email alerts if the email address of the user being changed is different.
         $oldEmail = UserModel::find($details["user_id"])?->email;
         $emailChanged = $oldEmail !== null && $oldEmail != $details['email'];
-        if ($emailChanged) {
-            AlertModel::where('email', $oldEmail)->update(['email' => $details['email']]);
-        }
 
         $update_data = [];
         if ($emailChanged) {
@@ -707,7 +703,13 @@ class USER {
         ];
 
         try {
-            UserModel::where('user_id', $details["user_id"])->update($update_data);
+            // A taken address fails the users update, which must undo the alerts move.
+            (new UserModel())->getConnection()->transaction(function () use ($details, $update_data, $emailChanged, $oldEmail): void {
+                if ($emailChanged) {
+                    AlertModel::where('email', $oldEmail)->update(['email' => $details['email']]);
+                }
+                UserModel::where('user_id', $details["user_id"])->update($update_data);
+            });
 
             $deleting = !empty($update_data['deleted']);
             if ($deleting || isset($update_data['password'])) {

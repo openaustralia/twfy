@@ -8,7 +8,7 @@
 </x-states.header>
 
 @if ($isProof)
-@include('hansard.proof-notice')
+@include('hansard.proof-notice', ['flush' => true])
 @endif
 
 @foreach ($items as $item)

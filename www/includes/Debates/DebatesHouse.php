@@ -5,6 +5,7 @@ namespace OpenAustralia\TWFY\Debates;
 use Illuminate\Support\Carbon;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Parliament\StateChamber;
+use OpenAustralia\TWFY\States\DayOutline;
 
 /**
  * One house of a parliament, as a week of its debates shows it.
@@ -28,6 +29,8 @@ final readonly class DebatesHouse {
      *   The address of its sitting day page.
      * @param \Closure(\Illuminate\Support\Carbon, \OpenAustralia\TWFY\Models\Hansard): string $proceedingUrl
      *   The address of a proceeding, from its day and its heading.
+     * @param \Closure(\Illuminate\Support\Carbon, \OpenAustralia\TWFY\Models\Hansard): string $topicUrl
+     *   The address of a topic, from its day and its heading.
      */
     public function __construct(
       public string $key,
@@ -37,6 +40,7 @@ final readonly class DebatesHouse {
       public int $major,
       private \Closure $dayUrl,
       private \Closure $proceedingUrl,
+      private \Closure $topicUrl,
     ) {
     }
 
@@ -54,6 +58,7 @@ final readonly class DebatesHouse {
           $chamber->major(),
           $dayUrl,
           fn (Carbon $date, Hansard $heading): string => $dayUrl($date) . '#proceeding-' . $heading->epobject_id,
+          fn (Carbon $date, Hansard $heading): string => DayOutline::topicUrl($chamber, $date, $heading->topic),
         );
     }
 
@@ -71,9 +76,11 @@ final readonly class DebatesHouse {
     }
 
     /**
-     * A house of the federal Parliament, whose days and debates are the legacy pages under a path.
+     * A house of the federal Parliament, whose days and debates are under a path.
      */
     private static function federalHouse(string $key, string $name, string $short, bool $upper, int $major, string $path): self {
+        $itemUrl = fn (Carbon $date, Hansard $heading): string => $path . '?id=' . substr($heading->gid, strrpos($heading->gid, '/') + 1);
+
         return new self(
           $key,
           $name,
@@ -81,7 +88,8 @@ final readonly class DebatesHouse {
           $upper,
           $major,
           fn (Carbon $date): string => $path . '?d=' . $date->toDateString(),
-          fn (Carbon $date, Hansard $heading): string => $path . '?id=' . substr($heading->gid, strrpos($heading->gid, '/') + 1),
+          $itemUrl,
+          $itemUrl,
         );
     }
 
@@ -102,6 +110,13 @@ final readonly class DebatesHouse {
      */
     public function proceedingUrl(Carbon $date, Hansard $heading): string {
         return ($this->proceedingUrl)($date, $heading);
+    }
+
+    /**
+     * The address of one of the house's topics.
+     */
+    public function topicUrl(Carbon $date, Hansard $heading): string {
+        return ($this->topicUrl)($date, $heading);
     }
 
 }
