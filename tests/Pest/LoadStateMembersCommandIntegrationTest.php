@@ -11,7 +11,9 @@ require_once __DIR__ . '/../bootstrap.php';
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use OpenAustralia\TWFY\Enums\State;
+use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\Member;
+use OpenAustralia\TWFY\Models\Memberinfo;
 use OpenAustralia\TWFY\NswImport\NswChamber;
 use OpenAustralia\TWFY\Parliament\Houses;
 use OpenAustralia\TWFY\States\StateMembers;
@@ -122,6 +124,96 @@ describe('hansard:load-state-members', function () {
         it('fails', function () {
             expect(Artisan::call('hansard:load-state-members', ['state' => 'qld', 'directory' => $this->directory]))->toBe(1);
         });
+    });
+});
+
+describe('hansard:load-state-members --prune', function () {
+    beforeEach(function () {
+        ($this->files)("7,Ms,Ada,Example\n", "3000071,7,Ada Example,Legislative Assembly,Exampleton,,1.1.2000,,1.1.2004,\n3000073,7,Ada Example,Legislative Assembly,,,1.1.2004,,20.1.2004,\n");
+        ($this->run)();
+        ($this->files)("7,Ms,Ada,Example\n", "3000071,7,Ada Example,Legislative Assembly,Exampleton,New Party,1.1.2000,,1.1.2004,\n");
+        $this->prune = fn (array $options = []): int => Artisan::call('hansard:load-state-members', ['state' => 'nsw', 'directory' => $this->directory, '--prune' => true] + $options);
+    });
+
+    describe('when a row has left the files', function () {
+        it('deletes it', function () {
+            ($this->prune)();
+
+            expect(Member::find(3000073))->toBeNull();
+        });
+
+        it('deletes its memberinfo', function () {
+            Memberinfo::create(['member_id' => 3000073, 'data_key' => 'spec_key', 'data_value' => 'spec']);
+            ($this->prune)();
+
+            expect(Memberinfo::where('member_id', 3000073)->exists())->toBeFalse();
+        });
+
+        it('names it', function () {
+            ($this->prune)();
+
+            expect(Artisan::output())->toContain('deleted 3000073');
+        });
+
+        it('keeps the rows still in the files', function () {
+            ($this->prune)();
+
+            expect(Member::find(3000071))->not->toBeNull();
+        });
+    });
+
+    describe('when a speech is by the row', function () {
+        beforeEach(function () {
+            Hansard::create(['epobject_id' => 990731, 'gid' => 'uk.org.publicwhip/nsw/2004-01-10.1.1', 'major' => 1, 'hdate' => '2004-01-10', 'speaker_id' => 3000073]);
+            ($this->prune)();
+        });
+
+        it('keeps it', function () {
+            expect(Member::find(3000073))->not->toBeNull();
+        });
+
+        it('says why', function () {
+            expect(Artisan::output())->toContain('kept, has speeches 3000073');
+        });
+    });
+
+    describe('with --dry-run', function () {
+        beforeEach(function () {
+            $this->exit = ($this->prune)(['--dry-run' => true]);
+        });
+
+        it('succeeds', function () {
+            expect($this->exit)->toBe(0);
+        });
+
+        it('deletes nothing', function () {
+            expect(Member::find(3000073))->not->toBeNull();
+        });
+
+        it('saves nothing', function () {
+            expect(Member::find(3000071)->party)->toBe('');
+        });
+
+        it('names what it would delete', function () {
+            expect(Artisan::output())->toContain('would delete 3000073');
+        });
+    });
+
+    describe('with --dry-run alone', function () {
+        it('fails', function () {
+            expect(Artisan::call('hansard:load-state-members', ['state' => 'nsw', 'directory' => $this->directory, '--dry-run' => true]))->toBe(1);
+        });
+    });
+});
+
+describe('hansard:load-state-members without --prune', function () {
+    it('keeps a row that has left the files', function () {
+        ($this->files)("7,Ms,Ada,Example\n", "3000071,7,Ada Example,Legislative Assembly,Exampleton,,1.1.2000,,1.1.2004,\n3000073,7,Ada Example,Legislative Assembly,,,1.1.2004,,20.1.2004,\n");
+        ($this->run)();
+        ($this->files)("7,Ms,Ada,Example\n", "3000071,7,Ada Example,Legislative Assembly,Exampleton,,1.1.2000,,1.1.2004,\n");
+        ($this->run)();
+
+        expect(Member::find(3000073))->not->toBeNull();
     });
 });
 

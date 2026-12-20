@@ -3,8 +3,11 @@
 namespace OpenAustralia\TWFY\States;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use OpenAustralia\TWFY\Enums\State;
+use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\Member;
+use OpenAustralia\TWFY\Models\Memberinfo;
 use OpenAustralia\TWFY\Parliament\StateChamber;
 
 /**
@@ -177,12 +180,54 @@ class StateMembers {
      *   How many rows were changed.
      */
     public function markUnlisted(array $memberIds): int {
+        return $this->unlistedQuery($memberIds)
+          ->where('left_reason', 'still_in_office')
+          ->update(['left_reason' => 'unknown']);
+    }
+
+    /**
+     * The state's rows that are not in the files, split by whether a speech in Hansard is by them.
+     *
+     * @param list<int> $memberIds
+     *   Every member_id the files have, named or not.
+     *
+     * @return array{prunable: \Illuminate\Support\Collection<int, Member>, spoken: \Illuminate\Support\Collection<int, Member>}
+     *   The rows prune() may delete, and those it keeps because a speech points at them.
+     */
+    public function unlisted(array $memberIds): array {
+        $members = $this->unlistedQuery($memberIds)->orderBy('member_id')->get();
+        $speakers = array_flip(Hansard::whereIn('speaker_id', $members->pluck('member_id'))->distinct()->pluck('speaker_id')->all());
+        [$spoken, $prunable] = $members->partition(fn (Member $member): bool => isset($speakers[$member->member_id]));
+
+        return ['prunable' => $prunable->values(), 'spoken' => $spoken->values()];
+    }
+
+    /**
+     * Deletes rows, and what memberinfo holds for them.
+     *
+     * @param \Illuminate\Support\Collection<int, Member> $members
+     *   Rows from unlisted()'s prunable list.
+     */
+    public function prune(Collection $members): void {
+        $ids = $members->pluck('member_id')->all();
+        Memberinfo::whereIn('member_id', $ids)->delete();
+        Member::whereIn('member_id', $ids)->delete();
+    }
+
+    /**
+     * The state's rows that are not in the files, as a query.
+     *
+     * @param list<int> $memberIds
+     *   The member_ids the files gave.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<\OpenAustralia\TWFY\Models\Member>
+     *   The query.
+     */
+    private function unlistedQuery(array $memberIds): Builder {
         return Member::query()
           ->whereIn('house', array_map(fn (StateChamber $chamber): int => $chamber->number(), $this->state->chambers()))
           ->whereBetween('member_id', [$this->state->idOffset(), $this->state->idOffset() + 999999])
-          ->whereNotIn('member_id', $memberIds)
-          ->where('left_reason', 'still_in_office')
-          ->update(['left_reason' => 'unknown']);
+          ->whereNotIn('member_id', $memberIds);
     }
 
 }
