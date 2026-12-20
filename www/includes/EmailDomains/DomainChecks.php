@@ -5,6 +5,7 @@ namespace OpenAustralia\TWFY\EmailDomains;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Models\EmailDomainCheck;
 
 /**
@@ -18,6 +19,9 @@ use OpenAustralia\TWFY\Models\EmailDomainCheck;
  * Every attempt is a row in email_domain_checks. The newest successful row for a domain is its result, and is asked
  * for again once it is a month old. The rows in the last 31 days, failed ones too, are what the budget counts, as
  * UserCheck may charge for an attempt that failed.
+ *
+ * Sign-ups, alert sign-ups and email changes only check or refuse while the email domain checks feature is on (see
+ * UserFeatures), for the person if they have their own setting, otherwise for the site.
  */
 class DomainChecks {
 
@@ -87,8 +91,8 @@ class DomainChecks {
     /**
      * Why an address may not be used to sign up, or null if it may.
      *
-     * Fails open: nothing that goes wrong in here, whether a missing table, a database error or a broken setting,
-     * refuses anyone. The exception is dropped, not logged, as its message can hold the address.
+     * Refuses no one while the email domain checks feature is off. Fails open: nothing that goes wrong in here, whether
+     * a missing table, a database error or a broken setting, refuses anyone. The exception is dropped, not logged, as its message can hold the address.
      *
      * @param string $email
      *   The address. Only its domain is used.
@@ -98,6 +102,9 @@ class DomainChecks {
      */
     public static function refuse(string $email): ?string {
         try {
+            if (!self::featureOn()) {
+                return null;
+            }
             return (self::$replacement ?? self::fromSettings())->refusal($email);
         } catch (\Throwable) {
             return null;
@@ -105,7 +112,8 @@ class DomainChecks {
     }
 
     /**
-     * Records the domain check for an address that has just signed up or changed to it.
+     * Records the domain check for an address that has just signed up or changed to it, while the email domain checks
+     * feature is on.
      *
      * Nothing that goes wrong in here may reach the caller, whether a missing table, a database error or a broken
      * setting, because a domain check never stands in the way of a sign-up. The exception is dropped, not logged, as
@@ -116,10 +124,19 @@ class DomainChecks {
      */
     public static function checkSignUp(string $email): void {
         try {
-            (self::$replacement ?? self::fromSettings())->check($email);
+            if (self::featureOn()) {
+                (self::$replacement ?? self::fromSettings())->check($email);
+            }
         } catch (\Throwable) {
             // Deliberately ignored.
         }
+    }
+
+    /**
+     * Whether the email domain checks feature is on for the person using the site.
+     */
+    private static function featureOn(): bool {
+        return UserFeatures::enabledForCurrentUser(UserFeatures::EMAIL_DOMAIN_CHECKS);
     }
 
     /**

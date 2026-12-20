@@ -24,6 +24,8 @@ class UserFeatures {
 
     public const STATE_PARLIAMENTS = 'state-parliaments';
 
+    public const EMAIL_DOMAIN_CHECKS = 'email-domain-checks';
+
     /**
      * Every feature, with what to call it.
      *
@@ -33,6 +35,7 @@ class UserFeatures {
     public static function all(): array {
         return [
             self::STATE_PARLIAMENTS => 'State parliaments',
+            self::EMAIL_DOMAIN_CHECKS => 'Email domain checks',
         ];
     }
 

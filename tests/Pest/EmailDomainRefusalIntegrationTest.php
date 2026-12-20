@@ -152,6 +152,7 @@ describe('DomainChecks::refusal()', function () {
 
 describe('DomainChecks::refuse()', function () {
     beforeEach(function () {
+        UserCheckFixtures::feature();
         DomainChecks::useInstead($this->checks);
     });
 
@@ -161,6 +162,14 @@ describe('DomainChecks::refuse()', function () {
         it('gives the message', function () {
             Http::fake(['*' => Http::response(UserCheckFixtures::reply(disposable: true))]);
             expect(DomainChecks::refuse('sam@throwaway.test'))->toBe(DomainChecks::DISPOSABLE_MESSAGE);
+        });
+    });
+
+    describe('with the feature off', function () {
+        it('lets a disposable domain through', function () {
+            UserCheckFixtures::feature(false);
+            Http::fake(['*' => Http::response(UserCheckFixtures::reply(disposable: true))]);
+            expect(DomainChecks::refuse('sam@throwaway.test'))->toBeNull();
         });
     });
 
@@ -180,6 +189,7 @@ describe('DomainChecks::refuse()', function () {
 
 describe('UpdateAccountRequest::domainAllowed()', function () {
     beforeEach(function () {
+        UserCheckFixtures::feature();
         DomainChecks::useInstead($this->checks);
         $this->user = new UserModel(['email' => 'sam.current@example.test']);
         $this->request = new UpdateAccountRequest();
