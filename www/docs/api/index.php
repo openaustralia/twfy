@@ -27,8 +27,9 @@ if ($q_method = get_http_var('method')) {
             api_error('No API key provided. Please see http://www.openaustralia.org/api/key for more information.', 401);
             exit;
         }
-        if (!api_check_key($key)) {
-            api_error('Invalid API key.', 401);
+        $problem = api_key_problem($key);
+        if ($problem !== null) {
+            api_error($problem, 401);
             exit;
         }
     }

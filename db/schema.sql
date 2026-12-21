@@ -51,14 +51,18 @@ CREATE TABLE `api_key` (
   `id` int NOT NULL AUTO_INCREMENT,
   `user_id` mediumint NOT NULL,
   `api_key` char(24) NOT NULL,
+  `name` varchar(100) DEFAULT NULL,
   `commercial` tinyint(1) NOT NULL,
   `created` datetime NOT NULL,
   `disabled` datetime DEFAULT NULL,
+  `expires_at` datetime DEFAULT NULL,
+  `deleted_at` datetime DEFAULT NULL,
   `reason` text NOT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `api_key` (`api_key`)
+  UNIQUE KEY `api_key` (`api_key`),
+  KEY `user_id` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -72,7 +76,7 @@ CREATE TABLE `api_stats` (
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  KEY `api_key` (`api_key`)
+  KEY `api_key_query_time` (`api_key`,`query_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
