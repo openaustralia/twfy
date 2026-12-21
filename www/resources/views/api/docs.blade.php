@@ -15,7 +15,7 @@ Back to the API
 <div class="flex min-w-0 flex-[999_1_600px] flex-col gap-6">
 <x-card aria-labelledby="docs-heading" class="!shadow-lg">
 <h2 id="docs-heading" class="sr-only">How to use {{ $method }}</h2>
-<x-prose class="[&_big]:!text-lg [&_big]:!text-slate-900 [&_h4]:!mx-0 [&_h4]:!mb-2 [&_h4]:!mt-8 [&_h4]:!block [&_h4]:!border-0 [&_h4]:!bg-transparent [&_h4]:!p-0 [&_h4]:!text-lg [&_h4]:!font-bold [&_h4]:!text-slate-900 [&_dl]:!my-4 [&_dl]:!p-0 [&_dt]:!mt-4 [&_dt]:!font-mono [&_dt]:!text-[15px] [&_dt]:!font-semibold [&_dt]:!text-slate-900 [&_dd]:!m-0 [&_dd]:!mt-1 [&_dd]:!text-slate-700 [&_kbd]:rounded [&_kbd]:bg-slate-100 [&_kbd]:px-1.5 [&_kbd]:py-0.5 [&_kbd]:font-mono [&_kbd]:text-[15px] [&_kbd]:text-slate-900 [&_pre]:!my-4 [&_pre]:max-h-[480px] [&_pre]:overflow-auto [&_pre]:rounded-lg [&_pre]:!border-0 [&_pre]:!bg-slate-900 [&_pre]:p-4 [&_pre]:font-mono [&_pre]:!text-sm [&_pre]:leading-relaxed [&_pre]:!text-slate-100">
+<x-prose class="[&_h4]:!mx-0 [&_h4]:!mb-2 [&_h4]:!mt-8 [&_h4]:!block [&_h4]:!border-0 [&_h4]:!bg-transparent [&_h4]:!p-0 [&_h4]:!text-lg [&_h4]:!font-bold [&_h4]:!text-slate-900 [&_dl]:!my-4 [&_dl]:!p-0 [&_dt]:!mt-4 [&_dt]:!font-mono [&_dt]:!text-[15px] [&_dt]:!font-semibold [&_dt]:!text-slate-900 [&_dd]:!m-0 [&_dd]:!mt-1 [&_dd]:!text-slate-700 [&_kbd]:rounded [&_kbd]:bg-slate-100 [&_kbd]:px-1.5 [&_kbd]:py-0.5 [&_kbd]:font-mono [&_kbd]:text-[15px] [&_kbd]:text-slate-900 [&_pre]:!my-4 [&_pre]:max-h-[480px] [&_pre]:overflow-auto [&_pre]:rounded-lg [&_pre]:!border-0 [&_pre]:!bg-slate-900 [&_pre]:p-4 [&_pre]:font-mono [&_pre]:!text-sm [&_pre]:leading-relaxed [&_pre]:!text-slate-100">
 {!! $docs !!}
 </x-prose>
 </x-card>

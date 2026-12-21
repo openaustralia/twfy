@@ -15,7 +15,7 @@ include_once __DIR__ . '/../../includes/easyparliament/member.php';
  */
 function api_getMP_front() {
     ?>
-    <p><big>Fetch a particular member of the House of Representatives.</big></p>
+    <p class="!text-lg !text-slate-900">Fetch a particular member of the House of Representatives.</p>
 
     <h4>Arguments</h4>
     <dl>

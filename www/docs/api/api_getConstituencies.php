@@ -11,7 +11,7 @@ use OpenAustralia\TWFY\Models\Constituency;
  */
 function api_getConstituencies_front() {
     ?>
-    <p><big>Fetch a list of electoral divisions.</big></p>
+    <p class="!text-lg !text-slate-900">Fetch a list of electoral divisions.</p>
 
     <h4>Arguments</h4>
     <p>Note only one argument can be given at present.</p>
