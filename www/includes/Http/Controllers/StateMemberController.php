@@ -62,21 +62,21 @@ class StateMemberController {
         $house = $stateMember->latest()->memberHouse();
         $profile = new MemberProfile($stateMember);
         $stateId = StateMembers::stateIdOfMember($parliament, $stateMember->latest()->member_id);
-        $feed = route('states.member.feed', [$parliament->value, $stateId], false);
+        $feed = $parliament->hasDebates() ? route('states.member.feed', [$parliament->value, $stateId], false) : null;
         // Photos are filed by person id, so someone who was in the Australian Parliament too has theirs here.
         [$photo] = find_rep_image($stateMember->id);
 
         return view('states.member', [
             'page' => 'states',
             // The legacy layout prints the title as it is, and builds the feed's link from a path with no leading slash.
-            'metadata' => ['subtitle' => e($profile->pageTitle()), 'rss' => ltrim($feed, '/')],
+            'metadata' => ['subtitle' => e($profile->pageTitle()), 'rss' => $feed === null ? null : ltrim($feed, '/')],
             'profile' => $profile,
             'history' => new ServiceHistory(Person::find($stateMember->id)),
             'person' => $stateMember,
             'house' => $house,
             'theme' => HouseTheme::for($house),
             'photo' => $photo,
-            'speaking' => SpeakingRecord::for($stateMember),
+            'speaking' => $feed === null ? [] : SpeakingRecord::for($stateMember),
             'links' => [
                 ...OtherParliaments::for($stateMember, $parliament),
                 // The ACT's and the Northern Territory's members have no page of their own to link to.
@@ -87,7 +87,7 @@ class StateMemberController {
             'feed' => $feed,
             // The breadcrumbs lead back instead.
             'back' => null,
-            'speeches' => MemberSpeeches::for($stateMember),
+            'speeches' => $feed === null ? collect() : MemberSpeeches::for($stateMember),
         ]);
     }
 

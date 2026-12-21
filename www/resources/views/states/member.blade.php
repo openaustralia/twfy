@@ -6,6 +6,7 @@
 @include('members.show.summary')
 <x-states.manual-notice class="mb-6" :state="$house->state()" />
 <div class="lg:flex lg:items-start lg:gap-8">
+@if ($feed)
 <div class="min-w-0 flex-1 space-y-8">
 @include('members.show.speaking')
 <x-members.section id="hansard" title="Most recent appearances in parliament">
@@ -22,9 +23,10 @@
 </a>
 </x-members.section>
 </div>
-<aside aria-label="More about this person" class="mt-8 flex flex-col gap-5 lg:mt-0 lg:w-80 lg:flex-none">
+@endif
+<aside aria-label="More about this person" class="mt-8 flex flex-col gap-5 {{ $feed ? 'lg:mt-0 lg:w-80 lg:flex-none' : 'w-full lg:flex-row' }}">
 <x-members.donate :theme="$theme" />
-@if ($links !== [])
+@if ($links)
 <x-members.panel title="More useful links for this person">
 @include('members.show.links', ['class' => $theme->link . ' !underline', 'listClass' => '!m-0 !pl-5 text-base !text-slate-700'])
 </x-members.panel>

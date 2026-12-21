@@ -14,10 +14,12 @@
 
 @section('finder')
 <nav aria-label="More about this house" class="flex gap-5 text-base font-semibold">
+@if ($house->state()->hasDebates())
 <a href="{{ route('states.debates', [$house->state()->value, $house->slug()]) }}" class="inline-flex items-center gap-1.5 !text-white !underline">
 {{-- A speech bubble. --}}
 <x-icon path="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
 Debates</a>
+@endif
 <a href="{{ route('states.index') }}" class="!text-white !underline">State parliaments</a>
 </nav>
 @endsection
