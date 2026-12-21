@@ -7,6 +7,15 @@
 include_once __DIR__ . "/../../includes/easyparliament/init.php";
 include_once __DIR__ . "/../../includes/easyparliament/glossary.php";
 
+// Old links named a Senate item as ?gid=. The debate pages read ?id=.
+if (get_http_var('gid') != '' && get_http_var('id') == '') {
+    $query = $_GET;
+    $query['id'] = $query['gid'];
+    unset($query['gid']);
+    header('Location: ' . WEBPATH . 'senate/?' . http_build_query($query), true, 301);
+    exit;
+}
+
 // For displaying all the Lords debates on a day, or a single debate.
 
 if (get_http_var("d") != "") {
@@ -107,18 +116,6 @@ if (get_http_var("d") != "") {
         ]
     ]);
 
-} elseif (get_http_var('gid') != '') {
-    $this_page = 'lordsdebate';
-    $args = ['gid' => get_http_var('gid')];
-    $LORDSDEBATELIST = new LORDSDEBATELIST();
-    $result = $LORDSDEBATELIST->display('gid', $args);
-    // If it is a redirect, change URL.
-    if (is_string($result)) {
-        $URL = new URL('lordsdebate');
-        $URL->insert(['gid' => $result]);
-        header('Location: //' . DOMAIN . $URL->generate('none'), true, 301);
-        exit;
-    }
 } else {
     // No date or debate id. Show recent years with debates on.
 
