@@ -24,7 +24,7 @@ non-zero exit code. Other states still run.
 | act | Eleventh Assembly PDFs from 6 November 2024. Earlier formats use separate manual extraction. Requires the ACT branches, Australian network access and pdftohtml. |
 | wa | Calendar checks from 2021, preferring XML to full-day PDFs. Earlier scans use separate manual extraction. Requires the WA branches. |
 | nt | Territory Stories collection supported by the NT downloader (15th Assembly). Requires the NT branches and pdftohtml. |
-| tas | Members and Electoral Commission results check only. Requires the Tasmania branches. |
+| tas | Members and Electoral Commission results check only. Debate pages and member speech feeds are unavailable. Requires the Tasmania branches. |
 | qld | Members only, where the Queensland member files and loader are installed. |
 
 WA also runs from `dailyupdate` unless configured above. Live access requires Chromium and a network

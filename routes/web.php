@@ -29,7 +29,14 @@ use OpenAustralia\TWFY\States\StateMembers;
 
 // What an address names, as the State parliaments pages want it. A parliament not loaded yet, or a chamber, a date or a
 // member that doesn't exist, answers 404. The parliament is {parliament}, as the Senator pages already use {state}.
-Route::bind('parliament', fn (string $slug): State => ($state = State::tryFrom($slug)) && $state->isLoaded() ? $state : abort(404));
+Route::bind('parliament', function (string $slug, $route): State {
+    $state = State::tryFrom($slug);
+    abort_unless($state?->isLoaded(), 404);
+    if (!$state->hasDebates()) {
+        abort_unless($route->named('states.members', 'states.member'), 404);
+    }
+    return $state;
+});
 Route::bind('chamber', fn (string $slug, $route): StateChamber => State::tryFrom((string) $route->originalParameter('parliament'))?->chamber($slug) ?? abort(404));
 Route::bind('date', function (string $value): Carbon {
     $date = Carbon::createFromFormat('!Y-m-d', $value);
