@@ -163,13 +163,11 @@ jobs:
           perl -I../perllib -MmySociety::Config -MDBD::mysql -MXML::Twig -MHTML::Entities -e 'print "Perl modules OK\n"'
       # The search specs skip without the Xapian extension. Building it takes a few minutes, so the build is cached.
       - name: Cache the Xapian PHP extension
-        if: matrix.suite == 'Pest'
         uses: actions/cache@v6
         with:
           path: xapian-php
           key: xapian-php-1.4.22-${{ runner.os }}-php${{ steps.setup-php.outputs.php-version }}
       - name: Install the Xapian PHP extension
-        if: matrix.suite == 'Pest'
         run: .github/scripts/install-php-xapian.sh xapian-php
         env:
           XAPIAN_VERSION: 1.4.22
