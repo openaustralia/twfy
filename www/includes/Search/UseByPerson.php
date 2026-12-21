@@ -62,7 +62,7 @@ final readonly class UseByPerson {
 
         $people = $members->groupBy('person_id')
           ->map(function (Collection $terms) use ($bySpeaker): array {
-              $rows = $terms->map(fn (Member $member) => $bySpeaker[$member->member_id]);
+              $rows = $terms->map(fn (Member $member): Hansard => $bySpeaker[$member->member_id]);
               return [
                   'member' => $terms->sortByDesc(fn (Member $member): string => $member->left_house->toDateString())->first(),
                   'speeches' => (int) $rows->sum('speeches'),
