@@ -53,14 +53,14 @@ function api_getMP_front() {
             "full_name" : "Tony Abbott",
             "image" : "/images/mpsL/10001.jpg",
             "office" : [{
-            "moffice_id" : "23013",
-            "dept" : "",
-            "position" : "Leader of the Opposition",
-            "from_date" : "2009-12-08",
-            "to_date" : "9999-12-31",
-            "person" : "10001",
-            "source" : ""
-        }]
+                "moffice_id" : "23013",
+                "dept" : "",
+                "position" : "Leader of the Opposition",
+                "from_date" : "2009-12-08",
+                "to_date" : "9999-12-31",
+                "person" : "10001",
+                "source" : ""
+            }]
         }]
     </pre>
 

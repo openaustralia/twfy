@@ -117,7 +117,7 @@ describe('the key', function () {
 
 describe('a request that is not right', function () {
     it('names an unknown function', function () {
-        expect(api_spec_call('getNothing')['body'])->toContain('Unknown function "getNothing"');
+        expect(api_spec_call('getNothing')['body'])->toContain('Unknown function &quot;getNothing&quot;');
     });
 
     it('answers an unknown function in HTML', function () {
