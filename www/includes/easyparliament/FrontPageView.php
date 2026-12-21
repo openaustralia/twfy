@@ -2,9 +2,9 @@
 
 /**
  * @file
- * Plain view-model helpers for the front page (www/docs/index.php) - the same split
+ * Plain view-model helpers for the front page (FrontPageController) - the same split
  * as HansardSpeechView.php: pure functions in, plain data out, no DB/global access,
- * no direct echo/print. The Plates templates under resources/views/front/ are the
+ * no direct echo/print. The Blade views under resources/views/front/ are the
  * only things that turn these into markup.
  */
 
@@ -17,12 +17,12 @@ class FrontPageView {
      * The feature row's first card - "Your Representative" (a resolved MP) or "Track
      * Your Reps" (the postcode form). $member is null when there's no MP to show yet
      * (no constituency set, or the resolved MEMBER wasn't valid) - the caller
-     * (index.php) does the $THEUSER/MEMBER lookup, a real DB access; this only
+     * (FrontPageController) does the Representative lookup, a real DB access; this only
      * decides what to display once that's already resolved, same division of labour
      * as HansardSpeechView::forSpeech() taking an already-fetched $row['speaker'].
      *
      * $member, when not null, is ['first_name' => ..., 'last_name' => ...,
-     * 'still_in_house' => bool] - still_in_house false is what index.php's own
+     * 'still_in_house' => bool] - still_in_house false is what the old index.php's
      * $left_house[1]['date'] != '9999-12-31' check meant: they've since left.
      *
      * @return array<string, mixed>
@@ -109,7 +109,7 @@ class FrontPageView {
         // searches individually longer than $maxChars leaves this empty even though
         // $popularSearches itself wasn't - null here too, or the caller renders an
         // empty "Popular searches today: " line with nothing after the colon
-        // (Sentry caught this - www/resources/views/front/search-hero.php checks
+        // (Sentry caught this - www/resources/views/front/search-hero.blade.php checks
         // !== null, which is true for '').
         if (empty($correctAmount)) {
             return null;
@@ -125,7 +125,7 @@ class FrontPageView {
      * summary, each one linking to its own page (so "all the titles" on the front
      * page are real links, not just the item's own no-longer-existing whole-card
      * one). $subsections is each subsection's own body text + url, in order (see
-     * www/docs/index.php's own latest_activity_items()) - title typically "<name>;
+     * LatestActivity::items()) - title typically "<name>;
      * <stage>" (eg "Migration Amendment Bill 2026; Second Reading"). The same bill
      * usually appears more than once across a sitting day's stages, so this strips
      * the "; <stage>" suffix (the text after the *last* semicolon - some titles
@@ -179,8 +179,7 @@ class FrontPageView {
 
     /**
      * Each distinct speaker's *first* speech within one "Latest Activity" item,
-     * keyed by speaker_id, in first-seen order - www/docs/index.php's own
-     * latest_activity_items() fetches every htype=12 row in one section ordered by
+     * keyed by speaker_id, in first-seen order - LatestActivity::items() fetches every htype=12 row in one section ordered by
      * hpos, so the first occurrence per speaker_id here is genuinely their first
      * speech in that section.
      *
@@ -207,8 +206,7 @@ class FrontPageView {
     }
 
     /**
-     * One "Latest Activity" item, from values www/docs/index.php's own
-     * latest_activity_items() has already resolved (some via real DB lookups,
+     * One "Latest Activity" item, from values LatestActivity::items() has already resolved (some via real DB lookups,
      * eg $speakers) - moreSpeakersCount here so the caller doesn't also have to
      * import its "count($speakers), not count($shownSpeakerIds)" reasoning
      * (see that function's own comment on why).
