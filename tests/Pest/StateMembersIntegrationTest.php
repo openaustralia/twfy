@@ -11,6 +11,7 @@ require_once __DIR__ . '/../bootstrap.php';
 use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\NswImport\NswChamber;
+use OpenAustralia\TWFY\States\StateImportException;
 use OpenAustralia\TWFY\States\StateMembers;
 use OpenAustralia\TWFY\States\StateStint;
 
@@ -36,6 +37,11 @@ beforeEach(function () {
 'leftReason' => 'still_in_office',
     ]));
     $this->member = fn (): Member => Member::findOrFail(StateMembers::memberId(State::NewSouthWales, NSW_MEMBERS_ID, NswChamber::LegislativeAssembly));
+});
+
+it('rejects a speaker whose id exceeds the state range', function () {
+    expect(fn () => $this->members->ensure(100001, NSW_MEMBERS_NAME, '', NswChamber::LegislativeAssembly, '2026-03-04'))
+      ->toThrow(StateImportException::class, 'Invalid nsw id 100001');
 });
 
 describe('StateMembers::save()', function () {
