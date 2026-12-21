@@ -5,4 +5,4 @@
  * Hands old links to a Representative's RSS feed by postcode to Laravel.
  */
 
-include __DIR__ . '/../laravel.php';
+include __DIR__ . '/../laravel.php'; // NOSONAR: runs inline, not a library
