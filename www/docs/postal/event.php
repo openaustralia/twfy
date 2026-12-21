@@ -6,4 +6,4 @@
  * slash, so a POST isn't redirected and its body lost.
  */
 
-include __DIR__ . '/../laravel.php'; // NOSONAR: runs inline, not a library
+include __DIR__ . '/../laravel.php'; // phpcs:ignore Drupal.Commenting.PostStatementComment -- NOSONAR: runs inline, not a library
