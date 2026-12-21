@@ -231,7 +231,7 @@ jobs:
       - name: SonarQube Scan
         # Dependabot and fork runs get no repository secrets, so the scan can't sign in
         if: github.actor != 'dependabot[bot]' && !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
-        uses: SonarSource/sonarqube-scan-action@v8.5.1
+        uses: SonarSource/sonarqube-scan-action@v9.0.0
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       - name: Keep the reports for sonar-fork.yml
