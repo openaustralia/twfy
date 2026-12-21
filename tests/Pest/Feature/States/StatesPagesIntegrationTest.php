@@ -832,3 +832,37 @@ describe('the ACT\'s pages', function () {
         expect(MemberPageStubs::get('/states/act/members/900')->getContent())->not->toContain('web page for Cara Capital');
     });
 });
+
+describe('Tasmania with members only', function () {
+    beforeEach(function () {
+        Member::create([
+            'member_id' => 9009001,
+            'house' => 13,
+            'title' => 'Ms',
+            'first_name' => 'Teresa',
+            'last_name' => 'Sample',
+            'constituency' => 'Examplebrook',
+            'entered_house' => '2024-03-23',
+            'left_house' => '9999-12-31',
+            'left_reason' => 'still_in_office',
+            'person_id' => 9000900,
+        ]);
+        MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
+    });
+
+    it('links members without offering chamber debates', function () {
+        expect(MemberPageStubs::get('/states/tas/assembly/members')->getContent())
+          ->toContain('href="/states/tas/members/900"')
+          ->not->toContain('/states/tas/assembly"');
+    });
+
+    it('shows the member without debate links or a feed', function () {
+        expect(MemberPageStubs::get('/states/tas/members/900')->getContent())
+          ->toContain('>Teresa Sample</h1>')
+          ->not->toContain('/states/tas/assembly"', '/states/tas/members/900/feed', 'Most recent appearances');
+    });
+
+    it('returns 404 for unavailable debate and feed pages', function (string $path) {
+        expect(MemberPageStubs::get('/states/tas/' . $path)->getStatusCode())->toBe(404);
+    })->with(['assembly', 'council', 'debates', 'members/900/feed']);
+});
