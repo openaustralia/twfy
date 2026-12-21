@@ -17,7 +17,7 @@ describe('PhotoStatusController::index()', function () {
     beforeEach(function () {
         $sitting = ['house' => 1, 'title' => '', 'entered_house' => '2034-01-01', 'left_house' => Member::NO_END_DATE];
         Member::create($sitting + ['member_id' => 990001, 'person_id' => 990101, 'first_name' => 'Ada', 'last_name' => 'Example', 'constituency' => 'Northpoint', 'party' => 'Sample Party']);
-        Member::create($sitting + ['member_id' => 990002, 'person_id' => 990102, 'first_name' => 'Bea', 'last_name' => 'Sample', 'constituency' => 'Southpoint', 'party' => 'Sample Party']);
+        Member::create($sitting + ['member_id' => 990002, 'person_id' => 990102, 'first_name' => 'Bea', 'last_name' => 'Sampl&eacute;', 'constituency' => 'Southpoint', 'party' => 'Sample Party']);
         Member::create($sitting + ['member_id' => 990003, 'person_id' => 990103, 'first_name' => '<script>alert(1)</script>', 'last_name' => 'Placeholder', 'constituency' => 'Eastpoint', 'party' => 'Sample Party']);
         Member::create(['member_id' => 990004, 'person_id' => 990104, 'house' => 2, 'title' => '', 'first_name' => 'Cy', 'last_name' => 'Senator', 'constituency' => 'Westland', 'party' => 'Sample Party', 'entered_house' => '2034-01-01', 'left_house' => Member::NO_END_DATE]);
         $sizes = [990101 => 'L', 990102 => 'S'];
@@ -33,7 +33,7 @@ describe('PhotoStatusController::index()', function () {
     });
 
     it('lists a member with only a small photo', function () {
-        expect($this->html)->toMatch('/Only a small photo.*Bea Sample.*Large and small photos/s');
+        expect($this->html)->toMatch('/Only a small photo.*Bea Samplé.*Large and small photos/s');
     });
 
     it('lists a member with both photos', function () {
@@ -42,6 +42,10 @@ describe('PhotoStatusController::index()', function () {
 
     it('leaves out Senators', function () {
         expect($this->html)->not->toContain('Cy Senator');
+    });
+
+    it('shows a stored entity as its character', function () {
+        expect($this->html)->not->toContain('&amp;eacute;');
     });
 
     it('escapes a name', function () {

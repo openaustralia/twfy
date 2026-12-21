@@ -40,9 +40,9 @@ class PhotoStatusController extends AdminController {
                     default => 'none',
                 };
                 $groups[$group][] = [
-                    'name' => $member->first_name . ' ' . $member->last_name,
+                    'name' => $member->short_name,
                     'party' => $member->party,
-                    'electorate' => $member->constituency,
+                    'electorate' => $member->display_constituency,
                 ];
             }
 
