@@ -373,3 +373,27 @@ describe('hansard:load-nsw', function () {
         });
     });
 });
+
+describe('hansard:state-days', function () {
+    it('distinguishes chambers and only skips days with exclusively final rows', function () {
+        nsw_loader_save_day($this->directory, ['A' => nsw_loader_fragment('First bill', 'I move.')]);
+        $this->loader->load($this->directory);
+        $rows = Hansard::onDay(NswChamber::LegislativeAssembly->major(), NSW_LOADER_DATE);
+        $inventory = function () {
+            expect(Artisan::call('hansard:state-days', ['state' => 'nsw']))->toBe(0);
+            return json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
+        };
+        expect($inventory())->toBe(['assembly' => [NSW_LOADER_DATE => 'refresh'], 'council' => []]);
+        $rows->update(['proof' => false]);
+        expect($inventory()['assembly'][NSW_LOADER_DATE])->toBe('final');
+        Artisan::call('hansard:state-days', ['state' => 'nsw', '--counts' => true, '--date' => NSW_LOADER_DATE]);
+        $days = json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
+        expect($days['assembly'][NSW_LOADER_DATE])->toBe(['status' => 'final', 'count' => $rows->count()]);
+        $rows->firstOrFail()->update(['proof' => null]);
+        expect($inventory()['assembly'][NSW_LOADER_DATE])->toBe('refresh');
+    });
+
+    it('rejects an unknown parliament', function () {
+        expect(Artisan::call('hansard:state-days', ['state' => 'unknown']))->toBe(1);
+    });
+});

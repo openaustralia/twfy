@@ -41,6 +41,10 @@ date +"%Y-%m-%d %H:%M:%S %Z"
 [[ "$VERBOSE" == "true" ]] && echo "Parsing from APH to XML and loading into the database"
 ../../openaustralia-parser/bin/run parse-speeches.rb previous-working-day
 
+# State parliaments' Hansard (see stateupdate). A state that fails mustn't skip
+# indexing, RSS or sitemaps, so its failure is only reported when we finish.
+[[ "$VERBOSE" == "true" ]] && echo "Fetching and loading state Hansard"
+if ./stateupdate; then stateupdate_rc=0; else stateupdate_rc=$?; fi
 
 if [[ -n "${XAPIANDB:-}" ]]; then
     # Update Xapian index
@@ -73,3 +77,9 @@ fi
 
 echo -n "Whole thing done time: "
 date +"%Y-%m-%d %H:%M:%S"
+
+if [[ $stateupdate_rc -ne 0 ]]
+then
+    echo "stateupdate failed, see its output above" 1>&2
+    exit "$stateupdate_rc"
+fi
