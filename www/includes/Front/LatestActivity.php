@@ -76,29 +76,32 @@ class LatestActivity {
         global $hansardmajors;
 
         $items = [];
-        $q = parlDBQuery('SELECT hansard.epobject_id, body FROM hansard, epobject
-                WHERE hansard.epobject_id = epobject.epobject_id AND section_id=0
-                AND hdate=?
-                AND major=' . intval($major) . '
-                ORDER BY hpos ASC LIMIT ' . intval(self::MAX_ITEMS), $date);
+        $sections = Hansard::query()
+          ->onDay($major, $date)
+          ->where('section_id', 0)
+          ->join('epobject', 'epobject.epobject_id', '=', 'hansard.epobject_id')
+          ->orderBy('hansard.hpos')
+          ->limit(self::MAX_ITEMS)
+          ->get(['hansard.epobject_id', 'epobject.body']);
 
         $listUrl = new \URL($hansardmajors[$major]['page_all']);
         // The Senate reads its gid back as ?gid=, not ?id= (dbtypes.php's gidvar).
         $gidvar = $hansardmajors[$major]['gidvar'];
 
-        for ($i = 0; $i < $q->rows(); $i++) {
-            $sectionId = $q->field($i, 'epobject_id');
+        foreach ($sections as $section) {
+            $sectionId = $section->epobject_id;
 
-            $topicsQ = parlDBQuery('SELECT epobject.body, hansard.gid FROM hansard, epobject
-                    WHERE hansard.epobject_id = epobject.epobject_id
-                    AND hansard.section_id=' . intval($sectionId) . '
-                    AND hansard.htype=11
-                    ORDER BY hansard.hpos ASC');
             $subsections = [];
-            for ($t = 0; $t < $topicsQ->rows(); $t++) {
+            $topicRows = Hansard::query()
+              ->where('hansard.section_id', $sectionId)
+              ->where('hansard.htype', 11)
+              ->join('epobject', 'epobject.epobject_id', '=', 'hansard.epobject_id')
+              ->orderBy('hansard.hpos')
+              ->get(['epobject.body', 'hansard.gid']);
+            foreach ($topicRows as $topic) {
                 $topicUrl = clone $listUrl;
-                $topicUrl->insert([$gidvar => fix_gid_from_db($topicsQ->field($t, 'gid'))]);
-                $subsections[] = ['title' => $topicsQ->field($t, 'body'), 'url' => $topicUrl->generate('none')];
+                $topicUrl->insert([$gidvar => fix_gid_from_db($topic->gid)]);
+                $subsections[] = ['title' => $topic->body, 'url' => $topicUrl->generate('none')];
             }
             $topics = \FrontPageView::summarizeTopics($subsections, self::MAX_TOPICS);
 
@@ -126,7 +129,7 @@ class LatestActivity {
                 $entry->firstSpeechUrl = $speechUrl->generate('none') . '#g' . gid_to_anchor(fix_gid_from_db($firstSpeech['speech_gid']));
                 $speakers[] = $entry;
             }
-            $items[] = \FrontPageView::buildActivityItem($q->field($i, 'body'), $speakers, count($firstSpeechBySpeaker), $topics);
+            $items[] = \FrontPageView::buildActivityItem($section->body, $speakers, count($firstSpeechBySpeaker), $topics);
         }
 
         return $items;
