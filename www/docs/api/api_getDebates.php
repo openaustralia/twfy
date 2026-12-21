@@ -29,9 +29,9 @@ function api_getDebates_front() {
         <dt>order (optional, when using search or person)</dt>
         <dd><kbd>d</kbd> for date ordering, <kbd>r</kbd> for relevance ordering.</dd>
         <dt>page (optional, when using search or person)</dt>
-        <dd>Page of results to return.</dd>
+        <dd>Page number, starting at 1.</dd>
         <dt>num (optional, when using search or person)</dt>
-        <dd>Number of results to return.</dd>
+        <dd>Results per page, up to 1,000. Omit this parameter or use 0 for the default of 20.</dd>
     </dl>
 
     <h4>Proof (draft) Hansard</h4>

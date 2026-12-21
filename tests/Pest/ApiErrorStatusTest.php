@@ -6,6 +6,9 @@
 
 require_once __DIR__ . '/../PageRenderingIntegrationTestCase.php';
 require_once __DIR__ . '/../../www/includes/utility.php';
+require_once __DIR__ . '/../../www/includes/lib_filter.php';
+require_once __DIR__ . '/../../www/includes/easyparliament/page.php';
+require_once __DIR__ . '/../../www/includes/easyparliament/hansardlist.php';
 require_once __DIR__ . '/../../www/docs/api/api_functions.php';
 require_once __DIR__ . '/../../www/docs/api/api_getDebates.php';
 require_once __DIR__ . '/../../www/includes/postcode.php';
@@ -116,5 +119,38 @@ describe('api_error()', function () {
     })->with([
         'xml' => ['xml', '<error>You must supply a type</error>'],
         'php' => ['php', 'You must supply a type'],
+    ]);
+});
+
+describe('Hansard search', function () {
+    it('validates search pagination', function (array $query, int $status, int|string $expected) {
+        global $PAGE, $filter, $SEARCHENGINE;
+        $saved = [$PAGE, $filter, $SEARCHENGINE];
+        try {
+            $PAGE = new PAGE();
+            $filter = new lib_filter();
+            $response = api_error_spec(function () use ($query) {
+                $_GET += $query;
+                api_getHansard_search('housing');
+            });
+        } finally {
+            [$PAGE, $filter, $SEARCHENGINE] = $saved;
+        }
+        $body = json_decode($response['body'], true, flags: JSON_THROW_ON_ERROR);
+        expect([$response['status'], $body['info']['results_per_page'] ?? $body['error']])->toBe([$status, $expected]);
+    })->with([
+        'integer page size' => [['num' => '5'], 200, 5],
+        'default' => [['num' => '0'], 200, 20],
+        'maximum' => [['num' => '1001'], 200, 1000],
+        'negative size' => [['num' => '-1'], 400, 'num must be a non-negative integer'],
+        'zero page' => [['page' => '0'], 400, 'page must be a positive integer'],
+    ]);
+
+    it('distinguishes no speakers from errors', function (string $error, int $status, string $body) {
+        $result = api_error_spec(fn () => _api_getHansard_speaker_counts(['error' => $error]));
+        expect($result)->toBe(['status' => $status, 'body' => $body]);
+    })->with([
+        ['No results', 200, '{}'],
+        ['Search failed', 500, '{"error":"Search failed"}'],
     ]);
 });

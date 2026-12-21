@@ -9,8 +9,10 @@ require_once __DIR__ . '/../www/includes/utility.php';
 require_once __DIR__ . '/../www/includes/easyparliament/hansardlist.php';
 require_once __DIR__ . '/../www/docs/api/api_functions.php';
 
+use Illuminate\Support\Facades\File;
 use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Hansard;
+use OpenAustralia\TWFY\Search\SearchIndexer;
 
 /**
  * The search loader reads its rows from the database and the matches from Xapian. A stand-in for the search engine
@@ -33,6 +35,7 @@ class HansardSearchLoaderIntegrationTest extends TransactionalTestCase {
      */
     protected function setUp(): void {
         parent::setUp();
+        require_once __DIR__ . '/Pest/Support/UrlStandIn.php';
         $this->hadSearchEngine = array_key_exists('SEARCHENGINE', $GLOBALS);
         $this->previousSearchEngine = $GLOBALS['SEARCHENGINE'] ?? null;
     }
@@ -185,6 +188,69 @@ class HansardSearchLoaderIntegrationTest extends TransactionalTestCase {
         $this->assertStringContainsString('"hpos":"5"', $json);
         $this->assertStringContainsString('"htype":"10"', $json);
         $this->assertStringContainsString('"proof":true', $json);
+    }
+
+    /**
+     * Isolate the XAPIANDB constant and legacy globals from the rest of the suite.
+     */
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+    #[\PHPUnit\Framework\Attributes\PreserveGlobalState(false)]
+    public function test_api_pages_return_distinct_matching_speeches(): void {
+        if (!class_exists('XapianWritableDatabase')) {
+            $this->markTestSkipped('PHP has no Xapian extension here');
+        }
+        $path = sys_get_temp_dir() . '/api-pagination-' . bin2hex(random_bytes(8));
+        define('XAPIANDB', $path);
+        global $PAGE, $filter, $hansardmajors;
+        include __DIR__ . '/../www/includes/dbtypes.php';
+        require_once __DIR__ . '/../www/includes/lib_filter.php';
+        require_once __DIR__ . '/../www/includes/easyparliament/page.php';
+        require_once __DIR__ . '/../www/docs/api/api_getDebates.php';
+        $PAGE = new PAGE();
+        $filter = new lib_filter();
+
+        foreach ([1, 2] as $position) {
+            $heading = Epobject::create(['title' => '', 'body' => 'Questions', 'type' => 1]);
+            Hansard::create([
+                'epobject_id' => $heading->epobject_id,
+                'gid' => "uk.org.publicwhip/debate/2036-03-0$position.0.1",
+                'htype' => 10,
+                'major' => 1,
+                'hpos' => 1,
+                'hdate' => "2036-03-0$position",
+            ]);
+            $text = Epobject::create(['title' => '', 'body' => '<p>Housing debate.</p>', 'type' => 1]);
+            Hansard::create([
+                'epobject_id' => $text->epobject_id,
+                'gid' => "uk.org.publicwhip/debate/2036-03-0$position.1.1",
+                'htype' => 12,
+                'major' => 1,
+                'hpos' => 2,
+                'section_id' => $heading->epobject_id,
+                'subsection_id' => $heading->epobject_id,
+                'hdate' => "2036-03-0$position",
+                'proof' => false,
+            ]);
+        }
+
+        try {
+            $items = SearchIndexer::items()->whereBetween('hansard.hdate', ['2036-03-01', '2036-03-02']);
+            SearchIndexer::open($path)->index($items, static function (): void {
+            });
+            foreach ([1 => '2036-03-02.1.1', 2 => '2036-03-01.1.1'] as $page => $gid) {
+                $_GET = ['output' => 'js', 'num' => '1', 'page' => (string) $page];
+                ob_start();
+                try {
+                    api_getHansard_search('housing');
+                } finally {
+                    $body = ob_get_clean();
+                }
+                $result = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
+                $this->assertSame([$gid], array_column($result['rows'], 'gid'));
+            }
+        } finally {
+            File::deleteDirectory($path);
+        }
     }
 
 }
