@@ -22,10 +22,19 @@ non-zero exit code. Other states still run.
 | vic | Online debates from December 2018. The monthly index distinguishes online days from PDF-only days. |
 | sa | Hansard API events from 2007. Requires Chrome or Chromium. |
 | act | Eleventh Assembly PDFs from 6 November 2024. Earlier formats use separate manual extraction. Requires the ACT branches, Australian network access and pdftohtml. |
-| wa | Daily XML from 2021. Requires the WA branches and Chrome or Chromium. |
+| wa | Calendar checks from 2021, preferring XML to full-day PDFs. Earlier scans use separate manual extraction. Requires the WA branches. |
 | nt | Territory Stories collection supported by the NT downloader (15th Assembly). Requires the NT branches and pdftohtml. |
 | tas | Members and Electoral Commission results check only. Requires the Tasmania branches. |
 | qld | Members only, where the Queensland member files and loader are installed. |
+
+WA also runs from `dailyupdate` unless configured above. Live access requires Chromium and a network
+that can reach Parliament. Install Poppler for PDFs. Multi-day estimates supplements are excluded from the daily transcript feed. For manual imports, supplement the calendar
+with full sitting days in `WA_ARCHIVE_DIR`, named `YYYYMMDD_Assembly.pdf` or `YYYYMMDD_Council.pdf`.
+Use `WA_OFFLINE=1` with that directory to skip the network. The Council archive starts in 1870 and
+the first Assembly day found in the calendar is 20 January 1891. Chrome fetched daily PDFs and XML
+from Australia in December 2026. Plain HTTP clients received a JavaScript challenge. Test the actual
+scheduled host before enabling updates. Check scanned pages and speaker attribution before publishing.
+See [WA republication permissions](https://github.com/openaustralia/openaustralia/issues/218).
 
 The parser compares the listing with `php artisan hansard:state-days CODE`. Each chamber has its own
 dates. Missing days, proofs, unknown status and changed listings are candidates. A final with no prior
