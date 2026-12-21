@@ -7,6 +7,7 @@
 
 require_once __DIR__ . '/../../../bootstrap.php';
 require_once __DIR__ . '/../../Support/AdminControllerTestCase.php';
+require_once __DIR__ . '/../../Support/UserCheckFixtures.php';
 
 use OpenAustralia\TWFY\Admin\UsersController;
 use OpenAustralia\TWFY\Models\User;
@@ -119,6 +120,67 @@ describe('UsersController::update()', function () {
             $_GET = ['role' => 'User', 'page' => '2'];
 
             expect((new UsersController())->update())->toBe('/admin/users.php?role=User&page=2&result=changed');
+        });
+    });
+});
+
+describe('UsersController::index() with email domain checks', function () {
+    beforeEach(function () {
+        $this->boss = users_page_user('Bea', 'Superuser');
+        $this->member = users_page_user('Max', 'User');
+        $this->temporary = User::create(['firstname' => 'Dee', 'lastname' => '<Aaa-pagespec>', 'email' => 'dee@throwaway.test', 'status' => 'User', 'password' => 'password-hash', 'confirmed' => 1]);
+        UserCheckFixtures::row('throwaway.test', disposable: true);
+        UserCheckFixtures::row('example.test');
+        $this->signInAs('Superuser', $this->boss->user_id);
+    });
+
+    describe('without a domain filter', function () {
+        beforeEach(function () {
+            $this->html = $this->render(fn () => (new UsersController())->index());
+        });
+
+        it('lists every user', function () {
+            expect($this->html)->toContain('dee@throwaway.test')->toContain('max@example.test');
+        });
+
+        it('labels a disposable domain', function () {
+            expect($this->html)->toContain('Disposable');
+        });
+
+        it('links to each filter', function () {
+            expect($this->html)->toContain('domain=disposable')->toContain('domain=unchecked');
+        });
+    });
+
+    describe('filtered to disposable domains', function () {
+        beforeEach(function () {
+            $_GET['domain'] = 'disposable';
+            $this->html = $this->render(fn () => (new UsersController())->index());
+        });
+
+        it('lists the user at a disposable domain', function () {
+            expect($this->html)->toContain('dee@throwaway.test');
+        });
+
+        it('leaves out the others', function () {
+            expect($this->html)->not->toContain('max@example.test');
+        });
+    });
+
+    describe('filtered to a domain filter we do not have', function () {
+        it('lists every user', function () {
+            $_GET['domain'] = 'bogus';
+            $html = $this->render(fn () => (new UsersController())->index());
+            expect($html)->toContain('max@example.test');
+        });
+    });
+
+    describe('after a role change with a domain filter', function () {
+        it('keeps the domain filter', function () {
+            $_SERVER['REQUEST_METHOD'] = 'POST';
+            $_POST = ['token' => UserRoles::token($this->boss->user_id, 'password-hash'), 'user_id' => (string) $this->member->user_id, 'new_role' => 'Moderator'];
+            $_GET = ['role' => 'User', 'domain' => 'disposable'];
+            expect((new UsersController())->update())->toBe('/admin/users.php?role=User&domain=disposable&result=changed');
         });
     });
 });

@@ -225,6 +225,23 @@ CREATE TABLE `editqueue` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `email_domain_checks` (
+  `check_id` int unsigned NOT NULL AUTO_INCREMENT,
+  `domain` varchar(255) NOT NULL,
+  `outcome` varchar(16) NOT NULL,
+  `disposable` tinyint(1) DEFAULT NULL,
+  `relay_domain` tinyint(1) DEFAULT NULL,
+  `mx` tinyint(1) DEFAULT NULL,
+  `spam` tinyint(1) DEFAULT NULL,
+  `blocklisted` tinyint(1) DEFAULT NULL,
+  `checked_at` datetime NOT NULL,
+  PRIMARY KEY (`check_id`),
+  KEY `domain_checked_at` (`domain`,`checked_at`),
+  KEY `checked_at` (`checked_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `email_suppressions` (
   `suppression_id` int unsigned NOT NULL AUTO_INCREMENT,
   `email` varchar(255) NOT NULL,

@@ -13,6 +13,10 @@ describe('SearchableHouses', function () {
             expect(SearchableHouses::stateMajors())->toContain(201, 202, 301, 302, 401, 402);
         });
 
+        it('leaves out Tasmania while only its members are loaded', function () {
+            expect(SearchableHouses::stateMajors())->not->toContain(801, 802);
+        });
+
         it('leaves out the federal houses', function () {
             expect(SearchableHouses::stateMajors())->not->toContain(1, 101);
         });

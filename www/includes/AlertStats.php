@@ -4,6 +4,7 @@ namespace OpenAustralia\TWFY;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use OpenAustralia\TWFY\EmailDomains\DomainFilter;
 use OpenAustralia\TWFY\Models\Alert;
 use OpenAustralia\TWFY\Models\User;
 
@@ -39,9 +40,10 @@ class AlertStats {
      * @param callable(int): string $user_url
      *   Given a user id, returns the address of that user's page.
      *
-     * @return list<array{who: string, url: string|null, description: string, created: string}>
+     * @return list<array{who: string, url: string|null, description: string, created: string, domain: string}>
      *   Who made each alert (their name when they have an account, else their email), the address of their user
-     *   page (null without an account), what the alert searches for, and when it was created (empty when unknown).
+     *   page (null without an account), what the alert searches for, when it was created (empty when unknown), and
+     *   what UserCheck found for the domain of their email (see DomainFilter::labels()).
      */
     public static function listRows(Builder $alerts, string $order, callable $describe, callable $user_url): array {
         $alerts = $alerts->orderBy($order === 'created' ? 'created' : 'email')
@@ -50,6 +52,8 @@ class AlertStats {
         $users = User::whereIn('email', $alerts->pluck('email')->unique())
           ->get(['user_id', 'email', 'firstname', 'lastname'])
           ->keyBy(fn (User $user): string => strtolower($user->email));
+
+        $domains = DomainFilter::labels($alerts->pluck('email')->unique());
 
         $rows = [];
         foreach ($alerts as $alert) {
@@ -60,6 +64,7 @@ class AlertStats {
                 'url' => $user === null ? null : $user_url($user->user_id),
                 'description' => $describe($alert->criteria),
                 'created' => str_starts_with($created, '0000-') ? '' : $created,
+                'domain' => $domains[strtolower($alert->email)],
             ];
         }
         return $rows;

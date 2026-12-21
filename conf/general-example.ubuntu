@@ -71,6 +71,14 @@ define ("ELASTICSEARCH_API_KEY", "");
 define ("DATA_ACCESS_LOG", "");
 // Comma-separated IP addresses of OAF's own servers, marked internal in downloads.
 define ("DATA_DOWNLOADS_INTERNAL_IPS", "");
+// UserCheck (https://www.usercheck.com/) checks the domain of an email address when someone joins, signs up for an
+// alert or changes their address. Off while the key is empty. Only the domain is sent, never the part before the @.
+// The limits are a share of UserCheck's monthly credits, with some kept for sign-ups: all four are optional.
+define ("USERCHECK_API_KEY", "");
+// define ("USERCHECK_API_URL", "https://api.usercheck.com");
+// define ("USERCHECK_MONTHLY_LIMIT", 10000);
+// define ("USERCHECK_LIVE_RESERVE", 3000);
+// define ("USERCHECK_BLOCK", false); // true by default: refuse disposable and no-mailbox domains at sign-up
 
 // Timezone (only works in PHP5)
 define ("TIMEZONE", "Australia/Sydney");
@@ -78,6 +86,11 @@ define ("TIMEZONE", "Australia/Sydney");
 // XML files and other scraped data stored as files
 define ("RAWDATA", "/var/www/openaustralia/pwdata/");
 define ('PWMEMBERS', '/var/www/openaustralia/pwdata/members/');
+
+// Space-separated state codes for morningupdate, e.g. "nsw vic sa".
+// Reads the whole supported archive. See docs/stateupdate.md for prerequisites,
+// member-only states, dry runs and the per-run import limit.
+define ("STATE_HANSARD_UPDATE", "");
 
 // Path to directory where automated database backups are stored (by scripts/dumpallforbackup)
 define ("DBBACKUP", "/var/www/openaustralia/backup/");

@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Called from morningupdate for configured states or with explicit state codes.
+set -Eeuo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+source consts
+source ../../shlib/deployfns
+read_conf ../conf/general
+parser="$(cd ../../openaustralia-parser && pwd)"
+read -r -a states <<< "${STATE_HANSARD_UPDATE:-}"
+
+# A state with a daily member job only needs one run if already enabled in morningupdate.
+if [[ ${1:-} == --daily ]]; then
+    shift
+    if (( ${#states[@]} )); then
+        for code in "${states[@]}"; do
+            if [[ "$code" == "$1" ]]; then exit 0; fi
+        done
+    fi
+fi
+if (( $# )); then states=("$@"); fi
+
+update_state() {
+    local state=$1 rc=0
+    case "$state" in
+        nsw|vic|sa|act|tas|wa|qld|nt) ;;
+        *) echo "Unknown state: $state" >&2; return 1 ;;
+    esac
+    if [[ "$state" == tas || -f "$parser/check-$state-results.rb" ]]; then
+        "$parser/bin/run" "check-$state-results.rb" || rc=1
+    fi
+    # Only load the reviewed CSVs. Never regenerate them in cron.
+    if [[ ${DRY_RUN:-0} != 1 ]]; then
+        php ../artisan -q hansard:load-state-members "$state" "$parser/data/$state" || {
+            echo "Could not load $state members" >&2
+            return 1
+        }
+    fi
+    case "$state" in
+        tas|qld) return "$rc" ;;
+        sa) export TZ=Australia/Adelaide ;;
+        wa) export TZ=Australia/Perth ;;
+        nt) export TZ=Australia/Darwin ;;
+        *) export TZ=Australia/Sydney ;;
+    esac
+    "$parser/bin/run" sync-state.rb "$state" "${RAWDATA:?Missing RAWDATA}" "$PWD/../artisan" || rc=1
+    return "$rc"
+}
+
+if (( ! ${#states[@]} )); then exit 0; fi
+failed=()
+for state in "${states[@]}"; do
+    echo "Updating $state"
+    if ! (update_state "$state"); then failed+=("$state"); fi
+done
+if (( ${#failed[@]} )); then
+    echo "stateupdate failed for: ${failed[*]}" >&2
+    exit 1
+fi

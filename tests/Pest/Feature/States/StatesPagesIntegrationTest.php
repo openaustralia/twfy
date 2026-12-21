@@ -179,6 +179,10 @@ describe('GET /states', function () {
             );
         });
 
+        it('links the ACT\'s house', function () {
+            expect(($this->page)())->toContain('href="http://localhost/states/act/assembly/members"');
+        });
+
         it('colours each card in its state\'s colours', function () {
             $page = ($this->page)();
 
@@ -190,15 +194,20 @@ describe('GET /states', function () {
         });
 
         it('links no house of those states', function () {
-            expect(substr_count(($this->page)(), 'aria-disabled="true">Debates<'))->toBe(7);
+            expect(substr_count(($this->page)(), 'aria-disabled="true">Debates<'))->toBe(6);
         });
 
         it('marks Tasmania as blocked', function () {
             expect(($this->page)())->toContain('popovertarget="blocked-tas"');
         });
 
+        it('links both Tasmanian member lists without offering debates', function () {
+            expect(($this->page)())->toContain('Members available', '/states/tas/assembly/members', '/states/tas/council/members')
+              ->not->toContain('/states/tas/assembly"');
+        });
+
         it('says why Tasmania is blocked', function () {
-            expect(($this->page)())->toContain('Blocked by robots.txt and by publishing only in PDF.');
+            expect(($this->page)())->toContain('Debates blocked by robots.txt and by publishing only in PDF.');
         });
     });
 });
@@ -791,5 +800,35 @@ describe('GET /states/nsw/assembly/{date}/{n} with no photo for the speaker', fu
         MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
 
         expect(MemberPageStubs::get('/states/nsw/assembly/2026-03-05/1')->getContent())->toContain('>SS<');
+    });
+});
+
+describe('the ACT\'s pages', function () {
+    beforeEach(function () {
+        Member::create([
+            'member_id' => 10009001,
+            'house' => 15,
+            'title' => 'Ms',
+            'first_name' => 'Cara',
+            'last_name' => 'Capital',
+            'constituency' => 'Examplebrook',
+            'entered_house' => '2024-10-19',
+            'left_house' => '9999-12-31',
+            'left_reason' => 'still_in_office',
+            'person_id' => 10000900,
+        ]);
+        MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
+    });
+
+    it('show a member\'s page', function () {
+        expect(MemberPageStubs::get('/states/act/members/900')->getContent())->toContain('>Cara Capital</h1>', '>Examplebrook<');
+    });
+
+    it('list the members', function () {
+        expect(MemberPageStubs::get('/states/act/assembly/members')->getContent())->toContain('href="/states/act/members/900"');
+    });
+
+    it('link no Assembly page for a member', function () {
+        expect(MemberPageStubs::get('/states/act/members/900')->getContent())->not->toContain('web page for Cara Capital');
     });
 });

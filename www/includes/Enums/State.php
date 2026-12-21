@@ -2,9 +2,11 @@
 
 namespace OpenAustralia\TWFY\Enums;
 
+use OpenAustralia\TWFY\ActImport\ActChamber;
 use OpenAustralia\TWFY\NswImport\NswChamber;
 use OpenAustralia\TWFY\Parliament\StateChamber;
 use OpenAustralia\TWFY\SaImport\SaChamber;
+use OpenAustralia\TWFY\TasImport\TasChamber;
 use OpenAustralia\TWFY\VicImport\VicChamber;
 
 /**
@@ -47,18 +49,24 @@ enum State: string {
      */
     public function houses(): array {
         return match ($this) {
-            self::NewSouthWales, self::Victoria, self::SouthAustralia => array_map(fn (StateChamber $chamber): string => $chamber->apiName(), $this->chambers()),
+            self::NewSouthWales, self::Victoria, self::SouthAustralia, self::Tasmania => array_map(fn (StateChamber $chamber): string => $chamber->apiName(), $this->chambers()),
             self::WesternAustralia => ['Legislative Assembly', 'Legislative Council'],
-            self::Tasmania => ['House of Assembly', 'Legislative Council'],
             self::Queensland, self::AustralianCapitalTerritory, self::NorthernTerritory => ['Legislative Assembly'],
         };
     }
 
     /**
-     * Whether any of its debates are loaded, which for now is New South Wales, Victoria and South Australia.
+     * Whether its members are loaded.
      */
     public function isLoaded(): bool {
         return $this->chambers() !== [];
+    }
+
+    /**
+     * Whether its debates are loaded as well as its members.
+     */
+    public function hasDebates(): bool {
+        return $this->isLoaded() && $this !== self::Tasmania;
     }
 
     /**
@@ -66,7 +74,7 @@ enum State: string {
      */
     public function blockedReason(): ?string {
         return match ($this) {
-            self::Tasmania => 'Blocked by robots.txt and by publishing only in PDF.',
+            self::Tasmania => 'Debates blocked by robots.txt and by publishing only in PDF.',
             default => null,
         };
     }
@@ -79,9 +87,11 @@ enum State: string {
      */
     public function chambers(): array {
         return match ($this) {
+            self::AustralianCapitalTerritory => ActChamber::cases(),
             self::NewSouthWales => NswChamber::cases(),
             self::Victoria => VicChamber::cases(),
             self::SouthAustralia => SaChamber::cases(),
+            self::Tasmania => TasChamber::cases(),
             default => [],
         };
     }
@@ -114,9 +124,11 @@ enum State: string {
      */
     public function idOffset(): int {
         return match ($this) {
+            self::AustralianCapitalTerritory => 10000000,
             self::NewSouthWales => 3000000,
             self::Victoria => 4000000,
             self::SouthAustralia => 5000000,
+            self::Tasmania => 9000000,
             default => throw new \LogicException("{$this->title()} has no members loaded"),
         };
     }
@@ -155,9 +167,11 @@ enum State: string {
      */
     public function parliamentName(): string {
         return match ($this) {
+            self::AustralianCapitalTerritory => 'ACT Legislative Assembly',
             self::NewSouthWales => 'NSW Parliament',
             self::Victoria => 'Parliament of Victoria',
             self::SouthAustralia => 'Parliament of South Australia',
+            self::Tasmania => 'Parliament of Tasmania',
             default => $this->title() . ' Parliament',
         };
     }

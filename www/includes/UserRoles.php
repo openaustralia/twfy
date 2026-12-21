@@ -4,6 +4,7 @@ namespace OpenAustralia\TWFY;
 
 use Illuminate\Database\Capsule\Manager as DB;
 use Illuminate\Database\Eloquent\Collection;
+use OpenAustralia\TWFY\EmailDomains\DomainFilter;
 use OpenAustralia\TWFY\Models\User;
 use OpenAustralia\TWFY\Models\UserRoleChange;
 
@@ -33,12 +34,14 @@ class UserRoles {
      *   The page, from 1.
      * @param string|null $role
      *   Only users with this role, or everyone when null.
+     * @param string $domain
+     *   Only users whose email domain passes this DomainFilter, or everyone when empty.
      *
      * @return \Illuminate\Database\Eloquent\Collection<int, User>
      *   The users.
      */
-    public static function page(int $page, ?string $role = null): Collection {
-        return User::withRole($role)
+    public static function page(int $page, ?string $role = null, string $domain = ''): Collection {
+        return DomainFilter::apply(User::withRole($role), $domain)
           ->orderBy('lastname')->orderBy('firstname')->orderBy('user_id')
           ->forPage(max(1, $page), self::PER_PAGE)
           ->get(['user_id', 'firstname', 'lastname', 'email', 'status', 'confirmed', 'deleted']);
@@ -49,9 +52,11 @@ class UserRoles {
      *
      * @param string|null $role
      *   Only users with this role, or everyone when null.
+     * @param string $domain
+     *   Only users whose email domain passes this DomainFilter, or everyone when empty.
      */
-    public static function pages(?string $role = null): int {
-        return max(1, (int) ceil(User::withRole($role)->count() / self::PER_PAGE));
+    public static function pages(?string $role = null, string $domain = ''): int {
+        return max(1, (int) ceil(DomainFilter::apply(User::withRole($role), $domain)->count() / self::PER_PAGE));
     }
 
     /**

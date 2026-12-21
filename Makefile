@@ -15,7 +15,7 @@ PARSER_PATH ?= ../openaustralia-parser
 DEV_DATA_FROM ?= $(shell expr $$(date +%Y) - 1)-01-01
 DEV_DATA_TO ?= $(shell date +%Y-%m-%d)
 
-.PHONY: help up services-up down clean clobber status logs shell docker-build load-dev-data xapian-index-docker docker-member-numbers docker-load-nsw-members docker-load-nsw docker-load-vic-members docker-load-vic docker-load-sa-members docker-load-sa lint lint-perl lint-perl-ci lint-perl-critic lint-php lint-php-ci phpcs phpcs-ci phpcs-verbose phpcs-sonar sonar-ci dependencies tailwind-build tailwind-watch playwright-update install setup test test-all install-xdebug test-coverage test-coverage-docker docker-test-db-create docker-test-db-migrate docker-test docker-db-shell docker-test-db-shell
+.PHONY: help up services-up down clean clobber status logs shell docker-build load-dev-data xapian-index-docker docker-member-numbers docker-load-nsw-members docker-load-nsw docker-load-vic-members docker-load-vic docker-load-sa-members docker-load-sa lint lint-perl lint-perl-ci lint-perl-critic lint-php lint-php-ci phpcs phpcs-ci phpcs-verbose phpcs-sonar sonar-ci dependencies tailwind-build tailwind-watch playwright-update install setup test test-all install-xdebug test-coverage test-coverage-docker docker-test-db-create docker-test-db-migrate docker-test docker-db-shell docker-test-db-shell docker-load-tas-members
 
 help:
 	@echo "Available targets:"
@@ -42,7 +42,10 @@ help:
 	@echo "  docker-load-vic-members            Load the parser's Victorian members files (data/vic) into the dev database"
 	@echo "  docker-load-vic [VIC_ARGS=...]     Load the Victorian Hansard the parser has fetched (tmp/pwdata/orig) into the dev database"
 	@echo "  docker-load-sa-members             Load the parser's South Australian members files (data/sa) into the dev database"
+	@echo "  docker-load-tas-members            Load the parser's Tasmanian members files (data/tas) into the dev database"
 	@echo "  docker-load-sa [SA_ARGS=...]       Load the South Australian Hansard the parser has fetched (tmp/pwdata/orig) into the dev database"
+	@echo "  docker-load-act-members            Load the parser's ACT members files (data/act) into the dev database"
+	@echo "  docker-load-act [ACT_ARGS=...]     Load the ACT Hansard fetch-act.rb has saved (tmp/pwdata/orig) into the dev database"
 	@echo "  load-dev-data [DEV_DATA_FROM=... DEV_DATA_TO=...] Fetch federal Hansard and make the members files, then load both into the dev database"
 	@echo "  help                                Output this help"
 	@echo "  lint                                Run lint-php and lint-perl on the www and scripts directories"
@@ -156,6 +159,23 @@ docker-db-seed: vendor/autoload.php
 		-v $(abspath $(PARSER_PATH)):/work/openaustralia-parser:ro -v $(CURDIR):/app -w /app webhost \
 		./vendor/bin/phinx seed:run -c phinx.php $(if $(SEEDER),-s $(SEEDER))
 
+.PHONY: docker-load-act-members docker-load-act
+docker-load-act-members: vendor/autoload.php
+	docker compose up --wait -d mysql
+	docker compose run --rm \
+		-e DB_HOST=mysql -e DB_USER=$(TEST_DB_USER) -e DB_PASSWORD=$(TEST_DB_PASSWORD) -e DB_NAME=$(DEV_DB_NAME) \
+		-v $(abspath $(PARSER_PATH)):/work/openaustralia-parser:ro -v $(CURDIR):/app -w /app webhost \
+		php artisan hansard:load-state-members act /work/openaustralia-parser/data/act
+
+# Loads the ACT Hansard that fetch-act.rb has saved under the parser's tmp/pwdata/orig into the dev database. Load the
+# members first. Pass ACT_ARGS for the command's options, e.g. `make docker-load-act ACT_ARGS="--from=2026-12-01"`.
+docker-load-act: vendor/autoload.php
+	docker compose up --wait -d mysql
+	docker compose run --rm \
+		-e DB_HOST=mysql -e DB_USER=$(TEST_DB_USER) -e DB_PASSWORD=$(TEST_DB_PASSWORD) -e DB_NAME=$(DEV_DB_NAME) \
+		-v $(abspath $(PARSER_PATH)):/work/openaustralia-parser:ro -v $(CURDIR):/app -w /app webhost \
+		php artisan hansard:load-act /work/openaustralia-parser/tmp/pwdata/orig $(ACT_ARGS)
+
 # Loads the parser's NSW members files (data/nsw/people.csv and members.csv) into the dev database. Run it again
 # after any edit to either file. Mounts the sibling openaustralia-parser checkout (PARSER_PATH) at /work.
 docker-load-nsw-members: vendor/autoload.php
@@ -200,6 +220,15 @@ docker-load-sa-members: vendor/autoload.php
 		-e DB_HOST=mysql -e DB_USER=$(TEST_DB_USER) -e DB_PASSWORD=$(TEST_DB_PASSWORD) -e DB_NAME=$(DEV_DB_NAME) \
 		-v $(abspath $(PARSER_PATH)):/work/openaustralia-parser:ro -v $(CURDIR):/app -w /app webhost \
 		php artisan hansard:load-state-members sa /work/openaustralia-parser/data/sa
+
+# Loads the parser's Tasmanian members files (data/tas/people.csv and members.csv) into the dev database. Run it again
+# after any edit to either file.
+docker-load-tas-members: vendor/autoload.php
+	docker compose up --wait -d mysql
+	docker compose run --rm \
+		-e DB_HOST=mysql -e DB_USER=$(TEST_DB_USER) -e DB_PASSWORD=$(TEST_DB_PASSWORD) -e DB_NAME=$(DEV_DB_NAME) \
+		-v $(abspath $(PARSER_PATH)):/work/openaustralia-parser:ro -v $(CURDIR):/app -w /app webhost \
+		php artisan hansard:load-state-members tas /work/openaustralia-parser/data/tas
 
 # Loads the South Australian Hansard that fetch-sa.rb has saved under the parser's tmp/pwdata/orig into the dev database.
 # Load the members first. Pass SA_ARGS for the command's options, e.g. `make docker-load-sa SA_ARGS="--from=2026-11-01"`.
