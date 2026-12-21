@@ -42,7 +42,7 @@ class StatesController {
             return array_map(fn (StateChamber $chamber): array => [
                 'name' => $chamber->apiName(),
                 'upper' => $chamber->isUpperHouse(),
-                'debates' => route('states.debates', [$state->value, $chamber->slug()]),
+                'debates' => $state->hasDebates() ? route('states.debates', [$state->value, $chamber->slug()]) : null,
                 'members' => route('states.members', [$state->value, $chamber->slug()]),
             ], $state->chambers());
         }

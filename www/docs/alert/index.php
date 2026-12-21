@@ -20,6 +20,8 @@ include_once __DIR__ . '/../../includes/easyparliament/people.php';
 include_once __DIR__ . '/../../includes/easyparliament/member.php';
 include_once __DIR__ . '/../../../../phplib/auth.php';
 
+use OpenAustralia\TWFY\EmailDomains\DomainChecks;
+
 $this_page = "alert";
 
 $args = ['action' => $this_page];
@@ -72,7 +74,7 @@ if (
  */
 function check_input($details) {
 
-    global $ALERT, $this_page;
+    global $ALERT, $THEUSER, $this_page;
 
     $errors = [];
 
@@ -87,6 +89,8 @@ function check_input($details) {
     } elseif (!validate_email($details["email"])) {
         // validate_email() is in includes/utilities.php.
         $errors["email"] = "Please enter a valid email address";
+    } elseif (!$THEUSER->loggedin() && ($details['keyword'] || $details['pid']) && ($refusal = DomainChecks::refuse($details["email"]))) {
+        $errors["email"] = $refusal;
     }
 
     if (!ctype_digit($details['pid']) && $details['pid'] != '') {
@@ -255,7 +259,7 @@ function display_form($details = [], $errors = []) {
                     print $MEMBER->full_name();
                     print '<input type="hidden" name="pid" value="' . htmlspecialchars($details['pid']) . '">';
                 } else { ?>
-                    <select name="pid">
+                    <select name="pid" id="pid">
                         <option value="Any">Any Representative or Senator</option>
                         <?php
                         // Get a list of MPs/Lords for displaying in the form using the PEOPLE class.

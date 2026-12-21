@@ -5,6 +5,7 @@ namespace OpenAustralia\TWFY\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use OpenAustralia\TWFY\EmailDomains\DomainChecks;
 
 /**
  * The form for editing your own details.
@@ -34,10 +35,23 @@ class UpdateAccountRequest extends FormRequest {
             // People don't all have a first and a last name, so either one is enough.
             'first_name' => ['required_without:last_name', 'nullable', 'string', 'max:255'],
             'last_name' => ['nullable', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email:rfc', 'max:255', Rule::unique('users', 'email')->ignore($this->user()->getKey(), 'user_id')],
+            'email' => ['required', 'string', 'email:rfc', 'max:255', Rule::unique('users', 'email')->ignore($this->user()->getKey(), 'user_id'), $this->domainAllowed(...)],
             'password' => ['nullable', 'string', Password::defaults(), 'confirmed'],
             'news' => ['required', 'boolean'],
         ];
+    }
+
+    /**
+     * Refuses a new address on a disposable domain, or one that can't receive email. Keeping the current address is
+     * always fine, and a lookup that fails lets the address through.
+     */
+    public function domainAllowed(string $attribute, mixed $value, \Closure $fail): void {
+        if (strcasecmp((string) $value, (string) $this->user()->email) === 0) {
+            return;
+        }
+        if ($refusal = DomainChecks::refuse((string) $value)) {
+            $fail($refusal);
+        }
     }
 
     /**

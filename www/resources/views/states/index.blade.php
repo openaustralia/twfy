@@ -27,7 +27,7 @@
 <img class="h-6 w-12 flex-none rounded-sm {{ $state['loaded'] ? '' : 'opacity-50 grayscale' }}" src="{{ $state['flag'] }}" alt="" width="48" height="24">
 {{ $state['name'] }}
 </h4>
-<p class="mt-1 text-xs font-semibold uppercase tracking-wide {{ $state['loaded'] ? $state['theme']->link : 'text-slate-500' }}">{{ $state['loaded'] ? 'Debates available' : 'Not added yet' }}</p>
+<p class="mt-1 text-xs font-semibold uppercase tracking-wide {{ $state['loaded'] ? $state['theme']->link : 'text-slate-500' }}">{{ $state['houses'][0]['debates'] ? 'Debates available' : ($state['loaded'] ? 'Members available' : 'Not added yet') }}</p>
 <ul class="m-0 mt-3 list-none space-y-3 p-0">
 @foreach ($state['houses'] as $house)
 <li>
@@ -39,9 +39,12 @@
 <p class="mt-1 flex gap-4 text-sm">
 @if ($house['debates'])
 <a href="{{ $house['debates'] }}" class="font-medium {{ $state['theme']->link }} underline hover:no-underline">Debates</a>
-<a href="{{ $house['members'] }}" class="font-medium {{ $state['theme']->link }} underline hover:no-underline">Members</a>
 @else
 <span class="text-slate-400" aria-disabled="true">Debates</span>
+@endif
+@if ($house['members'])
+<a href="{{ $house['members'] }}" class="font-medium {{ $state['theme']->link }} underline hover:no-underline">Members</a>
+@else
 <span class="text-slate-400" aria-disabled="true">Members</span>
 @endif
 </p>
