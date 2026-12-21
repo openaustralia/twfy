@@ -81,7 +81,7 @@ function api_getMembers($house, ?string $date = null): void {
  * @return \Illuminate\Database\Eloquent\Builder<Member>
  *   The terms, to narrow further.
  */
-function _api_sitting_members($house, ?string $date = null): Builder {
+function _api_sitting_members(int $house, ?string $date = null): Builder {
     // Today is the database's date, as the old queries' date(NOW()) was, which is UTC.
     return Member::query()->where('house', $house)->coveringDate($date ?? gmdate('Y-m-d'));
 }
