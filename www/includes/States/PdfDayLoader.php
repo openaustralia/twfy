@@ -189,10 +189,18 @@ class PdfDayLoader {
     }
 
     /**
-     * The label to print for a speaker with no member: their name, or the label Hansard printed.
+     * The label to print for a speaker with no member: their name, or what a nameless answer answers for, or the label
+     * Hansard printed.
      */
     private function unknownName(\DOMElement $node): string {
-        return $node->getAttribute('name') !== '' ? $node->getAttribute('name') : rtrim($node->getAttribute('label'), ': ');
+        if ($node->getAttribute('name') !== '') {
+            return $node->getAttribute('name');
+        }
+        if ($node->getAttribute('kind') === 'answer') {
+            $portfolio = $node->getAttribute('portfolio');
+            return $portfolio === '' ? 'Answer' : "Answer ($portfolio)";
+        }
+        return rtrim($node->getAttribute('label'), ': ');
     }
 
     /**
