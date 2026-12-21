@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use OpenAustralia\TWFY\Auth\AuthServiceProvider;
-use OpenAustralia\TWFY\Auth\ErrorPage;
+use OpenAustralia\TWFY\Http\ErrorPage;
 use OpenAustralia\TWFY\Auth\LoginPage;
 use OpenAustralia\TWFY\Auth\LoginResponse;
 use OpenAustralia\TWFY\Console\LoadActCommand;
