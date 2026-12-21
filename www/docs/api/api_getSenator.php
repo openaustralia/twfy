@@ -35,7 +35,7 @@ function _api_getSenator_row($row) {
     if (isset($parties[$row['party']])) {
         $row['party'] = $parties[$row['party']];
     }
-    $row = array_map('html_entity_decode', $row);
+    $row = array_map(fn ($value): string => html_entity_decode((string) $value), $row);
     return $row;
 }
 
