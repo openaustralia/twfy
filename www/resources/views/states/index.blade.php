@@ -30,7 +30,7 @@ Blocked
 <img class="h-6 w-12 flex-none rounded-sm {{ $state['loaded'] ? '' : 'opacity-50 grayscale' }}" src="{{ $state['flag'] }}" alt="" width="48" height="24">
 {{ $state['name'] }}
 </h4>
-<p class="mt-1 text-xs font-semibold uppercase tracking-wide {{ $state['loaded'] ? $state['theme']->link : 'text-slate-500' }}">{{ $state['houses'][0]['debates'] ? 'Debates available' : ($state['loaded'] ? 'Members available' : 'Not added yet') }}</p>
+<p class="mt-1 text-xs font-semibold uppercase tracking-wide {{ $state['loaded'] ? $state['theme']->link : 'text-slate-500' }}">{{ array_filter(array_column($state['houses'], 'debates')) ? 'Debates available' : ($state['loaded'] ? 'Members available' : 'Not added yet') }}</p>
 <ul class="m-0 mt-3 list-none space-y-3 p-0">
 @foreach ($state['houses'] as $house)
 <li>

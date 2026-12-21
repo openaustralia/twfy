@@ -12,6 +12,8 @@ status=0
 # This loads the links with "mpinfoin.pl links" as well (so we're doing that twice)
 ../../openaustralia-parser/bin/run parse-member-links.rb || status=1
 
+./stateupdate --daily wa || status=1
+
 ./stateupdate --daily act || status=1
 # Update MP info from Public Whip, FaxYourMP and other places
 #cd ~/parlparse/members
