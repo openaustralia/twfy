@@ -28,9 +28,10 @@ use OpenAustralia\TWFY\Console\SearchIndexCommand;
 use OpenAustralia\TWFY\Features\FeatureServiceProvider;
 use Laravel\Pennant\PennantServiceProvider;
 use OpenAustralia\TWFY\Http\ComponentServiceProvider;
+use OpenAustralia\TWFY\PostalServiceProvider;
 
 $app = Application::configure(basePath: dirname(__DIR__))
-  ->withProviders([AuthServiceProvider::class, ComponentServiceProvider::class, PennantServiceProvider::class, FeatureServiceProvider::class])
+  ->withProviders([AuthServiceProvider::class, ComponentServiceProvider::class, PennantServiceProvider::class, FeatureServiceProvider::class, PostalServiceProvider::class])
   ->withCommands([LoadNswCommand::class, LoadVicCommand::class, LoadSaCommand::class, LoadActCommand::class, LoadWaCommand::class, LoadStateMembersCommand::class, SearchIndexCommand::class])
   ->withRouting(
         web: __DIR__ . '/../routes/web.php',

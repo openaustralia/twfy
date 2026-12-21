@@ -2,10 +2,8 @@
 
 namespace OpenAustralia\TWFY\Http\Controllers;
 
-use GuzzleHttp\Client;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use OpenAustralia\TWFY\PostalSigningKeys;
 use OpenAustralia\TWFY\PostalWebhook;
 
 /**
@@ -19,22 +17,8 @@ class PostalWebhookController {
     /**
      * Answers with the status PostalWebhook::handle() gives, and no body.
      */
-    public function __invoke(Request $request): Response {
-        $webhook = app()->bound(PostalWebhook::class) ? app(PostalWebhook::class) : self::webhook();
-
+    public function __invoke(Request $request, PostalWebhook $webhook): Response {
         return response('', $webhook->handle($request->getContent(), $request->header('X-Postal-Signature-256')));
-    }
-
-    /**
-     * The handler, checking signatures against the keys Postal publishes: the production Postal server's, unless
-     * conf/general sets POSTAL_JWKS_URL.
-     */
-    private static function webhook(): PostalWebhook {
-        $jwks_url = defined('POSTAL_JWKS_URL') ? POSTAL_JWKS_URL : 'https://postal.oaf.org.au/.well-known/jwks.json';
-        $uid = function_exists('posix_geteuid') ? posix_geteuid() : getmyuid();
-        $signing_keys = new PostalSigningKeys(new Client(), $jwks_url, PostalSigningKeys::cachePath(sys_get_temp_dir(), $uid));
-
-        return new PostalWebhook([$signing_keys, 'pems']);
     }
 
 }
