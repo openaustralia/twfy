@@ -614,10 +614,6 @@ class Metadata {
         'sitenews_rss1' => [
             'url' => 'news/index.rdf'
         ],
-        'skin' => [
-            'title' => 'Skin this site',
-            'url' => 'skin/'
-        ],
 
         /* Scottish Parliament */
         'spdebate' => [
