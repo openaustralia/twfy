@@ -5,7 +5,6 @@
  */
 
 include_once __DIR__ . "/../../includes/easyparliament/init.php";
-include_once __DIR__ . "/../../includes/easyparliament/glossary.php";
 
 // Old links named a Senate item as ?gid=. The debate pages read ?id=.
 if (get_http_var('gid') != '' && get_http_var('id') == '') {
@@ -16,71 +15,20 @@ if (get_http_var('gid') != '' && get_http_var('id') == '') {
     exit;
 }
 
-// For displaying all the Lords debates on a day, or a single debate.
+// Apache sends a day (?d= without ?c=) and an item (?id=) to Laravel. This hands them over where it doesn't.
+if ((get_http_var('d') != '' && get_http_var('c') == '') || get_http_var('id') != '') {
+    include __DIR__ . '/../laravel.php';
+    exit;
+}
 
-if (get_http_var("d") != "") {
-    if (get_http_var('c') != '') {
-        $this_page = 'lordsdebatescolumn';
-        $args = [
-            'date' => get_http_var('d'),
-            'column' => get_http_var('c')
-        ];
-        $LIST = new LORDSDEBATELIST();
-        $LIST->display('column', $args);
-    } else {
-        // We have a date. so show all debates on this day.
-
-        $this_page = "lordsdebatesday";
-
-        $args = [
-            'date' => get_http_var('d')
-        ];
-
-        $LIST = new LORDSDEBATELIST();
-
-        $LIST->display('date', $args);
-    }
-
-} elseif (get_http_var('id') != "") {
-    // We have an id so show that item.
-    // Could be a section id (so we get a list of all the subsections in it),
-    // or a subsection id (so we'd get the whole debate),
-    // or an item id within a debate in which case we just get that item and some headings.
-
-    $this_page = "lordsdebates";
-
+if (get_http_var('d') != '') {
+    $this_page = 'lordsdebatescolumn';
     $args = [
-        'gid' => get_http_var('id'),
-        // Search terms to be highlighted.
-        's' => get_http_var('s'),
-        // Member's speeches to be highlighted.
-        'member_id' => get_http_var('m'),
-        // Glossary is on by default.
-        'glossarise' => 1
+        'date' => get_http_var('d'),
+        'column' => get_http_var('c')
     ];
-
-    if (preg_match('/speaker:(\d+)/', get_http_var('s'), $mmm)) {
-        $args['person_id'] = $mmm[1];
-    }
-
-    // Glossary can be turned off in the url.
-    if (get_http_var('ug') == 1) {
-        $args['glossarise'] = 0;
-    } else {
-        $args['sort'] = "regexp_replace";
-        $GLOSSARY = new GLOSSARY($args);
-    }
-
     $LIST = new LORDSDEBATELIST();
-
-    $result = $LIST->display('gid', $args);
-    // If it is a redirect, change URL.
-    if (is_string($result)) {
-        $URL = new URL('lordsdebates');
-        $URL->insert(['id' => $result]);
-        header('Location: //' . DOMAIN . $URL->generate('none'), true, 301);
-        exit;
-    }
+    $LIST->display('column', $args);
 
 } elseif (get_http_var('y') != '') {
 
@@ -104,7 +52,6 @@ if (get_http_var("d") != "") {
     $LIST = new LORDSDEBATELIST();
 
     $LIST->display('calendar', $args);
-
 
     $PAGE->stripe_end([
         [
@@ -151,7 +98,6 @@ if (get_http_var("d") != "") {
     ]);
 
 }
-
 
 $PAGE->page_end();
 
