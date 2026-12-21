@@ -37,20 +37,20 @@ class LatestActivity {
     public function column(int $major, string $chamberName, string $iconColorClass): ?array {
         global $hansardmajors;
 
-        $list = $major == 101 ? new \LORDSDEBATELIST() : new \DEBATELIST();
-        $recent = $list->most_recent_day();
-        if (!isset($recent['hdate'])) {
+        $date = Hansard::query()->where('major', $major)->max('hdate');
+        if ($date === null) {
             return null;
         }
 
+        $list = $major == 101 ? new \LORDSDEBATELIST() : new \DEBATELIST();
         $dayUrl = new \URL($hansardmajors[$major]['page_all']);
-        $dayUrl->insert(['d' => $recent['hdate']]);
+        $dayUrl->insert(['d' => $date]);
 
         return [
             'chamberName' => $chamberName,
             'iconColorClass' => $iconColorClass,
-            'date' => format_date($recent['hdate'], SHORTDATEFORMAT),
-            'items' => $this->items($list, $major, $recent['hdate']),
+            'date' => format_date($date, SHORTDATEFORMAT),
+            'items' => $this->items($list, $major, $date),
             'dayUrl' => $dayUrl->generate('none'),
             'viewAllLabel' => $major == 101 ? 'the Senate' : 'the House',
         ];
