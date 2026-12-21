@@ -6,4 +6,4 @@
  * slash, so a POST isn't redirected and its body lost.
  */
 
-include __DIR__ . '/../laravel.php';
+include __DIR__ . '/../laravel.php'; // NOSONAR: runs inline, not a library
