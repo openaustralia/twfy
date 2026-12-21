@@ -23,10 +23,9 @@ function _api_getMembers_terms(Builder $query): void {
 }
 
 /**
- *
+ * Sitting members whose party contains the search, which can be a party's full name or its short code.
  */
 function api_getMembers_party($house, $s) {
-    // Needed to call db->escape()
     global $parties;
     $canon_to_short = array_flip($parties);
     if (isset($canon_to_short[ucwords($s)])) {
@@ -36,15 +35,9 @@ function api_getMembers_party($house, $s) {
 }
 
 /**
- *
+ * Sitting members whose electorate or state contains the search.
  */
 function api_getMembers_state($house, $s) {
-    // Needed to call db->escape()
-    global $parties;
-    $canon_to_short = array_flip($parties);
-    if (isset($canon_to_short[ucwords($s)])) {
-        $s = $canon_to_short[ucwords($s)];
-    }
     _api_getMembers_terms(_api_sitting_members($house)->where('constituency', 'like', "%$s%"));
 }
 
