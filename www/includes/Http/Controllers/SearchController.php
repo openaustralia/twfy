@@ -12,6 +12,7 @@ use OpenAustralia\TWFY\Models\SearchQueryLog;
 use OpenAustralia\TWFY\Search\HouseChoices;
 use OpenAustralia\TWFY\Search\PeopleMatches;
 use OpenAustralia\TWFY\Search\SearchResults;
+use OpenAustralia\TWFY\Search\UseByPerson;
 
 /**
  * Searching the debates, every parliament by default, or the parliaments and houses chosen. People with the State
@@ -40,7 +41,15 @@ class SearchController {
         $engine = new \SEARCHENGINE($request->searchString());
         $engine->majors = $choices->majors($chosen);
         $available = defined('XAPIANDB') && XAPIANDB;
-        $results = $available ? SearchResults::find($engine, $choices, $request->page(), $request->order(), $words) : null;
+        $byPerson = null;
+        $results = null;
+        if ($available && $request->byPerson()) {
+            $bySpeech = new \SEARCHENGINE($request->searchString() . ' groupby:speech');
+            $bySpeech->majors = $engine->majors;
+            $byPerson = UseByPerson::find($bySpeech);
+        } elseif ($available) {
+            $results = SearchResults::find($engine, $choices, $request->page(), $request->order(), $words);
+        }
         if ($results && $request->query('pop') !== '1') {
             SearchQueryLog::query()->create([
                 'query_string' => implode(' ', array_unique(explode(' ', $request->searchString()))),
@@ -52,7 +61,8 @@ class SearchController {
         }
 
         $description = $available ? $engine->query_description_long() : '';
-        $title = 'Search: ' . ($available ? $engine->query_description_short() : $words) . ($request->page() > 1 ? ' page ' . $request->page() : '');
+        $short = $available ? $engine->query_description_short() : $words;
+        $title = $request->byPerson() ? "Who says $short the most?" : 'Search: ' . $short . ($request->page() > 1 ? ' page ' . $request->page() : '');
 
         return view('search.index', [
             'page' => 'search',
@@ -62,6 +72,7 @@ class SearchController {
             'description' => $description,
             'available' => $available,
             'results' => $results,
+            'byPerson' => $byPerson,
             'people' => $words !== '' && $request->page() === 1 ? PeopleMatches::for($words, $states) : collect(),
             'postcode' => validate_postcode($words) ? $words : null,
             'glossary' => $words !== '' && $request->page() === 1 ? Glossary::query()->where('visible', 1)->where('title', 'like', '%' . $words . '%')->orderBy('title')->get() : collect(),
@@ -69,7 +80,7 @@ class SearchController {
             'chosen' => $chosen,
             'filters' => $request->filters(),
             'feedQuery' => $request->searchString(),
-            'order' => $request->order(),
+            'order' => $request->byPerson() ? 'person' : $request->order(),
             'pageNumber' => $request->page(),
             'perPage' => SearchResults::PER_PAGE,
         ]);

@@ -77,14 +77,27 @@ class SearchRequest extends FormRequest {
     }
 
     /**
-     * The parliament and house keys chosen with ?in[]=.
+     * Whether to show who says the words the most, for ?o=p.
+     */
+    public function byPerson(): bool {
+        return $this->query('o') === 'p';
+    }
+
+    /**
+     * The parliament and house keys chosen with ?in[]=, or with old links' ?house=1 or ?house=2.
      *
      * @return list<string>
      *   The keys, as given.
      */
     public function chosen(): array {
         $in = $this->query('in', []);
-        return array_values(array_filter(is_array($in) ? $in : [$in], 'is_string'));
+        $in = array_values(array_filter(is_array($in) ? $in : [$in], 'is_string'));
+        $house = match ($this->query('house')) {
+            '1' => 'federal-representatives',
+            '2' => 'federal-senate',
+            default => null,
+        };
+        return $in === [] && $house !== null ? [$house] : $in;
     }
 
 }

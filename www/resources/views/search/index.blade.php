@@ -93,6 +93,8 @@ $avatar = function (\OpenAustralia\TWFY\Models\Member $member, string $size): st
 <x-card>
 @if (!$available)
 <p class="!m-0">Searching debates isn’t available on this copy of the site.</p>
+@elseif ($byPerson)
+@include('search.by-person')
 @elseif ($results->total === 0)
 <h3 class="!m-0 text-lg font-bold text-slate-900">No debates found</h3>
 <p class="!mb-0 text-slate-700">Nothing matched {{ $description ?: 'your search' }}. Try fewer words, or search every parliament.</p>
@@ -101,16 +103,7 @@ $avatar = function (\OpenAustralia\TWFY\Models\Member $member, string $size): st
 <h3 class="!m-0 text-lg font-bold text-slate-900">
 {{ number_format(($pageNumber - 1) * $perPage + 1) }} to {{ number_format(min($pageNumber * $perPage, $results->total)) }} of {{ $results->total >= 500 ? 'about ' : '' }}{{ number_format($results->total) }} results
 </h3>
-<nav aria-label="Order" class="flex gap-1 rounded-md bg-slate-100 p-1 text-sm">
-@foreach (['date' => 'Newest first', 'relevance' => 'Best match'] as $value => $label)
-@if ($order === $value)
-<span aria-current="true" class="rounded bg-white px-3 py-1.5 font-semibold shadow">{{ $label }}</span>
-@else
-<a href="{{ request()->fullUrlWithQuery(['o' => $value === 'relevance' ? 'r' : null, 'p' => null]) }}" class="rounded px-3 py-1.5 font-semibold !text-slate-900 !no-underline hover:bg-white/60">{{ $label }}</a>
-@endif
-@endforeach
-<a href="{{ request()->fullUrlWithQuery(['o' => 'p', 'p' => null]) }}" class="rounded px-3 py-1.5 font-semibold !text-slate-900 !no-underline hover:bg-white/60">Use by person</a>
-</nav>
+@include('search.order-nav', ['current' => $order])
 </div>
 <p class="!mb-0 !mt-3 text-sm text-slate-600">Items {{ $description }}</p>
 
@@ -175,7 +168,9 @@ $avatar = function (\OpenAustralia\TWFY\Models\Member $member, string $size): st
 @if ($person)
 <input type="hidden" name="pid" value="{{ $person->person_id }}">
 @endif
-@if ($order === 'relevance')
+@if ($order === 'person')
+<input type="hidden" name="o" value="p">
+@elseif ($order === 'relevance')
 <input type="hidden" name="o" value="r">
 @endif
 @foreach ($filters as $name => $value)
@@ -217,8 +212,8 @@ $avatar = function (\OpenAustralia\TWFY\Models\Member $member, string $size): st
 <ul class="!mb-0 !mt-3 flex list-none flex-col gap-2 !p-0 text-sm [&>li]:!m-0">
 <li><a href="/alert/?only=1{{ $words !== '' ? '&keyword=' . urlencode($words) : '' }}{{ $person ? '&pid=' . $person->person_id : '' }}">Get an email alert</a> for items {{ $description }}</li>
 <li><a href="/search/rss/?s={{ urlencode($feedQuery) }}" class="inline-flex items-center gap-1.5 align-middle"><x-rss-icon :size="16" />Get an RSS feed</a> of federal results (<a href="{{ WEBPATH }}help/#rss" title="An explanation of what RSS feeds are for">?</a>)</li>
-@if ($words !== '')
-<li><a href="/search/?s={{ urlencode($words) }}&amp;o=p">Who says this the most?</a></li>
+@if ($words !== '' && $order !== 'person')
+<li><a href="{{ request()->fullUrlWithQuery(['o' => 'p', 'p' => null]) }}">Who says this the most?</a></li>
 @endif
 </ul>
 </x-card>

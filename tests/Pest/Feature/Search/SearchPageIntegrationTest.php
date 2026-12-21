@@ -99,6 +99,20 @@ describe('GET /search', function () {
         });
     });
 
+    describe('with o=p', function () {
+        it('keeps the view when houses change', function () {
+            expect(($this->page)('?s=budget&o=p'))->toContain('<input type="hidden" name="o" value="p">');
+        });
+
+        it('chooses the house an old link gives', function () {
+            expect(($this->page)('?s=budget&o=p&house=2'))->toContain('value="federal-senate" checked');
+        });
+
+        it('says search is off', function () {
+            expect(($this->page)('?s=budget&o=p'))->toContain('isn’t available');
+        });
+    });
+
     describe('with state parliaments on', function () {
         beforeEach(function () {
             UserFeatures::setSite(UserFeatures::STATE_PARLIAMENTS, true);
