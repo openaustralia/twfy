@@ -7,6 +7,7 @@
 include_once __DIR__ . '/../../../../phplib/rabx.php';
 include_once __DIR__ . '/../../includes/request.php';
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Capsule\Manager as DB;
 use OpenAustralia\TWFY\Models\ApiDailyUsage;
 use OpenAustralia\TWFY\Models\ApiKey;
@@ -57,6 +58,17 @@ function api_get_methods() {
             'help' => 'Returns any of the above',
         ],
     ];
+}
+
+/**
+ * A row's columns as the database stores them, as strings, so API output matches what the old mysqli queries gave
+ * rather than the model's casts and native types.
+ *
+ * @return array<string, string|null>
+ *   The columns by name, with null for NULL.
+ */
+function api_row_columns(Model $row): array {
+    return array_map(fn ($value): ?string => $value === null ? null : (string) $value, $row->getAttributes());
 }
 
 /**
