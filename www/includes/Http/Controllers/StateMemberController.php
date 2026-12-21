@@ -79,7 +79,7 @@ class StateMemberController {
             'speaking' => SpeakingRecord::for($stateMember),
             'links' => [
                 ...OtherParliaments::for($stateMember, $parliament),
-                // The Northern Territory's members have no page of their own to link to.
+                // The ACT's and the Northern Territory's members have no page of their own to link to.
                 ...($parliament->parliamentUrl($stateId) === null ? [] : [
                   ['url' => $parliament->parliamentUrl($stateId), 'text' => $parliament->parliamentName() . ' web page for ' . $profile->name(), 'source' => null],
                 ]),

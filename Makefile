@@ -41,6 +41,8 @@ help:
 	@echo "  docker-load-vic [VIC_ARGS=...]     Load the Victorian Hansard the parser has fetched (tmp/pwdata/orig) into the dev database"
 	@echo "  docker-load-sa-members             Load the parser's South Australian members files (data/sa) into the dev database"
 	@echo "  docker-load-sa [SA_ARGS=...]       Load the South Australian Hansard the parser has fetched (tmp/pwdata/orig) into the dev database"
+	@echo "  docker-load-act-members            Load the parser's ACT members files (data/act) into the dev database"
+	@echo "  docker-load-act [ACT_ARGS=...]     Load the ACT Hansard fetch-act.rb has saved (tmp/pwdata/orig) into the dev database"
 	@echo "  docker-load-nt-members             Load the parser's Northern Territory members files (data/nt) into the dev database"
 	@echo "  docker-load-nt [NT_ARGS=...]       Load the Northern Territory Hansard parse-nt.rb has saved (tmp/pwdata/orig) into the dev database"
 	@echo "  help                                Output this help"
@@ -155,6 +157,23 @@ docker-db-seed: vendor/autoload.php
 		-v $(abspath $(PARSER_PATH)):/work/openaustralia-parser:ro -v $(CURDIR):/app -w /app webhost \
 		./vendor/bin/phinx seed:run -c phinx.php $(if $(SEEDER),-s $(SEEDER))
 
+.PHONY: docker-load-act-members docker-load-act
+docker-load-act-members: vendor/autoload.php
+	docker compose up --wait -d mysql
+	docker compose run --rm \
+		-e DB_HOST=mysql -e DB_USER=$(TEST_DB_USER) -e DB_PASSWORD=$(TEST_DB_PASSWORD) -e DB_NAME=$(DEV_DB_NAME) \
+		-v $(abspath $(PARSER_PATH)):/work/openaustralia-parser:ro -v $(CURDIR):/app -w /app webhost \
+		php artisan hansard:load-state-members act /work/openaustralia-parser/data/act
+
+# Loads the ACT Hansard that fetch-act.rb has saved under the parser's tmp/pwdata/orig into the dev database. Load the
+# members first. Pass ACT_ARGS for the command's options, e.g. `make docker-load-act ACT_ARGS="--from=2026-12-01"`.
+docker-load-act: vendor/autoload.php
+	docker compose up --wait -d mysql
+	docker compose run --rm \
+		-e DB_HOST=mysql -e DB_USER=$(TEST_DB_USER) -e DB_PASSWORD=$(TEST_DB_PASSWORD) -e DB_NAME=$(DEV_DB_NAME) \
+		-v $(abspath $(PARSER_PATH)):/work/openaustralia-parser:ro -v $(CURDIR):/app -w /app webhost \
+		php artisan hansard:load-act /work/openaustralia-parser/tmp/pwdata/orig $(ACT_ARGS)
+
 # Loads the parser's NSW members files (data/nsw/people.csv and members.csv) into the dev database. Run it again
 # after any edit to either file. Mounts the sibling openaustralia-parser checkout (PARSER_PATH) at /work.
 docker-load-nsw-members: vendor/autoload.php
@@ -264,16 +283,11 @@ docker-test-db-shell:
 	docker compose up --wait -d mysql
 	docker compose exec mysql env MYSQL_PWD=$(TEST_DB_PASSWORD) mysql -u$(TEST_DB_USER) -h mysql $(TEST_DB_NAME)
 
-# index.pl reads ../conf/general and ../../perllib, so running it from /search gives it the docker config and
-# perllib without touching the host's conf/general. The index is handed back to whoever owns the checkout, as the
-# container runs as root.
+# Indexes what changed since the last run. The index is handed back to whoever owns the checkout, as the container
+# runs as root.
 xapian-index-docker:
 	docker compose up --wait -d
-	docker compose run --rm \
-		-v $(CURDIR)/search:/search:ro \
-		-v $(CURDIR)/conf/general-docker:/conf/general:ro \
-		-v $(abspath $(PERLLIB_PATH)):/perllib:ro \
-		webhost bash -lc "/search/index.pl $(XAPIANDB) sincefile $(XAPIANDB_LASTUPDATED) && chown -R $(shell id -u):$(shell id -g) /app/shared/search"
+	docker compose exec webhost bash -lc "php artisan search:index --db=$(XAPIANDB) --since-file=$(XAPIANDB_LASTUPDATED) && chown -R $(shell id -u):$(shell id -g) /app/shared/search"
 
 # Works out the numbers on member profiles, such as reading ages, from the dev database. mpinfoin.pl reads
 # ../conf/general and ../../perllib, as index.pl does. The image lacks XML::Twig, so each run installs it first.

@@ -116,6 +116,7 @@ jobs:
       - name: Link phplib as sibling
         run: ln -s ${{ github.workspace }}/phplib-checkout ../phplib
       - name: Setup PHP 8.3
+        id: setup-php
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
@@ -156,6 +157,19 @@ jobs:
             libhtml-parser-perl \
             libxml-twig-perl
           perl -I../perllib -MmySociety::Config -MDBD::mysql -MXML::Twig -MHTML::Entities -e 'print "Perl modules OK\n"'
+      # The search specs skip without the Xapian extension. Building it takes a few minutes, so the build is cached.
+      - name: Cache the Xapian PHP extension
+        if: matrix.suite == 'Pest'
+        uses: actions/cache@v6
+        with:
+          path: xapian-php
+          key: xapian-php-1.4.22-${{ runner.os }}-php${{ steps.setup-php.outputs.php-version }}
+      - name: Install the Xapian PHP extension
+        if: matrix.suite == 'Pest'
+        run: .github/scripts/install-php-xapian.sh xapian-php
+        env:
+          XAPIAN_VERSION: 1.4.22
+          XAPIAN_BINDINGS_SHA256: 6b5454833ac52a3e32c0bb3a7290a5a2b50488d8918f2a45269557e4de9a31e5
       - name: Run ${{ matrix.suite }} tests with coverage
         run: |
           mkdir -p coverage
@@ -215,11 +229,20 @@ jobs:
           ./vendor/bin/phpcov merge --clover=coverage/clover.xml --text=php://stdout coverage
           php .github/scripts/merge-junit.php coverage/junit.xml coverage/junit-*.xml
       - name: SonarQube Scan
-        # Dependabot runs get no repository secrets, so the scan can't sign in
-        if: github.actor != 'dependabot[bot]'
+        # Dependabot and fork runs get no repository secrets, so the scan can't sign in
+        if: github.actor != 'dependabot[bot]' && !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
         uses: SonarSource/sonarqube-scan-action@v8.5.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      - name: Keep the reports for sonar-fork.yml
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+        uses: actions/upload-artifact@v7
+        with:
+          name: sonar-reports
+          path: |
+            coverage/clover.xml
+            coverage/junit.xml
+          if-no-files-found: error
 
   visual:
     name: Homepage screenshots

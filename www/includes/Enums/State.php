@@ -2,6 +2,7 @@
 
 namespace OpenAustralia\TWFY\Enums;
 
+use OpenAustralia\TWFY\ActImport\ActChamber;
 use OpenAustralia\TWFY\NswImport\NswChamber;
 use OpenAustralia\TWFY\NtImport\NtChamber;
 use OpenAustralia\TWFY\Parliament\StateChamber;
@@ -90,6 +91,7 @@ enum State: string {
      */
     public function chambers(): array {
         return match ($this) {
+            self::AustralianCapitalTerritory => ActChamber::cases(),
             self::NewSouthWales => NswChamber::cases(),
             self::Victoria => VicChamber::cases(),
             self::SouthAustralia => SaChamber::cases(),
@@ -126,6 +128,7 @@ enum State: string {
      */
     public function idOffset(): int {
         return match ($this) {
+            self::AustralianCapitalTerritory => 10000000,
             self::NewSouthWales => 3000000,
             self::Victoria => 4000000,
             self::SouthAustralia => 5000000,
@@ -168,6 +171,7 @@ enum State: string {
      */
     public function parliamentName(): string {
         return match ($this) {
+            self::AustralianCapitalTerritory => 'ACT Legislative Assembly',
             self::NewSouthWales => 'NSW Parliament',
             self::Victoria => 'Parliament of Victoria',
             self::SouthAustralia => 'Parliament of South Australia',

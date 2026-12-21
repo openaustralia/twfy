@@ -1,0 +1,42 @@
+# Updating state parliaments
+
+Deploy the matching state update code in twfy and openaustralia-parser together. Set
+`STATE_HANSARD_UPDATE` in `conf/general` to space-separated codes such as `nsw vic sa` for the weekday
+`morningupdate` run before search indexing. The default is empty. A daily job that calls
+`scripts/stateupdate --daily CODE` defers to the morning schedule when that code is configured there.
+Run from the twfy directory to check a state independently.
+
+```sh
+DRY_RUN=1 scripts/stateupdate nsw vic
+STATE_BACKFILL_LIMIT=3 scripts/stateupdate nsw
+```
+
+Dry runs read the live listings and database and show all pending days without importing members, downloading
+debates or writing progress. The Tasmanian results check still reports new links. Ordinary runs load the
+reviewed member CSVs first. Keep them up to date by hand. New election results and failed steps produce a
+non-zero exit code. Other states still run.
+
+| Code | Source |
+| --- | --- |
+| nsw | XML from 1991. Days with no table of contents are PDF-only. |
+| vic | Online debates from December 2018. The monthly index distinguishes online days from PDF-only days. |
+| sa | Hansard API events from 2007. Requires Chrome or Chromium. |
+| act | Eleventh Assembly PDFs from 6 November 2024. Earlier formats use separate manual extraction. Requires the ACT branches, Australian network access and pdftohtml. |
+| wa | Daily XML from 2021. Requires the WA branches and Chrome or Chromium. |
+| nt | Territory Stories collection supported by the NT downloader (15th Assembly). Requires the NT branches and pdftohtml. |
+| tas | Members and Electoral Commission results check only. Requires the Tasmania branches. |
+| qld | Members only, where the Queensland member files and loader are installed. |
+
+The parser compares the listing with `php artisan hansard:state-days CODE`. Each chamber has its own
+dates. Missing days, proofs, unknown status and changed listings are candidates. A final with no prior
+import fingerprint is verified once. The job records the listing fingerprint and imported row count in
+`RAWDATA/state-imports` only after the loader succeeds. A changed count triggers a fresh load, including
+when only part of a final day remains. This cannot detect edits that preserve the number of rows.
+Deploy both repositories together. Old receipts without counts will cause one recheck per day. Deleting these files causes a recheck. A database gap always overrides a
+fingerprint. A revised final that does not change any listing metadata needs a manual refresh.
+
+Each run attempts up to 20 chamber-days **per state**, newest untried days first, reserving a quarter of
+the slots for the oldest retries and proof updates. Subsequent runs continue automatically. Use
+`STATE_BACKFILL_LIMIT=0` for an unlimited initial import on a host with enough time and disk space.
+`STATE_FIRST_YEAR` overrides the first year for NSW, SA and WA when testing a smaller range. For Chrome
+sources, set `BROWSER_PATH` if Ferrum cannot locate the executable.

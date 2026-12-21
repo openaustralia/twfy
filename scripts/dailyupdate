@@ -2,12 +2,15 @@
 # Jobs that need running daily, that aren't with urgency dependent on new stuff
 # from Hansard
 
-source consts
+cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
+source consts || exit 1
+status=0
 
 # Update links info
 # This loads the links with "mpinfoin.pl links" as well (so we're doing that twice)
-../../openaustralia-parser/bin/run parse-member-links.rb
+../../openaustralia-parser/bin/run parse-member-links.rb || status=1
 
+./stateupdate --daily act || status=1
 # Update MP info from Public Whip, FaxYourMP and other places
 #cd ~/parlparse/members
 #svn -q update
@@ -15,4 +18,6 @@ source consts
 # FIXME: Re-enable SSL verification by removing the setting of this environment variable
 # This was disabled because we were getting "Can't connect to theyvoteforyou.org.au:443 (certificate verify failed)"
 # on the server: https://github.com/openaustralia/openaustralia/issues/603#issuecomment-244642228
-PERL_LWP_SSL_VERIFY_HOSTNAME=0 ./mpinfoin.pl
+PERL_LWP_SSL_VERIFY_HOSTNAME=0 ./mpinfoin.pl || status=1
+
+exit "$status"
