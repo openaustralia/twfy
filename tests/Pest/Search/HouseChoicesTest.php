@@ -14,13 +14,13 @@ describe('HouseChoices', function () {
         });
 
         it('offers the loaded states by name', function () {
-            expect(array_column(HouseChoices::offered(true)->parliaments, 'key'))->toBe(['federal', 'act', 'nsw', 'nt', 'sa', 'vic']);
+            expect(array_column(HouseChoices::offered(true)->parliaments, 'key'))->toBe(['federal', 'act', 'nsw', 'nt', 'sa', 'vic', 'wa']);
         });
     });
 
     describe('majors()', function () {
         it('searches every house without a choice', function () {
-            expect(HouseChoices::offered(true)->majors([]))->toBe([1, 101, 901, 201, 202, 501, 401, 402, 301, 302]);
+            expect(HouseChoices::offered(true)->majors([]))->toBe([1, 101, 901, 201, 202, 501, 401, 402, 301, 302, 701, 702]);
         });
 
         it('searches the ACT parliament and its chamber filters', function () {
@@ -31,6 +31,13 @@ describe('HouseChoices', function () {
 
         it('does not offer a members-only parliament for debate search', function () {
             expect(HouseChoices::offered(true)->majors(['tas']))->toBe([]);
+        });
+
+        it('searches the WA parliament and its chamber filters', function () {
+            $choices = HouseChoices::offered(true);
+            expect($choices->majors(['wa']))->toBe([701, 702]);
+            expect($choices->majors(['wa-assembly']))->toBe([701]);
+            expect($choices->majors(['wa-council']))->toBe([702]);
         });
 
         it('searches a parliament', function () {

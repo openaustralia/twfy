@@ -9,6 +9,7 @@ use OpenAustralia\TWFY\Parliament\StateChamber;
 use OpenAustralia\TWFY\SaImport\SaChamber;
 use OpenAustralia\TWFY\TasImport\TasChamber;
 use OpenAustralia\TWFY\VicImport\VicChamber;
+use OpenAustralia\TWFY\WaImport\WaChamber;
 
 /**
  * The states and territories of Australia, in the order the State parliaments page lists them.
@@ -50,8 +51,7 @@ enum State: string {
      */
     public function houses(): array {
         return match ($this) {
-            self::NewSouthWales, self::Victoria, self::SouthAustralia, self::Tasmania => array_map(fn (StateChamber $chamber): string => $chamber->apiName(), $this->chambers()),
-            self::WesternAustralia => ['Legislative Assembly', 'Legislative Council'],
+            self::NewSouthWales, self::Victoria, self::WesternAustralia, self::SouthAustralia, self::Tasmania => array_map(fn (StateChamber $chamber): string => $chamber->apiName(), $this->chambers()),
             self::Queensland, self::AustralianCapitalTerritory, self::NorthernTerritory => ['Legislative Assembly'],
         };
     }
@@ -91,7 +91,7 @@ enum State: string {
     }
 
     /**
-     * The chambers whose debates and members are loaded, the lower house first.
+     * The chambers whose members or debates are loaded, the lower house first.
      *
      * @return list<\OpenAustralia\TWFY\Parliament\StateChamber>
      *   The chambers, or none for a parliament not loaded yet.
@@ -101,6 +101,7 @@ enum State: string {
             self::AustralianCapitalTerritory => ActChamber::cases(),
             self::NewSouthWales => NswChamber::cases(),
             self::Victoria => VicChamber::cases(),
+            self::WesternAustralia => WaChamber::cases(),
             self::SouthAustralia => SaChamber::cases(),
             self::NorthernTerritory => NtChamber::cases(),
             self::Tasmania => TasChamber::cases(),
@@ -139,6 +140,7 @@ enum State: string {
             self::AustralianCapitalTerritory => 10000000,
             self::NewSouthWales => 3000000,
             self::Victoria => 4000000,
+            self::WesternAustralia => 8000000,
             self::SouthAustralia => 5000000,
             self::NorthernTerritory => 6000000,
             self::Tasmania => 9000000,
@@ -183,6 +185,7 @@ enum State: string {
             self::AustralianCapitalTerritory => 'ACT Legislative Assembly',
             self::NewSouthWales => 'NSW Parliament',
             self::Victoria => 'Parliament of Victoria',
+            self::WesternAustralia => 'Parliament of Western Australia',
             self::SouthAustralia => 'Parliament of South Australia',
             self::NorthernTerritory => 'Legislative Assembly of the Northern Territory',
             self::Tasmania => 'Parliament of Tasmania',
@@ -194,10 +197,15 @@ enum State: string {
      * The address of a member's page on the parliament's website, which numbers members as its Hansard does.
      */
     public function parliamentUrl(int $stateId): ?string {
+        // These early WA officeholders have local IDs without a Biographical Register page.
+        if ($this === self::WesternAustralia && $stateId >= 900010 && $stateId <= 900450) {
+            return null;
+        }
         return match ($this) {
             self::NewSouthWales => 'https://www.parliament.nsw.gov.au/members/Pages/member-details.aspx?pk=' . $stateId,
             // The site answers a member's number by sending them on to their page.
             self::Victoria => 'https://www.parliament.vic.gov.au/members/' . $stateId,
+            self::WesternAustralia => 'https://www.parliament.wa.gov.au/parliament/library/mphistoricaldata.nsf/viewMemberFMID/' . $stateId . '?OpenDocument',
             self::SouthAustralia => 'https://www.parliament.sa.gov.au/Search/Member?type=member&id=' . $stateId,
             default => null,
         };

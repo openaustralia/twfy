@@ -66,6 +66,10 @@ class StateMembersCsv {
             }
             $memberIds[$memberId] = $line;
             $id = $this->id($row[$this->idColumn], $where);
+            if (!StateMembers::validStateId($this->state, $id)) {
+                $rule = $this->state === State::WesternAustralia ? 'below a million and end in zero' : 'below 100000';
+                throw new StateImportException("$where: {$this->idColumn} $id must be positive and $rule");
+            }
             [$lowest, $highest] = StateMembers::memberIdRange($this->state, $id);
             if ($memberId < $lowest || $memberId > $highest) {
                 throw new StateImportException("$where: member id $memberId is not $lowest to $highest, the ids for {$this->idColumn} $id");
