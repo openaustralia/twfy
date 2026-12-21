@@ -13,7 +13,7 @@ use OpenAustralia\TWFY\Enums\HansardType;
 use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\NtImport\NtChamber;
-use OpenAustralia\TWFY\NtImport\NtDayLoader;
+use OpenAustralia\TWFY\States\PdfDayLoader;
 use OpenAustralia\TWFY\States\StateMembers;
 use OpenAustralia\TWFY\States\StateStint;
 use OpenAustralia\TWFY\XmlImport\HansardRowWriter;
@@ -58,7 +58,7 @@ function nt_loader_save_day(string $directory, string $xml, bool $draft = false)
 
 beforeEach(function () {
     $this->directory = sys_get_temp_dir() . '/nt-loader-spec-' . uniqid();
-    $this->loader = new NtDayLoader(new HansardRowWriter(new Messages(true), true));
+    $this->loader = new PdfDayLoader(new HansardRowWriter(new Messages(true), true), NtChamber::LegislativeAssembly);
     $this->items = fn () => Hansard::onDay(NtChamber::LegislativeAssembly->major(), NT_LOADER_DATE)->orderBy('hpos')->get();
     $this->memberId = StateMembers::memberId(State::NorthernTerritory, 9, NtChamber::LegislativeAssembly);
     (new StateMembers(State::NorthernTerritory))->save(new StateStint($this->memberId, 9, NtChamber::LegislativeAssembly, '', 'Sam', 'Sample', 'Northpoint', 'Sample Party', '2024-08-24', 'general_election', null, 'still_in_office'));
@@ -68,7 +68,7 @@ afterEach(function () {
     File::deleteDirectory($this->directory);
 });
 
-describe('NtDayLoader::load()', function () {
+describe('PdfDayLoader::load()', function () {
     describe('with a day not loaded before', function () {
         beforeEach(function () {
             nt_loader_save_day($this->directory, nt_loader_day());
