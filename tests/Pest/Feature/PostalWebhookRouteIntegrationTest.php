@@ -3,7 +3,7 @@
 /**
  * @file
  * Postal's delivery webhooks at /postal/event, through Laravel's routes. Postal/WebhookIntegrationTest covers what the
- * handler does with an event; these check the route hands it the request. Fakes Postal's key set address as down.
+ * handler does with an event; these check the route hands it the request. Fakes Postal's key set address, as down unless a spec publishes a key.
  */
 
 require_once __DIR__ . '/../../bootstrap.php';
@@ -12,6 +12,7 @@ require_once __DIR__ . '/../Support/PostalFixtures.php';
 
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
+use OpenAustralia\TWFY\EmailSuppressions;
 use Symfony\Component\HttpFoundation\Response;
 
 uses(TransactionalTestCase::class);
@@ -19,8 +20,8 @@ uses(TransactionalTestCase::class);
 /**
  * The answer to a request to /postal/event.
  */
-function postal_event(string $method, array $headers = []): Response {
-    return twfy_laravel()->make(Kernel::class)->handle(Request::create('/postal/event', $method, [], [], [], $headers, '{"event":"MessageSent"}'));
+function postal_event(string $method, array $headers = [], string $body = '{"event":"MessageSent"}'): Response {
+    return twfy_laravel()->make(Kernel::class)->handle(Request::create('/postal/event', $method, [], [], [], $headers, $body));
 }
 
 beforeEach(function () {
@@ -50,6 +51,22 @@ describe('POST /postal/event', function () {
 
     it('sets no cookie', function () {
         expect(postal_event('POST')->headers->getCookies())->toBe([]);
+    });
+});
+
+describe('POST /postal/event with Postal\'s signature', function () {
+    beforeEach(function () {
+        PostalFixtures::publish([PostalFixtures::key()['jwk']]);
+        $body = PostalFixtures::failed();
+        $this->response = postal_event('POST', ['HTTP_X_POSTAL_SIGNATURE_256' => PostalFixtures::sign($body)], $body);
+    });
+
+    it('answers 200', function () {
+        expect($this->response->getStatusCode())->toBe(200);
+    });
+
+    it('suppresses the recipient', function () {
+        expect(EmailSuppressions::isSuppressed('alice@example.invalid'))->toBeTrue();
     });
 });
 
