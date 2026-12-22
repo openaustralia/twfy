@@ -34,7 +34,7 @@ class UserPagesController {
         if ($request->query('forget') === 't') {
             return $visitor->forgetElectorate(redirect()->to(route('user.changepc') . '/'));
         }
-        return view('members.lookup', ['page' => 'userchangepc', 'error' => null, 'postcode' => '']);
+        return view('members.lookup', ['page' => 'userchangepc', 'heading' => 'Change your postcode', 'error' => null, 'postcode' => '']);
     }
 
     /**

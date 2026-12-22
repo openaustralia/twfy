@@ -1,10 +1,9 @@
 @extends('layout.legacy')
 
 @section('content')
-<div class="px-4 pb-12 pt-6 md:px-8">
-@if ($error)
-<p class="!mx-0 font-semibold !text-red-700" role="alert">{{ $error }}</p>
-@endif
+<x-page>
+<h1 class="!m-0 !mb-2 !block !p-0 text-[clamp(28px,4vw,36px)] font-bold !leading-tight text-slate-900">{{ $heading ?? 'Find your Representative' }}</h1>
+<p class="!m-0 !mb-6 max-w-[640px] text-lg leading-relaxed text-slate-600">Enter your postcode to find who represents you in parliament.</p>
 @include('members.postcode-form')
-</div>
+</x-page>
 @endsection
