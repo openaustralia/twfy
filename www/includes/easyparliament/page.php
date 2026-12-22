@@ -1267,10 +1267,7 @@ class PAGE {
             '<a href="https://software.openaustralia.org">Source code</a>',
         ];
 
-        // get_plates_engine() (utility.php): shared with whatever page-specific
-        // template also renders Plates views this request, rather than a second,
-        // identically-configured Engine just for the footer.
-        echo get_plates_engine()->render('layout/footer', ['helpLinks' => $help_links, 'devLinks' => $dev_links]);
+        echo twfy_laravel()->make('view')->make('layout.footer', ['helpLinks' => $help_links, 'devLinks' => $dev_links])->render();
         ?>
 
             </div> <!-- end #content -->

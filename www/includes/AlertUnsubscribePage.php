@@ -22,7 +22,7 @@ class AlertUnsubscribePage {
      *
      * @return array
      *   Keys status (HTTP response code), page (the metadata.php page name),
-     *   template (a Plates view) and data (what the view needs).
+     *   template (a Blade view) and data (what the view needs).
      */
     public static function handle(string $method, mixed $token, \ALERT $alert): array {
         if ($method === 'POST') {
@@ -32,7 +32,7 @@ class AlertUnsubscribePage {
             return [
                 'status' => 200,
                 'page' => 'alertunsubscribesucceeded',
-                'template' => 'alert/unsubscribe-succeeded',
+                'template' => 'alert.unsubscribe-succeeded',
                 'data' => ['signUpUrl' => WEBPATH . 'alert/'],
             ];
         }
@@ -43,7 +43,7 @@ class AlertUnsubscribePage {
         return [
             'status' => 200,
             'page' => 'alertunsubscribeconfirm',
-            'template' => 'alert/unsubscribe-confirm',
+            'template' => 'alert.unsubscribe-confirm',
             'data' => [
                 'actionUrl' => WEBPATH . 'alert/unsubscribe/?t=' . urlencode($token),
                 'signUpUrl' => WEBPATH . 'alert/',
@@ -58,7 +58,7 @@ class AlertUnsubscribePage {
         return [
             'status' => 400,
             'page' => 'alertunsubscribefailed',
-            'template' => 'alert/unsubscribe-failed',
+            'template' => 'alert.unsubscribe-failed',
             'data' => ['contactEmail' => CONTACTEMAIL],
         ];
     }
