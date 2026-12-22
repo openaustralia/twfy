@@ -476,11 +476,6 @@ class Metadata {
             'track' => true,
             'url' => 'mp/'
         ],
-        'emailfriend' => [
-            'title' => 'Send this page to a friend',
-            'track' => true,
-            'url' => 'email/'
-        ],
         // The directory MPs' RSS feeds are stored in.
         'mps' => [
             'menu' => [
