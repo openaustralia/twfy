@@ -254,7 +254,7 @@ class SEARCHENGINE {
         $speaker = [];
         foreach ($this->prefixed as $items) {
             if ($items[0] == 'speaker') {
-                $speaker[] = Member::query()->where('person_id', $items[1])->orderByDesc('entered_house')->first()?->full_name;
+                $speaker[] = Member::latestForPerson((int) $items[1])?->full_name;
             } elseif ($items[0] == 'major') {
                 if (isset($hansardmajors[$items[1]]['title'])) {
                     $major[] = $hansardmajors[$items[1]]['title'];

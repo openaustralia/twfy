@@ -85,10 +85,7 @@ class SearchController {
      * The person searched for, by their latest term.
      */
     private function person(SearchRequest $request): ?Member {
-        if ($request->person() === null) {
-            return null;
-        }
-        return Member::query()->where('person_id', $request->person())->orderByDesc('entered_house')->first();
+        return $request->person() === null ? null : Member::latestForPerson($request->person());
     }
 
     /**
