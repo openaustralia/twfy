@@ -168,10 +168,8 @@ $avatar = function (\OpenAustralia\TWFY\Models\Member $member, string $size): st
 @if ($person)
 <input type="hidden" name="pid" value="{{ $person->person_id }}">
 @endif
-@if ($order === 'person')
-<input type="hidden" name="o" value="p">
-@elseif ($order === 'relevance')
-<input type="hidden" name="o" value="r">
+@if (\OpenAustralia\TWFY\Http\Requests\SearchRequest::ORDERS[$order])
+<input type="hidden" name="o" value="{{ \OpenAustralia\TWFY\Http\Requests\SearchRequest::ORDERS[$order] }}">
 @endif
 @foreach ($filters as $name => $value)
 <input type="hidden" name="{{ $name }}" value="{{ $value }}">
