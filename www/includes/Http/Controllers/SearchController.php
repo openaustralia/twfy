@@ -4,6 +4,7 @@ namespace OpenAustralia\TWFY\Http\Controllers;
 
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Http\Requests\SearchRequest;
 use OpenAustralia\TWFY\Models\Glossary;
@@ -61,6 +62,39 @@ class SearchController {
             'pageNumber' => $request->page(),
             'perPage' => SearchResults::PER_PAGE,
         ] + $this->matches($words, $request->page(), $states));
+    }
+
+    /**
+     * A search's results as an RSS feed, newest first unless ?o=r. Feed searches aren't logged.
+     */
+    public function feed(SearchRequest $request): Response {
+        abort_if($request->searchString() === '', 404);
+
+        $choices = HouseChoices::offered(UserFeatures::enabledForCurrentUser(UserFeatures::STATE_PARLIAMENTS));
+        $engine = new \SEARCHENGINE($request->searchString());
+        $engine->majors = $choices->majors($choices->known($request->chosen()));
+        $available = defined('XAPIANDB') && XAPIANDB;
+        $short = $available ? $engine->query_description_short() : $request->words();
+        $results = $available
+            ? SearchResults::find($engine, $choices, $request->page(), $request->order(), $request->words(), $request->perPage(), false)
+            : null;
+        $query = $request->getQueryString();
+
+        $xml = view('search.feed', [
+            'short' => $short,
+            'link' => url('/search/') . ($query ? '?' . $query : ''),
+            'total' => $results?->total ?? 0,
+            'start' => ($request->page() - 1) * $request->perPage() + 1,
+            'perPage' => $request->perPage(),
+            'items' => ($results?->items ?? collect())->map(fn (array $result): array => [
+                'title' => $result['title'] . ' (' . $result['date']->format(SHORTDATEFORMAT) . ')',
+                'link' => url($result['url']),
+                'description' => ($result['speaker'] ? $result['speaker']->full_name . ': ' : '')
+                    . str_replace(['<span class="hi">', '</span>'], ['<b>', '</b>'], $result['extract']),
+            ]),
+        ])->render();
+
+        return response($xml, 200, ['Content-Type' => 'application/rss+xml; charset=UTF-8']);
     }
 
     /**

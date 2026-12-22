@@ -70,6 +70,14 @@ class SearchRequest extends FormRequest {
     }
 
     /**
+     * How many results a feed's page has, from ?n=: 20 unless given, and at most 1,000.
+     */
+    public function perPage(): int {
+        $n = (string) $this->query('n', '');
+        return ctype_digit($n) && (int) $n > 0 ? min((int) $n, 1000) : 20;
+    }
+
+    /**
      * The order of the results: "relevance" for ?o=r, otherwise "date", newest first.
      */
     public function order(): string {
