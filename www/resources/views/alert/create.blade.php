@@ -44,8 +44,8 @@ Email me when
 @else
 <div>
 <label for="pid" class="block text-base font-bold text-slate-900">Person</label>
-<p class="!m-0 !mt-1 text-sm text-slate-600">Leave this as anyone to be alerted about a word or phrase whoever says it.</p>
-<select id="pid" name="pid" class="mt-2 box-border block min-h-[44px] w-full max-w-[480px] rounded border border-solid border-slate-500 bg-white px-3 py-2.5 text-base text-slate-900">
+<p id="pid-hint" class="!m-0 !mt-1 text-sm text-slate-600">Leave this as anyone to be alerted about a word or phrase whoever says it.</p>
+<select id="pid" name="pid" autocomplete="off" class="mt-2 box-border block min-h-[44px] w-full max-w-[480px] rounded border border-solid border-slate-500 bg-white px-3 py-2.5 text-base text-slate-900">
 <option value="">Any Representative or Senator</option>
 @foreach (['Representatives' => $representatives, 'Senators' => $senators] as $label => $members)
 <optgroup label="{{ $label }}">
@@ -55,6 +55,151 @@ Email me when
 </optgroup>
 @endforeach
 </select>
+<div id="pid-combobox" hidden class="relative mt-2 max-w-[480px]">
+<input id="pid-search" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pid-options" aria-describedby="pid-hint" autocomplete="off" spellcheck="false" class="box-border block min-h-[44px] w-full rounded border border-solid border-slate-500 bg-white px-3 py-2.5 text-base text-slate-900">
+<ul id="pid-options" role="listbox" aria-label="People" hidden class="absolute left-0 right-0 z-10 !m-0 !mt-1 max-h-[22rem] list-none overflow-y-auto rounded border border-solid border-slate-300 bg-white !p-1 shadow-lg"></ul>
+</div>
+<p id="pid-error" hidden class="!m-0 !mt-2 text-sm font-semibold text-rose-800"></p>
+<p id="pid-status" aria-live="polite" class="sr-only"></p>
+<script type="application/json" id="pid-people">@json($people)</script>
+<script>
+(function () {
+  var menu = document.getElementById('pid');
+  var select = document.createElement('input');
+  var box = document.getElementById('pid-combobox');
+  var input = document.getElementById('pid-search');
+  var list = document.getElementById('pid-options');
+  var status = document.getElementById('pid-status');
+  var error = document.getElementById('pid-error');
+  var people = JSON.parse(document.getElementById('pid-people').textContent);
+  var matches = [];
+  var active = -1;
+  var fold = function (text) { return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
+  people.forEach(function (person) { person.key = fold(person.name + ' ' + person.place); });
+
+  select.type = 'hidden';
+  select.name = 'pid';
+  var picked = menu.querySelector('option[selected]');
+  select.value = picked ? picked.value : '';
+  menu.replaceWith(select);
+  input.id = 'pid';
+  box.hidden = false;
+  document.getElementById('pid-hint').textContent = 'Type 3 or more letters of their name or electorate, or leave this empty to be alerted about a word or phrase whoever says it.';
+  var chosen = people.find(function (person) { return String(person.id) === select.value; });
+  input.value = chosen ? chosen.name : '';
+
+  function close() {
+    list.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+    active = -1;
+  }
+
+  function highlight(index) {
+    active = index;
+    Array.prototype.forEach.call(list.children, function (item, i) {
+      item.setAttribute('aria-selected', i === index ? 'true' : 'false');
+      item.classList.toggle('bg-teal-50', i === index);
+    });
+    if (index < 0) { input.removeAttribute('aria-activedescendant'); return; }
+    input.setAttribute('aria-activedescendant', list.children[index].id);
+    list.children[index].scrollIntoView({ block: 'nearest' });
+  }
+
+  function choose(person) {
+    select.value = String(person.id);
+    input.value = person.name;
+    error.hidden = true;
+    status.textContent = person.name + ' chosen';
+    close();
+  }
+
+  function option(person, index) {
+    var item = document.createElement('li');
+    item.id = 'pid-option-' + index;
+    item.setAttribute('role', 'option');
+    item.setAttribute('aria-selected', 'false');
+    item.className = '!m-0 flex cursor-pointer items-center gap-3 rounded px-2 py-2 hover:bg-teal-50';
+    var face;
+    if (person.photo) {
+      face = document.createElement('img');
+      face.src = person.photo;
+      face.alt = '';
+      face.width = 40;
+      face.height = 40;
+      face.loading = 'lazy';
+      face.className = 'h-10 w-10 flex-none rounded-full bg-slate-200 object-cover object-top';
+    } else {
+      face = document.createElement('span');
+      face.setAttribute('aria-hidden', 'true');
+      face.textContent = person.initials;
+      face.className = 'inline-flex h-10 w-10 flex-none items-center justify-center rounded-full bg-slate-600 text-sm font-bold text-white';
+    }
+    var text = document.createElement('span');
+    text.className = 'flex min-w-0 flex-col';
+    var name = document.createElement('span');
+    name.className = 'font-semibold text-slate-900';
+    name.textContent = person.name;
+    var where = document.createElement('span');
+    where.className = 'text-sm text-slate-600';
+    where.textContent = person.house + ', ' + person.place;
+    text.append(name, where);
+    item.append(face, text);
+    item.addEventListener('mousedown', function (event) { event.preventDefault(); });
+    item.addEventListener('click', function () { choose(person); });
+    return item;
+  }
+
+  function search() {
+    var query = fold(input.value.trim());
+    list.replaceChildren();
+    if (query.length < 3) { matches = []; status.textContent = ''; close(); return; }
+    var starts = new RegExp('(^|[\\s\'-])' + query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    matches = people.filter(function (person) { return person.key.indexOf(query) !== -1; });
+    matches.sort(function (a, b) { return starts.test(b.key) - starts.test(a.key); });
+    matches = matches.slice(0, 8);
+    if (matches.length === 0) {
+      var none = document.createElement('li');
+      none.className = '!m-0 px-2 py-2 text-sm text-slate-600';
+      none.textContent = 'No current Representative or Senator matches';
+      list.append(none);
+    } else {
+      matches.forEach(function (person, index) { list.append(option(person, index)); });
+    }
+    status.textContent = matches.length === 1 ? '1 person found' : matches.length + ' people found';
+    list.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    highlight(-1);
+  }
+
+  input.addEventListener('input', function () { select.value = ''; error.hidden = true; search(); });
+  input.addEventListener('blur', close);
+  input.addEventListener('keydown', function (event) {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (list.hidden) { search(); }
+      if (matches.length === 0) { return; }
+      var step = event.key === 'ArrowDown' ? 1 : -1;
+      highlight((active + step + matches.length) % matches.length);
+    } else if (event.key === 'Enter' && !list.hidden && active >= 0) {
+      event.preventDefault();
+      choose(matches[active]);
+    } else if (event.key === 'Escape' && !list.hidden) {
+      event.preventDefault();
+      close();
+    }
+  });
+  input.form.addEventListener('submit', function (event) {
+    if (input.value.trim() !== '' && select.value === '') {
+      event.preventDefault();
+      error.textContent = 'Please choose a person from the list, or clear this box.';
+      error.hidden = false;
+      input.setAttribute('aria-describedby', 'pid-hint pid-error');
+      input.focus();
+    }
+  });
+})();
+</script>
 </div>
 <x-account.field name="keyword" label="Word or phrase" :value="old('keyword', $keyword)" maxlength="255" hint="Alerts use the same rules as search. Enter one topic per alert." />
 @endif

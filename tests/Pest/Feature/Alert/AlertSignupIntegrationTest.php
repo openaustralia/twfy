@@ -54,6 +54,10 @@ describe('GET /alert/', function () {
         expect(AccountRequests::send('GET', '/alert/', [], $this->visitor)->getContent())->toContain('action="/alert/"');
     });
 
+    it('gives the autocomplete the person', function () {
+        expect(AccountRequests::send('GET', '/alert/', [], $this->visitor)->getContent())->toContain('"name":"Robin Alertsignup"');
+    });
+
     describe('with only=1 and a person', function () {
         it('asks to confirm', function () {
             expect(AccountRequests::send('GET', '/alert/?only=1&pid=97301', [], $this->visitor)->getContent())->toContain('<strong>Robin Alertsignup</strong> speaks.');

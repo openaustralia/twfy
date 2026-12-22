@@ -31,6 +31,9 @@ class AlertController {
         $person = ctype_digit($pid) ? $this->latestTerm((int) $pid) : null;
         $keyword = trim(strip_tags((string) $request->query('keyword', '')));
 
+        $representatives = $this->sitting(House::Representatives);
+        $senators = $this->sitting(House::Senate);
+
         return view('alert.create', [
             'page' => 'alert',
             'signedIn' => $request->user() !== null,
@@ -38,8 +41,9 @@ class AlertController {
             'person' => $person,
             'keyword' => $keyword,
             'recommended' => $request->query('r') === '1',
-            'representatives' => $this->sitting(House::Representatives),
-            'senators' => $this->sitting(House::Senate),
+            'representatives' => $representatives,
+            'senators' => $senators,
+            'people' => $this->choices($representatives, House::Representatives)->concat($this->choices($senators, House::Senate))->all(),
         ]);
     }
 
@@ -83,6 +87,28 @@ class AlertController {
             $keyword !== '' => "'$keyword' is mentioned",
             default => null,
         };
+    }
+
+    /**
+     * What the person autocomplete shows for each member of a house.
+     *
+     * @param \Illuminate\Support\Collection<int, \OpenAustralia\TWFY\Models\Member> $members
+     *   Their terms.
+     * @param \OpenAustralia\TWFY\Enums\House $house
+     *   The house they sit in.
+     *
+     * @return \Illuminate\Support\Collection<int, array<string, int|string|null>>
+     *   One entry a person.
+     */
+    private function choices(Collection $members, House $house): Collection {
+        return $members->map(fn (Member $member): array => [
+            'id' => $member->person_id,
+            'name' => $member->full_name,
+            'place' => $member->display_constituency,
+            'house' => $house->title(),
+            'photo' => $member->avatar_url,
+            'initials' => $member->initials,
+        ]);
     }
 
     /**
