@@ -19,8 +19,6 @@
  * add($details, $confirmation_email)    Add a new alert to the DB.
  * send_confirmation_email($details)    Done after add()ing the alert.
  * email_exists($email)            Checks if an alert exists with a certain email address.
- * confirm($token)                Confirm a new alert in the DB
- * delete($token)                Remove an existing alert from the DB
  * id_exists()                Checks if an alert_id is valid.
  *
  * Accessor functions for each object variable (eg, alert_id()  ).
@@ -39,30 +37,6 @@ use Illuminate\Database\Capsule\Manager as DB;
 use Illuminate\Database\QueryException;
 use OpenAustralia\TWFY\EmailDomains\DomainChecks;
 use OpenAustralia\TWFY\Models\Alert as AlertModel;
-
-/**
- *
- */
-function alert_confirmation_advert($details) {
-    if ($details['pid']) {
-        $advert_shown = 'twfy-alert-word';
-        ?>
-        <p>Did you know that OpenAustralia can also email you when a certain word or phrases is mentioned in parliament? For
-            example, it could mail you when your town is mentioned, or an issue you care about. Don't rely on the newspapers to
-            keep you informed about your interests - find out what's happening straight from the horse's mouth.
-            <a href="<?php echo WEBPATH ?>alert/"><strong>Sign up for an email alert</strong></a>
-        </p>
-    <?php } else {
-        $advert_shown = 'twfy-alert-person';
-        ?>
-        <p>Did you know that OpenAustralia can also email you when a certain representative contributes in parliament? Don't
-            rely on the newspapers to keep you informed about someone you're interested in - find out what's happening straight
-            from the horse's mouth.
-            <a href="<?php echo WEBPATH ?>alert/"><strong>Sign up for an email alert</strong></a>
-        </p>
-    <?php }
-    return $advert_shown;
-}
 
 /**
  *
@@ -292,143 +266,11 @@ class ALERT {
     }
 
     /**
-     * FUNCTION: confirm.
-     */
-    public function confirm($token) {
-        // The user has clicked the link in their confirmation email
-        // and the confirm page has passed the token from the URL to here.
-        // If all goes well the alert will be confirmed.
-        // The alert will be active when scripts run each day to send the actual emails.
-
-        // Split the token into its parts.
-        if (strstr($token, '::')) {
-            $arg = '::';
-        } else {
-            $arg = '-';
-        }
-        $token_parts = explode($arg, $token);
-        if (count($token_parts) != 2) {
-            return false;
-        }
-        [$alert_id, $registrationtoken] = $token_parts;
-
-        if (!is_numeric($alert_id) || $registrationtoken == '') {
-            return false;
-        }
-
-        $alert = AlertModel::where('alert_id', $alert_id)
-          ->where('registrationtoken', $registrationtoken)
-          ->first();
-        if ($alert === null) {
-            // Couldn't find this alert in the DB. Maybe the token was
-            // wrong or incomplete?
-            return false;
-        }
-
-        $this->criteria = $alert->criteria;
-        $this->email = $alert->email;
-
-        $alert->confirmed = true;
-        $alert->deleted = false;
-        $alert->save();
-
-        $this->confirmed = true;
-        return true;
-    }
-
-    /**
-     * FUNCTION:  delete.
-     */
-    public function delete($token) {
-        // The user has clicked the link in their delete confirmation email
-        // and the deletion page has passed the token from the URL to here.
-        // If all goes well the alert will be flagged as deleted.
-
-        // Split the token into its parts.
-        if (strstr($token, '::')) {
-            $arg = '::';
-        } else {
-            $arg = '-';
-        }
-        $bits = explode($arg, $token);
-        if (count($bits) < 2) {
-            return false;
-        }
-        [$alert_id, $registrationtoken] = $bits;
-
-        if (!is_numeric($alert_id) || $registrationtoken == '') {
-            return false;
-        }
-
-        $alert = AlertModel::where('alert_id', $alert_id)
-          ->where('registrationtoken', $registrationtoken)
-          ->first();
-        if ($alert === null) {
-            // Couldn't find this alert in the DB. Maybe the token was
-            // wrong or incomplete?
-            return false;
-        }
-
-        $alert->deleted = true;
-        if (!$alert->save()) {
-            // Couldn't delete this alert in the DB.
-            return false;
-        }
-
-        $this->deleted = true;
-        return true;
-    }
-
-    /**
      * The https link that one-click unsubscribe uses, authorised by the
      * registration token of one of an address's alerts.
      */
     public static function unsubscribe_url(int|string $alert_id, string $registrationtoken): string {
         return 'https://' . DOMAIN . WEBPATH . 'alert/unsubscribe/?t=' . $alert_id . '-' . $registrationtoken;
-    }
-
-    /**
-     * The address of the alert a token belongs to, or null if the token
-     * doesn't match an alert. Changes nothing.
-     */
-    public function email_for_token(mixed $token): ?string {
-        // get_http_var() hands back an array for ?t[]=x.
-        if (!is_string($token)) {
-            return null;
-        }
-        $bits = explode(strstr($token, '::') ? '::' : '-', $token);
-        if (count($bits) < 2 || !is_numeric($bits[0]) || $bits[1] == '') {
-            return null;
-        }
-
-        return AlertModel::where('alert_id', $bits[0])
-          ->where('registrationtoken', $bits[1])
-          ->value('email');
-    }
-
-    /**
-     * Remove every alert at an address, authorised by the token of one of
-     * them, so no login is needed. Each goes through delete(), the same
-     * deletion as the link at the foot of an alert.
-     *
-     * @return int|false
-     *   How many alerts were removed (0 if they were already gone), or false
-     *   if the token doesn't match an alert.
-     */
-    public function delete_all_at_address(mixed $token): int|false {
-        $email = $this->email_for_token($token);
-        if ($email === null) {
-            return false;
-        }
-
-        $alerts = AlertModel::where('email', $email)->where('deleted', false)->get();
-        $removed = 0;
-        foreach ($alerts as $alert) {
-            if ($this->delete($alert->alert_id . '-' . $alert->registrationtoken)) {
-                $removed++;
-            }
-        }
-        return $removed;
     }
 
     /**
