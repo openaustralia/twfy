@@ -183,6 +183,10 @@ describe('GET /states', function () {
             expect(($this->page)())->toContain('href="http://localhost/states/act/assembly/members"');
         });
 
+        it('links the Northern Territory\'s house', function () {
+            expect(($this->page)())->toContain('href="http://localhost/states/nt/assembly/members"');
+        });
+
         it('colours each card in its state\'s colours', function () {
             $page = ($this->page)();
 
@@ -209,7 +213,7 @@ describe('GET /states', function () {
         });
 
         it('disables debates where unavailable', function () {
-            expect(substr_count(($this->page)(), 'aria-disabled="true">Debates<'))->toBe(6);
+            expect(substr_count(($this->page)(), 'aria-disabled="true">Debates<'))->toBe(5);
         });
 
         it('marks Tasmania as blocked', function () {
@@ -223,6 +227,14 @@ describe('GET /states', function () {
 
         it('says why Tasmania is blocked', function () {
             expect(($this->page)())->toContain('Debates blocked by robots.txt and by publishing only in PDF.');
+        });
+
+        it('marks the Northern Territory manual only', function () {
+            expect(($this->page)())->toContain('popovertarget="manual-nt"');
+        });
+
+        it('says why it is manual only', function () {
+            expect(($this->page)())->toContain('match each speaker by name');
         });
     });
 });
@@ -255,7 +267,7 @@ describe('GET /states/nsw/members/{nswId}', function () {
         });
 
         it('is as wide as the federal profile', function () {
-            expect(($this->page)())->toContain('mx-auto w-full max-w-[1280px]');
+            expect(($this->page)())->toContain('mx-auto box-border w-full max-w-[1280px]');
         });
 
         it('asks for donations in a box', function () {
@@ -443,7 +455,7 @@ describe('GET /states/nsw/{chamber}/members', function () {
         });
 
         it('is as wide as the federal list', function () {
-            expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->toContain('mx-auto w-full max-w-[1280px]');
+            expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->toContain('mx-auto box-border w-full max-w-[1280px]');
         });
 
         it('uses New South Wales\' colours', function () {
@@ -845,6 +857,56 @@ describe('the ACT\'s pages', function () {
 
     it('link no Assembly page for a member', function () {
         expect(MemberPageStubs::get('/states/act/members/900')->getContent())->not->toContain('web page for Cara Capital');
+    });
+});
+
+describe('the Northern Territory\'s pages', function () {
+    beforeEach(function () {
+        Member::create([
+            'member_id' => 6009001,
+            'house' => 9,
+            'title' => '',
+            'first_name' => 'Tess',
+            'last_name' => 'Territory',
+            'constituency' => 'Exampletown',
+            'entered_house' => '2024-08-24',
+            'left_house' => '9999-12-31',
+            'left_reason' => 'still_in_office',
+            'person_id' => 6000900,
+        ]);
+        MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
+    });
+
+    it('ask for profiles on a member page', function () {
+        expect(MemberPageStubs::get('/states/nt/members/900')->getContent())->toContain('Are you from the Northern Territory?');
+    });
+
+    it('ask for profiles on the members list', function () {
+        expect(MemberPageStubs::get('/states/nt/assembly/members')->getContent())->toContain('Are you from the Northern Territory?');
+    });
+
+    it('are the only ones that ask', function () {
+        expect(MemberPageStubs::get('/states/nsw/members/4000')->getContent())->not->toContain('Are you from the Northern Territory?');
+    });
+
+    it('mark a member page manual only', function () {
+        expect(MemberPageStubs::get('/states/nt/members/900')->getContent())->toContain('popovertarget="manual-nt"');
+    });
+
+    it('say why on a member page', function () {
+        expect(MemberPageStubs::get('/states/nt/members/900')->getContent())->toContain('<strong>Manual only.</strong>');
+    });
+
+    it('mark the debates manual only', function () {
+        expect(MemberPageStubs::get('/states/nt/debates')->getContent())->toContain('popovertarget="manual-nt"');
+    });
+
+    it('say why on the debates', function () {
+        expect(MemberPageStubs::get('/states/nt/debates')->getContent())->toContain('<strong>Manual only.</strong>');
+    });
+
+    it('are the only manual ones', function () {
+        expect(MemberPageStubs::get('/states/nsw/debates')->getContent())->not->toContain('Manual only');
     });
 });
 
