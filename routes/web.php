@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Http\Controllers\AccountAlertController;
+use OpenAustralia\TWFY\Http\Controllers\AlertController;
 use OpenAustralia\TWFY\Http\Controllers\AccountController;
 use OpenAustralia\TWFY\Http\Controllers\EmailChangeController;
 use OpenAustralia\TWFY\Http\Controllers\FederalDebatesController;
@@ -95,6 +96,11 @@ Route::withoutMiddleware('web')->group(function (): void {
     Route::view('/houserules/{file?}', 'help.houserules', ['page' => 'houserules'])->where('file', 'index\.php')->name('houserules');
     Route::view('/privacy/{file?}', 'help.privacy', ['page' => 'privacy'])->where('file', 'index\.php')->name('privacy');
 });
+
+// Asking for an email alert. The form needs the web group's session for its CSRF token. alert/index.php includes
+// laravel.php, so these need no Apache rule. Posting sends a confirmation email, so it is rate limited.
+Route::get('/alert/{file?}', [AlertController::class, 'create'])->where('file', 'index\.php')->name('alert.create');
+Route::post('/alert/{file?}', [AlertController::class, 'store'])->where('file', 'index\.php')->middleware('throttle:10,1')->name('alert.store');
 
 // Someone's own details and alerts. Only they can see them, and nobody's details are public.
 Route::middleware('auth')->prefix('account')->name('account.')->group(function (): void {

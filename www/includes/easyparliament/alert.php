@@ -41,46 +41,6 @@ use OpenAustralia\TWFY\EmailDomains\DomainChecks;
 use OpenAustralia\TWFY\Models\Alert as AlertModel;
 
 /**
- * CLASS:  ALERT.
- */
-function suggest_alerts($email, $criteria, $maxresults) {
-
-    // Speaker only.
-    if (stripos($criteria, "speaker:") == 0) {
-        // Find emails who follow this speaker
-        // find the speakers followed by those email
-        // return their most frequently followed speakers, not followed by the searcher.
-        // Emails which have the provided criteria/pid.
-        $followers = AlertModel::where('criteria', 'like', "%$criteria%")->select('email');
-        // Any alert of this emailer (already following).
-        $already_following = AlertModel::where('email', $email)->select('criteria');
-        $suggestions = AlertModel::countedByCriteria()
-          ->whereIn('email', $followers)
-          // Filter in simple speaker alerts 'speaker:nnnnn'.
-          ->whereRaw('LENGTH(criteria) = 13')
-          ->speakerAlerts()
-          ->whereNotIn('criteria', $already_following)
-          ->get();
-        // If something was returned.
-        if ($suggestions->isNotEmpty()) {
-            print "<p>You may also be interested in being alerted when these people speak too.</p>";
-        }
-
-        // Iterate through results, capped.
-        foreach ($suggestions->take($maxresults) as $suggestion) {
-            // Ignore suggestion where only one other has an alert for.
-            if ($suggestion->c > 1) {
-                // Extract members PID.
-                $pid = substr($suggestion->criteria, -5);
-                $member = new MEMBER(['person_id' => $pid]);
-                print '<p><a href="' . WEBPATH . 'alert/?r=1&only=1&amp;pid=' . $member->person_id() . '"><strong>Email me whenever ' . $member->full_name() . ' speaks</strong></a></p>';
-            }
-        }
-
-    }
-}
-
-/**
  *
  */
 function alert_confirmation_advert($details) {

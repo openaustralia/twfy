@@ -80,6 +80,10 @@ final class MemberPageStubs {
                 return $this->electorate;
             }
 
+            public function constituency_is_set(): bool {
+                return $this->electorate !== '';
+            }
+
             public function isloggedin(): bool {
                 return $this->userId !== null;
             }
