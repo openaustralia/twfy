@@ -3,7 +3,8 @@
 /**
  * @file
  * Postal's delivery webhooks at /postal/event, through Laravel's routes. PostalWebhookIntegrationTest covers what the
- * handler does with an event; these check the route hands it the request. Uses a handler with no signing keys.
+ * handler does with an event; these check the route hands it the request. Uses a handler with no signing keys, and
+ * the default one only for an unsigned request, which it refuses before fetching any.
  */
 
 require_once __DIR__ . '/../../bootstrap.php';
@@ -49,6 +50,14 @@ describe('POST /postal/event', function () {
 
     it('sets no cookie', function () {
         expect(postal_event('POST')->headers->getCookies())->toBe([]);
+    });
+});
+
+describe('POST /postal/event with the default handler', function () {
+    it('refuses an unsigned request', function () {
+        twfy_laravel()->forgetInstance(PostalWebhook::class);
+
+        expect(postal_event('POST')->getStatusCode())->toBe(403);
     });
 });
 
