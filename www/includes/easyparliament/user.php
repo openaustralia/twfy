@@ -39,12 +39,10 @@
  * init()                Send it a user id to fetch data from DB.
  * add()                Add a new user to the DB.
  * send_confirmation_email()    Done after add()ing the user.
- * update_other_user()    Update the data of another user.
  * id_exists()            Checks if a user_id is valid.
  * is_able_to()        Is the user allowed to perform this action?
  * possible_statuses()    Return an array of the possible security statuses for users.
  * Accessor functions for each object variable (eg, user_id()  ).
- * _update()            Private function that updates a user's data in DB.
  *
  * THEUSER
  * THEUSER()            Constructor that logs in if Laravel has them signed in.
@@ -59,7 +57,6 @@ require_once __DIR__ . '/../request.php';
 use Illuminate\Database\Capsule\Manager as DB;
 use OpenAustralia\TWFY\Auth\LoginResponse;
 use OpenAustralia\TWFY\EmailDomains\DomainChecks;
-use OpenAustralia\TWFY\Models\Alert as AlertModel;
 use OpenAustralia\TWFY\Models\User as UserModel;
 
 /**
@@ -111,7 +108,6 @@ class USER {
 
     // If you add more user variables above you should also:
     // * Add the appropriate code to $this->add()
-    // * Add the appropriate code to $this->_update()
     // * Add accessor functions way down below...
 
     /**
@@ -304,42 +300,6 @@ class USER {
             return true;
         } else {
             return false;
-        }
-    }
-
-    /**
-     *
-     */
-    public function update_other_user($details) {
-        // If someone (like an admin) is updating another user, call this
-        // function. It checks their privileges before letting them.
-
-        // $details is an array like that in $this->add().
-        // It must include a 'user_id' element!
-
-        global $THEUSER;
-
-        if (!isset($details["user_id"])) {
-            return false;
-
-        } elseif ($THEUSER->is_able_to("edituser")) {
-
-            // If the user doing the updating has appropriate privileges...
-
-            $newdetails = $this->_update($details);
-
-            // $newdetails will be an array of details if all went well,
-            // false otherwise.
-            if ($newdetails) {
-                return true;
-            } else {
-                return false;
-            }
-
-        } else {
-
-            return false;
-
         }
     }
 
@@ -622,108 +582,6 @@ class USER {
         } else {
             return false;
         }
-    }
-
-    /**
-     * PRIVATE FUNCTIONS BELOW... ////////////////.
-     */
-
-    /**
-     * The session to keep signed in when a user's password changes: the current one, if it is that user's own.
-     */
-    private function sessionToKeep(int $user_id): ?string {
-        global $THEUSER;
-
-        if ($THEUSER && $THEUSER->isloggedin() && (int) $THEUSER->user_id() === $user_id) {
-            return twfy_laravel_session()->getId();
-        }
-
-        return null;
-    }
-
-    /**
-     *
-     */
-    public function _update($details) {
-        // Update a user's info.
-        // DO NOT call this function direct.
-        // Call $this->update_other_user().
-
-        // $details is an array like that in $this->add().
-        global $PAGE;
-
-        $oldEmail = UserModel::find($details["user_id"])?->email;
-        $emailChanged = $oldEmail !== null && $oldEmail != $details['email'];
-
-        $update_data = [];
-        if ($emailChanged) {
-            // A change the person asked for was from the old address, so a link waiting for it must not work now.
-            $update_data['pending_email'] = null;
-        }
-
-        if (isset($details["password"]) && $details["password"] != "") {
-            // The password is being updated.
-            // If not, the password fields on the form will be left blank
-            // so we don't want to overwrite the user's pw in the DB!
-
-            // Hash password for storage using bcrypt (PASSWORD_DEFAULT).
-            // Different to legacy md5-crypt hashes from the PHP 5.x era which has `$1$` prefix.
-            $passwordforDB = UserModel::hashPassword($details["password"]);
-
-            $update_data['password'] = $passwordforDB;
-        }
-
-        if (isset($details["deleted"])) {
-            // 'deleted' won't always be an option (ie, if the user is updating
-            // their own info).
-            $update_data['deleted'] = $details['deleted'] ? 1 : 0;
-        }
-
-        if (isset($details["confirmed"])) {
-            // 'confirmed' won't always be an option (ie, if the user is updating
-            // their own info).
-            $update_data['confirmed'] = $details['confirmed'] ? 1 : 0;
-        }
-
-        if (isset($details["status"]) && $details["status"] != "") {
-            // 'status' won't always be an option (ie, if the user is updating
-            // their own info.
-            $update_data['status'] = $details["status"];
-        }
-
-        // Convert internal true/false variables to MySQL BOOL 1/0 variables.
-        $optin = !empty($details["optin"]) ? 1 : 0;
-
-        $update_data += [
-            'firstname' => $details["firstname"],
-            'lastname' => $details["lastname"],
-            'email' => $details["email"],
-            'constituency' => $details["constituency"],
-            'optin' => $optin,
-        ];
-
-        try {
-            // A taken address fails the users update, which must undo the alerts move.
-            (new UserModel())->getConnection()->transaction(function () use ($details, $update_data, $emailChanged, $oldEmail): void {
-                if ($emailChanged) {
-                    AlertModel::where('email', $oldEmail)->update(['email' => $details['email']]);
-                }
-                UserModel::where('user_id', $details["user_id"])->update($update_data);
-            });
-
-            $deleting = !empty($update_data['deleted']);
-            if ($deleting || isset($update_data['password'])) {
-                // A deleted user keeps no session. A user changing their own password keeps the one they're in.
-                $keep = $deleting ? null : $this->sessionToKeep((int) $details["user_id"]);
-                UserModel::find($details["user_id"])?->signOutEverywhere($keep);
-            }
-
-            return $details;
-        } catch (\Exception $e) {
-            $PAGE->error_message("Sorry, we were unable to update user id '" . htmlentities($details["user_id"]) . "'");
-            return false;
-        }
-
     }
 
 }
