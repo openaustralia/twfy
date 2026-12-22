@@ -111,6 +111,10 @@ describe('GET /search', function () {
         it('says search is off', function () {
             expect(($this->page)('?s=budget&o=p'))->toContain('isn’t available');
         });
+
+        it('keeps the view in the search box', function () {
+            expect(substr_count(($this->page)('?s=budget&o=p'), '<input type="hidden" name="o" value="p">'))->toBe(2);
+        });
     });
 
     describe('with state parliaments on', function () {
