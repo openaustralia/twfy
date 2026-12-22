@@ -19,7 +19,7 @@ Get an email, no more than once a day, when a person speaks in parliament, when 
 </ul>
 </div>
 @endif
-<form method="post" action="{{ route('alert.store', [], false) }}" novalidate aria-label="Set up an email alert" class="flex max-w-[800px] flex-col gap-6 rounded-2xl bg-white p-5 shadow-lg md:p-8">
+<form method="post" action="{{ route('alert.store', [], false) }}/" novalidate aria-label="Set up an email alert" class="flex max-w-[800px] flex-col gap-6 rounded-2xl bg-white p-5 shadow-lg md:p-8">
 @csrf
 @if ($recommended)
 <input type="hidden" name="r" value="1">

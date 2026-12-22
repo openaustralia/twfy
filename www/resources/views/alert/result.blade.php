@@ -28,7 +28,7 @@ We can also email you when a word or phrase is mentioned in parliament, such as 
 @else
 We can also email you when a particular Representative or Senator speaks in parliament.
 @endif
-<a href="{{ route('alert.create', [], false) }}" class="font-semibold">Set up another alert</a>
+<a href="{{ route('alert.create', [], false) }}/" class="font-semibold">Set up another alert</a>
 </p>
 @endif
 @if ($suggestions !== [])
@@ -36,7 +36,7 @@ We can also email you when a particular Representative or Senator speaks in parl
 <p class="!m-0 text-base text-slate-700">People who follow the same person also follow:</p>
 <ul class="!m-0 !mt-2 !pl-5 text-base leading-loose">
 @foreach ($suggestions as $suggestion)
-<li><a href="{{ route('alert.create', ['only' => 1, 'pid' => $suggestion['pid'], 'r' => 1], false) }}">Email me whenever {{ $suggestion['name'] }} speaks</a></li>
+<li><a href="{{ route('alert.create', [], false) }}/?{{ \Illuminate\Support\Arr::query(['only' => 1, 'pid' => $suggestion['pid'], 'r' => 1]) }}">Email me whenever {{ $suggestion['name'] }} speaks</a></li>
 @endforeach
 </ul>
 </div>

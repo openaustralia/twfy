@@ -56,7 +56,8 @@ class AlertController {
         $outcome = (new \ALERT())->add($details, $confirm);
         $person = $personId !== null ? $this->latestTerm($personId) : null;
 
-        return redirect()->route('alert.create')->with('alert_result', [
+        // The address ends in a slash, as Apache would answer /alert with a redirect.
+        return redirect()->to(route('alert.create') . '/')->with('alert_result', [
             'outcome' => match (true) {
                 $outcome === -2 => 'existing',
                 $outcome > 0 && $confirm => 'confirming',

@@ -50,6 +50,10 @@ describe('GET /alert/', function () {
         expect(AccountRequests::send('GET', '/alert/', [], $this->visitor)->getContent())->toContain('value="97301"');
     });
 
+    it('posts to the folder address', function () {
+        expect(AccountRequests::send('GET', '/alert/', [], $this->visitor)->getContent())->toContain('action="/alert/"');
+    });
+
     describe('with only=1 and a person', function () {
         it('asks to confirm', function () {
             expect(AccountRequests::send('GET', '/alert/?only=1&pid=97301', [], $this->visitor)->getContent())->toContain('<strong>Robin Alertsignup</strong> speaks.');
@@ -96,6 +100,10 @@ describe('POST /alert/', function () {
         it('says to check email', function () {
             expect(($this->after)())->toContain('Check your email');
         });
+    });
+
+    it('redirects to the folder address', function () {
+        expect(($this->post)(['email' => 'sam.alertsignup@example.org', 'pid' => '97301'])->headers->get('Location'))->toEndWith('/alert/');
     });
 
     describe('when signed in', function () {
