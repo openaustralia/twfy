@@ -1,48 +1,44 @@
-<?php
+{{--
+The site-wide footer (PAGE::content_end(), every page). The attribution/
+services/social blocks are the canonical OAF footer (vendored from
+openaustralia/oaf-standard-footer, oaf-footer.css) - governed copy, do not
+reword without CEO sign-off. The site-name/links/donate region above the
+divider is this site's own content, laid out inside that footer's OPTIONAL
+"top" region. Custom properties set our own navy/teal palette rather than
+the library's light oaf-footer--openaustralia preset, which would clash
+with the rest of this redesign's dark nav/hero.
 
-/**
- * @file
- * The site-wide footer (PAGE::content_end(), every page). The attribution/
- * services/social blocks are the canonical OAF footer (vendored from
- * openaustralia/oaf-standard-footer, oaf-footer.css) - governed copy, do not
- * reword without CEO sign-off. The site-name/links/donate region above the
- * divider is this site's own content, laid out inside that footer's OPTIONAL
- * "top" region. Custom properties set our own navy/teal palette rather than
- * the library's light oaf-footer--openaustralia preset, which would clash
- * with the rest of this redesign's dark nav/hero.
- *
- * The palette is set in layout.css's own "@media screen { #footer.oaf-footer
- * {...} }" rule, not a plain style="" attribute here - an inline style has
- * higher specificity than any stylesheet rule (short of !important), so it
- * would also have beaten oaf-footer.css's own "@media print { .oaf-footer {
- * --oaf-footer-bg: #ffffff; ... } }" reset. Browsers strip background
- * colours when printing by default, so that would have meant our white text
- * staying white with no navy background behind it any more - invisible on
- * the page. See layout.css's own comment on why it has to be #footer.oaf-
- * footer (an ID, for specificity), not just a second .oaf-footer class.
- * CodeRabbit finding on #228.
- *
- * $helpLinks/$devLinks are already-safe HTML (a title, or an <a> already
- * built by content_end()).
- */
-?>
+The palette is set in layout.css's own "@media screen { #footer.oaf-footer
+{...} }" rule, not a plain style="" attribute here - an inline style has
+higher specificity than any stylesheet rule (short of !important), so it
+would also have beaten oaf-footer.css's own "@media print { .oaf-footer {
+--oaf-footer-bg: #ffffff; ... } }" reset. Browsers strip background
+colours when printing by default, so that would have meant our white text
+staying white with no navy background behind it any more - invisible on
+the page. See layout.css's own comment on why it has to be #footer.oaf-
+footer (an ID, for specificity), not just a second .oaf-footer class.
+CodeRabbit finding on #228.
+
+$helpLinks/$devLinks are already-safe HTML (a title, or an <a> already built by
+content_end()), so they are printed unescaped.
+--}}
 <footer id="footer" role="contentinfo" class="oaf-footer !box-border !m-0 !mt-auto max-md:!w-screen">
     <div class="oaf-footer__inner">
 
-        <?php
-        // align-items:start: oaf-footer.css's .oaf-footer__top is a grid with no
-        // align-items set, so it defaults to stretch - the donate box (the
-        // shortest column) was stretching to match the Help/Developers links
-        // column's height, leaving a lot of blank white space under the button.
-        ?>
+        {{--
+            align-items:start: oaf-footer.css's .oaf-footer__top is a grid with no
+            align-items set, so it defaults to stretch - the donate box (the
+            shortest column) was stretching to match the Help/Developers links
+            column's height, leaving a lot of blank white space under the button.
+        --}}
         <div class="oaf-footer__top" style="align-items:start;">
             <div class="oaf-footer__site">
-                <?php
-                // !text-white: oaf-footer.css doesn't set a color for
-                // .oaf-footer__site-name (it's meant to inherit --oaf-footer-text),
-                // so with nothing to win the specificity tie it fell straight
-                // through to layout.css's bare "h2 { color: #B82E00 }" instead.
-                ?>
+                {{--
+                    !text-white: oaf-footer.css doesn't set a color for
+                    .oaf-footer__site-name (it's meant to inherit --oaf-footer-text),
+                    so with nothing to win the specificity tie it fell straight
+                    through to layout.css's bare "h2 { color: #B82E00 }" instead.
+                --}}
                 <h2 class="oaf-footer__site-name !text-white">OpenAustralia.org.au</h2>
                 <div class="oaf-footer__site-description">
                     <p>Keeping tabs on your representatives in the Australian Parliament.</p>
@@ -52,35 +48,35 @@
             <nav class="oaf-footer__links" aria-label="Footer">
                 <ul>
                     <li class="oaf-footer__eyebrow">Help</li>
-                    <?php foreach ($helpLinks as $link): ?>
-                    <li><?php echo $link /* already-safe HTML - see the @file comment above */ ?></li>
-                    <?php endforeach; ?>
+                    @foreach ($helpLinks as $link)
+                    <li>{!! $link !!}</li>
+                    @endforeach
                 </ul>
                 <ul>
                     <li class="oaf-footer__eyebrow">Developers</li>
-                    <?php foreach ($devLinks as $link): ?>
-                    <li><?php echo $link /* already-safe HTML - see the @file comment above */ ?></li>
-                    <?php endforeach; ?>
+                    @foreach ($devLinks as $link)
+                    <li>{!! $link !!}</li>
+                    @endforeach
                 </ul>
             </nav>
 
-            <?php
-            // justify-self:start: a grid item stretches to fill its column's
-            // full width by default - .oaf-footer__donate has no width/
-            // justify-self of its own, so the white box was stretching across
-            // the whole 3fr column even though its own content (one short line,
-            // one button) is much narrower, leaving a lot of blank space on
-            // its right.
-            //
-            // max-width:200px: justify-self:start alone still sizes the box to
-            // fit-content, which is the width of the paragraph's *unwrapped*
-            // single line, capped at the column's own width when that's
-            // narrower - here the unwrapped line is wider than the column, so
-            // the cap wins and the box ends up column-width again anyway. An
-            // explicit cap forces a tighter wrap instead. (A first attempt at
-            // 15em/240px was a no-op - close enough to the column's own ~236px
-            // natural width at this breakpoint to make no visible difference.)
-            ?>
+            {{--
+                justify-self:start: a grid item stretches to fill its column's
+                full width by default - .oaf-footer__donate has no width/
+                justify-self of its own, so the white box was stretching across
+                the whole 3fr column even though its own content (one short line,
+                one button) is much narrower, leaving a lot of blank space on
+                its right.
+
+                max-width:200px: justify-self:start alone still sizes the box to
+                fit-content, which is the width of the paragraph's *unwrapped*
+                single line, capped at the column's own width when that's
+                narrower - here the unwrapped line is wider than the column, so
+                the cap wins and the box ends up column-width again anyway. An
+                explicit cap forces a tighter wrap instead. (A first attempt at
+                15em/240px was a no-op - close enough to the column's own ~236px
+                natural width at this breakpoint to make no visible difference.)
+            --}}
             <div class="oaf-footer__donate" style="justify-self:start; max-width:200px;">
                 <p>Your donations keep this site and others like it running.</p>
                 <a class="oaf-footer__donate-button" href="https://donate.oaf.org.au/">Donate now ❤️</a>
@@ -89,10 +85,10 @@
 
         <hr class="oaf-footer__divider">
 
-        <?php
-        // REQUIRED, governed copy - byte-identical to the OAF Design System.
-        // Do not reword. Changing this text needs CEO sign-off.
-        ?>
+        {{--
+            REQUIRED, governed copy - byte-identical to the OAF Design System.
+            Do not reword. Changing this text needs CEO sign-off.
+        --}}
         <div class="oaf-footer__attribution">
             <div class="oaf-footer__attribution-body">
                 <span class="oaf-footer__built">Built and maintained by</span>
@@ -112,15 +108,15 @@
                 href="https://www.acnc.gov.au/charity/charities/6bf25724-39af-e811-a960-000d3ad24282/profile"
                 aria-label="ACNC Registered Charity - view OpenAustralia Foundation on the charity register">
                 <img class="oaf-footer__acnc-mark"
-                    src="<?php echo IMAGEPATH ?>acnc-registered-charity-colour.svg"
+                    src="{{ IMAGEPATH }}acnc-registered-charity-colour.svg"
                     width="150" height="150"
                     alt="ACNC Registered Charity">
             </a>
         </div>
 
-        <?php
-        // REQUIRED - list every other OAF service, not this one.
-        ?>
+        {{--
+            REQUIRED - list every other OAF service, not this one.
+        --}}
         <div class="oaf-footer__services">
             <span class="oaf-footer__eyebrow" id="oaf-footer-services-label">Other services</span>
             <nav aria-labelledby="oaf-footer-services-label">
