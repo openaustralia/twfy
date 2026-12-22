@@ -6,6 +6,7 @@
  */
 
 require_once __DIR__ . '/../../bootstrap.php';
+require_once __DIR__ . '/../Support/OtherLoad.php';
 
 use Illuminate\Support\Facades\Artisan;
 use OpenAustralia\TWFY\Models\Epobject;
@@ -227,6 +228,34 @@ describe('search:index', function () {
         file_put_contents($this->path . '-lastupdated', (string) (time() + 3600));
         ($this->run)(['--since-file' => $this->path . '-lastupdated']);
         expect(Artisan::output())->toContain('Indexed 0 items.');
+    });
+
+    describe('with --since-file while a load runs', function () {
+        beforeEach(function () {
+            $this->file = $this->path . '-lastupdated';
+            $this->other = new OtherLoad();
+            $this->other->takeLock();
+        });
+
+        afterEach(function () {
+            $this->other->end();
+        });
+
+        it('fails', function () {
+            expect(($this->run)(['--since-file' => $this->file]))->toBe(1);
+        });
+
+        it('leaves the marker unwritten', function () {
+            ($this->run)(['--since-file' => $this->file]);
+            expect(is_file($this->file))->toBeFalse();
+        });
+    });
+
+    describe('with --since-file and no load', function () {
+        it('gives the lock back', function () {
+            ($this->run)(['--since-file' => $this->path . '-lastupdated']);
+            expect((new OtherLoad())->takeLock())->toBeTrue();
+        });
     });
 
     describe('with --check', function () {
