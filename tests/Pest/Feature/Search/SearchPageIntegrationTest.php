@@ -68,6 +68,10 @@ describe('GET /search', function () {
             expect(($this->page)('?s=budget&in[]=federal-senate'))->toContain('value="federal-senate" checked');
         });
 
+        it('names a feed of the houses chosen', function () {
+            expect(($this->page)('?s=budget&in[]=federal-senate'))->toContain('[rss:search/rss/?s=budget&in%5B0%5D=federal-senate]');
+        });
+
         it('keeps an old filter', function (string $query, string $input) {
             expect(($this->page)('?s=budget&' . $query))->toContain($input);
         })->with([

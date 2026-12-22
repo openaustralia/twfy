@@ -57,7 +57,7 @@ class SearchController {
             'choices' => $choices,
             'chosen' => $chosen,
             'filters' => $request->filters(),
-            'feedQuery' => $request->searchString(),
+            'feedQuery' => $request->feedQuery(),
             'order' => $request->byPerson() ? 'person' : $request->order(),
             'pageNumber' => $request->page(),
             'perPage' => SearchResults::PER_PAGE,
@@ -112,7 +112,7 @@ class SearchController {
         $title = $request->byPerson()
             ? "Who says $short the most?"
             : 'Search: ' . $short . ($request->page() > 1 ? ' page ' . $request->page() : '');
-        return ['title' => e($title), 'rss' => 'search/rss/?s=' . urlencode($request->searchString())];
+        return ['title' => e($title), 'rss' => 'search/rss/?' . $request->feedQuery()];
     }
 
     /**
