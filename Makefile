@@ -158,6 +158,16 @@ docker-db-seed: vendor/autoload.php
 		-v $(abspath $(PARSER_PATH)):/work/openaustralia-parser:ro -v $(CURDIR):/app -w /app webhost \
 		./vendor/bin/phinx seed:run -c phinx.php $(if $(SEEDER),-s $(SEEDER))
 
+# Replaces the dev database's postcode list with the parser's full data/postcodes.csv. Pass POSTCODES_ARGS=--dry-run to
+# check the file without changing anything.
+.PHONY: docker-load-postcodes
+docker-load-postcodes: vendor/autoload.php
+	docker compose up --wait -d mysql
+	docker compose run --rm \
+		-e DB_HOST=mysql -e DB_USER=$(TEST_DB_USER) -e DB_PASSWORD=$(TEST_DB_PASSWORD) -e DB_NAME=$(DEV_DB_NAME) \
+		-v $(abspath $(PARSER_PATH)):/work/openaustralia-parser:ro -v $(CURDIR):/app -w /app webhost \
+		php artisan postcodes:load /work/openaustralia-parser/data/postcodes.csv $(POSTCODES_ARGS)
+
 .PHONY: docker-load-act-members docker-load-act
 docker-load-act-members: vendor/autoload.php
 	docker compose up --wait -d mysql
