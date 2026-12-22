@@ -8,7 +8,7 @@
 @else
 <p class="!mb-0 !mt-3 text-sm text-slate-600">Speeches {{ $description }}. Only the exact words searched for are counted.</p>
 @if ($byPerson->limitReached)
-<p class="!mb-0 !mt-2 text-sm text-slate-600">Only the latest {{ number_format(\OpenAustralia\TWFY\Search\UseByPerson::LIMIT) }} speeches are counted.</p>
+<p class="!mb-0 !mt-2 text-sm text-slate-600">Only the latest {{ number_format(\OpenAustralia\TWFY\Search\UseByPerson::limit()) }} speeches are counted.</p>
 @endif
 <table class="!mb-0 mt-4 w-full border-collapse text-left text-sm">
 <thead>

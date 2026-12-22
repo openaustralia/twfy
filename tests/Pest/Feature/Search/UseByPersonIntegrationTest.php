@@ -77,7 +77,7 @@ describe('UseByPerson::find()', function () {
         });
 
         it('asks for up to the limit', function () {
-            expect($this->engine->asked)->toBe(UseByPerson::LIMIT);
+            expect($this->engine->asked)->toBe(UseByPerson::limit());
         });
     });
 

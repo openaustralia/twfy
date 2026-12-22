@@ -13,11 +13,6 @@ use OpenAustralia\TWFY\Models\Member;
 final readonly class UseByPerson {
 
     /**
-     * The most speeches counted, to keep the page quick.
-     */
-    public const LIMIT = 10000;
-
-    /**
      * The count.
      *
      * @param \Illuminate\Support\Collection<int, array{member: \OpenAustralia\TWFY\Models\Member, speeches: int, first: \Illuminate\Support\Carbon, last: \Illuminate\Support\Carbon}> $people
@@ -25,7 +20,7 @@ final readonly class UseByPerson {
      * @param int $unattributed
      *   Matches with no known speaker, such as headings and procedural text.
      * @param bool $limitReached
-     *   Whether there were more than LIMIT matches, so later ones weren't counted.
+     *   Whether there were more matches than config/search.php's by_person_limit, so later ones weren't counted.
      */
     public function __construct(public Collection $people, public int $unattributed, public bool $limitReached) {
     }
@@ -40,7 +35,7 @@ final readonly class UseByPerson {
         if ($engine->run_count() <= 0) {
             return self::count([]);
         }
-        $engine->run_search(0, self::LIMIT, 'date');
+        $engine->run_search(0, self::limit(), 'date');
         return self::count($engine->get_gids());
     }
 
@@ -74,7 +69,14 @@ final readonly class UseByPerson {
           ->values();
         $unattributed = (int) $bySpeaker->whereNotIn('speaker_id', $members->pluck('member_id'))->sum('speeches');
 
-        return new self($people, $unattributed, count($gids) >= self::LIMIT);
+        return new self($people, $unattributed, count($gids) >= self::limit());
+    }
+
+    /**
+     * The most speeches counted.
+     */
+    public static function limit(): int {
+        return config('search.by_person_limit');
     }
 
 }
