@@ -2,8 +2,11 @@
 
 namespace OpenAustralia\TWFY;
 
-use GuzzleHttp\ClientInterface;
-use GuzzleHttp\Exception\GuzzleException;
+use Illuminate\Container\Attributes\Config;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 
 /**
  * The public keys Postal publishes for the key it signs webhooks with.
@@ -14,93 +17,20 @@ use GuzzleHttp\Exception\GuzzleException;
  * rotation on the Postal server then needs no change here.
  * See https://docs.postalserver.io/developer/webhooks
  */
-class PostalSigningKeys {
+final class PostalSigningKeys {
+
+    const CACHE_KEY = 'postal:signing-keys';
 
     /**
-     * Postal gives up on a webhook after 5 seconds, and this runs inline in
-     * that request, so a slower fetch than this is no use to us.
+     * Takes its settings from config/services.php, which explains each.
      */
-    const HTTP_TIMEOUT = 2;
-
-    /**
-     * Long enough that a burst of webhooks doesn't mean a fetch each, short
-     * enough that a rotation on the Postal server is picked up within the
-     * retries Postal gives up after (about 36 minutes).
-     */
-    const CACHE_TTL = 900;
-
-    /**
-     * A failed fetch is cached too, briefly, so an outage can't turn into one
-     * outbound request per inbound webhook on an endpoint anyone can post to.
-     * Postal's first retry comes after this expires.
-     */
-    const FAILURE_TTL = 60;
-
-    /**
-     * The shortest time between refetches asked for after a signature failed
-     * against the cached keys, so a flood of bad signatures can't become a
-     * flood of fetches.
-     */
-    const REFRESH_INTERVAL = 60;
-
-    private ClientInterface $http;
-
-    private string $url;
-
-    private ?string $cachePath;
-
-    /**
-     * @var callable
-     */
-    private $clock;
-
-    /**
-     * Where to cache the keys, or null if there is nowhere safe to.
-     *
-     * The cache lives in a directory only the given user can write. If another
-     * user could plant a file there they could plant a key, so without a
-     * directory we own and nobody else can touch, we skip the cache and fetch
-     * each time.
-     *
-     * @param string $tempDir
-     *   Where to put the directory, normally sys_get_temp_dir().
-     * @param int $uid
-     *   The user running PHP, not getmyuid(), which is the owner of the script
-     *   file and can differ.
-     */
-    public static function cachePath(string $tempDir, int $uid): ?string {
-        $dir = $tempDir . '/twfy-postal-' . $uid;
-        if (!is_dir($dir)) {
-            // Two requests can both get here before either creates the
-            // directory, and the second mkdir() then warns "File exists". That
-            // is expected, and the site's error_handler() would print it into
-            // the response and report it. Whoever made the directory, the
-            // checks below decide whether we use it.
-            set_error_handler(static fn() => true);
-            mkdir($dir, 0700);
-            restore_error_handler();
-        }
-        if (is_dir($dir) && !is_link($dir) && fileowner($dir) === $uid && (fileperms($dir) & 0077) === 0) {
-            return $dir . '/signing-keys.json';
-        }
-        return null;
-    }
-
-    /**
-     * @param \GuzzleHttp\ClientInterface $http
-     *   Used to fetch the key set.
-     * @param string $url
-     *   Where Postal publishes it.
-     * @param string|null $cachePath
-     *   A file only this process's user can write, or null to skip caching.
-     * @param callable|null $clock
-     *   Returns the current unix time. Injected so tests can move time.
-     */
-    public function __construct(ClientInterface $http, string $url, ?string $cachePath, ?callable $clock = null) {
-        $this->http = $http;
-        $this->url = $url;
-        $this->cachePath = $cachePath;
-        $this->clock = $clock ?? 'time';
+    public function __construct(
+      #[Config('services.postal.jwks_url')] private string $url,
+      #[Config('services.postal.timeout')] private int $timeout,
+      #[Config('services.postal.cache_ttl')] private int $cacheTtl,
+      #[Config('services.postal.failure_ttl')] private int $failureTtl,
+      #[Config('services.postal.refresh_interval')] private int $refreshInterval,
+    ) {
     }
 
     /**
@@ -115,38 +45,46 @@ class PostalSigningKeys {
      *   The keys, or null if they can't be determined.
      */
     public function pems(bool $refresh = false): ?array {
-        $answer = $this->cachedAnswer($refresh, (int) call_user_func($this->clock), $this->readCache());
+        $answer = $this->cachedAnswer($refresh);
         if ($answer !== null) {
             return $answer['pems'];
         }
 
         // Concurrent webhooks that all find the cache stale queue here, and
         // each looks again once it has the lock, so only the first fetches.
-        $lock = $this->lock();
+        // One that waits too long fetches without it.
         try {
-            $now = (int) call_user_func($this->clock);
-            $cached = $this->readCache();
-            $answer = $this->cachedAnswer($refresh, $now, $cached);
-            if ($answer !== null) {
-                return $answer['pems'];
-            }
-
-            $pems = $this->fetch();
-            if ($pems === null && $refresh && $cached !== null && $cached['pems'] !== null) {
-                // Keep the keys we have. The failure only has to hold off the
-                // next refresh.
-                $this->writeCache($cached['pems'], $cached['expires'], $now);
-                return $cached['pems'];
-            }
-
-            $this->writeCache($pems, $now + ($pems === null ? self::FAILURE_TTL : self::CACHE_TTL), $now);
-            return $pems;
-        } finally {
-            if ($lock !== null) {
-                flock($lock, LOCK_UN);
-                fclose($lock);
-            }
+            return Cache::lock(self::CACHE_KEY . ':lock', $this->timeout * 2)
+              ->block($this->timeout * 2, fn (): ?array => $this->cachedOrFetched($refresh));
+        } catch (LockTimeoutException) {
+            return $this->cachedOrFetched($refresh);
         }
+    }
+
+    /**
+     * The cache's answer if it has one now, or freshly fetched keys, cached.
+     *
+     * @return string[]|null
+     *   The keys, or null if they can't be determined.
+     */
+    private function cachedOrFetched(bool $refresh): ?array {
+        $answer = $this->cachedAnswer($refresh);
+        if ($answer !== null) {
+            return $answer['pems'];
+        }
+
+        $now = Carbon::now()->getTimestamp();
+        $cached = Cache::get(self::CACHE_KEY);
+        $pems = $this->fetch();
+        if ($pems === null && $refresh && !empty($cached['pems'])) {
+            // Keep the keys we have. The failure only has to hold off the
+            // next refresh.
+            $this->remember($cached['pems'], $cached['expires'], $now);
+            return $cached['pems'];
+        }
+
+        $this->remember($pems, $now + ($pems === null ? $this->failureTtl : $this->cacheTtl), $now);
+        return $pems;
     }
 
     /**
@@ -154,43 +92,24 @@ class PostalSigningKeys {
      * because a cached failure legitimately returns null keys. Null means the
      * cache has no answer and the keys have to be fetched.
      *
-     * @return array|null
-     *   Key pems, or null.
+     * @return array{pems: string[]|null}|null
+     *   The keys to return, or null.
      */
-    private function cachedAnswer(bool $refresh, int $now, ?array $cached): ?array {
-        if ($cached === null) {
+    private function cachedAnswer(bool $refresh): ?array {
+        $cached = Cache::get(self::CACHE_KEY);
+        if (!is_array($cached)) {
             return null;
         }
-        if (!$refresh && $cached['expires'] > $now) {
-            return ['pems' => $cached['pems']];
-        }
-        if ($refresh && $now - $cached['fetched'] < self::REFRESH_INTERVAL) {
-            return ['pems' => $cached['pems']];
-        }
-        return null;
+        $now = Carbon::now()->getTimestamp();
+        $fresh = $refresh ? $now - $cached['fetched'] < $this->refreshInterval : $cached['expires'] > $now;
+        return $fresh ? ['pems' => $cached['pems']] : null;
     }
 
     /**
-     * An exclusive lock on a file beside the cache, or null when there is no
-     * cache to protect or no lock file can be opened. Without a lock requests
-     * only lose the once-a-minute limit during a burst, they still work.
-     *
-     * @return resource|null
-     *   The open lock file, to unlock and close, or null.
+     * Caches the keys, or a failure, until they expire.
      */
-    private function lock() {
-        if ($this->cachePath === null || !is_writable(dirname($this->cachePath))) {
-            return null;
-        }
-        $handle = fopen($this->cachePath . '.lock', 'c');
-        if ($handle === false) {
-            return null;
-        }
-        if (!flock($handle, LOCK_EX)) {
-            fclose($handle);
-            return null;
-        }
-        return $handle;
+    private function remember(?array $pems, int $expires, int $fetched): void {
+        Cache::put(self::CACHE_KEY, ['expires' => $expires, 'fetched' => $fetched, 'pems' => $pems], max(1, $expires - $fetched));
     }
 
     /**
@@ -201,30 +120,16 @@ class PostalSigningKeys {
      */
     private function fetch(): ?array {
         try {
-            $response = $this->http->request('GET', $this->url, [
-                'timeout' => self::HTTP_TIMEOUT,
-                'connect_timeout' => self::HTTP_TIMEOUT,
-                'http_errors' => false,
-            ]);
-        } catch (GuzzleException $e) {
+            $response = Http::connectTimeout($this->timeout)->timeout($this->timeout)->get($this->url);
+        } catch (\Throwable) {
             return null;
         }
-        if ($response->getStatusCode() !== 200) {
+        $keys = $response->ok() ? $response->json('keys') : null;
+        if (!is_array($keys)) {
             return null;
         }
 
-        $parsed = json_decode((string) $response->getBody(), true);
-        if (!is_array($parsed) || !isset($parsed['keys']) || !is_array($parsed['keys'])) {
-            return null;
-        }
-
-        $pems = [];
-        foreach ($parsed['keys'] as $jwk) {
-            $pem = self::signingKeyPem($jwk);
-            if ($pem !== null) {
-                $pems[] = $pem;
-            }
-        }
+        $pems = array_values(array_filter(array_map(self::signingKeyPem(...), $keys)));
         return $pems === [] ? null : $pems;
     }
 
@@ -233,14 +138,14 @@ class PostalSigningKeys {
      * RFC 7517, so a key without one is accepted, while an encryption key
      * never is.
      */
-    private static function signingKeyPem($jwk): ?string {
+    private static function signingKeyPem(mixed $jwk): ?string {
         if (!is_array($jwk) || ($jwk['kty'] ?? null) !== 'RSA') {
             return null;
         }
         if (isset($jwk['use']) && $jwk['use'] !== 'sig') {
             return null;
         }
-        if (!isset($jwk['n'], $jwk['e']) || !is_string($jwk['n']) || !is_string($jwk['e'])) {
+        if (!is_string($jwk['n'] ?? null) || !is_string($jwk['e'] ?? null)) {
             return null;
         }
 
@@ -259,11 +164,10 @@ class PostalSigningKeys {
     }
 
     /**
-     *
+     * Decodes base64url, or gives '' for anything that isn't.
      */
     private static function base64UrlDecode(string $value): string {
-        $decoded = base64_decode(strtr($value, '-_', '+/'), true);
-        return $decoded === false ? '' : $decoded;
+        return base64_decode(strtr($value, '-_', '+/'), true) ?: '';
     }
 
     /**
@@ -279,14 +183,14 @@ class PostalSigningKeys {
     }
 
     /**
-     *
+     * A DER SEQUENCE of the given contents.
      */
     private static function derSequence(string $contents): string {
         return self::derTlv("\x30", $contents);
     }
 
     /**
-     *
+     * A DER tag, length and value.
      */
     private static function derTlv(string $tag, string $contents): string {
         $length = strlen($contents);
@@ -297,54 +201,6 @@ class PostalSigningKeys {
             $encoded = chr(0x80 | strlen($bytes)) . $bytes;
         }
         return $tag . $encoded . $contents;
-    }
-
-    /**
-     * What is cached, if anything usable is: when it expires, when it was
-     * fetched, and the keys (null for a cached failure).
-     *
-     * @return array|null
-     *   Keys expires, fetched and pems.
-     */
-    private function readCache(): ?array {
-        if ($this->cachePath === null) {
-            return null;
-        }
-        // Checked rather than silenced with @, because the site's error
-        // handler reports even silenced warnings.
-        if (!is_readable($this->cachePath)) {
-            return null;
-        }
-        $json = file_get_contents($this->cachePath);
-        if ($json === false) {
-            return null;
-        }
-        $data = json_decode($json, true);
-        if (!is_array($data) || !isset($data['expires'], $data['fetched']) || !array_key_exists('pems', $data)) {
-            return null;
-        }
-        return $data;
-    }
-
-    /**
-     * Written to a temporary file and renamed, so a concurrent request never
-     * reads half a file. A cache that can't be written only costs a fetch.
-     */
-    private function writeCache(?array $pems, int $expires, int $fetched): void {
-        if ($this->cachePath === null) {
-            return;
-        }
-        $directory = dirname($this->cachePath);
-        if (!is_dir($directory) || !is_writable($directory)) {
-            return;
-        }
-        $temporary = tempnam($directory, 'twfy-postal-keys');
-        if ($temporary === false) {
-            return;
-        }
-        if (file_put_contents($temporary, json_encode(['expires' => $expires, 'fetched' => $fetched, 'pems' => $pems])) === false || !rename($temporary, $this->cachePath)) {
-            unlink($temporary);
-        }
     }
 
 }
