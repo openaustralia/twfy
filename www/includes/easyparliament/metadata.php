@@ -332,16 +332,6 @@ class Metadata {
             'url' => 'addterm/',
             'session_vars' => ['g']
         ],
-        'glossary_addlink' => [
-            'menu' => [
-                'text' => 'Add a link',
-                'title' => "Add an external link"
-            ],
-            'parent' => 'help_us_out',
-            'title' => 'Add a link',
-            'url' => 'addlink/',
-            'session_vars' => ['g']
-        ],
         'hansard' => [
             'menu' => [
                 'text' => 'Debates',
