@@ -8,7 +8,6 @@ require_once __DIR__ . '/../bootstrap.php';
 require_once __DIR__ . '/../../vendor/autoload.php';
 require_once __DIR__ . '/Support/AlertFixtures.php';
 
-use League\Plates\Engine;
 use OpenAustralia\TWFY\AlertUnsubscribePage;
 use OpenAustralia\TWFY\Models\Alert as AlertModel;
 
@@ -29,7 +28,7 @@ defined('CONTACTEMAIL') || define('CONTACTEMAIL', 'contact@example.invalid');
  *   The HTML.
  */
 function render_unsubscribe_view(string $view, array $data): string {
-    return (new Engine(__DIR__ . '/../../www/resources/views'))->render($view, $data);
+    return twfy_laravel()->make('view')->make($view, $data)->render();
 }
 
 /**
@@ -103,7 +102,7 @@ describe('AlertUnsubscribePage::handle()', function () {
 
 describe('the confirm view', function () {
     beforeEach(function () {
-        $this->html = render_unsubscribe_view('alert/unsubscribe-confirm', ['actionUrl' => '/alert/unsubscribe/?t=1-a%26b', 'signUpUrl' => '/alert/']);
+        $this->html = render_unsubscribe_view('alert.unsubscribe-confirm', ['actionUrl' => '/alert/unsubscribe/?t=1-a%26b', 'signUpUrl' => '/alert/']);
     });
 
     it('posts to the page with the token', function () {
@@ -121,7 +120,7 @@ describe('the confirm view', function () {
 
 describe('the succeeded view', function () {
     beforeEach(function () {
-        $this->html = render_unsubscribe_view('alert/unsubscribe-succeeded', ['signUpUrl' => '/alert/']);
+        $this->html = render_unsubscribe_view('alert.unsubscribe-succeeded', ['signUpUrl' => '/alert/']);
     });
 
     it('says the alerts are gone', function () {
@@ -135,7 +134,7 @@ describe('the succeeded view', function () {
 
 describe('the failed view', function () {
     beforeEach(function () {
-        $this->html = render_unsubscribe_view('alert/unsubscribe-failed', ['contactEmail' => 'contact@example.invalid']);
+        $this->html = render_unsubscribe_view('alert.unsubscribe-failed', ['contactEmail' => 'contact@example.invalid']);
     });
 
     it('says the link looks incomplete', function () {

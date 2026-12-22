@@ -27,6 +27,6 @@ http_response_code($response['status']);
 $this_page = $response['page'];
 $PAGE->page_start();
 $PAGE->stripe_start();
-print get_plates_engine()->render($response['template'], $response['data']);
+print twfy_laravel()->make('view')->make($response['template'], $response['data'])->render();
 $PAGE->stripe_end();
 $PAGE->page_end();
