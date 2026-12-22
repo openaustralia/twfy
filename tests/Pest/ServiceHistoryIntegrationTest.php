@@ -161,6 +161,10 @@ describe('ServiceHistory::seats()', function () {
             history_term(97601, '2022-05-21');
         });
 
+        it('leaves out the parliament for one parliament', function () {
+            expect(history()->seats()[0]['parliament'])->toBeNull();
+        });
+
         it('marks the seat current', function () {
             expect(history()->seats()[0]['current'])->toBeTrue();
         });
@@ -204,6 +208,13 @@ describe('ServiceHistory::seats()', function () {
 
             expect(array_column(history()->seats(), 'house'))->toBe([House::Senate, House::Representatives]);
         });
+
+        it('names a Senate seat "Senator for"', function () {
+            history_term(97601, '2019-07-01', ['house' => 2, 'constituency' => 'Tasmania', 'left_house' => '2022-05-14', 'left_reason' => 'resigned']);
+            history_term(97602, '2022-05-21');
+
+            expect(history()->seats()[0]['name'])->toBe('Senator for Tasmania');
+        });
     });
 
     describe('with a start known to the year', function () {
@@ -239,6 +250,18 @@ describe('ServiceHistory across parliaments', function () {
 
     it('shows one party across parliaments once', function () {
         expect(array_column(history()->parties(), 'name'))->toBe(['Example Party']);
+    });
+
+    it('names each seat\'s parliament', function () {
+        expect(array_column(history()->seats(), 'parliament'))->toBe(['New South Wales', null, 'Federal']);
+    });
+
+    it('links each seat to its profile', function () {
+        expect(array_column(history()->seats(), 'url'))->toBe([Member::find(97601)->profile_url, null, Member::find(97602)->profile_url]);
+    });
+
+    it('gives each seat its flag', function () {
+        expect(array_column(history()->seats(), 'flag'))->toBe(['/images/flags/au-nsw.svg', null, '/images/flags/au.svg']);
     });
 });
 
