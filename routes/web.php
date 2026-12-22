@@ -15,6 +15,7 @@ use OpenAustralia\TWFY\Http\Controllers\AlertLinkController;
 use OpenAustralia\TWFY\Http\Controllers\AccountController;
 use OpenAustralia\TWFY\Http\Controllers\EmailChangeController;
 use OpenAustralia\TWFY\Http\Controllers\FederalDebatesController;
+use OpenAustralia\TWFY\Http\Controllers\FrontPageController;
 use OpenAustralia\TWFY\Http\Controllers\HansardController;
 use OpenAustralia\TWFY\Http\Controllers\MemberLookupController;
 use OpenAustralia\TWFY\Http\Controllers\RepresentativeController;
@@ -56,6 +57,7 @@ Route::bind('stateMember', function (string $id, $route): Person {
 
 // Public pages skip the web group, so reading one starts no session. init.php already knows who is signed in.
 Route::withoutMiddleware('web')->group(function (): void {
+    Route::get('/{file?}', FrontPageController::class)->where('file', 'index\.php')->name('front');
     Route::get('/mps', [RepresentativeController::class, 'index'])->name('representatives.index');
     Route::get('/senators', [SenatorController::class, 'index'])->name('senators.index');
     Route::get('/hansard/{file?}', [HansardController::class, 'year'])->where('file', 'index\.php')->name('hansard');

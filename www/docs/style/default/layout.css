@@ -843,7 +843,7 @@ body.responsive #content {
 }
 
 /* This site's navy/teal palette for the vendored OAF footer
-   (resources/views/layout/footer.php, style/default/oaf-footer.css) - not
+   (resources/views/layout/footer.blade.php, style/default/oaf-footer.css) - not
    the library's own light oaf-footer--openaustralia preset, which would
    clash with the rest of this redesign's dark nav/hero.
 
