@@ -24,12 +24,6 @@
     <source>
         <include>
             <directory suffix=".php">www/includes</directory>
-            <!-- The Plates view templates (resources/views/**) live outside
-                 www/includes - without this, HansardPlatesViewsTest.php's coverage of
-                 them (and any future view-snippet test) is silently dropped from the
-                 report, since PHPUnit's coverage.include filter is separate from
-                 which files Xdebug actually executes. -->
-            <directory suffix=".php">www/resources</directory>
             <!-- The API code under www/docs/api is tested too (for example
                  ApiLogCallIntegrationTest.php); without this, SonarCloud counts
                  its new lines as uncovered. -->

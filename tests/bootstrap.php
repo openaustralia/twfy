@@ -37,21 +37,6 @@ if (!function_exists('get_cookie_var')) {
     }
 }
 
-/**
- * hansard_row_helpers.php's real context_link() is global-backed ($this_page,
- * $hansardmajors) - not worth standing up all of that for the HansardSpeechViewTest
- * cases that only need to confirm forSpeech()/forProcedural() pass $row through
- * correctly. Real enough to satisfy those calls, with output distinct enough (the
- * gid) to assert the right $row reached it. It is guarded the same way in
- * hansard_row_helpers.php, so loading this bootstrap first (as phpunit.xml's own
- * bootstrap=) is what makes this win over the real one.
- */
-if (!function_exists('context_link')) {
-    function context_link($row) {
-        return '<context-link:' . $row['gid'] . '>';
-    }
-}
-
 if (!defined('CONSTITUENCY_COOKIE')) {
     define('CONSTITUENCY_COOKIE', 'constituency');
 }
