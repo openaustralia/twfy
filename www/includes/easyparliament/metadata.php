@@ -104,6 +104,12 @@ class Metadata {
             'parent' => 'admin',
             'url' => 'admin/alert_stats.php',
         ],
+        'admin_photo_status' => [
+            'title' => 'Photo status',
+            'icon' => 'photo',
+            'parent' => 'admin',
+            'url' => 'admin/photo_status.php',
+        ],
         'admin_proof' => [
             'title' => 'Import status',
             'icon' => 'sync',
