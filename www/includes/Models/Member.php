@@ -258,6 +258,13 @@ class Member extends Model {
     }
 
     /**
+     * A person's latest term.
+     */
+    public static function latestForPerson(int $personId): ?self {
+        return static::query()->where('person_id', $personId)->orderByDesc('entered_house')->first();
+    }
+
+    /**
      * Terms with every word of a search in the first name, last name or electorate or state.
      *
      * Words are plain text, such as "gonçalves", and match the entities the columns store, such as "Gon&ccedil;alves".

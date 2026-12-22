@@ -108,9 +108,9 @@ describe('GET /search', function () {
             expect(($this->page)('?s=budget&o=p'))->toContain('<input type="hidden" name="o" value="p">');
         });
 
-        it('chooses the house an old link gives', function () {
-            expect(($this->page)('?s=budget&o=p&house=2'))->toContain('value="federal-senate" checked');
-        });
+        it('chooses the house an old link gives', function (string $house, string $key) {
+            expect(($this->page)("?s=budget&o=p&house=$house"))->toContain('value="' . $key . '" checked');
+        })->with([['1', 'federal-representatives'], ['2', 'federal-senate']]);
 
         it('says search is off', function () {
             expect(($this->page)('?s=budget&o=p'))->toContain('isn’t available');
