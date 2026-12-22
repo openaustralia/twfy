@@ -27,10 +27,10 @@ const NT_LOADER_DATE = '2026-11-24';
  * A fictional day, as parse-nt.rb writes day.xml: the opening, a question with its answer, an interjection by someone
  * not matched, and a division.
  */
-function nt_loader_day(string $extra = ''): string {
+function nt_loader_day(string $extra = '', string $draft = 'false'): string {
     return <<<XML
       <?xml version="1.0" encoding="UTF-8"?>
-      <day date="2026-11-24" draft="false">
+      <day date="2026-11-24" draft="$draft">
         <procedural><p>Madam Speaker Example took the Chair at 10 am.</p></procedural>
         <major>QUESTION TIME</major>
         <minor>Example Roads</minor>
@@ -126,7 +126,7 @@ describe('PdfDayLoader::load()', function () {
 
     describe('with a draft', function () {
         beforeEach(function () {
-            nt_loader_save_day($this->directory, nt_loader_day(), true);
+            nt_loader_save_day($this->directory, nt_loader_day(draft: 'true'), true);
             $this->loader->load($this->directory);
         });
 
@@ -137,7 +137,7 @@ describe('PdfDayLoader::load()', function () {
 
     describe('when the final day replaces a longer draft', function () {
         beforeEach(function () {
-            nt_loader_save_day($this->directory, nt_loader_day('<procedural><p>The Assembly adjourned.</p></procedural>'), true);
+            nt_loader_save_day($this->directory, nt_loader_day('<procedural><p>The Assembly adjourned.</p></procedural>', draft: 'true'), true);
             $this->loader->load($this->directory);
             nt_loader_save_day($this->directory, nt_loader_day());
             $this->result = $this->loader->load($this->directory);
