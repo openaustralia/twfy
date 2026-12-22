@@ -141,7 +141,7 @@ class SKIN {
 
         // Utility classes for new/updated page layouts; built by `make tailwind-build`.
         ?>
-        <link rel="stylesheet" href="<?php echo WEBPATH; ?>style/tailwind/tailwind.css?v=39" type="text/css">
+        <link rel="stylesheet" href="<?php echo WEBPATH; ?>style/tailwind/tailwind.css?v=40" type="text/css">
         <?php
 
         // The array of stylesheets to use for this skin.
@@ -156,7 +156,7 @@ class SKIN {
                 type="text/css">
             <?php
         }
-        // The canonical OAF footer (every page, via layout/footer.php) - vendored
+        // The canonical OAF footer (every page, via layout/footer.blade.php) - vendored
         // from openaustralia/oaf-standard-footer, unmodified. Bump ?v= only when
         // that repo's own oaf-footer.css version comment changes. Loaded after
         // global.css/layout.css deliberately: layout.css's legacy a:link/a:visited
