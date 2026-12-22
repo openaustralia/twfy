@@ -143,6 +143,16 @@ class Alert extends Model {
     }
 
     /**
+     * The alert an emailed link names, by a token such as "123-abc" or the older "123::abc", or null for none.
+     */
+    public static function forToken(mixed $token): ?self {
+        if (!is_string($token) || !preg_match('/^(\d+)(?:::|-)([^-:]+)/', $token, $matches)) {
+            return null;
+        }
+        return self::query()->where('alert_id', $matches[1])->where('registrationtoken', $matches[2])->first();
+    }
+
+    /**
      * The person whose speeches this alert is about, if it names one.
      */
     public function personId(): ?int {

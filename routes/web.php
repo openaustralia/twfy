@@ -11,6 +11,7 @@ use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Http\Controllers\AccountAlertController;
 use OpenAustralia\TWFY\Http\Controllers\AlertController;
+use OpenAustralia\TWFY\Http\Controllers\AlertLinkController;
 use OpenAustralia\TWFY\Http\Controllers\AccountController;
 use OpenAustralia\TWFY\Http\Controllers\EmailChangeController;
 use OpenAustralia\TWFY\Http\Controllers\FederalDebatesController;
@@ -62,6 +63,14 @@ Route::withoutMiddleware('web')->group(function (): void {
     // Apache sends these only when they name an item, as ?id=. Day and year pages stay with the legacy site.
     Route::get('/debates/{file?}', [FederalDebatesController::class, 'representatives'])->where('file', 'index\.php')->name('debates.representatives');
     Route::get('/senate/{file?}', [FederalDebatesController::class, 'senate'])->where('file', 'index\.php')->name('debates.senate');
+    // The links in alert emails. Each alert's token allows the change, so these need no session or CSRF token.
+    // Each alert/<action>/index.php includes laravel.php, and Apache's /A/ and /D/ short links keep their own address.
+    foreach (['confirm', 'delete', 'undelete', 'unsubscribe'] as $action) {
+        Route::get("/alert/$action/{file?}", [AlertLinkController::class, 'ask'])->where('file', 'index\.php')->defaults('action', $action)->name("alert.$action");
+        Route::post("/alert/$action/{file?}", [AlertLinkController::class, 'act'])->where('file', 'index\.php')->defaults('action', $action)->name("alert.$action.act");
+    }
+    Route::get('/A/{token}', [AlertLinkController::class, 'ask'])->defaults('action', 'confirm')->name('alert.confirm.short');
+    Route::get('/D/{token}', [AlertLinkController::class, 'ask'])->defaults('action', 'delete')->name('alert.delete.short');
     Route::get('/mp', MemberLookupController::class)->name('representatives.lookup');
     Route::get('/senator', MemberLookupController::class)->name('senators.lookup');
     // Old bookmarks name the file that once answered. These come first, so the file isn't read as someone's name.

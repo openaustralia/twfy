@@ -201,6 +201,10 @@ class Metadata {
             'title' => 'OpenAustralia.org Email Alerts',
             'url' => 'alert/',
         ],
+        'alertconfirm' => [
+            'title' => 'Confirm your alert',
+            'url' => 'alert/confirm/'
+        ],
         'alertconfirmfailed' => [
             'title' => 'Oops!',
             'track' => true,
@@ -210,6 +214,10 @@ class Metadata {
             'title' => 'Alert Confirmed!',
             'track' => true,
             'url' => 'alert/confirm/'
+        ],
+        'alertdelete' => [
+            'title' => 'Stop this alert?',
+            'url' => 'alert/delete/'
         ],
         'alertdeletefailed' => [
             'title' => 'Oops!',
@@ -232,6 +240,10 @@ class Metadata {
         'alertunsubscribefailed' => [
             'title' => 'Oops!',
             'url' => 'alert/unsubscribe/'
+        ],
+        'alertundelete' => [
+            'title' => 'Start this alert again?',
+            'url' => 'alert/undelete/'
         ],
         'alertundeletesucceeded' => [
             'title' => 'Alert Resubscribed!',
