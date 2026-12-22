@@ -16,6 +16,7 @@ use OpenAustralia\TWFY\Http\Controllers\FederalDebatesController;
 use OpenAustralia\TWFY\Http\Controllers\FrontPageController;
 use OpenAustralia\TWFY\Http\Controllers\HansardController;
 use OpenAustralia\TWFY\Http\Controllers\MemberLookupController;
+use OpenAustralia\TWFY\Http\Controllers\MpRssController;
 use OpenAustralia\TWFY\Http\Controllers\OldSpeechLinkController;
 use OpenAustralia\TWFY\Http\Controllers\RepresentativeController;
 use OpenAustralia\TWFY\Http\Controllers\SenatorController;
@@ -65,6 +66,7 @@ Route::withoutMiddleware('web')->group(function (): void {
     Route::get('/debates/{file?}', [FederalDebatesController::class, 'representatives'])->where('file', 'index\.php')->name('debates.representatives');
     Route::get('/senate/{file?}', [FederalDebatesController::class, 'senate'])->where('file', 'index\.php')->name('debates.senate');
     Route::get('/debate/{file?}', OldSpeechLinkController::class)->where('file', 'index\.php')->name('debate.old');
+    Route::get('/rss/{file?}', MpRssController::class)->where('file', 'index\.php')->name('rss.mp');
     Route::get('/mp', MemberLookupController::class)->name('representatives.lookup');
     Route::get('/senator', MemberLookupController::class)->name('senators.lookup');
     // Old bookmarks name the file that once answered. These come first, so the file isn't read as someone's name.
