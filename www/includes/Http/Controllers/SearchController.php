@@ -51,14 +51,14 @@ class SearchController {
             'person' => $this->person($request),
             'description' => $description,
             'available' => $available,
-            'results' => $available ? $this->results($request, $engine, $choices) : null,
-            'byPerson' => $available ? $this->byPerson($request, $engine) : null,
+            'results' => $available && !$request->byPerson() ? $this->results($request, $engine, $choices) : null,
+            'byPerson' => $available && $request->byPerson() ? $this->byPerson($request, $engine) : null,
             'postcode' => validate_postcode($words) ? $words : null,
             'choices' => $choices,
             'chosen' => $chosen,
             'filters' => $request->filters(),
             'feedQuery' => $request->searchString(),
-            'order' => $request->byPerson() ? 'person' : $request->order(),
+            'order' => $request->view(),
             'pageNumber' => $request->page(),
             'perPage' => SearchResults::PER_PAGE,
         ] + $this->matches($words, $request->page(), $states));
@@ -119,19 +119,13 @@ class SearchController {
      * The person searched for, by their latest term.
      */
     private function person(SearchRequest $request): ?Member {
-        if ($request->person() === null) {
-            return null;
-        }
-        return Member::query()->where('person_id', $request->person())->orderByDesc('entered_house')->first();
+        return $request->person() === null ? null : Member::latestForPerson($request->person());
     }
 
     /**
-     * One page of speeches, logged unless a popup asked for it, or null when counting by person.
+     * One page of speeches, logged unless a popup asked for it.
      */
-    private function results(SearchRequest $request, \SEARCHENGINE $engine, HouseChoices $choices): ?SearchResults {
-        if ($request->byPerson()) {
-            return null;
-        }
+    private function results(SearchRequest $request, \SEARCHENGINE $engine, HouseChoices $choices): SearchResults {
         $results = SearchResults::find($engine, $choices, $request->page(), $request->order(), $request->words());
         if ($request->query('pop') !== '1') {
             SearchQueryLog::query()->create([
@@ -146,12 +140,9 @@ class SearchController {
     }
 
     /**
-     * Who says the words the most, counting each speech once, or null when listing speeches.
+     * Who says the words the most, counting each speech once.
      */
-    private function byPerson(SearchRequest $request, \SEARCHENGINE $engine): ?UseByPerson {
-        if (!$request->byPerson()) {
-            return null;
-        }
+    private function byPerson(SearchRequest $request, \SEARCHENGINE $engine): UseByPerson {
         $bySpeech = new \SEARCHENGINE($request->searchString() . ' groupby:speech');
         $bySpeech->majors = $engine->majors;
         return UseByPerson::find($bySpeech);

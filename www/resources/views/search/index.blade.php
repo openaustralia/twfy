@@ -97,7 +97,7 @@ $avatar = function (\OpenAustralia\TWFY\Models\Member $member, string $size): st
 @include('search.by-person')
 @elseif ($results->total === 0)
 <h3 class="!m-0 text-lg font-bold text-slate-900">No debates found</h3>
-<p class="!mb-0 text-slate-700">Nothing matched {{ $description ?: 'your search' }}. Try fewer words, or search every parliament.</p>
+@include('search.no-matches', ['class' => '!mb-0'])
 @else
 <div class="flex flex-wrap items-baseline justify-between gap-3 border-0 border-b border-solid border-slate-200 pb-4">
 <h3 class="!m-0 text-lg font-bold text-slate-900">
@@ -168,10 +168,8 @@ $avatar = function (\OpenAustralia\TWFY\Models\Member $member, string $size): st
 @if ($person)
 <input type="hidden" name="pid" value="{{ $person->person_id }}">
 @endif
-@if ($order === 'person')
-<input type="hidden" name="o" value="p">
-@elseif ($order === 'relevance')
-<input type="hidden" name="o" value="r">
+@if (\OpenAustralia\TWFY\Http\Requests\SearchRequest::ORDERS[$order])
+<input type="hidden" name="o" value="{{ \OpenAustralia\TWFY\Http\Requests\SearchRequest::ORDERS[$order] }}">
 @endif
 @foreach ($filters as $name => $value)
 <input type="hidden" name="{{ $name }}" value="{{ $value }}">
