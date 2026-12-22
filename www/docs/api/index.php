@@ -16,12 +16,18 @@ if ($q_method = get_http_var('method')) {
     if (get_http_var('docs')) {
         $key = 'DOCS';
     } else {
-        if (!get_http_var('key')) {
+        try {
+            $key = api_request_key();
+        }
+        catch (UnexpectedValueException $e) {
+            api_error($e->getMessage());
+            exit;
+        }
+        if ($key === null) {
             api_error('No API key provided. Please see http://www.openaustralia.org/api/key for more information.', 401);
             exit;
         }
-        $key = get_http_var('key');
-        if ($key && !api_check_key($key)) {
+        if (!api_check_key($key)) {
             api_error('Invalid API key.', 401);
             exit;
         }

@@ -4,6 +4,8 @@
  * @file
  */
 
+use OpenAustralia\TWFY\Models\Constituency;
+
 /**
  *
  */
@@ -45,15 +47,20 @@ function api_getConstituencies_search($s) {
  *
  */
 function _api_getConstituencies_search($s) {
-    // FIXME timezones!
-    $q = parlDBQuery('SELECT c_main.name from constituency, constituency AS c_main
-		WHERE constituency.cons_id = c_main.cons_id
-		AND c_main.main_name AND constituency.name LIKE ? AND constituency.from_date <= date(NOW())
-		AND date(NOW()) <= constituency.to_date', "%$s%");
+    // Today is the database's date, as the old query's date(NOW()) was, which is UTC.
+    $today = gmdate('Y-m-d');
+    $names = Constituency::query()
+      ->from('constituency')
+      ->join('constituency AS c_main', 'constituency.cons_id', '=', 'c_main.cons_id')
+      ->where('c_main.main_name', true)
+      ->where('constituency.name', 'like', "%$s%")
+      ->where('constituency.from_date', '<=', $today)
+      ->where('constituency.to_date', '>=', $today)
+      ->pluck('c_main.name');
     $output = [];
     $done = [];
-    for ($i = 0; $i < $q->rows(); $i++) {
-        $name = html_entity_decode($q->field($i, 'name'));
+    foreach ($names as $stored) {
+        $name = html_entity_decode($stored);
         if (!in_array($name, $done)) {
             $output[] = [
                 // 'id' => $q->field($i, 'cons_id'),
@@ -80,19 +87,15 @@ function api_getConstituencies_date($date) {
  *
  */
 function api_getConstituencies($date = null) {
-    // FIXME timezones!
-    if ($date === null) {
-        $q = parlDBQuery('SELECT cons_id, name from constituency WHERE main_name AND from_date <= CURRENT_DATE AND CURRENT_DATE <= to_date');
-    } else {
-        $q = parlDBQuery('SELECT cons_id, name from constituency WHERE main_name AND from_date <= date(?) AND date(?) <= to_date',
-            $date, $date);
-    }
+    // Today is the database's date, as the old query's CURRENT_DATE was, which is UTC.
+    $on = $date ?? gmdate('Y-m-d');
+    $names = Constituency::where('main_name', true)
+      ->where('from_date', '<=', $on)
+      ->where('to_date', '>=', $on)
+      ->pluck('name');
     $output = [];
-    for ($i = 0; $i < $q->rows(); $i++) {
-        $output[] = [
-            // 'id' => $q->field($i, 'cons_id'),
-            'name' => html_entity_decode($q->field($i, 'name'))
-        ];
+    foreach ($names as $name) {
+        $output[] = ['name' => html_entity_decode($name)];
     }
     api_output($output);
 }
