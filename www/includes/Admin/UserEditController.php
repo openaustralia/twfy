@@ -79,8 +79,7 @@ class UserEditController extends AdminController {
                 }
                 $user->fill($changes)->save();
             });
-        }
-        catch (UniqueConstraintViolationException) {
+        } catch (UniqueConstraintViolationException) {
             // Someone took the address after the check above.
             $this->errors['email'] = 'Someone else already has this email address';
             return null;
@@ -136,14 +135,12 @@ class UserEditController extends AdminController {
         }
         if (!validate_email($this->posted['email'])) {
             $errors['email'] = 'Please enter a valid email address';
-        }
-        elseif (User::emailTaken($this->posted['email'], $user->user_id)) {
+        } elseif (User::emailTaken($this->posted['email'], $user->user_id)) {
             $errors['email'] = 'Someone else already has this email address';
         }
         if ($password !== '' && ($problem = User::passwordProblem($password)) !== null) {
             $errors['password'] = $problem;
-        }
-        elseif ($password !== $confirmation) {
+        } elseif ($password !== $confirmation) {
             $errors['password'] = "The passwords don't match";
         }
         return $errors;
