@@ -4,7 +4,7 @@
 @include('search.order-nav', ['current' => 'person'])
 </div>
 @if ($byPerson->people->isEmpty() && $byPerson->unattributed === 0)
-<p class="!mb-0 !mt-3 text-slate-700">Nothing matched {{ $description ?: 'your search' }}. Try fewer words, or search every parliament.</p>
+@include('search.no-matches')
 @else
 <p class="!mb-0 !mt-3 text-sm text-slate-600">Speeches {{ $description }}. Only the exact words searched for are counted.</p>
 @if ($byPerson->limitReached)
