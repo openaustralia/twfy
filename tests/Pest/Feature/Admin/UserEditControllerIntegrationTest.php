@@ -7,6 +7,7 @@
 
 require_once __DIR__ . '/../../../bootstrap.php';
 require_once __DIR__ . '/../../Support/AdminControllerTestCase.php';
+require_once __DIR__ . '/../../../../www/includes/utility.php';
 
 use OpenAustralia\TWFY\Admin\UserEditController;
 use OpenAustralia\TWFY\Models\Alert;
