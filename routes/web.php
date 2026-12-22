@@ -21,6 +21,7 @@ use OpenAustralia\TWFY\Http\Controllers\SenatorController;
 use OpenAustralia\TWFY\Http\Controllers\StateDebatesController;
 use OpenAustralia\TWFY\Http\Controllers\StateMemberController;
 use OpenAustralia\TWFY\Http\Controllers\StatesController;
+use OpenAustralia\TWFY\Http\Controllers\UserPagesController;
 use OpenAustralia\TWFY\Http\Controllers\SearchController;
 use OpenAustralia\TWFY\Http\Middleware\BindRouteParameters;
 use OpenAustralia\TWFY\Http\Middleware\EnsureFeatureEnabled;
@@ -63,6 +64,9 @@ Route::withoutMiddleware('web')->group(function (): void {
     // Apache sends these only when they name an item, as ?id=. Day and year pages stay with the legacy site.
     Route::get('/debates/{file?}', [FederalDebatesController::class, 'representatives'])->where('file', 'index\.php')->name('debates.representatives');
     Route::get('/senate/{file?}', [FederalDebatesController::class, 'senate'])->where('file', 'index\.php')->name('debates.senate');
+    // What is left of the old /user/ pages. Each user/<page>/index.php includes laravel.php.
+    Route::get('/user/changepc/{file?}', [UserPagesController::class, 'changePostcode'])->where('file', 'index\.php')->name('user.changepc');
+    Route::get('/user/prompt/{file?}', [UserPagesController::class, 'prompt'])->where('file', 'index\.php')->name('user.prompt');
     Route::get('/mp', MemberLookupController::class)->name('representatives.lookup');
     Route::get('/senator', MemberLookupController::class)->name('senators.lookup');
     // Old bookmarks name the file that once answered. These come first, so the file isn't read as someone's name.
@@ -99,6 +103,9 @@ Route::withoutMiddleware('web')->group(function (): void {
 });
 
 // Someone's own details and alerts. Only they can see them, and nobody's details are public.
+// Signing out needs the session. The legacy menu's link is a GET, so this stays one until that menu is Blade.
+Route::get('/user/logout/{file?}', [UserPagesController::class, 'logout'])->where('file', 'index\.php')->name('user.logout');
+
 Route::middleware('auth')->prefix('account')->name('account.')->group(function (): void {
     Route::get('/', [AccountController::class, 'show'])->name('show');
     Route::get('/edit', [AccountController::class, 'edit'])->name('edit');
