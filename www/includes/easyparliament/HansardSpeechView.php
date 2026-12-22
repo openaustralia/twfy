@@ -117,7 +117,7 @@ class HansardSpeechView {
      * (the shape HANSARDLIST::_get_speaker() returns), as a HansardSpeakerRosterEntry
      * - the same fields forSpeech() above builds for a single speech's speaker, but
      * factored out so a list of speakers with no per-speech data of their own (eg
-     * www/docs/index.php's own latest_activity_items()) can build the same shape
+     * LatestActivity::items()) can build the same shape
      * without going via a fake speech row.
      */
     public static function speakerEntry(array $speaker): HansardSpeakerRosterEntry {
@@ -348,10 +348,10 @@ class HansardSpeakerRosterEntry {
     public int $speechCount = 0;
     public int $wordCount = 0;
     // Where this speaker first speaks in *this particular* listing - eg
-    // www/docs/index.php's "Latest Activity" item, a whole top-level section that
+    // the front page's "Latest Activity" item, a whole top-level section that
     // can span several subsections/topics. Distinct from $url above (their own
     // MP/senator profile page, used by speaker-roster.php) - null unless the
-    // caller actually sets it (only latest_activity_items() does), so every other
+    // caller actually sets it (only LatestActivity::items() does), so every other
     // existing use of this class (speaker-roster.php, speaker-chips.php's other
     // callers) is unaffected.
     public ?string $firstSpeechUrl = null;
