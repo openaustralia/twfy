@@ -2,17 +2,16 @@
 
 /**
  * @file
- * Postal's delivery webhooks at /postal/event, through Laravel's routes. PostalWebhookIntegrationTest covers what the
- * handler does with an event; these check the route hands it the request. Uses a handler with no signing keys, and
- * the default one only for an unsigned request, which it refuses before fetching any.
+ * Postal's delivery webhooks at /postal/event, through Laravel's routes. Postal/WebhookIntegrationTest covers what the
+ * handler does with an event; these check the route hands it the request. Fakes Postal's key set address as down.
  */
 
 require_once __DIR__ . '/../../bootstrap.php';
 require_once __DIR__ . '/../Support/MemberPageStubs.php';
+require_once __DIR__ . '/../Support/PostalFixtures.php';
 
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
-use OpenAustralia\TWFY\PostalWebhook;
 use Symfony\Component\HttpFoundation\Response;
 
 uses(TransactionalTestCase::class);
@@ -26,11 +25,12 @@ function postal_event(string $method, array $headers = []): Response {
 
 beforeEach(function () {
     MemberPageStubs::bind();
-    twfy_laravel()->instance(PostalWebhook::class, new PostalWebhook(fn (bool $refresh): ?array => null));
+    PostalFixtures::reset();
+    PostalFixtures::publish(500);
 });
 
 afterEach(function () {
-    twfy_laravel()->forgetInstance(PostalWebhook::class);
+    PostalFixtures::restore();
     MemberPageStubs::restoreVisitor();
     laravel_spec_new_request();
 });
@@ -50,14 +50,6 @@ describe('POST /postal/event', function () {
 
     it('sets no cookie', function () {
         expect(postal_event('POST')->headers->getCookies())->toBe([]);
-    });
-});
-
-describe('POST /postal/event with the default handler', function () {
-    it('refuses an unsigned request', function () {
-        twfy_laravel()->forgetInstance(PostalWebhook::class);
-
-        expect(postal_event('POST')->getStatusCode())->toBe(403);
     });
 });
 

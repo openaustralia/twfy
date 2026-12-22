@@ -2,13 +2,15 @@
 
 namespace OpenAustralia\TWFY;
 
+use Illuminate\Support\Facades\Log;
+
 /**
  * Handles one Postal webhook request, and returns the HTTP status to answer
  * with. Postal posts delivery events for mail we sent, signed with
  * X-Postal-Signature-256: a base64 RSA-SHA256 signature of the raw body.
  * See https://docs.postalserver.io/developer/webhooks
  */
-class PostalWebhook {
+final class PostalWebhook {
 
     /**
      * The kinds of email send_email() tags its mail with. Mail without one of
@@ -38,25 +40,10 @@ class PostalWebhook {
     ];
 
     /**
-     * @var callable
+     * @param \OpenAustralia\TWFY\PostalSigningKeys $keys
+     *   The keys Postal signs with.
      */
-    private $keySource;
-
-    /**
-     * @var callable
-     */
-    private $logger;
-
-    /**
-     * @param callable $keySource
-     *   Takes a bool, true to ask for a fresh copy, and returns the PEM public
-     *   keys Postal currently publishes, or null if they can't be determined.
-     * @param callable|null $logger
-     *   Takes one line to log. Lines never contain an email address.
-     */
-    public function __construct(callable $keySource, ?callable $logger = null) {
-        $this->keySource = $keySource;
-        $this->logger = $logger ?? 'error_log';
+    public function __construct(private PostalSigningKeys $keys) {
     }
 
     /**
@@ -79,7 +66,7 @@ class PostalWebhook {
             return 403;
         }
 
-        $pems = call_user_func($this->keySource, false);
+        $pems = $this->keys->pems();
         if ($pems === null) {
             $this->log('postal webhook: signing keys unavailable');
             return 503;
@@ -116,7 +103,7 @@ class PostalWebhook {
         if ($this->isSigned($rawBody, $signature, $pems)) {
             return true;
         }
-        $fresh = call_user_func($this->keySource, true);
+        $fresh = $this->keys->pems(true);
         return $fresh !== null && $fresh !== $pems && $this->isSigned($rawBody, $signature, $fresh);
     }
 
@@ -243,10 +230,10 @@ class PostalWebhook {
     }
 
     /**
-     *
+     * Logs one line, which never contains an email address.
      */
     private function log(string $line): void {
-        call_user_func($this->logger, $line);
+        Log::info($line);
     }
 
 }
