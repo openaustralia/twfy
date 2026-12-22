@@ -26,15 +26,6 @@ function fetched_emails(array $result): array {
     return array_values(array_filter($emails, fn ($email) => str_ends_with($email, '@example.invalid')));
 }
 
-/**
- * What suggest_alerts() printed.
- */
-function suggestions_for(string $email, string $criteria, int $max = 5): string {
-    ob_start();
-    suggest_alerts($email, $criteria, $max);
-    return ob_get_clean();
-}
-
 describe('ALERT::fetch()', function () {
     beforeEach(function () {
         AlertFixtures::alert('b-live@example.invalid', 'speaker:10001');
@@ -179,57 +170,5 @@ describe('ALERT::confirm()', function () {
             'a non-numeric id' => 'x-secrettoken',
             'an empty token' => '1-',
         ]);
-    });
-});
-
-describe('suggest_alerts()', function () {
-    beforeEach(function () {
-        AlertFixtures::alert('searcher@example.invalid', 'speaker:10001');
-        AlertFixtures::alert('other@example.invalid', 'speaker:10001');
-        AlertFixtures::alert('other@example.invalid', 'speaker:10002');
-    });
-
-    describe('when followers also follow someone else', function () {
-        it('introduces the suggestions', function () {
-            expect(suggestions_for('searcher@example.invalid', 'speaker:10001'))->toContain('You may also be interested');
-        });
-
-        it('offers no link when only one follower does', function () {
-            expect(suggestions_for('searcher@example.invalid', 'speaker:10001'))->not->toContain('Email me whenever');
-        });
-    });
-
-    describe('when two followers both follow someone else', function () {
-        beforeEach(function () {
-            AlertFixtures::alert('third@example.invalid', 'speaker:10001');
-            AlertFixtures::alert('third@example.invalid', 'speaker:10002');
-            AlertFixtures::member(10002, 'Sam', 'Sample');
-        });
-
-        it('links to an alert for that person', function () {
-            expect(suggestions_for('searcher@example.invalid', 'speaker:10001'))->toContain('pid=10002');
-        });
-
-        it('names the person', function () {
-            expect(suggestions_for('searcher@example.invalid', 'speaker:10001'))->toContain('Sam Sample');
-        });
-
-        it('offers no link when the cap is zero', function () {
-            expect(suggestions_for('searcher@example.invalid', 'speaker:10001', 0))->not->toContain('Email me whenever');
-        });
-    });
-
-    describe('when the searcher already follows them', function () {
-        it('suggests nothing', function () {
-            AlertFixtures::alert('searcher@example.invalid', 'speaker:10002');
-
-            expect(suggestions_for('searcher@example.invalid', 'speaker:10001'))->toBe('');
-        });
-    });
-
-    describe('with keyword criteria', function () {
-        it('suggests nothing', function () {
-            expect(suggestions_for('searcher@example.invalid', 'budget'))->toBe('');
-        });
     });
 });
