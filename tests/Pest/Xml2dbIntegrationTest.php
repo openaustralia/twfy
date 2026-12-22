@@ -617,6 +617,38 @@ foreach (['perl', 'php'] as $implementation) {
             });
         });
 
+        // The Perl loader saves a row at a time and has no day to roll back.
+        if ($implementation === 'php') {
+            describe('importxml.php with a day that fails after saving rows', function () {
+                beforeEach(function () {
+                    $this->bad = '2024-03-19';
+                    // The redirect comes last in the file, and its 61-character gid is too long for gidredirect.gid_to,
+                    // so the day fails once its headings are already saved.
+                    $redirect = '<gidredirect oldgid="' . Xml2dbFixtures::gid('representatives', $this->bad, 9, 9) . '" newgid="' . str_repeat('x', 61) . '" matchtype="oneforone"/>' . "\n";
+                    $items = Xml2dbFixtures::majorHeading('representatives', $this->bad, 'TREASURY') . $redirect;
+                    $this->xml->writeDay('representatives', $this->bad, Xml2dbFixtures::wrap($items));
+                    $this->xml->writeDay('representatives', '2024-03-20', Xml2dbFixtures::day('representatives', '2024-03-20'));
+                    $this->result = $this->xml->run(['--debates', '--from=2024-03-19', '--to=2024-03-20', '--cronquiet']);
+                });
+
+                it('exits with an error status', function () {
+                    expect($this->result['status'])->toBe(1);
+                });
+
+                it('keeps none of the failed day\'s rows', function () {
+                    expect(Hansard::query()->where('hdate', $this->bad)->count())->toBe(0);
+                });
+
+                it('keeps none of the failed day\'s texts', function () {
+                    expect(Epobject::query()->count())->toBe(Hansard::query()->count());
+                });
+
+                it('still loads the next day', function () {
+                    expect(Hansard::query()->where('hdate', '2024-03-20')->count())->toBe(3);
+                });
+            });
+        }
+
         // The PHP loader has no --recent, which #1029 removes.
         if ($implementation === 'perl') {
             describe('xml2db.pl --recent' . xml2dbLabel(), function () {
