@@ -335,7 +335,7 @@ class PAGE {
                 // If this page has an RSS feed set.
                 ?>
                 <link rel="alternate" type="application/rss+xml" title="OpenAustralia RSS"
-                    href="https://<?php echo DOMAIN . WEBPATH . $rssurl; ?>">
+                    href="https://<?php echo htmlspecialchars(DOMAIN . WEBPATH . $rssurl); ?>">
                 <?php
             }
 
@@ -474,7 +474,7 @@ class PAGE {
                 // If this page has an RSS feed set.
                 ?>
                 <link rel="alternate" type="application/rss+xml" title="OpenAustralia RSS"
-                    href="https://<?php echo DOMAIN . WEBPATH . $rssurl; ?>">
+                    href="https://<?php echo htmlspecialchars(DOMAIN . WEBPATH . $rssurl); ?>">
                 <?php
             }
 
