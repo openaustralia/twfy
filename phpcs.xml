@@ -32,7 +32,7 @@
   <!-- Require function opening { on same line (K&R style) -->
   <rule ref="Generic.Functions.OpeningFunctionBraceKernighanRitchie" />
 
-  <!-- Require true/false/null in lowercase to match SonarCloud php:S1781 -->
+  <!-- Require true/false/null in lowercase -->
   <rule ref="Generic.PHP.LowerCaseConstant" />
 
   <!-- Override some settings -->
