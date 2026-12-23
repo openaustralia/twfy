@@ -8,6 +8,7 @@
 require_once __DIR__ . '/../bootstrap.php';
 
 use OpenAustralia\TWFY\ActImport\ActChamber;
+use OpenAustralia\TWFY\NtImport\NtChamber;
 use OpenAustralia\TWFY\SaImport\SaChamber;
 use OpenAustralia\TWFY\WaImport\WaChamber;
 
@@ -19,6 +20,7 @@ describe('title()', function () {
         'a lower house' => [WaChamber::LegislativeAssembly, 'Western Australian Legislative Assembly'],
         'an upper house' => [WaChamber::LegislativeCouncil, 'Western Australian Legislative Council'],
         'a House of Assembly' => [SaChamber::HouseOfAssembly, 'South Australian House of Assembly'],
+        'a territory' => [NtChamber::LegislativeAssembly, 'Northern Territory Legislative Assembly'],
     ]);
 });
 
