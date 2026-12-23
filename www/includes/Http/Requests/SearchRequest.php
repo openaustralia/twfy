@@ -11,6 +11,11 @@ use Illuminate\Foundation\Http\FormRequest;
 class SearchRequest extends FormRequest {
 
     /**
+     * Each order of results, and the ?o= that asks for it.
+     */
+    public const ORDERS = ['date' => null, 'relevance' => 'r', 'person' => 'p'];
+
+    /**
      * @return array<string, list<string>>
      *   Rules for each query parameter. The methods below read them leniently, as a search page answers anything.
      */
@@ -70,21 +75,42 @@ class SearchRequest extends FormRequest {
     }
 
     /**
-     * The order of the results: "relevance" for ?o=r, otherwise "date", newest first.
+     * How to show the results, from ?o=: "relevance", "person" for who says the words the most, or "date", newest
+     * first.
      */
-    public function order(): string {
-        return $this->query('o') === 'r' ? 'relevance' : 'date';
+    public function view(): string {
+        return array_search($this->query('o'), self::ORDERS, true) ?: 'date';
     }
 
     /**
-     * The parliament and house keys chosen with ?in[]=.
+     * The order of the speeches: "relevance" or "date".
+     */
+    public function order(): string {
+        return $this->view() === 'relevance' ? 'relevance' : 'date';
+    }
+
+    /**
+     * Whether to show who says the words the most.
+     */
+    public function byPerson(): bool {
+        return $this->view() === 'person';
+    }
+
+    /**
+     * The parliament and house keys chosen with ?in[]=, or with old links' ?house=1 or ?house=2.
      *
      * @return list<string>
      *   The keys, as given.
      */
     public function chosen(): array {
         $in = $this->query('in', []);
-        return array_values(array_filter(is_array($in) ? $in : [$in], 'is_string'));
+        $in = array_values(array_filter(is_array($in) ? $in : [$in], 'is_string'));
+        $house = match ($this->query('house')) {
+            '1' => 'federal-representatives',
+            '2' => 'federal-senate',
+            default => null,
+        };
+        return $in === [] && $house !== null ? [$house] : $in;
     }
 
 }
