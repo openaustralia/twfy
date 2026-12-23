@@ -27,10 +27,10 @@ const ACT_LOADER_DATE = '2026-12-03';
  * A fictional day, as fetch-act.rb writes day.xml: the opening, a question, an answer by someone not matched, and a
  * division.
  */
-function act_loader_day(string $date = ACT_LOADER_DATE, string $extra = ''): string {
+function act_loader_day(string $date = ACT_LOADER_DATE, string $extra = '', string $draft = 'false'): string {
     return <<<XML
       <?xml version="1.0" encoding="UTF-8"?>
-      <day date="$date" draft="false">
+      <day date="$date" draft="$draft">
         <procedural><p>The Assembly met at 10 am.</p></procedural>
         <major>Questions without notice</major>
         <minor>Example roads</minor>
@@ -117,7 +117,7 @@ describe('PdfDayLoader::load()', function () {
 
     describe('with a proof', function () {
         beforeEach(function () {
-            act_loader_save_day($this->directory, act_loader_day(), true);
+            act_loader_save_day($this->directory, act_loader_day(draft: 'true'), true);
             $this->loader->load($this->directory);
         });
 
@@ -128,7 +128,7 @@ describe('PdfDayLoader::load()', function () {
 
     describe('when the final day replaces a longer proof', function () {
         beforeEach(function () {
-            act_loader_save_day($this->directory, act_loader_day(extra: '<procedural><p>The Assembly adjourned.</p></procedural>'), true);
+            act_loader_save_day($this->directory, act_loader_day(extra: '<procedural><p>The Assembly adjourned.</p></procedural>', draft: 'true'), true);
             $this->loader->load($this->directory);
             act_loader_save_day($this->directory, act_loader_day());
             $this->result = $this->loader->load($this->directory);
@@ -158,16 +158,67 @@ describe('hansard:load-act', function () {
     });
 });
 
-it('rejects invalid dates, mismatched days and incomplete replacements', function (string $date, string $xml) {
+it('rejects invalid replacement days', function (string $date, string $xml) {
     act_loader_save_day($this->directory, act_loader_day());
     $this->loader->load($this->directory);
     $before = ($this->items)()->pluck('gid')->all();
     act_loader_save_day($this->directory, $xml, date: $date);
-    expect(Artisan::call('hansard:load-act', ['paths' => [$this->directory]]))->toBe(1);
-    expect(($this->items)()->pluck('gid')->all())->toBe($before);
+    $exit = Artisan::call('hansard:load-act', ['paths' => [$this->directory]]);
+    expect([$exit, ($this->items)()->pluck('gid')->all()])->toBe([1, $before]);
 })->with([
     ['2026-02-30', act_loader_day('2026-02-30')],
     [ACT_LOADER_DATE, act_loader_day('2026-12-04')],
-    [ACT_LOADER_DATE, '<day date="2026-12-03"/>'],
+    [ACT_LOADER_DATE, '<day date="2026-12-03" draft="false"/>'],
+    [ACT_LOADER_DATE, '<day date="2026-12-03" draft="false"><major>Business</major></day>'],
     [ACT_LOADER_DATE, act_loader_day(extra: '<unknown/>')],
+]);
+
+describe('when a shorter proof arrives', function () {
+    beforeEach(function () {
+        act_loader_save_day($this->directory, act_loader_day(extra: '<procedural><p>Published correction.</p></procedural>'));
+        $this->loader->load($this->directory);
+        act_loader_save_day($this->directory, act_loader_day(draft: 'true'), true);
+        $this->exit = Artisan::call('hansard:load-act', ['paths' => [$this->directory]]);
+    });
+
+    it('rejects the proof', function () {
+        expect($this->exit)->toBe(1);
+    });
+
+    it('keeps the final status', function () {
+        expect(($this->items)()->contains('proof', true))->toBeFalse();
+    });
+
+    it('retains the published correction', function () {
+        expect(($this->items)()->last()->epobject->body)->toBe('<p>Published correction.</p>');
+    });
+});
+
+describe('after an interrupted swap', function () {
+    beforeEach(function () {
+        act_loader_save_day($this->directory . '/' . ACT_LOADER_DATE, act_loader_day());
+        foreach (['.tmp', '.old'] as $suffix) {
+            act_loader_save_day($this->directory . '/' . ACT_LOADER_DATE . $suffix, '<broken/>');
+        }
+        $this->exit = Artisan::call('hansard:load-act', ['paths' => [$this->directory]]);
+    });
+
+    it('skips staging and backup folders', function () {
+        expect($this->exit)->toBe(0);
+    });
+
+    it('loads the complete day', function () {
+        expect(($this->items)())->toHaveCount(7);
+    });
+});
+
+it('rejects ambiguous proof status', function (array $event, string $draft) {
+    act_loader_save_day($this->directory, act_loader_day(draft: $draft));
+    File::put($this->directory . '/event.json', json_encode(['date' => ACT_LOADER_DATE] + $event));
+    $exit = Artisan::call('hansard:load-act', ['paths' => [$this->directory]]);
+    expect([$exit, ($this->items)()->count()])->toBe([1, 0]);
+})->with([
+    'missing flag' => [[], 'false'],
+    'string flag' => [['draft' => 'false'], 'false'],
+    'mismatched files' => [['draft' => false], 'true'],
 ]);

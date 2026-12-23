@@ -10,6 +10,9 @@
  * The page is required at the top level, not in a function, as the legacy pages set globals.
  */
 
+// The built-in server skips auto_prepend_file for its router, so ApiServer can't add coverage that way.
+require __DIR__ . '/subprocess-coverage.php';
+
 $api_router_path = (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $api_router_script = null;
 $api_router_vars = [];
