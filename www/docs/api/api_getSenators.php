@@ -11,7 +11,7 @@ include_once 'api_getMembers.php';
  */
 function api_getSenators_front() {
     ?>
-    <p><big>Fetch a list of Senators.</big></p>
+    <p class="!text-lg !text-slate-900">Fetch a list of Senators.</p>
 
     <h4>Arguments</h4>
     <dl>

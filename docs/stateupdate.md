@@ -44,6 +44,10 @@ when only part of a final day remains. This cannot detect edits that preserve th
 Deploy both repositories together. Old receipts without counts will cause one recheck per day. Deleting these files causes a recheck. A database gap always overrides a
 fingerprint. A revised final that does not change any listing metadata needs a manual refresh.
 
+The ACT loader skips staging and backup folders ending in `.tmp` or `.old` when scanning a directory.
+It checks that `event.json` and `day.xml` agree on the date and proof status. A proof cannot replace
+a published day, including when you run `hansard:load-act` manually.
+
 Each run attempts up to 20 chamber-days **per state**, newest untried days first, reserving a quarter of
 the slots for the oldest retries and proof updates. Subsequent runs continue automatically. Use
 `STATE_BACKFILL_LIMIT=0` for an unlimited initial import on a host with enough time and disk space.
