@@ -53,10 +53,10 @@ class SearchRequest extends FormRequest {
     }
 
     /**
-     * The query for this search's RSS feed: the search string and any houses chosen.
+     * The path of this search's RSS feed, for the search string and any houses chosen.
      */
-    public function feedQuery(): string {
-        return http_build_query(array_filter(['s' => $this->searchString(), 'in' => $this->chosen()]));
+    public function feedPath(): string {
+        return 'search/rss/?' . http_build_query(array_filter(['s' => $this->searchString(), 'in' => $this->chosen()]));
     }
 
     /**
