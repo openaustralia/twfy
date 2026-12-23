@@ -241,6 +241,10 @@ describe('the documentation', function () {
         expect(ApiServer::get('/api/docs/getDebates')['body'])->toContain('getDebates function');
     });
 
+    it('has a page for each function', function (string $method) {
+        expect(ApiServer::get("/api/docs/$method")['body'])->toContain("$method function");
+    })->with(['getDivisions', 'getRepresentative', 'getRepresentatives', 'getSenator', 'getSenators', 'getDebates', 'getHansard']);
+
     it('sends /api/docs to the front page', function () {
         expect(ApiServer::get('/api/docs')['headers']['location'])->toBe('/api/');
     });
