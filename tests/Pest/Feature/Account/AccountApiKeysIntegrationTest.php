@@ -153,6 +153,15 @@ describe('GET /account/api-keys', function () {
             expect(($this->usage)('All time'))->toBe('10');
         });
     });
+
+    describe('with calls in other capitals', function () {
+        it('counts them', function () {
+            apikeyspec_old_key($this->user, 'apikeyspecCASEaaaaaaaaaa');
+            apikeyspec_call('APIKEYSPECCASEAAAAAAAAAA', 0);
+
+            expect(preg_match('#All time</dt>\s*<dd[^>]*>1</dd>#', ($this->page)()))->toBe(1);
+        });
+    });
 });
 
 describe('POST /account/api-keys', function () {

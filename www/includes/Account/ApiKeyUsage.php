@@ -18,7 +18,8 @@ class ApiKeyUsage {
      *   The keys.
      *
      * @return array<string, array{day: int, week: int, month: int, total: int}>
-     *   The counts for each key, zero for a key never used.
+     *   The counts for each key, zero for a key never used. Calls made with the key in other capitals, which the API
+     *   accepts, count too.
      */
     public static function for(array $keys): array {
         $zero = ['day' => 0, 'week' => 0, 'month' => 0, 'total' => 0];
@@ -36,8 +37,9 @@ class ApiKeyUsage {
           ->groupBy('api_key')
           ->get();
 
+        $requested = array_combine(array_map('strtolower', $keys), $keys);
         foreach ($rows as $row) {
-            $usage[$row->api_key] = [
+            $usage[$requested[strtolower($row->api_key)]] = [
                 'day' => (int) $row->day,
                 'week' => (int) $row->week,
                 'month' => (int) $row->month,
