@@ -65,6 +65,7 @@ Route::withoutMiddleware('web')->group(function (): void {
     Route::get('/senators', [SenatorController::class, 'index'])->name('senators.index');
     Route::get('/hansard/{file?}', [HansardController::class, 'year'])->where('file', 'index\.php')->name('hansard');
     Route::get('/search/{file?}', [SearchController::class, 'index'])->where('file', 'index\.php')->name('search');
+    Route::get('/search/rss/{file?}', [SearchController::class, 'feed'])->where('file', 'index\.php')->name('search.feed');
     // debates/index.php and the like include laravel.php, so these need no Apache rule.
     Route::get('/debates/{file?}', [FederalDebatesController::class, 'representatives'])->where('file', 'index\.php')->name('debates.representatives');
     Route::get('/senate/{file?}', [FederalDebatesController::class, 'senate'])->where('file', 'index\.php')->name('debates.senate');
