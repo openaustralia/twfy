@@ -115,6 +115,14 @@ describe('GET /search', function () {
         it('says search is off', function () {
             expect(($this->page)('?s=budget&o=p'))->toContain('isn’t available');
         });
+
+        it('keeps the view in the search box', function () {
+            expect(substr_count(($this->page)('?s=budget&o=p'), '<input type="hidden" name="o" value="p">'))->toBe(2);
+        });
+
+        it('searches everywhere without the old house', function () {
+            expect(($this->page)('?s=budget&o=p&house=2'))->toContain('search?s=budget&amp;o=p" class="text-sm font-semibold">Search everywhere');
+        });
     });
 
     describe('with state parliaments on', function () {
