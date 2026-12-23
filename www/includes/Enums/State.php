@@ -46,14 +46,12 @@ enum State: string {
      */
     public function adjective(): string {
         return match ($this) {
-            self::NewSouthWales => 'New South Wales',
             self::Victoria => 'Victorian',
-            self::Queensland => 'Queensland',
             self::WesternAustralia => 'Western Australian',
             self::SouthAustralia => 'South Australian',
             self::Tasmania => 'Tasmanian',
             self::AustralianCapitalTerritory => 'ACT',
-            self::NorthernTerritory => 'Northern Territory',
+            default => $this->title(),
         };
     }
 
