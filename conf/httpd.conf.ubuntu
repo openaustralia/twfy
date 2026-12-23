@@ -35,6 +35,26 @@ RewriteRule ^/account(/.*)?$ /laravel.php [L]
 RewriteRule ^/(mps|senators)/?$ /laravel.php [L]
 RewriteRule ^/(mp|senator)(/[^/]+){0,2}/?$ /laravel.php [L]
 
+# The federal debates by week, which Laravel handles
+RewriteRule ^/hansard(/(index\.php)?)?$ /laravel.php [L]
+
+# Searching the debates, which Laravel handles. "Who says this the most?" (?o=p) stays legacy
+RewriteCond %{QUERY_STRING} !(^|&)o=p(&|$)
+RewriteRule ^/search(/(index\.php)?)?$ /laravel.php [L]
+# A federal proceeding, topic or speech, named by ?id=, which Laravel handles
+RewriteCond %{QUERY_STRING} (^|&)id=[^&]
+RewriteRule ^/(debates|senate)(/(index\.php)?)?$ /laravel.php [L]
+# A federal sitting day, named by ?d=, which Laravel handles. The legacy column view, with ?c=, stays legacy
+RewriteCond %{QUERY_STRING} (^|&)d=[^&]
+RewriteCond %{QUERY_STRING} !(^|&)c=
+RewriteRule ^/(debates|senate)(/(index\.php)?)?$ /laravel.php [L]
+# A federal year of sitting days, named by ?y=, which Laravel handles
+RewriteCond %{QUERY_STRING} (^|&)y=[^&]
+RewriteRule ^/(debates|senate)(/(index\.php)?)?$ /laravel.php [L]
+
+# The State parliaments pages, which Laravel handles
+RewriteRule ^/states(/.*)?$ /laravel.php [L]
+
 # Postal delivery webhooks. Mapped to the file so a POST isn't redirected to a
 # trailing slash, which would drop its body.
 RewriteRule ^/postal/event/?$ /postal/event.php [QSA]

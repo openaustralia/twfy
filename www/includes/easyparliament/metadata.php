@@ -104,6 +104,12 @@ class Metadata {
             'parent' => 'admin',
             'url' => 'admin/alert_stats.php',
         ],
+        'admin_photo_status' => [
+            'title' => 'Photo status',
+            'icon' => 'photo',
+            'parent' => 'admin',
+            'url' => 'admin/photo_status.php',
+        ],
         'admin_proof' => [
             'title' => 'Import status',
             'icon' => 'sync',
@@ -609,10 +615,6 @@ class Metadata {
         ],
         'sitenews_rss1' => [
             'url' => 'news/index.rdf'
-        ],
-        'skin' => [
-            'title' => 'Skin this site',
-            'url' => 'skin/'
         ],
 
         /* Scottish Parliament */

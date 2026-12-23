@@ -6,6 +6,7 @@
  */
 
 require_once __DIR__ . '/../../bootstrap.php';
+require_once __DIR__ . '/../Support/OtherLoad.php';
 
 use Illuminate\Support\Facades\Artisan;
 use OpenAustralia\TWFY\Models\Epobject;
@@ -77,7 +78,7 @@ describe('SearchIndexer', function () {
         $this->bill = search_indexer_spec_item('debate/2036-03-04.3.1', 'Made-up Bill 2036', ['htype' => 10, 'hpos' => 1]);
         search_indexer_spec_item('debate/2036-03-04.3.2', '<p>I move that the bill be read a second time.</p>', ['speaker_id' => 900001, 'hpos' => 2, 'htime' => '10:24:00', 'section_id' => $this->bill->epobject_id]);
         search_indexer_spec_item('nswla/2036-03-04.1.1', 'A made-up state bill', ['major' => 201]);
-        search_indexer_spec_item('ntla/2036-03-04.1.1', 'A territory not loaded yet', ['major' => 501]);
+        search_indexer_spec_item('unloaded/2036-03-04.1.1', 'A house not loaded yet', ['major' => 999]);
         $this->index = function (): int {
             return SearchIndexer::open($this->path)->index(SearchIndexer::items(), function (string $day, int $count): void {
             });
@@ -148,7 +149,7 @@ describe('SearchIndexer', function () {
 
         it('leaves out a house not loaded', function () {
             ($this->index)();
-            expect(search_indexer_spec_document($this->path, 'ntla/2036-03-04.1.1'))->toBeNull();
+            expect(search_indexer_spec_document($this->path, 'unloaded/2036-03-04.1.1'))->toBeNull();
         });
 
         it('replaces an item indexed before', function () {
@@ -227,6 +228,34 @@ describe('search:index', function () {
         file_put_contents($this->path . '-lastupdated', (string) (time() + 3600));
         ($this->run)(['--since-file' => $this->path . '-lastupdated']);
         expect(Artisan::output())->toContain('Indexed 0 items.');
+    });
+
+    describe('with --since-file while a load runs', function () {
+        beforeEach(function () {
+            $this->file = $this->path . '-lastupdated';
+            $this->other = new OtherLoad();
+            $this->other->takeLock();
+        });
+
+        afterEach(function () {
+            $this->other->end();
+        });
+
+        it('fails', function () {
+            expect(($this->run)(['--since-file' => $this->file]))->toBe(1);
+        });
+
+        it('leaves the marker unwritten', function () {
+            ($this->run)(['--since-file' => $this->file]);
+            expect(is_file($this->file))->toBeFalse();
+        });
+    });
+
+    describe('with --since-file and no load', function () {
+        it('gives the lock back', function () {
+            ($this->run)(['--since-file' => $this->path . '-lastupdated']);
+            expect((new OtherLoad())->takeLock())->toBeTrue();
+        });
     });
 
     describe('with --check', function () {
