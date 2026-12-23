@@ -99,12 +99,13 @@ class FederalDebatesController {
      * The house's latest year of sitting days, with its busiest debates from the last week it sat.
      */
     private function front(House $house): View {
-        return app(HansardController::class)
-          ->page($this->debatesHouse($house), null)
-          ->with([
-              'busiest' => $this->busiest($house),
-              'rss' => '/' . ($house === House::Senate ? 'senate/senate.rss' : 'debates/debates.rss'),
-          ]);
+        $view = app(HansardController::class)->page($this->debatesHouse($house), null);
+        $rss = $house === House::Senate ? 'senate/senate.rss' : 'debates/debates.rss';
+        return $view->with([
+            'busiest' => $this->busiest($house),
+            'rss' => '/' . $rss,
+            'metadata' => $view->getData()['metadata'] + ['rss' => $rss],
+        ]);
     }
 
     /**

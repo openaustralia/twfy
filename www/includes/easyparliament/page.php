@@ -70,6 +70,15 @@ class PAGE {
     private $stripe_full_width = false;
 
     /**
+     * The head's link to the page's RSS feed, if it has one, for browsers and feed readers to find.
+     */
+    private function feed_link(): string {
+        global $DATA, $this_page;
+        $feed = $DATA->page_metadata($this_page, 'rss');
+        return $feed ? '<link rel="alternate" type="application/rss+xml" title="OpenAustralia RSS" href="https://' . htmlspecialchars(DOMAIN . WEBPATH . $feed) . '">' . "\n" : '';
+    }
+
+    /**
      *
      */
     public function page_start() {
@@ -331,13 +340,7 @@ class PAGE {
 
             $SKIN->output_stylesheets();
 
-            if ($rssurl = $DATA->page_metadata($this_page, 'rss')) {
-                // If this page has an RSS feed set.
-                ?>
-                <link rel="alternate" type="application/rss+xml" title="OpenAustralia RSS"
-                    href="https://<?php echo DOMAIN . WEBPATH . $rssurl; ?>">
-                <?php
-            }
+            echo $this->feed_link();
 
             echo $this->analytics_tag();
 
@@ -470,13 +473,7 @@ class PAGE {
 
             $SKIN->output_stylesheets();
 
-            if ($rssurl = $DATA->page_metadata($this_page, 'rss')) {
-                // If this page has an RSS feed set.
-                ?>
-                <link rel="alternate" type="application/rss+xml" title="OpenAustralia RSS"
-                    href="https://<?php echo DOMAIN . WEBPATH . $rssurl; ?>">
-                <?php
-            }
+            echo $this->feed_link();
 
             echo $this->analytics_tag();
 

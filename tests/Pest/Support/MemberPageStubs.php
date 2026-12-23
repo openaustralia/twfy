@@ -25,15 +25,15 @@ final class MemberPageStubs {
     private static array $visitorBefore = [];
 
     /**
-     * Stands in for the legacy layout, error page, search and an anonymous visitor. The layout shows its page key and
-     * subtitle. Call restoreVisitor() after the test.
+     * Stands in for the legacy layout, error page, search and an anonymous visitor. The layout shows its page key,
+     * subtitle and any feed. Call restoreVisitor() after the test.
      */
     public static function bind(): void {
         self::$visitorBefore = array_intersect_key($GLOBALS, ['THEUSER' => true]);
         twfy_laravel()->bind(LegacyLayout::class, fn () => new class extends LegacyLayout {
 
             public function top(string $page, array $metadata = []): string {
-                return "[top:$page:" . ($metadata['subtitle'] ?? '') . ']';
+                return "[top:$page:" . ($metadata['subtitle'] ?? '') . ']' . (isset($metadata['rss']) ? "[rss:{$metadata['rss']}]" : '');
             }
 
             public function bottom(): string {

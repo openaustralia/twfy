@@ -53,6 +53,13 @@ class SearchRequest extends FormRequest {
     }
 
     /**
+     * The path of this search's RSS feed, for the search string and any houses chosen.
+     */
+    public function feedPath(): string {
+        return 'search/rss/?' . http_build_query(array_filter(['s' => $this->searchString(), 'in' => $this->chosen()]));
+    }
+
+    /**
      * The old section= (or maj=) and groupby= parameters, for the forms to carry along.
      *
      * @return array<string, string>
