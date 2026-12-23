@@ -244,7 +244,7 @@ above, then run:
 make test-coverage
 ```
 
-Coverage reports are generated in `coverage/clover.xml` (for SonarCloud) and `coverage/html/` (browsable HTML).
+Coverage reports are generated in `coverage/clover.xml` and `coverage/html/` (browsable HTML).
 
 ### Database credentials when using docker
 

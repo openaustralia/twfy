@@ -18,8 +18,7 @@ require_once __DIR__ . '/../www/includes/SentryBrowserScript.php';
 /**
  * sentry_browser_script() renders the Sentry browser loader only when the
  * server-side SDK is configured, no bot is detected, and the DSN has a
- * public key. All early-return paths and the happy path are covered here so
- * SonarCloud's new-code coverage gate (≥ 80%) is met.
+ * public key. All early-return paths and the happy path are covered here.
  *
  * SENTRY_DSN must be defined before the first test that exercises the
  * SDK-initialised path; once defined, PHP constants cannot be redefined or

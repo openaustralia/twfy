@@ -12,7 +12,7 @@
     <testsuites>
         <!-- Pest specs live in tests/Pest, everything else is still a PHPUnit class.
              Converting a test means moving it into tests/Pest. CI runs the suites as
-             separate jobs and merges their coverage for Sonar. -->
+             separate jobs and merges their coverage. -->
         <testsuite name="PHPUnit">
             <directory>tests</directory>
             <exclude>tests/Pest</exclude>
@@ -25,8 +25,8 @@
         <include>
             <directory suffix=".php">www/includes</directory>
             <!-- The API code under www/docs/api is tested too (for example
-                 ApiLogCallIntegrationTest.php); without this, SonarCloud counts
-                 its new lines as uncovered. -->
+                 ApiLogCallIntegrationTest.php); without this, its coverage
+                 isn't measured. -->
             <directory suffix=".php">www/docs/api</directory>
         </include>
     </source>

@@ -7,7 +7,6 @@ TEST_DB_PASSWORD ?= twfypass
 TEST_DB_NAME ?= test_twfy
 TWFY_ELASTICSEARCH_PORT ?= 9201
 DEV_DB_NAME ?= twfy
-SONAR_SCANNER ?= sonar-scanner
 XAPIANDB ?= /app/shared/search/searchdb
 XAPIANDB_LASTUPDATED ?= $(XAPIANDB)/../searchdb-lastupdated
 PERLLIB_PATH ?= ../perllib
@@ -15,7 +14,7 @@ PARSER_PATH ?= ../openaustralia-parser
 DEV_DATA_FROM ?= $(shell expr $$(date +%Y) - 1)-01-01
 DEV_DATA_TO ?= $(shell date +%Y-%m-%d)
 
-.PHONY: help up services-up down clean clobber status logs shell docker-build load-dev-data xapian-index-docker docker-member-numbers docker-load-nsw-members docker-load-nsw docker-load-vic-members docker-load-vic docker-load-sa-members docker-load-sa docker-load-tas-members docker-load-wa-members docker-load-wa docker-load-nt-members docker-load-nt lint lint-perl lint-perl-ci lint-perl-critic lint-php lint-php-ci phpcs phpcs-ci phpcs-verbose phpcs-sonar sonar-ci dependencies tailwind-build tailwind-watch playwright-update install setup test test-all install-xdebug test-coverage test-coverage-docker docker-test-db-create docker-test-db-migrate docker-test docker-db-shell docker-test-db-shell
+.PHONY: help up services-up down clean clobber status logs shell docker-build load-dev-data xapian-index-docker docker-member-numbers docker-load-nsw-members docker-load-nsw docker-load-vic-members docker-load-vic docker-load-sa-members docker-load-sa docker-load-tas-members docker-load-wa-members docker-load-wa docker-load-nt-members docker-load-nt lint lint-perl lint-perl-ci lint-perl-critic lint-php lint-php-ci phpcs phpcs-ci phpcs-verbose dependencies tailwind-build tailwind-watch playwright-update install setup test test-all install-xdebug test-coverage test-coverage-docker docker-test-db-create docker-test-db-migrate docker-test docker-db-shell docker-test-db-shell
 
 help:
 	@echo "Available targets:"
@@ -66,8 +65,6 @@ help:
 	@echo "  docker-test [TEST_ARGS=...]         Run all tests in the webhost container, against a migrated $(TEST_DB_NAME), with Elasticsearch"
 	@echo "  phpcs [PHPCS_ARGS=...]              Run coding standards check (summary)"
 	@echo "  phpcs-verbose [PHPCS_ARGS=...]      Run coding standards check (verbose)"
-	@echo "  phpcs-sonar [PHPCS_ARGS=...]        Generate PHPCS checkstyle report for SonarQube"
-	@echo "  sonar-ci [TEST_ARGS=... PHPCS_ARGS=...] Run coverage + PHPCS report + Sonar scanner"
 	@echo "  scripts/run-with-lockfile           Compile lockfile utility (dev only)"
 	@echo ""
 	@echo "Extra args:"
@@ -369,14 +366,6 @@ phpcs:
 
 phpcs-ci phpcs-verbose:
 	./vendor/bin/phpcs --standard=phpcs.xml --tab-width=4 www scripts $(PHPCS_ARGS)
-
-phpcs-sonar:
-	mkdir -p coverage
-	./vendor/bin/phpcs --standard=phpcs.xml --tab-width=4 --report=checkstyle --report-file=coverage/phpcs.xml www scripts $(PHPCS_ARGS) || true
-
-sonar-ci: test-coverage phpcs-sonar
-	@command -v $(SONAR_SCANNER) >/dev/null 2>&1 || { echo "$(SONAR_SCANNER) not found on PATH"; exit 1; }
-	$(SONAR_SCANNER)
 
 # Install PHP (Composer) dependencies into ./vendor. Required before running
 # migrations, tests, lint, etc. Re-run after pulling changes to composer.json/lock.
