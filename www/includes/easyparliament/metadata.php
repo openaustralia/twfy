@@ -188,6 +188,13 @@ class Metadata {
             'parent' => 'admin',
             'url' => 'admin/users.php'
         ],
+        'admin_user' => [
+            'title' => 'User',
+            'icon' => 'users',
+            'parent' => 'admin',
+            'session_vars' => ['u'],
+            'url' => 'admin/user.php'
+        ],
         'admin_features' => [
             'title' => 'Features',
             'icon' => 'flag',
@@ -338,16 +345,6 @@ class Metadata {
             'url' => 'addterm/',
             'session_vars' => ['g']
         ],
-        'glossary_addlink' => [
-            'menu' => [
-                'text' => 'Add a link',
-                'title' => "Add an external link"
-            ],
-            'parent' => 'help_us_out',
-            'title' => 'Add a link',
-            'url' => 'addlink/',
-            'session_vars' => ['g']
-        ],
         'hansard' => [
             'menu' => [
                 'text' => 'Debates',
@@ -482,11 +479,6 @@ class Metadata {
             'track' => true,
             'url' => 'mp/'
         ],
-        'emailfriend' => [
-            'title' => 'Send this page to a friend',
-            'track' => true,
-            'url' => 'email/'
-        ],
         // The directory MPs' RSS feeds are stored in.
         'mps' => [
             'menu' => [
@@ -527,11 +519,6 @@ class Metadata {
             'url' => 'ni/'
         ],
 
-        'otheruseredit' => [
-            'pg' => 'editother',
-            'title' => "Editing a user's data",
-            'url' => 'user/'
-        ],
         'privacy' => [
             'title' => 'Privacy Policy',
             'url' => 'privacy/'
@@ -682,6 +669,10 @@ class Metadata {
         'useredit' => [
             'title' => 'Edit your details',
             'url' => 'account/edit/'
+        ],
+        'accountapikeys' => [
+            'title' => 'Your API keys',
+            'url' => 'account/api-keys'
         ],
         'userjoin' => [
             'menu' => [

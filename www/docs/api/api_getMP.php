@@ -15,7 +15,7 @@ include_once __DIR__ . '/../../includes/easyparliament/member.php';
  */
 function api_getMP_front() {
     ?>
-    <p><big>Fetch a particular member of the House of Representatives.</big></p>
+    <p class="!text-lg !text-slate-900">Fetch a particular member of the House of Representatives.</p>
 
     <h4>Arguments</h4>
     <dl>
@@ -53,14 +53,14 @@ function api_getMP_front() {
             "full_name" : "Tony Abbott",
             "image" : "/images/mpsL/10001.jpg",
             "office" : [{
-            "moffice_id" : "23013",
-            "dept" : "",
-            "position" : "Leader of the Opposition",
-            "from_date" : "2009-12-08",
-            "to_date" : "9999-12-31",
-            "person" : "10001",
-            "source" : ""
-        }]
+                "moffice_id" : "23013",
+                "dept" : "",
+                "position" : "Leader of the Opposition",
+                "from_date" : "2009-12-08",
+                "to_date" : "9999-12-31",
+                "person" : "10001",
+                "source" : ""
+            }]
         }]
     </pre>
 

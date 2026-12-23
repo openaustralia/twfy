@@ -216,6 +216,10 @@ describe('GET /debates/?id=', function () {
             expect(MemberPageStubs::get('/debates/')->getContent())->toContain('href="/debates/debates.rss"');
         });
 
+        it('names the feed in the head', function () {
+            expect(MemberPageStubs::get('/debates/')->getContent())->toContain('[rss:debates/debates.rss]');
+        });
+
         it('shows the latest year', function () {
             expect(MemberPageStubs::get('/debates/')->getContent())->toContain('Parliament debates in 2036');
         });

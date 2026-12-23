@@ -12,7 +12,7 @@ use OpenAustralia\TWFY\Models\Member;
  */
 function api_getSenator_front() {
     ?>
-    <p><big>Fetch a particular Senator.</big></p>
+    <p class="!text-lg !text-slate-900">Fetch a particular Senator.</p>
 
     <h4>Arguments</h4>
     <dl>

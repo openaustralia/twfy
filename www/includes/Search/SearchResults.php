@@ -49,15 +49,19 @@ final readonly class SearchResults {
      *   "date", newest first, or "relevance".
      * @param string $words
      *   What was searched for, passed on to each result's page to mark the words there.
+     * @param int $perPage
+     *   How many results a page has.
+     * @param bool $overTime
+     *   Whether to count the matches in each period, which only the search page shows.
      */
-    public static function find(\SEARCHENGINE $engine, HouseChoices $choices, int $page, string $order, string $words): self {
+    public static function find(\SEARCHENGINE $engine, HouseChoices $choices, int $page, string $order, string $words, int $perPage = self::PER_PAGE, bool $overTime = true): self {
         $total = (int) $engine->run_count();
         if ($total <= 0) {
             return new self(0, collect());
         }
         global $xapiandb;
-        $byPeriod = UseOverTime::count($xapiandb, $engine->xapian_query);
-        $engine->run_search(($page - 1) * self::PER_PAGE, self::PER_PAGE, $order);
+        $byPeriod = $overTime ? UseOverTime::count($xapiandb, $engine->xapian_query) : [];
+        $engine->run_search(($page - 1) * $perPage, $perPage, $order);
         $gids = $engine->get_gids();
 
         $items = Hansard::query()->whereIn('gid', $gids)->with(['epobject', 'speaker'])->get()->keyBy('gid');

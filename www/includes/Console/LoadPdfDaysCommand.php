@@ -101,7 +101,7 @@ abstract class LoadPdfDaysCommand extends Command {
     private function days(array $paths, int &$failed): array {
         $days = [];
         foreach (array_filter($paths, 'is_dir') as $path) {
-            foreach (Finder::create()->files()->notPath('/[.]tmp\\//')->name('event.json')->in($path) as $file) {
+            foreach (Finder::create()->files()->notPath('{[.](?:tmp|old)/}')->name('event.json')->in($path) as $file) {
                 if ($this->isOtherState($file->getPathname())) {
                     continue;
                 }

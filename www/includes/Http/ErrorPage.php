@@ -1,13 +1,11 @@
 <?php
 
-namespace OpenAustralia\TWFY\Auth;
+namespace OpenAustralia\TWFY\Http;
 
 /**
- * An error page drawn by the legacy PAGE class, for Laravel's routes to return.
- *
- * Laravel's own error pages are Blade views, which need a compiled-views folder Apache can't write to.
+ * An error page for Laravel's routes to return, drawn between the legacy header and footer.
  */
-class ErrorPage extends LegacyPage {
+class ErrorPage {
 
     /**
      * The page for an HTTP status.
@@ -19,7 +17,11 @@ class ErrorPage extends LegacyPage {
             default => ['title' => 'Sorry, something went wrong', 'text' => 'Please try again in a moment.'],
         };
 
-        return $this->draw('home', fn (object $page) => $page->message($message));
+        return view('errors.page', $message + [
+            'page' => 'home',
+            'metadata' => ['title' => e($message['title'])],
+            'notFound' => $status === 404,
+        ])->render();
     }
 
 }
