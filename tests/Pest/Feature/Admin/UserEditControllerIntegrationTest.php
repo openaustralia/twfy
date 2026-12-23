@@ -220,6 +220,22 @@ describe('UserEditController::update()', function () {
         });
     });
 
+    describe('with a name over 255 characters', function () {
+        it('keeps the old one', function () {
+            ($this->post)(['firstname' => str_repeat('a', 256)]);
+
+            expect(($this->stored)()->firstname)->toBe('Max');
+        });
+    });
+
+    describe('with an email address over 255 characters', function () {
+        it('keeps the old one', function () {
+            ($this->post)(['email' => str_repeat('a', 250) . '@example.test']);
+
+            expect(($this->stored)()->email)->toBe('max.usereditspec@example.test');
+        });
+    });
+
     describe('with an email address another user has', function () {
         it('keeps the old one', function () {
             ($this->post)(['email' => 'ari.usereditspec@example.test']);

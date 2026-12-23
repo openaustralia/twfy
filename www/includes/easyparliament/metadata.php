@@ -186,6 +186,7 @@ class Metadata {
             'title' => 'User',
             'icon' => 'users',
             'parent' => 'admin',
+            'session_vars' => ['u'],
             'url' => 'admin/user.php'
         ],
         'admin_features' => [

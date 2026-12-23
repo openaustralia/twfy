@@ -15,6 +15,11 @@ class UserEditController extends AdminController {
     private const TOKEN_PURPOSE = 'user-edit';
 
     /**
+     * The longest a name or email address can be, as the users table stores them.
+     */
+    private const MAX_LENGTH = 255;
+
+    /**
      * Why the posted form wasn't saved, by field.
      *
      * @var array<string, string>
@@ -133,7 +138,14 @@ class UserEditController extends AdminController {
         if ($this->posted['firstname'] === '' && $this->posted['lastname'] === '') {
             $errors['firstname'] = 'Please enter a name';
         }
-        if (!validate_email($this->posted['email'])) {
+        foreach (['firstname', 'lastname'] as $field) {
+            if (mb_strlen($this->posted[$field]) > self::MAX_LENGTH) {
+                $errors[$field] = 'Please use ' . self::MAX_LENGTH . ' characters or fewer';
+            }
+        }
+        if (mb_strlen($this->posted['email']) > self::MAX_LENGTH) {
+            $errors['email'] = 'Please use ' . self::MAX_LENGTH . ' characters or fewer';
+        } elseif (!validate_email($this->posted['email'])) {
             $errors['email'] = 'Please enter a valid email address';
         } elseif (User::emailTaken($this->posted['email'], $user->user_id)) {
             $errors['email'] = 'Someone else already has this email address';

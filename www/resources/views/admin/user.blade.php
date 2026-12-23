@@ -11,7 +11,7 @@
 <div>
 <label for="{{ $name }}" class="block text-sm font-semibold text-slate-900">{{ $label }}</label>
 @isset ($errors[$name])<p id="{{ $name }}-error" class="!m-0 text-sm font-semibold text-rose-700">{{ $errors[$name] }}</p>@endisset
-<input id="{{ $name }}" name="{{ $name }}" type="{{ $name === 'email' ? 'email' : 'text' }}" value="{{ $values[$name] }}" @isset($errors[$name]) aria-invalid="true" aria-describedby="{{ $name }}-error" @endisset class="mt-1 box-border block w-full rounded border border-solid border-slate-300 bg-white px-3 py-2 text-sm">
+<input id="{{ $name }}" name="{{ $name }}" type="{{ $name === 'email' ? 'email' : 'text' }}" maxlength="255" value="{{ $values[$name] }}" @isset($errors[$name]) aria-invalid="true" aria-describedby="{{ $name }}-error" @endisset class="mt-1 box-border block w-full rounded border border-solid border-slate-300 bg-white px-3 py-2 text-sm">
 </div>
 @endforeach
 @if ($can_edit)
