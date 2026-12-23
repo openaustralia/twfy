@@ -1308,38 +1308,6 @@ class PAGE {
     /**
      *
      */
-    public function postcode_form() {
-        // Used on the mp (and yourmp) pages.
-        // And the userchangepc page.
-        global $THEUSER;
-
-        $MPURL = new URL('yourmp');
-        ?>
-        <br>
-        <?php
-        $this->block_start(['id' => 'mp', 'title' => 'Find out about your Representative']);
-        ?>
-        <form action="<?php echo $MPURL->generate(); ?>" method="get">
-            <?php
-            if ($THEUSER->constituency_is_set()) {
-
-                $FORGETURL = new URL('userchangepc');
-                $FORGETURL->insert(['forget' => 't']);
-            }
-            ?>
-            <p><strong>Enter your Australian postcode: </strong>
-
-                <input type="text" name="pc" value="<?php echo htmlentities(get_http_var('pc')); ?>" maxlength="10" size="10">
-                <input type="submit" value="GO" class="submit"> <small>(e.g. 2340)</small>
-            </p>
-        </form>
-        <?php
-        $this->block_end();
-    }
-
-    /**
-     *
-     */
     public function member_rss_block($urls) {
         // Returns the html for a person's rss feeds sidebar block.
         // Used on MP/Peer page.
@@ -2904,7 +2872,7 @@ class PAGE {
         $sections = [];
         foreach ([
             null => ['admin_home'],
-            'Reports' => ['admin_searchlogs', 'admin_popularsearches', 'admin_failedsearches', 'admin_statistics', 'admin_api_keys', 'admin_downloads', 'admin_proof'],
+            'Reports' => ['admin_searchlogs', 'admin_popularsearches', 'admin_failedsearches', 'admin_statistics', 'admin_api_keys', 'admin_downloads', 'admin_proof', 'admin_photo_status'],
             'Admin' => ['admin_users', 'admin_features', 'admin_alerts', 'admin_glossary', 'admin_glossary_pending'],
         ] as $heading => $pages) {
             $sections[] = [

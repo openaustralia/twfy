@@ -11,7 +11,7 @@ include_once __DIR__ . "/../../includes/easyparliament/member.php";
  */
 function api_getHansard_front() {
     ?>
-    <p><big>Fetch all Hansard.</big></p>
+    <p class="!text-lg !text-slate-900">Fetch all Hansard.</p>
 
     <h4>Arguments</h4>
     <p>Note you can only supply <strong>one</strong> of the following at present.</p>

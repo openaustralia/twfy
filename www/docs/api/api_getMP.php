@@ -4,6 +4,10 @@
  * @file
  */
 
+use OpenAustralia\TWFY\Enums\House;
+use OpenAustralia\TWFY\Models\Member;
+use OpenAustralia\TWFY\Models\Moffice;
+
 include_once __DIR__ . '/../../includes/easyparliament/member.php';
 
 /**
@@ -11,7 +15,7 @@ include_once __DIR__ . '/../../includes/easyparliament/member.php';
  */
 function api_getMP_front() {
     ?>
-    <p><big>Fetch a particular member of the House of Representatives.</big></p>
+    <p class="!text-lg !text-slate-900">Fetch a particular member of the House of Representatives.</p>
 
     <h4>Arguments</h4>
     <dl>
@@ -49,14 +53,14 @@ function api_getMP_front() {
             "full_name" : "Tony Abbott",
             "image" : "/images/mpsL/10001.jpg",
             "office" : [{
-            "moffice_id" : "23013",
-            "dept" : "",
-            "position" : "Leader of the Opposition",
-            "from_date" : "2009-12-08",
-            "to_date" : "9999-12-31",
-            "person" : "10001",
-            "source" : ""
-        }]
+                "moffice_id" : "23013",
+                "dept" : "",
+                "position" : "Leader of the Opposition",
+                "from_date" : "2009-12-08",
+                "to_date" : "9999-12-31",
+                "person" : "10001",
+                "source" : ""
+            }]
         }]
     </pre>
 
@@ -87,9 +91,12 @@ function _api_getMP_row($row) {
 
     // Ministerialships and Select Committees.
 
-    $q = parlDBQuery('SELECT * FROM moffice WHERE to_date="9999-12-31" AND person = ? ORDER BY from_date DESC', $row['person_id']);
-    for ($i = 0; $i < $q->rows(); $i++) {
-        $row['office'][] = $q->row($i);
+    $offices = Moffice::where('to_date', '9999-12-31')
+      ->where('person', $row['person_id'])
+      ->orderByDesc('from_date')
+      ->get();
+    foreach ($offices as $office) {
+        $row['office'][] = api_row_columns($office);
     }
 
     foreach ($row as $k => $r) {
@@ -101,29 +108,20 @@ function _api_getMP_row($row) {
 }
 
 /**
- *
+ * Every House of Representatives term of one person, latest first.
  */
-function api_getMP_id($id) {
-
-    $q = parlDBQuery("SELECT * from member
-		WHERE house=1 AND person_id = ?
-		ORDER BY left_house DESC", $id);
-    if ($q->rows()) {
-        $output = [];
-        $last_mod = 0;
-
-        for ($i = 0; $i < $q->rows(); $i++) {
-            $out = _api_getMP_row($q->row($i));
-            $output[] = $out;
-            $time = strtotime($q->field($i, 'lastupdate'));
-            if ($time > $last_mod) {
-                $last_mod = $time;
-            }
-        }
-        api_output($output, $last_mod);
-    } else {
+function api_getMP_id($id): void {
+    $terms = Member::inHouse(House::Representatives)
+      ->where('person_id', $id)
+      ->orderByDesc('left_house')
+      ->get();
+    if ($terms->isEmpty()) {
         api_error('Unknown person ID', 404);
+        return;
     }
+    $output = $terms->map(fn (Member $term): array => _api_getMP_row(api_row_columns($term)))->all();
+    $lastModified = $terms->max(fn (Member $term): int => (int) strtotime((string) $term->getRawOriginal('lastupdate')));
+    api_output($output, $lastModified);
 }
 
 /**
@@ -180,21 +178,11 @@ function _api_getMP_constituency($constituency) {
         $constituency = $normalised;
     }
 
-    $q = parlDBQuery("SELECT * FROM member
-		WHERE constituency = ?
-		AND left_reason = 'still_in_office' AND house=1", $constituency);
-    if ($q->rows > 0) {
-        return _api_getMP_row($q->row(0));
+    $seat = Member::inHouse(House::Representatives)->where('constituency', $constituency);
+    $term = (clone $seat)->where('left_reason', 'still_in_office')->first();
+    if ($term === null && get_http_var('always_return')) {
+        $term = $seat->orderByDesc('left_house')->first();
     }
 
-    if (get_http_var('always_return')) {
-        $q = parlDBQuery("SELECT * FROM member
-			WHERE house=1 AND constituency = ?
-			ORDER BY left_house DESC LIMIT 1", $constituency);
-        if ($q->rows > 0) {
-            return _api_getMP_row($q->row(0));
-        }
-    }
-
-    return false;
+    return $term === null ? false : _api_getMP_row(api_row_columns($term));
 }

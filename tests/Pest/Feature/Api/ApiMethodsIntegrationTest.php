@@ -87,7 +87,7 @@ describe('getRepresentatives', function () {
     describe('with date', function () {
         it('lists who sat then', function () {
             expect(api_methods_spec_people(api_methods_spec('getRepresentatives', ['date' => '2006-01-01'])))->toContain(ApiFixtures::FORMER_REPRESENTATIVE);
-        })->skip('Returns {}: api_getMembers_date() quotes the date before binding it, so MySQL reads no date.');
+        });
 
         it('refuses a date it cannot read', function () {
             expect(api_methods_spec('getRepresentatives', ['date' => 'not a date']))->toBe(['error' => 'Invalid date format']);
