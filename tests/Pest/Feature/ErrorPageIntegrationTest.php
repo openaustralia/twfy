@@ -8,7 +8,7 @@
 
 require_once __DIR__ . '/../../bootstrap.php';
 
-use OpenAustralia\TWFY\Auth\ErrorPage;
+use OpenAustralia\TWFY\Http\ErrorPage;
 use OpenAustralia\TWFY\Http\LegacyLayout;
 
 uses(TransactionalTestCase::class);

@@ -7,7 +7,7 @@
 
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
-use OpenAustralia\TWFY\Auth\ErrorPage;
+use OpenAustralia\TWFY\Http\ErrorPage;
 use OpenAustralia\TWFY\Http\LegacyLayout;
 use OpenAustralia\TWFY\Parliament\RecentSpeeches;
 use Symfony\Component\HttpFoundation\Response;

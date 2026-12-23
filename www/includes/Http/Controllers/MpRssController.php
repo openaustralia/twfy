@@ -28,10 +28,10 @@ class MpRssController {
         $electorates = PostcodeLookup::electoratesFor(str_replace(' ', '', $postcode));
         $member = $electorates->count() === 1 ? Member::latestInElectorate($electorates->first(), House::Representatives) : null;
         if ($member === null) {
-            return redirect()->away(WEBPATH . 'mp/?' . http_build_query(['pc' => $postcode]));
+            return redirect()->away(url('mp') . '/?' . http_build_query(['pc' => $postcode]));
         }
 
-        return $this->visitor->rememberElectorate($member->constituency, redirect()->away(WEBPATH . 'rss/mp/' . $member->person_id . '.rdf'));
+        return $this->visitor->rememberElectorate($member->constituency, redirect()->to('rss/mp/' . $member->person_id . '.rdf'));
     }
 
 }
