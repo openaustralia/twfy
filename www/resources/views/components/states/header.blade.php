@@ -6,7 +6,10 @@ $theme = \OpenAustralia\TWFY\Http\HouseTheme::forState($state);
 @endphp
 <div>
 <x-states.breadcrumbs class="mb-3" :chamber="$chamber" :state="$state" :trail="$trail" />
-<div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-lg {{ $theme->hero }} p-5 !text-white shadow-md md:p-8">
+<div class="relative flex flex-wrap items-center justify-between gap-x-8 gap-y-4 overflow-hidden rounded-lg {{ $theme->hero }} p-5 !text-white shadow-md md:p-8">
+@if ($state->manualReason())
+<x-states.manual-ribbon :state="$state" />
+@endif
 <img class="h-20 w-40 flex-none rounded-md shadow-lg ring-1 ring-white/40 md:h-28 md:w-56" src="{{ $state->flagUrl() }}" alt="Flag of {{ $state->title() }}" width="224" height="112">
 <div class="min-w-0 flex-[1_1_360px]">
 <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -28,4 +31,5 @@ $theme = \OpenAustralia\TWFY\Http\HouseTheme::forState($state);
 </div>
 {{ $aside }}
 </div>
+<x-states.manual-notice class="mt-4" :state="$state" />
 </div>

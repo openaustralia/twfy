@@ -82,6 +82,16 @@ describe('the key', function () {
         });
     });
 
+    describe('in an Authorization header', function () {
+        it('works', function () {
+            expect(json_decode(ApiServer::get('/api/getSenators', [], ['Authorization' => 'Bearer ' . ApiFixtures::KEY])['body'], true)[0]['full_name'])->toBe('Sam Senatorspec');
+        });
+
+        it('answers 400 if the parameter differs', function () {
+            expect(ApiServer::get('/api/getSenators', ['key' => ApiFixtures::SECOND_KEY], ['Authorization' => 'Bearer ' . ApiFixtures::KEY])['status'])->toBe(400);
+        });
+    });
+
     describe('in a call that is logged', function () {
         beforeEach(function () {
             ApiStat::where('api_key', ApiFixtures::KEY)->delete();

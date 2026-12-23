@@ -16,6 +16,9 @@ use OpenAustralia\TWFY\Http\Controllers\FederalDebatesController;
 use OpenAustralia\TWFY\Http\Controllers\FrontPageController;
 use OpenAustralia\TWFY\Http\Controllers\HansardController;
 use OpenAustralia\TWFY\Http\Controllers\MemberLookupController;
+use OpenAustralia\TWFY\Http\Controllers\MpRssController;
+use OpenAustralia\TWFY\Http\Controllers\OldSpeechLinkController;
+use OpenAustralia\TWFY\Http\Controllers\PostalWebhookController;
 use OpenAustralia\TWFY\Http\Controllers\RepresentativeController;
 use OpenAustralia\TWFY\Http\Controllers\SenatorController;
 use OpenAustralia\TWFY\Http\Controllers\StateDebatesController;
@@ -67,6 +70,10 @@ Route::withoutMiddleware('web')->group(function (): void {
     // What is left of the old /user/ pages. Each user/<page>/index.php includes laravel.php.
     Route::get('/user/changepc/{file?}', [UserPagesController::class, 'changePostcode'])->where('file', 'index\.php')->name('user.changepc');
     Route::get('/user/prompt/{file?}', [UserPagesController::class, 'prompt'])->where('file', 'index\.php')->name('user.prompt');
+    Route::get('/debate/{file?}', OldSpeechLinkController::class)->where('file', 'index\.php')->name('debate.old');
+    Route::get('/rss/{file?}', MpRssController::class)->where('file', 'index\.php')->name('rss.mp');
+    // Postal signs its requests, so this needs no CSRF token, which the web group would ask for.
+    Route::post('/postal/event', PostalWebhookController::class)->name('postal.event');
     Route::get('/mp', MemberLookupController::class)->name('representatives.lookup');
     Route::get('/senator', MemberLookupController::class)->name('senators.lookup');
     // Old bookmarks name the file that once answered. These come first, so the file isn't read as someone's name.
