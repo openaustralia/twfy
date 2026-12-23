@@ -92,6 +92,10 @@ describe('GET /user/prompt/', function () {
         expect(urldecode(AccountRequests::send('GET', '/user/prompt/?g=hansard')->headers->get('Location')))->toContain('ret=/addterm/?g=hansard');
     });
 
+    it('keeps a phrase of several words', function () {
+        expect(AccountRequests::send('GET', '/user/prompt/?type=2&g=point+of+order')->headers->get('Location'))->toEndWith('ret=%2Faddterm%2F%3Fg%3Dpoint%2Bof%2Border');
+    });
+
     describe('with a ret on another site', function () {
         it('comes back to the term instead', function () {
             expect(urldecode(AccountRequests::send('GET', '/user/prompt/?g=hansard&ret=%2F%2Fexample.com')->headers->get('Location')))->not->toContain('example.com');
