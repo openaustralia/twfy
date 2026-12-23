@@ -37,7 +37,7 @@ afterEach(function () {
 
 describe('GET /mp/ with nothing to go on', function () {
     it('asks for a postcode', function () {
-        expect(MemberPageStubs::get('/mp/')->getContent())->toContain('Enter your Australian postcode');
+        expect(MemberPageStubs::get('/mp/')->getContent())->toContain('name="pc"');
     });
 
     it('starts no session', function () {
@@ -76,7 +76,7 @@ describe('GET /mp/ by id', function () {
 
     describe('with an unknown id', function () {
         it('asks for a postcode', function () {
-            expect(MemberPageStubs::get('/mp/?pid=97699')->getContent())->toContain('Enter your Australian postcode');
+            expect(MemberPageStubs::get('/mp/?pid=97699')->getContent())->toContain('name="pc"');
         });
     });
 });
@@ -112,7 +112,7 @@ describe('GET an old file address', function () {
     ]);
 
     it('asks for a postcode without a query', function (string $address, string $top) {
-        expect(MemberPageStubs::get($address)->getContent())->toContain($top, 'Enter your Australian postcode');
+        expect(MemberPageStubs::get($address)->getContent())->toContain($top, 'name="pc"');
     })->with('bare old files');
 });
 
@@ -182,7 +182,7 @@ describe('GET /mp/?pc=', function () {
         });
 
         it('asks for a postcode', function () {
-            expect(MemberPageStubs::get('/mp/?pc=9992')->getContent())->toContain('Enter your Australian postcode');
+            expect(MemberPageStubs::get('/mp/?pc=9992')->getContent())->toContain('name="pc"');
         });
 
         it('keeps no electorate', function () {
@@ -197,7 +197,7 @@ describe('GET /mp/?pc=', function () {
 
         it('asks which', function () {
             expect(MemberPageStubs::get('/mp/?pc=9990')->getContent())
-              ->toContain('href="/mp/?pc=9990&amp;c=Other+Ville"', 'Robin Example, Test Ville');
+              ->toContain('href="/mp/?pc=9990&amp;c=Other+Ville"', 'Test Ville', 'Robin Example');
         });
 
         it('goes to the one chosen', function () {

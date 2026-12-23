@@ -70,6 +70,15 @@ class PAGE {
     private $stripe_full_width = false;
 
     /**
+     * The head's link to the page's RSS feed, if it has one, for browsers and feed readers to find.
+     */
+    private function feed_link(): string {
+        global $DATA, $this_page;
+        $feed = $DATA->page_metadata($this_page, 'rss');
+        return $feed ? '<link rel="alternate" type="application/rss+xml" title="OpenAustralia RSS" href="https://' . htmlspecialchars(DOMAIN . WEBPATH . $feed) . '">' . "\n" : '';
+    }
+
+    /**
      *
      */
     public function page_start() {
@@ -331,13 +340,7 @@ class PAGE {
 
             $SKIN->output_stylesheets();
 
-            if ($rssurl = $DATA->page_metadata($this_page, 'rss')) {
-                // If this page has an RSS feed set.
-                ?>
-                <link rel="alternate" type="application/rss+xml" title="OpenAustralia RSS"
-                    href="https://<?php echo DOMAIN . WEBPATH . $rssurl; ?>">
-                <?php
-            }
+            echo $this->feed_link();
 
             echo $this->analytics_tag();
 
@@ -470,13 +473,7 @@ class PAGE {
 
             $SKIN->output_stylesheets();
 
-            if ($rssurl = $DATA->page_metadata($this_page, 'rss')) {
-                // If this page has an RSS feed set.
-                ?>
-                <link rel="alternate" type="application/rss+xml" title="OpenAustralia RSS"
-                    href="https://<?php echo DOMAIN . WEBPATH . $rssurl; ?>">
-                <?php
-            }
+            echo $this->feed_link();
 
             echo $this->analytics_tag();
 
@@ -1303,38 +1300,6 @@ class PAGE {
         </html>
         <?php
         ob_end_flush();
-    }
-
-    /**
-     *
-     */
-    public function postcode_form() {
-        // Used on the mp (and yourmp) pages.
-        // And the userchangepc page.
-        global $THEUSER;
-
-        $MPURL = new URL('yourmp');
-        ?>
-        <br>
-        <?php
-        $this->block_start(['id' => 'mp', 'title' => 'Find out about your Representative']);
-        ?>
-        <form action="<?php echo $MPURL->generate(); ?>" method="get">
-            <?php
-            if ($THEUSER->constituency_is_set()) {
-
-                $FORGETURL = new URL('userchangepc');
-                $FORGETURL->insert(['forget' => 't']);
-            }
-            ?>
-            <p><strong>Enter your Australian postcode: </strong>
-
-                <input type="text" name="pc" value="<?php echo htmlentities(get_http_var('pc')); ?>" maxlength="10" size="10">
-                <input type="submit" value="GO" class="submit"> <small>(e.g. 2340)</small>
-            </p>
-        </form>
-        <?php
-        $this->block_end();
     }
 
     /**

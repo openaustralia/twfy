@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Http\Controllers\AccountAlertController;
+use OpenAustralia\TWFY\Http\Controllers\AccountApiKeyController;
 use OpenAustralia\TWFY\Http\Controllers\AccountController;
 use OpenAustralia\TWFY\Http\Controllers\EmailChangeController;
 use OpenAustralia\TWFY\Http\Controllers\FederalDebatesController;
@@ -24,6 +25,7 @@ use OpenAustralia\TWFY\Http\Controllers\SenatorController;
 use OpenAustralia\TWFY\Http\Controllers\StateDebatesController;
 use OpenAustralia\TWFY\Http\Controllers\StateMemberController;
 use OpenAustralia\TWFY\Http\Controllers\StatesController;
+use OpenAustralia\TWFY\Http\Controllers\UserPagesController;
 use OpenAustralia\TWFY\Http\Controllers\SearchController;
 use OpenAustralia\TWFY\Http\Middleware\BindRouteParameters;
 use OpenAustralia\TWFY\Http\Middleware\EnsureFeatureEnabled;
@@ -63,9 +65,13 @@ Route::withoutMiddleware('web')->group(function (): void {
     Route::get('/senators', [SenatorController::class, 'index'])->name('senators.index');
     Route::get('/hansard/{file?}', [HansardController::class, 'year'])->where('file', 'index\.php')->name('hansard');
     Route::get('/search/{file?}', [SearchController::class, 'index'])->where('file', 'index\.php')->name('search');
-    // Apache sends these only when they name an item, as ?id=. Day and year pages stay with the legacy site.
+    Route::get('/search/rss/{file?}', [SearchController::class, 'feed'])->where('file', 'index\.php')->name('search.feed');
+    // debates/index.php and the like include laravel.php, so these need no Apache rule.
     Route::get('/debates/{file?}', [FederalDebatesController::class, 'representatives'])->where('file', 'index\.php')->name('debates.representatives');
     Route::get('/senate/{file?}', [FederalDebatesController::class, 'senate'])->where('file', 'index\.php')->name('debates.senate');
+    // What is left of the old /user/ pages. Each user/<page>/index.php includes laravel.php.
+    Route::get('/user/changepc/{file?}', [UserPagesController::class, 'changePostcode'])->where('file', 'index\.php')->name('user.changepc');
+    Route::get('/user/prompt/{file?}', [UserPagesController::class, 'prompt'])->where('file', 'index\.php')->name('user.prompt');
     Route::get('/debate/{file?}', OldSpeechLinkController::class)->where('file', 'index\.php')->name('debate.old');
     Route::get('/rss/{file?}', MpRssController::class)->where('file', 'index\.php')->name('rss.mp');
     // Postal signs its requests, so this needs no CSRF token, which the web group would ask for.
@@ -106,6 +112,9 @@ Route::withoutMiddleware('web')->group(function (): void {
 });
 
 // Someone's own details and alerts. Only they can see them, and nobody's details are public.
+// Signing out needs the session. The legacy menu's link is a GET, so this stays one until that menu is Blade.
+Route::get('/user/logout/{file?}', [UserPagesController::class, 'logout'])->where('file', 'index\.php')->name('user.logout');
+
 Route::middleware('auth')->prefix('account')->name('account.')->group(function (): void {
     Route::get('/', [AccountController::class, 'show'])->name('show');
     Route::get('/edit', [AccountController::class, 'edit'])->name('edit');
@@ -119,4 +128,9 @@ Route::middleware('auth')->prefix('account')->name('account.')->group(function (
     Route::delete('/email', [EmailChangeController::class, 'cancel'])->name('email.cancel');
     Route::delete('/alerts/{alert}', [AccountAlertController::class, 'destroy'])->whereNumber('alert')->name('alerts.destroy');
     Route::put('/alerts/{alert}', [AccountAlertController::class, 'restore'])->whereNumber('alert')->name('alerts.restore');
+    Route::get('/api-keys', [AccountApiKeyController::class, 'index'])->name('api-keys.index');
+    Route::post('/api-keys', [AccountApiKeyController::class, 'store'])->name('api-keys.store');
+    Route::get('/api-keys/{apiKey}', [AccountApiKeyController::class, 'edit'])->whereNumber('apiKey')->name('api-keys.edit');
+    Route::put('/api-keys/{apiKey}', [AccountApiKeyController::class, 'update'])->whereNumber('apiKey')->name('api-keys.update');
+    Route::delete('/api-keys/{apiKey}', [AccountApiKeyController::class, 'destroy'])->whereNumber('apiKey')->name('api-keys.destroy');
 });

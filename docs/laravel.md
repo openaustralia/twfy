@@ -7,8 +7,8 @@ route list and the Docker bind-mount gotcha are in [`AGENTS.md`](../AGENTS.md). 
 ## Sign-in and password reset
 
 Sign-in and password reset are Laravel's (Fortify). `www/docs/laravel.php` loads the legacy bootstrap first so
-`LoginPage`, `PasswordPages` and `ErrorPage` (in `www/includes/Auth/`) can draw their pages with the legacy `$PAGE`. Laravel's own error pages are Blade views and
-need a writable compiled-views folder, so `bootstrap/app.php` draws errors with `ErrorPage` instead. A reset link is
+`LoginPage` and `PasswordPages` (in `www/includes/Auth/`) can draw their pages with the legacy `$PAGE`. `bootstrap/app.php` draws
+errors with `Http\ErrorPage`, which renders the `errors.page` Blade view between the legacy header and footer. A reset link is
 emailed through the legacy `send_template_email()` (template `password_reset`), not Laravel's mail, so it keeps the
 site's headers and Postal tags; `User::sendPasswordResetNotification()` does that. The form that asks for a link gives
 the same answer for every address, and a reset signs the user out everywhere by deleting their `sessions` rows.
