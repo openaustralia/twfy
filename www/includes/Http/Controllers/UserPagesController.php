@@ -41,12 +41,9 @@ class UserPagesController {
      * Sends a signed-out visitor who wants to suggest a glossary term to sign in, then back to the term.
      */
     public function prompt(Request $request): RedirectResponse {
-        $ret = (string) $request->query('ret');
-        if ($ret === '' || !LoginResponse::isSafeRedirectUrl($ret)) {
-            $term = (string) $request->query('g');
-            $ret = GlossaryUrls::add() . ($term !== '' ? '?' . http_build_query(['g' => $term]) : '');
-        }
-        return redirect()->route('login', ['ret' => $ret]);
+        $term = (string) $request->query('g');
+        $addTerm = GlossaryUrls::add() . ($term !== '' ? '?' . http_build_query(['g' => $term]) : '');
+        return redirect()->route('login', ['ret' => LoginResponse::destination($request, $addTerm)]);
     }
 
 }
