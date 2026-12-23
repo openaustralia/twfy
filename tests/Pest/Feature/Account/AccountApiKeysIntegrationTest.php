@@ -96,6 +96,14 @@ describe('GET /account/api-keys', function () {
         });
     });
 
+    describe('with an old key of unrecorded use', function () {
+        it('says so', function () {
+            apikeyspec_old_key($this->user, 'apikeyspecNOUSEaaaaaaaaa', ['commercial' => -1]);
+
+            expect(($this->page)())->toContain('Use not recorded');
+        });
+    });
+
     describe('with a named key', function () {
         it('shows the name', function () {
             apikeyspec_old_key($this->user, 'apikeyspecNAMEDaaaaaaaaa', ['name' => 'Bus <stop> app']);

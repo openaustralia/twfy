@@ -8,7 +8,7 @@ Back to your API keys
 </x-account.link>
 <p class="!m-0 !mt-2 text-sm font-semibold uppercase tracking-wider text-teal-700">API key</p>
 <h1 class="!m-0 !mb-2 !block !p-0 text-[clamp(28px,4vw,36px)] font-bold !leading-tight text-slate-900 [overflow-wrap:anywhere]">{{ $key->name ?? 'Unnamed key' }}</h1>
-<p class="!m-0 !mb-6 text-[15px] text-slate-600">{{ $key->commercial ? 'Commercial use' : 'Non-commercial use' }} · <x-account.api-key-expiry :api-key="$key" /></p>
+<p class="!m-0 !mb-6 text-[15px] text-slate-600">{{ $key->useLabel() }} · <x-account.api-key-expiry :api-key="$key" /></p>
 <x-account.error-summary />
 
 <div class="flex max-w-[800px] flex-col gap-6">

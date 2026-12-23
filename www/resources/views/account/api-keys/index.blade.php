@@ -27,7 +27,7 @@ Back to your details
 <div class="flex flex-wrap items-start justify-between gap-3">
 <div class="min-w-0">
 <h3 id="key-{{ $key->id }}-name" class="!m-0 !block !p-0 text-xl font-bold text-slate-900 [overflow-wrap:anywhere]">{{ $key->name ?? 'Unnamed key' }}</h3>
-<p class="!m-0 !mt-1 text-sm text-slate-600">{{ $key->commercial ? 'Commercial use' : 'Non-commercial use' }}@if ($key->createdAt()), made on <time datetime="{{ $key->createdAt()->toDateString() }}">{{ $key->createdAt()->format('j F Y') }}</time>@endif · <x-account.api-key-expiry :api-key="$key" /></p>
+<p class="!m-0 !mt-1 text-sm text-slate-600">{{ $key->useLabel() }}@if ($key->createdAt()), made on <time datetime="{{ $key->createdAt()->toDateString() }}">{{ $key->createdAt()->format('j F Y') }}</time>@endif · <x-account.api-key-expiry :api-key="$key" /></p>
 </div>
 <x-account.button :href="route('account.api-keys.edit', ['apiKey' => $key->id], false)">
 <x-icon path="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" size="18" />

@@ -150,6 +150,17 @@ class ApiKey extends Model {
     }
 
     /**
+     * What the key is for: commercial or non-commercial use, or neither for an old key that stored -1.
+     */
+    public function useLabel(): string {
+        return match ((int) $this->getRawOriginal('commercial')) {
+            1 => 'Commercial use',
+            -1 => 'Use not recorded',
+            default => 'Non-commercial use',
+        };
+    }
+
+    /**
      * When the key expires, in the site's time zone, or null if it never does.
      */
     public function expiry(): ?Carbon {
