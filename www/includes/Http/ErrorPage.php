@@ -1,6 +1,6 @@
 <?php
 
-namespace OpenAustralia\TWFY\Auth;
+namespace OpenAustralia\TWFY\Http;
 
 /**
  * An error page for Laravel's routes to return, drawn between the legacy header and footer.
