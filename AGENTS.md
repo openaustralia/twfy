@@ -128,7 +128,8 @@ make docker-dump-schema   # regenerate db/schema.sql after migrating
 
 CI (`.github/workflows/php.yml`) runs lint + phpcs + `composer audit`, then the `PHPUnit` and `Pest` suites as separate
 jobs against MySQL 8.4. A **coverage** job then merges their coverage (`phpcov`) and uploads it to Qlty, except on
-Dependabot and fork PRs, which get no secrets. A **schema-check** job
+Dependabot PRs. A PR from a fork gets no secrets, so the job keeps the coverage instead, and `qlty-fork.yml` uploads it
+once someone approves the run in the `qlty-fork-upload` environment. A **schema-check** job
 migrates a fresh database and diffs the dump against `db/schema.sql`.
 `perl.yml` and `shellcheck.yml` lint the Perl and cron-shell scripts against the sibling checkouts.
 
