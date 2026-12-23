@@ -105,7 +105,11 @@ final class Person {
      *   Null when they have never sat there.
      */
     public function inParliament(?State $state): ?self {
-        $terms = $this->terms->filter(fn (Member $term): bool => $term->memberHouse()->state() === $state)->values();
+        // A house this code doesn't know, loaded by another branch's importer, belongs to no parliament here.
+        $terms = $this->terms->filter(function (Member $term) use ($state): bool {
+            $house = Houses::tryFor($term->house);
+            return $house !== null && $house->state() === $state;
+        })->values();
 
         return $terms->isEmpty() ? null : new self($this->id, $terms);
     }

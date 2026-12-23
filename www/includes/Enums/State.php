@@ -4,6 +4,7 @@ namespace OpenAustralia\TWFY\Enums;
 
 use OpenAustralia\TWFY\ActImport\ActChamber;
 use OpenAustralia\TWFY\NswImport\NswChamber;
+use OpenAustralia\TWFY\NtImport\NtChamber;
 use OpenAustralia\TWFY\Parliament\StateChamber;
 use OpenAustralia\TWFY\SaImport\SaChamber;
 use OpenAustralia\TWFY\TasImport\TasChamber;
@@ -96,6 +97,16 @@ enum State: string {
     }
 
     /**
+     * Why its debates are loaded by hand rather than fetched each day, or null when they are fetched.
+     */
+    public function manualReason(): ?string {
+        return match ($this) {
+            self::NorthernTerritory => 'We add these debates by hand. The Legislative Assembly publishes its Hansard as PDF files on Territory Stories, a library site that asks automated tools not to search it. The Assembly doesn\'t give its members profile pages or ID numbers, so we match each speaker by name. New sitting days can take a while to appear here.',
+            default => null,
+        };
+    }
+
+    /**
      * The chambers whose members or debates are loaded, the lower house first.
      *
      * @return list<\OpenAustralia\TWFY\Parliament\StateChamber>
@@ -108,6 +119,7 @@ enum State: string {
             self::Victoria => VicChamber::cases(),
             self::WesternAustralia => WaChamber::cases(),
             self::SouthAustralia => SaChamber::cases(),
+            self::NorthernTerritory => NtChamber::cases(),
             self::Tasmania => TasChamber::cases(),
             default => [],
         };
@@ -146,6 +158,7 @@ enum State: string {
             self::Victoria => 4000000,
             self::WesternAustralia => 8000000,
             self::SouthAustralia => 5000000,
+            self::NorthernTerritory => 6000000,
             self::Tasmania => 9000000,
             default => throw new \LogicException("{$this->title()} has no members loaded"),
         };
@@ -190,6 +203,7 @@ enum State: string {
             self::Victoria => 'Parliament of Victoria',
             self::WesternAustralia => 'Parliament of Western Australia',
             self::SouthAustralia => 'Parliament of South Australia',
+            self::NorthernTerritory => 'Legislative Assembly of the Northern Territory',
             self::Tasmania => 'Parliament of Tasmania',
             default => $this->title() . ' Parliament',
         };
