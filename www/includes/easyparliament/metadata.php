@@ -683,6 +683,10 @@ class Metadata {
             'title' => 'Edit your details',
             'url' => 'account/edit/'
         ],
+        'accountapikeys' => [
+            'title' => 'Your API keys',
+            'url' => 'account/api-keys'
+        ],
         'userjoin' => [
             'menu' => [
                 'text' => 'Join',

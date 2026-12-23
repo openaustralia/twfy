@@ -9,7 +9,7 @@
  */
 function api_getConstituency_front() {
     ?>
-    <p><big>Fetch an electoral division.</big></p>
+    <p class="!text-lg !text-slate-900">Fetch an electoral division.</p>
 
     <h4>Arguments</h4>
     <dl>
