@@ -128,8 +128,8 @@ make docker-dump-schema   # regenerate db/schema.sql after migrating
 
 CI (`.github/workflows/php.yml`) runs lint + phpcs + `composer audit`, then the `PHPUnit` and `Pest` suites as separate
 jobs against MySQL 8.4. A **coverage** job then merges their coverage (`phpcov`) and JUnit reports
-(`.github/scripts/merge-junit.php`) and sends the result to SonarCloud, which reads one JUnit file. A PR from a fork gets
-no secrets, so the job keeps its reports instead, and `sonar-fork.yml` scans them once someone approves the run in the
+(`.github/scripts/merge-junit.php`) and sends the result to SonarCloud, which reads one JUnit file, and the merged
+coverage to Qlty. A PR from a fork gets no secrets, so the job keeps its reports instead, and `sonar-fork.yml` scans them once someone approves the run in the
 `sonar-fork-scan` environment. A **schema-check** job
 migrates a fresh database and diffs the dump against `db/schema.sql`.
 `perl.yml` and `shellcheck.yml` lint the Perl and cron-shell scripts against the sibling checkouts.
