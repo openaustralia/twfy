@@ -199,7 +199,9 @@ describe('POST /account/api-keys', function () {
         it('sets the expiry', function (string $days) {
             ($this->make)(['expires_in' => $days]);
 
-            expect((int) DB::selectOne('SELECT DATEDIFF(expires_at, created) AS days FROM api_key WHERE user_id = ?', [$this->user->user_id])->days)->toBe((int) $days);
+            $key = ($this->made)()->first();
+
+            expect((int) $key->createdAt()->diffInDays($key->expiry()))->toBe((int) $days);
         })->with(['30', '90', '365']);
 
         it('keeps the use', function () {

@@ -71,7 +71,7 @@ describe('ApiKey::issue()', function () {
         expect(ApiKey::issue(1, 'Test', false, 'Test', 30)->isExpired())->toBeFalse();
     });
 
-    it('gives the expiry in the site\'s time zone', function () {
+    it('gives the expiry in local time', function () {
         expect(ApiKey::issue(1, 'Test', false, 'Test', 30)->expiry()->getTimezone()->getName())->toBe(date_default_timezone_get());
     });
 });
