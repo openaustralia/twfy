@@ -117,7 +117,7 @@ describe('the key', function () {
 
 describe('a request that is not right', function () {
     it('names an unknown function', function () {
-        expect(api_spec_call('getNothing')['body'])->toContain('Unknown function "getNothing"');
+        expect(api_spec_call('getNothing')['body'])->toContain('Unknown function &quot;getNothing&quot;');
     });
 
     it('answers an unknown function in HTML', function () {
@@ -240,6 +240,10 @@ describe('the documentation', function () {
     it('needs no key', function () {
         expect(ApiServer::get('/api/docs/getDebates')['body'])->toContain('getDebates function');
     });
+
+    it('has a page for each function', function (string $method) {
+        expect(ApiServer::get("/api/docs/$method")['body'])->toContain("$method function");
+    })->with(['getDivisions', 'getRepresentative', 'getRepresentatives', 'getSenator', 'getSenators', 'getDebates', 'getHansard']);
 
     it('sends /api/docs to the front page', function () {
         expect(ApiServer::get('/api/docs')['headers']['location'])->toBe('/api/');
