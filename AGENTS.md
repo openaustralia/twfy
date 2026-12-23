@@ -127,10 +127,8 @@ make docker-dump-schema   # regenerate db/schema.sql after migrating
 ```
 
 CI (`.github/workflows/php.yml`) runs lint + phpcs + `composer audit`, then the `PHPUnit` and `Pest` suites as separate
-jobs against MySQL 8.4. A **coverage** job then merges their coverage (`phpcov`) and JUnit reports
-(`.github/scripts/merge-junit.php`) and sends the result to SonarCloud, which reads one JUnit file, and the merged
-coverage to Qlty. A PR from a fork gets no secrets, so the job keeps its reports instead, and `sonar-fork.yml` scans them once someone approves the run in the
-`sonar-fork-scan` environment. A **schema-check** job
+jobs against MySQL 8.4. A **coverage** job then merges their coverage (`phpcov`) and uploads it to Qlty, except on
+Dependabot and fork PRs, which get no secrets. A **schema-check** job
 migrates a fresh database and diffs the dump against `db/schema.sql`.
 `perl.yml` and `shellcheck.yml` lint the Perl and cron-shell scripts against the sibling checkouts.
 
@@ -157,7 +155,7 @@ migrates a fresh database and diffs the dump against `db/schema.sql`.
   and follow [betterspecs.org](https://betterspecs.org): `describe()` per function, `when`/`with`/`without` contexts,
   descriptions under 40 characters, one `expect()` per `it()`, datasets for repeated cases. Everything else under
   `tests/` is a PHPUnit class. Run everything with `./vendor/bin/pest`; a bare `phpunit` refuses to load the specs,
-  but `phpunit --testsuite=PHPUnit` works and CI uses it, as Pest rewrites the JUnit file paths Sonar needs.
+  but `phpunit --testsuite=PHPUnit` works and CI uses it.
 - Keep one test class per file. With several, PHPUnit and Pest each run a different one and skip the rest silently.
 - Tests: `*Test.php` are unit tests, `*IntegrationTest.php` need the database; `tests/bootstrap.php` wraps each
   test in mysqli and Eloquent transactions rolled back in `tearDown`, and defines the constants the legacy code
