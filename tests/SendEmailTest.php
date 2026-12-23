@@ -261,7 +261,6 @@ class SendEmailTest extends TestCase {
         yield ['password_reset', 'password'];
         yield ['comment_deleted', 'notice'];
         yield ['comment_deleted_blank', 'notice'];
-        yield ['email_a_friend', 'notice'];
         yield ['report_acknowledge', 'notice'];
         yield ['report_declined', 'notice'];
         yield ['report_upheld', 'notice'];

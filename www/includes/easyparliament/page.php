@@ -2516,37 +2516,6 @@ class PAGE {
     /**
      *
      */
-    public function glossary_add_link_form($args) {
-        // Add an external link to the glossary.
-        global $GLOSSARY;
-
-        $URL = new URL('glossary_addlink');
-        $URL->remove(['g']);
-        ?>
-                    <h4>All checks fine and dandy!</h4>
-                    <p>Just so you know, we found <strong><?php echo $args['count']; ?></strong> occurences of
-                        <?php echo $GLOSSARY->query; ?> in Hansard
-                    </p>
-                    <p>Please add your link below:</p>
-                    <h4>Add an external link for <em><?php echo $args['s']; ?></em></h4>
-                    <div class="glossaryaddbox">
-                        <form action="<?php print $URL->generate(); ?>" method="post">
-                            <input type="hidden" name="g" value="<?php echo $args['s']; ?>">
-                            <input type="hidden" name="return_page" value="glossary">
-                            <label for="definition"><input type="text" name="definition" id="definition">
-                                <p><!-- input type="submit" name="previewterm" value="Preview" class="submit" /-->
-                                    <input type="submit" name="submitterm" value="Post" class="submit">
-                                </p>
-                            </label>
-                            <p><small>Only &lt;b&gt; and &lt;i&gt; tags are allowed. URLs and email addresses will automatically
-                                    be turned into links.</small></p>
-                    </div>
-                    <?php
-    }
-
-    /**
-     *
-     */
     public function glossary_atoz(&$GLOSSARY) {
         // Print out a nice list of lettered links to glossary pages.
 
@@ -2652,17 +2621,6 @@ class PAGE {
         $URL->remove(["g"]);
         $glossary_addterm_link = $URL->generate('url');
         print "<small><a href=\"" . $glossary_addterm_link . "\">Add a term to the glossary</a></small>";
-    }
-
-    /**
-     *
-     */
-    public function glossary_addlink_link() {
-        // Print a link to the "add external link" page.
-        $URL = new URL('glossary_addlink');
-        $URL->remove(["g"]);
-        $glossary_addlink_link = $URL->generate('url');
-        print "<small><a href=\"" . $glossary_addlink_link . "\">Add an external link</a></small>";
     }
 
     /**
