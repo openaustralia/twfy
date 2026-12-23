@@ -875,35 +875,6 @@ class THEUSER extends USER {
     }
 
     /**
-     * Signs the user out, then redirects them.
-     *
-     * $returl is the URL to redirect the user to after log out, generally the
-     * page they were on before. But if it doesn't exist, they'll just go to
-     * the front page.
-     */
-    public function logout(string $returl): void {
-
-        if ($returl == '' || !LoginResponse::isSafeRedirectUrl($returl)) {
-            $URL = new URL("home");
-            $returl = $URL->generate();
-        }
-
-        // Not isloggedin(), as a deleted user is anonymous here but may still be signed in to Laravel.
-        if (!twfy_laravel_user()) {
-            return;
-        }
-
-        twfy_laravel_with_session(function (): void {
-            twfy_laravel_guard()->logout();
-            $session = twfy_laravel_session();
-            $session->invalidate();
-            $session->regenerateToken();
-        });
-
-        header("Location: $returl");
-    }
-
-    /**
      * The user has clicked the link in their confirmation email
      * and the confirm page has passed the token from the URL to here.
      * If all goes well they'll be confirmed and then logged in.
