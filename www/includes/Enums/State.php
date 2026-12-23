@@ -42,6 +42,20 @@ enum State: string {
     }
 
     /**
+     * The word for its chambers, such as "Western Australian" in "Western Australian Legislative Assembly".
+     */
+    public function adjective(): string {
+        return match ($this) {
+            self::Victoria => 'Victorian',
+            self::WesternAustralia => 'Western Australian',
+            self::SouthAustralia => 'South Australian',
+            self::Tasmania => 'Tasmanian',
+            self::AustralianCapitalTerritory => 'ACT',
+            default => $this->title(),
+        };
+    }
+
+    /**
      * The names of its parliament's houses, as the parliament itself calls them.
      *
      * Queensland, the ACT and the Northern Territory each have one house.

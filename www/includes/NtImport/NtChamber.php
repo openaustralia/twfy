@@ -3,9 +3,8 @@
 namespace OpenAustralia\TWFY\NtImport;
 
 use OpenAustralia\TWFY\Enums\State;
-use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Parliament\StateChamber;
-use OpenAustralia\TWFY\States\StateMembers;
+use OpenAustralia\TWFY\Parliament\StateChamberDefaults;
 
 /**
  * The Legislative Assembly of the Northern Territory, the Territory's only chamber, with the numbers and name twfy
@@ -15,69 +14,15 @@ use OpenAustralia\TWFY\States\StateMembers;
  */
 enum NtChamber: int implements StateChamber {
 
-    case LegislativeAssembly = 501;
+    use StateChamberDefaults;
 
-    /**
-     * The chamber whose members are stored under a member.house number, or null for any other house.
-     */
-    public static function fromHouse(int $house): ?self {
-        return collect(self::cases())->first(fn (self $chamber): bool => $chamber->number() === $house);
-    }
+    case LegislativeAssembly = 501;
 
     /**
      * {@inheritdoc}
      */
     public function number(): int {
         return 9;
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function major(): int {
-        return $this->value;
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function title(): string {
-        return 'Northern Territory ' . $this->apiName();
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function apiName(): string {
-        return 'Legislative Assembly';
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function memberTitle(): string {
-        return 'Member';
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function styleName(string $name): string {
-        return $name;
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function officeTitle(): string {
-        return 'Member';
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function hasAlerts(): bool {
-        return false;
     }
 
     /**
@@ -90,29 +35,8 @@ enum NtChamber: int implements StateChamber {
     /**
      * {@inheritdoc}
      */
-    public function profileUrl(Member $member): string {
-        return route('states.member', ['parliament' => State::NorthernTerritory->value, 'stateMember' => StateMembers::stateIdOfMember(State::NorthernTerritory, $member->member_id)], false);
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function slug(): string {
-        return 'assembly';
-    }
-
-    /**
-     * {@inheritdoc}
-     */
     public function gidPrefix(): string {
         return 'uk.org.publicwhip/ntla/';
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function isUpperHouse(): bool {
-        return false;
     }
 
 }
