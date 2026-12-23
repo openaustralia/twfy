@@ -188,6 +188,13 @@ class Metadata {
             'parent' => 'admin',
             'url' => 'admin/users.php'
         ],
+        'admin_user' => [
+            'title' => 'User',
+            'icon' => 'users',
+            'parent' => 'admin',
+            'session_vars' => ['u'],
+            'url' => 'admin/user.php'
+        ],
         'admin_features' => [
             'title' => 'Features',
             'icon' => 'flag',
@@ -527,11 +534,6 @@ class Metadata {
             'url' => 'ni/'
         ],
 
-        'otheruseredit' => [
-            'pg' => 'editother',
-            'title' => "Editing a user's data",
-            'url' => 'user/'
-        ],
         'privacy' => [
             'title' => 'Privacy Policy',
             'url' => 'privacy/'
