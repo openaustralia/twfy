@@ -198,7 +198,7 @@ $avatar = function (\OpenAustralia\TWFY\Models\Member $member, string $size): st
 <div class="flex flex-wrap items-center gap-3">
 <button type="submit" class="min-h-11 cursor-pointer rounded border-0 bg-teal-700 px-4 font-semibold text-white hover:bg-teal-800">Update results</button>
 @if ($chosen !== [])
-<a href="{{ request()->fullUrlWithQuery(['in' => null, 'p' => null]) }}" class="text-sm font-semibold">Search everywhere</a>
+<a href="{{ request()->fullUrlWithQuery(['in' => null, 'house' => null, 'p' => null]) }}" class="text-sm font-semibold">Search everywhere</a>
 @endif
 </div>
 </form>
