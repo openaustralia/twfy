@@ -129,10 +129,27 @@ function api_bearer_token(): ?string {
 }
 
 /**
- *
+ * Why a key can't be used, as the error the API answers with, or null if it can.
  */
-function api_check_key($key) {
-    return ApiKey::where('api_key', $key)->whereNull('disabled')->exists();
+function api_key_problem(string $key): ?string {
+    $apiKey = ApiKey::where('api_key', $key)->first();
+    if ($apiKey === null || $apiKey->disabled !== null) {
+        return 'Invalid API key.';
+    }
+    if ($apiKey->isDeleted()) {
+        return 'API key deleted.';
+    }
+    if ($apiKey->isExpired()) {
+        return 'API key expired.';
+    }
+    return null;
+}
+
+/**
+ * Whether a key can be used.
+ */
+function api_check_key($key): bool {
+    return api_key_problem((string) $key) === null;
 }
 
 /**
