@@ -64,7 +64,7 @@ class StateMemberController {
         $stateId = StateMembers::stateIdOfMember($parliament, $stateMember->latest()->member_id);
         $feed = $parliament->hasDebates() ? route('states.member.feed', [$parliament->value, $stateId], false) : null;
         // Photos are filed by person id, so someone who was in the Australian Parliament too has theirs here.
-        [$photo] = find_rep_image($stateMember->id);
+        [$photo] = find_profile_image($stateMember->id);
 
         return view('states.member', [
             'page' => 'states',
