@@ -152,7 +152,7 @@ abstract class MemberController {
         $profile = new MemberProfile($person);
         $facts = MemberFacts::for($person);
         $feed = $this->feedPath($person);
-        [$photo, $photoSize] = find_rep_image($person->id);
+        [$photo, $photoSize] = find_profile_image($person->id);
         $house = House::from($person->latest()->house);
 
         return view('members.show', [

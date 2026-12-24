@@ -818,3 +818,18 @@ function find_rep_image($pid, $smallonly = false) {
     }
     return [$image, $sz];
 }
+
+/**
+ * Gives a person's photo for their profile page, the XL size if there is one.
+ *
+ * @return array{0: ?string, 1: ?string}
+ *   The photo's address and its size, 'XL', 'L' or 'S', or two nulls.
+ */
+function find_profile_image(int|string $pid): array {
+    foreach (['jpg', 'jpeg', 'png'] as $ext) {
+        if (is_file(FILEIMAGEPATH . 'mpsXL/' . $pid . '.' . $ext)) {
+            return [IMAGEPATH . 'mpsXL/' . $pid . '.' . $ext, 'XL'];
+        }
+    }
+    return find_rep_image($pid);
+}
