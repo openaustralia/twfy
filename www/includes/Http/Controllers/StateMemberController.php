@@ -8,6 +8,7 @@ use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Http\CsvDownload;
 use OpenAustralia\TWFY\Http\HouseTheme;
 use OpenAustralia\TWFY\Http\Requests\MemberListRequest;
+use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Parliament\MemberProfile;
 use OpenAustralia\TWFY\Parliament\OtherParliaments;
@@ -65,6 +66,9 @@ class StateMemberController {
         $feed = $parliament->hasDebates() ? route('states.member.feed', [$parliament->value, $stateId], false) : null;
         // Photos are filed by person id, so someone who was in the Australian Parliament too has theirs here.
         [$photo] = find_rep_image($stateMember->id);
+        $speeches = $feed === null ? collect() : MemberSpeeches::for($stateMember);
+        // With nothing said, the house's first loaded day may explain why.
+        $earliest = $feed !== null && $speeches->isEmpty() ? Hansard::where('major', $house->major())->min('hdate') : null;
 
         return view('states.member', [
             'page' => 'states',
@@ -87,7 +91,8 @@ class StateMemberController {
             'feed' => $feed,
             // The breadcrumbs lead back instead.
             'back' => null,
-            'speeches' => $feed === null ? collect() : MemberSpeeches::for($stateMember),
+            'speeches' => $speeches,
+            'earliest' => $earliest === null ? null : Carbon::parse($earliest)->format(MemberProfile::LONG_DATE),
         ]);
     }
 

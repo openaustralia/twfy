@@ -320,10 +320,20 @@ describe('GET /states/nsw/members/{nswId}', function () {
             expect(($this->page)())->toContain('Example Bill 2026', 'I thank the House.', 'href="/states/nsw/assembly/2026-03-05/1#2026-03-05.1.3"');
         });
 
-        it('says so with no speeches loaded', function () {
-            Hansard::where('speaker_id', 3040001)->update(['speaker_id' => 0]);
+        describe('with nothing they said loaded', function () {
+            beforeEach(function () {
+                Hansard::where('speaker_id', 3040001)->update(['speaker_id' => 0]);
+            });
 
-            expect(($this->page)())->toContain('No speeches have been loaded yet.');
+            it('gives the house\'s earliest record', function () {
+                expect(($this->page)())->toContain('The earliest record we have from the New South Wales Legislative Assembly is 5 March 2026.');
+            });
+
+            it('says when the house has none', function () {
+                Hansard::where('major', 201)->delete();
+
+                expect(($this->page)())->toContain('Debates from the New South Wales Legislative Assembly haven\'t been loaded.');
+            });
         });
 
         it('answers 404 for no such member', function () {
@@ -333,6 +343,28 @@ describe('GET /states/nsw/members/{nswId}', function () {
         it('answers 404 for an oversized ID', function () {
             expect(MemberPageStubs::get('/states/nsw/members/99999999999999999999')->getStatusCode())->toBe(404);
         });
+    });
+});
+
+describe('GET /states/tas/members/{tasId}', function () {
+    beforeEach(function () {
+        MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
+        Member::create([
+            'member_id' => 9001041,
+            'house' => 13,
+            'title' => 'Ms',
+            'first_name' => 'Tess',
+            'last_name' => 'Example',
+            'constituency' => 'Sampleton',
+            'entered_house' => '2024-03-23',
+            'left_house' => '9999-12-31',
+            'left_reason' => 'still_in_office',
+            'person_id' => 9000104,
+        ]);
+    });
+
+    it('says why its debates are missing', function () {
+        expect(MemberPageStubs::get('/states/tas/members/104')->getContent())->toContain('The Parliament of Tasmania blocks the public from automated archiving of its Hansard records.');
     });
 });
 

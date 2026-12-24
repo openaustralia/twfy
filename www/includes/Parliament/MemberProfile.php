@@ -12,7 +12,7 @@ use OpenAustralia\TWFY\Models\Moffice;
  */
 final class MemberProfile {
 
-    private const LONG_DATE = 'j F Y';
+    public const LONG_DATE = 'j F Y';
 
     public const SHORT_DATE = 'j M Y';
 

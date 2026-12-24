@@ -95,6 +95,16 @@ enum State: string {
     }
 
     /**
+     * Why its debates can't be added, for a member's profile, or null when nothing stops them.
+     */
+    public function noDebatesReason(): ?string {
+        return match ($this) {
+            self::Tasmania => 'The Parliament of Tasmania blocks the public from automated archiving of its Hansard records.',
+            default => null,
+        };
+    }
+
+    /**
      * Why its debates are loaded by hand rather than fetched each day, or null when they are fetched.
      */
     public function manualReason(): ?string {
