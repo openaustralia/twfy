@@ -182,6 +182,40 @@ describe('StateMembersCsv::read()', function () {
     });
 });
 
+describe('StateMembersCsv::read() dates of birth', function () {
+    $people = "vic id,title,first name,last name,dob\n7,Ms,Ada,Example,1960-05-04\n9,The Hon,Bo,Sample,\n";
+
+    it('reads a date of birth', function () use ($people) {
+        ($this->write)($people);
+
+        expect(($this->read)()[0]->dob)->toBe('1960-05-04');
+    });
+
+    it('reads a blank one as null', function () use ($people) {
+        ($this->write)($people);
+
+        expect(($this->read)()[1]->dob)->toBeNull();
+    });
+
+    it('reads null without the column', function () {
+        ($this->write)();
+
+        expect(($this->read)()[0]->dob)->toBeNull();
+    });
+
+    it('names one not written YYYY-MM-DD', function () {
+        ($this->write)("vic id,title,first name,last name,dob\n7,Ms,Ada,Example,1960\n9,The Hon,Bo,Sample,\n");
+
+        expect($this->read)->toThrow(StateImportException::class, "'1960' is not a date of birth written YYYY-MM-DD, for vic id 7");
+    });
+
+    it('names one that does not exist', function () {
+        ($this->write)("vic id,title,first name,last name,dob\n7,Ms,Ada,Example,1960-02-30\n9,The Hon,Bo,Sample,\n");
+
+        expect($this->read)->toThrow(StateImportException::class, "'1960-02-30' is not a date of birth");
+    });
+});
+
 describe('StateMembersCsv::read() member ids', function () {
     it('refuses a member id outside the range', function () {
         ($this->write)(VIC_CSV_PEOPLE, VIC_CSV_HEADER . "4000092,7,Ada Example,Legislative Assembly,,,,,,\n");

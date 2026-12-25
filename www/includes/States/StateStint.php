@@ -37,6 +37,8 @@ final readonly class StateStint {
      *   The date they left as YYYY-MM-DD, or null while they are still in the chamber.
      * @param string $leftReason
      *   Why they left, one of member.left_reason's values.
+     * @param string|null $dob
+     *   The date of birth as YYYY-MM-DD, or null when it is not fully known.
      */
     public function __construct(
       public int $memberId,
@@ -51,6 +53,7 @@ final readonly class StateStint {
       public string $enteredReason,
       public ?string $left,
       public string $leftReason,
+      public ?string $dob = null,
     ) {
     }
 
