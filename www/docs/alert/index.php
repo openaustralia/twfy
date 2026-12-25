@@ -18,7 +18,6 @@
 include_once __DIR__ . '/../../includes/easyparliament/init.php';
 include_once __DIR__ . '/../../includes/easyparliament/people.php';
 include_once __DIR__ . '/../../includes/easyparliament/member.php';
-include_once __DIR__ . '/../../../../phplib/auth.php';
 
 use OpenAustralia\TWFY\EmailDomains\DomainChecks;
 
@@ -116,20 +115,7 @@ function add_alert($details) {
     // Instantiate an instance of ALERT.
     $ALERT = new ALERT();
 
-    // auth_verify_with_shared_secret is in phplib/auth.php. It checks the signature of the request using a shared secret, and returns true if the signature is correct.
-    $external_auth = auth_verify_with_shared_secret($details['email'], OPTION_AUTH_SHARED_SECRET, get_http_var('sign'));
-    if ($external_auth) {
-        $site = get_http_var('site');
-        if ($site != 'wtt' && $site != 'hfymp') {
-            $site = 'unknown';
-        }
-        $extra = 'from_' . $site . '=1';
-        $confirm = false;
-    } elseif ($THEUSER->loggedin()) {
-        $confirm = false;
-    } else {
-        $confirm = true;
-    }
+    $confirm = !$THEUSER->loggedin();
 
     // If this goes well, the alert will be added to the database and a confirmation email will be sent to them.
     $success = $ALERT->add($details, $confirm);
@@ -180,10 +166,7 @@ function add_alert($details) {
     $PAGE->message($message);
     if ($advert) {
         $advert_shown = alert_confirmation_advert($details);
-        if ($extra) {
-            $extra .= "; ";
-        }
-        $extra .= "advert=$advert_shown";
+        $extra = "advert=$advert_shown";
     }
     suggest_alerts($details['email'], $details['pid'], 5);
     $PAGE->stripe_end();
