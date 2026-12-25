@@ -41,6 +41,9 @@ final class ApiFixtures {
     public const SECTION = 9810101;
     public const SUBSECTION = 9810102;
     public const SPEECH = 9810103;
+    // A speech on another day, which only the search specs add.
+    public const LATER_DATE = '2026-04-08';
+    public const LATER_SPEECH = 9810104;
     // Curly quotes and an accent, as UTF-8, to show how the API encodes them.
     public const SPEECH_BODY = "<p>The caf\u{e9} \u{2018}Testvale\u{2019} opened.</p>";
 
@@ -68,6 +71,30 @@ final class ApiFixtures {
         PostcodeLookup::forceCreate(['postcode' => self::POSTCODE, 'name' => self::DIVISION]);
 
         self::day();
+    }
+
+    /**
+     * Adds a second speech by the Representative, in another month, so a search can find two.
+     */
+    public static function laterSpeech(): void {
+        self::requireTestDatabase();
+        Hansard::whereKey(self::LATER_SPEECH)->delete();
+        Epobject::whereKey(self::LATER_SPEECH)->delete();
+        Epobject::forceCreate(['epobject_id' => self::LATER_SPEECH, 'title' => '', 'body' => '<p>The library opened.</p>', 'type' => 1]);
+        Hansard::forceCreate([
+            'epobject_id' => self::LATER_SPEECH,
+            'gid' => 'uk.org.publicwhip/debate/' . self::LATER_DATE . '.1.1',
+            'htype' => 12,
+            'speaker_id' => self::REPRESENTATIVE,
+            'major' => 1,
+            'section_id' => self::LATER_SPEECH,
+            'subsection_id' => self::LATER_SPEECH,
+            'hpos' => 1,
+            'hdate' => self::LATER_DATE,
+            'htime' => '09:30:00',
+            'source_url' => '',
+            'proof' => false,
+        ]);
     }
 
     /**
