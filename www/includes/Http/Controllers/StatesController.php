@@ -18,12 +18,14 @@ class StatesController {
      */
     public function index(): View {
         $states = array_map(fn (State $state): array => [
+            'state' => $state,
             'name' => $state->title(),
             'id' => $state->value,
             'flag' => $state->flagUrl(),
             'theme' => HouseTheme::forState($state),
             'loaded' => $state->isLoaded(),
             'blocked' => $state->blockedReason(),
+            'manual' => $state->manualReason(),
             'houses' => $this->houses($state),
         ], State::cases());
 

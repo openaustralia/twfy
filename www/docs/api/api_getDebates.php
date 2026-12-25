@@ -11,7 +11,7 @@ include_once 'api_getHansard.php';
  */
 function api_getDebates_front() {
     ?>
-    <p><big>Fetch Debates.</big></p>
+    <p class="!text-lg !text-slate-900">Fetch Debates.</p>
     <p>This includes Oral Questions.</p>
     <h4>Arguments</h4>
     <p>Note you can only supply <strong>one</strong> of the following search terms at present.</p>

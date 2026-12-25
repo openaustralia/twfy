@@ -7,13 +7,14 @@ TEST_DB_PASSWORD ?= twfypass
 TEST_DB_NAME ?= test_twfy
 TWFY_ELASTICSEARCH_PORT ?= 9201
 DEV_DB_NAME ?= twfy
-SONAR_SCANNER ?= sonar-scanner
 XAPIANDB ?= /app/shared/search/searchdb
 XAPIANDB_LASTUPDATED ?= $(XAPIANDB)/../searchdb-lastupdated
 PERLLIB_PATH ?= ../perllib
 PARSER_PATH ?= ../openaustralia-parser
+DEV_DATA_FROM ?= $(shell expr $$(date +%Y) - 1)-01-01
+DEV_DATA_TO ?= $(shell date +%Y-%m-%d)
 
-.PHONY: help up services-up down clean clobber status logs shell docker-build xapian-index-docker docker-member-numbers docker-load-nsw-members docker-load-nsw docker-load-vic-members docker-load-vic docker-load-sa-members docker-load-sa docker-load-tas-members docker-load-wa-members docker-load-wa lint lint-perl lint-perl-ci lint-perl-critic lint-php lint-php-ci phpcs phpcs-ci phpcs-verbose phpcs-sonar sonar-ci dependencies tailwind-build tailwind-watch playwright-update install setup test test-all install-xdebug test-coverage test-coverage-docker docker-test-db-create docker-test-db-migrate docker-test docker-db-shell docker-test-db-shell
+.PHONY: help up services-up down clean clobber status logs shell docker-build load-dev-data xapian-index-docker docker-member-numbers docker-load-nsw-members docker-load-nsw docker-load-vic-members docker-load-vic docker-load-sa-members docker-load-sa docker-load-tas-members docker-load-wa-members docker-load-wa docker-load-nt-members docker-load-nt lint lint-perl lint-perl-ci lint-perl-critic lint-php lint-php-ci phpcs phpcs-ci phpcs-verbose dependencies tailwind-build tailwind-watch playwright-update install setup test test-all install-xdebug test-coverage test-coverage-docker docker-test-db-create docker-test-db-migrate docker-test docker-db-shell docker-test-db-shell
 
 help:
 	@echo "Available targets:"
@@ -44,8 +45,11 @@ help:
 	@echo "  docker-load-sa [SA_ARGS=...]       Load the South Australian Hansard the parser has fetched (tmp/pwdata/orig) into the dev database"
 	@echo "  docker-load-act-members            Load the parser's ACT members files (data/act) into the dev database"
 	@echo "  docker-load-act [ACT_ARGS=...]     Load the ACT Hansard fetch-act.rb has saved (tmp/pwdata/orig) into the dev database"
+	@echo "  docker-load-nt-members             Load the parser's Northern Territory members files (data/nt) into the dev database"
+	@echo "  docker-load-nt [NT_ARGS=...]       Load the Northern Territory Hansard parse-nt.rb has saved (tmp/pwdata/orig) into the dev database"
 	@echo "  docker-load-wa-members             Load the parser's Western Australian members files (data/wa) into the dev database"
 	@echo "  docker-load-wa [WA_ARGS=...]       Load the Western Australian Hansard the parser has fetched (tmp/pwdata/orig) into the dev database"
+	@echo "  load-dev-data [DEV_DATA_FROM=... DEV_DATA_TO=...] Fetch federal Hansard and make the members files, then load both into the dev database"
 	@echo "  help                                Output this help"
 	@echo "  lint                                Run lint-php and lint-perl on the www and scripts directories"
 	@echo "  dependencies                        Install PHP (Composer) dependencies into ./vendor"
@@ -61,8 +65,6 @@ help:
 	@echo "  docker-test [TEST_ARGS=...]         Run all tests in the webhost container, against a migrated $(TEST_DB_NAME), with Elasticsearch"
 	@echo "  phpcs [PHPCS_ARGS=...]              Run coding standards check (summary)"
 	@echo "  phpcs-verbose [PHPCS_ARGS=...]      Run coding standards check (verbose)"
-	@echo "  phpcs-sonar [PHPCS_ARGS=...]        Generate PHPCS checkstyle report for SonarQube"
-	@echo "  sonar-ci [TEST_ARGS=... PHPCS_ARGS=...] Run coverage + PHPCS report + Sonar scanner"
 	@echo "  scripts/run-with-lockfile           Compile lockfile utility (dev only)"
 	@echo ""
 	@echo "Extra args:"
@@ -220,6 +222,22 @@ docker-load-sa-members: vendor/autoload.php
 		-v $(abspath $(PARSER_PATH)):/work/openaustralia-parser:ro -v $(CURDIR):/app -w /app webhost \
 		php artisan hansard:load-state-members sa /work/openaustralia-parser/data/sa
 
+docker-load-nt-members: vendor/autoload.php
+	docker compose up --wait -d mysql
+	docker compose run --rm \
+		-e DB_HOST=mysql -e DB_USER=$(TEST_DB_USER) -e DB_PASSWORD=$(TEST_DB_PASSWORD) -e DB_NAME=$(DEV_DB_NAME) \
+		-v $(abspath $(PARSER_PATH)):/work/openaustralia-parser:ro -v $(CURDIR):/app -w /app webhost \
+		php artisan hansard:load-state-members nt /work/openaustralia-parser/data/nt
+
+# Loads the Northern Territory Hansard that parse-nt.rb has saved under the parser's tmp/pwdata/orig into the dev
+# database. Load the members first. Pass NT_ARGS for the command's options, e.g. `make docker-load-nt NT_ARGS="--from=2026-10-01"`.
+docker-load-nt: vendor/autoload.php
+	docker compose up --wait -d mysql
+	docker compose run --rm \
+		-e DB_HOST=mysql -e DB_USER=$(TEST_DB_USER) -e DB_PASSWORD=$(TEST_DB_PASSWORD) -e DB_NAME=$(DEV_DB_NAME) \
+		-v $(abspath $(PARSER_PATH)):/work/openaustralia-parser:ro -v $(CURDIR):/app -w /app webhost \
+		php artisan hansard:load-nt /work/openaustralia-parser/tmp/pwdata/orig $(NT_ARGS)
+
 # Loads the parser's Tasmanian members files (data/tas/people.csv and members.csv) into the dev database. Run it again
 # after any edit to either file.
 docker-load-tas-members: vendor/autoload.php
@@ -246,6 +264,20 @@ docker-load-sa: vendor/autoload.php
 		-e DB_HOST=mysql -e DB_USER=$(TEST_DB_USER) -e DB_PASSWORD=$(TEST_DB_PASSWORD) -e DB_NAME=$(DEV_DB_NAME) \
 		-v $(abspath $(PARSER_PATH)):/work/openaustralia-parser:ro -v $(CURDIR):/app -w /app webhost \
 		php artisan hansard:load-sa /work/openaustralia-parser/tmp/pwdata/orig $(SA_ARGS)
+
+# Fetches production's parsed House and Senate XML from data.openaustralia.org.au into the parser's tmp/pwdata with its
+# pull-xml tool (needs Go), and makes the members XML from the parser's data/*.csv (needs the parser's Ruby set up on
+# the host, see its make setup). Then loads both into the dev database. From 1 January last year to today by default,
+# e.g. `make load-dev-data DEV_DATA_FROM=2020-01-01`.
+load-dev-data: vendor/autoload.php
+	$(MAKE) -C $(PARSER_PATH) pull-xml SOURCE=scrapedxml ARGS="--from=$(DEV_DATA_FROM) --to=$(DEV_DATA_TO)"
+	cd $(PARSER_PATH) && bundle exec ./parse-members.rb --no-load --output-dir=tmp/pwdata/members
+	docker compose up --wait -d mysql
+	docker compose run --rm \
+		-e DB_HOST=mysql -e DB_USER=$(TEST_DB_USER) -e DB_PASSWORD=$(TEST_DB_PASSWORD) -e DB_NAME=$(DEV_DB_NAME) \
+		-e RAWDATA=/pwdata/ -e PWMEMBERS=/pwdata/members/ \
+		-v $(abspath $(PARSER_PATH))/tmp/pwdata:/pwdata:ro -v $(CURDIR):/app -w /app webhost \
+		php scripts/importxml.php --debates --senatedebates --members --from=$(DEV_DATA_FROM) --to=$(DEV_DATA_TO) --quiet
 
 # Loads the Western Australian Hansard that fetch-wa.rb has saved under the parser's tmp/pwdata/orig into the dev database.
 # Load the members first. Pass WA_ARGS for the command's options, e.g. `make docker-load-wa WA_ARGS="--from=2026-11-01"`.
@@ -334,14 +366,6 @@ phpcs:
 
 phpcs-ci phpcs-verbose:
 	./vendor/bin/phpcs --standard=phpcs.xml --tab-width=4 www scripts $(PHPCS_ARGS)
-
-phpcs-sonar:
-	mkdir -p coverage
-	./vendor/bin/phpcs --standard=phpcs.xml --tab-width=4 --report=checkstyle --report-file=coverage/phpcs.xml www scripts $(PHPCS_ARGS) || true
-
-sonar-ci: test-coverage phpcs-sonar
-	@command -v $(SONAR_SCANNER) >/dev/null 2>&1 || { echo "$(SONAR_SCANNER) not found on PATH"; exit 1; }
-	$(SONAR_SCANNER)
 
 # Install PHP (Composer) dependencies into ./vendor. Required before running
 # migrations, tests, lint, etc. Re-run after pulling changes to composer.json/lock.

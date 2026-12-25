@@ -68,6 +68,10 @@ describe('GET /search', function () {
             expect(($this->page)('?s=budget&in[]=federal-senate'))->toContain('value="federal-senate" checked');
         });
 
+        it('names a feed of the houses chosen', function () {
+            expect(($this->page)('?s=budget&in[]=federal-senate'))->toContain('[rss:search/rss/?s=budget&in%5B0%5D=federal-senate]');
+        });
+
         it('keeps an old filter', function (string $query, string $input) {
             expect(($this->page)('?s=budget&' . $query))->toContain($input);
         })->with([
@@ -96,6 +100,28 @@ describe('GET /search', function () {
 
         it('offers a postcode lookup', function () {
             expect(($this->page)('?s=2000'))->toContain('/mp/?pc=2000');
+        });
+    });
+
+    describe('with o=p', function () {
+        it('keeps the view when houses change', function () {
+            expect(($this->page)('?s=budget&o=p'))->toContain('<input type="hidden" name="o" value="p">');
+        });
+
+        it('chooses the house an old link gives', function (string $house, string $key) {
+            expect(($this->page)("?s=budget&o=p&house=$house"))->toContain('value="' . $key . '" checked');
+        })->with([['1', 'federal-representatives'], ['2', 'federal-senate']]);
+
+        it('says search is off', function () {
+            expect(($this->page)('?s=budget&o=p'))->toContain('isn’t available');
+        });
+
+        it('keeps the view in the search box', function () {
+            expect(substr_count(($this->page)('?s=budget&o=p'), '<input type="hidden" name="o" value="p">'))->toBe(2);
+        });
+
+        it('searches everywhere without the old house', function () {
+            expect(($this->page)('?s=budget&o=p&house=2'))->toContain('search?s=budget&amp;o=p" class="text-sm font-semibold">Search everywhere');
         });
     });
 

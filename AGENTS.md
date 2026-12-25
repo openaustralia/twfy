@@ -50,8 +50,9 @@ connection `eloquent.php` made, so both share one connection. Settings come from
 them), not `.env`. Composer runs `artisan package:discover` after installing, which writes `bootstrap/cache/`.
 
 Apache sends only Laravel's own routes to Laravel, through `www/docs/laravel.php`: `/user/login`, `/user/password...`,
-`/account...`, `/mps`, `/senators`, `/mp...`, `/senator...`, `/hansard`, `/search/` (except "who says this the most", `?o=p`), `/debates/` and `/senate/` (only when they name an item with `?id=`, a day with `?d=` and no `?c=`, or a year with `?y=`) and `/states...`. Production's rewrite rules are templated by Ansible in the
-infrastructure repo, so a new route needs a rule there too.
+`/account...`, `/mps`, `/senators`, `/mp...`, `/senator...`, `/hansard`, `/search/`, `/debates/` and `/senate/` (with `?id=`, `?d=` or `?y=`, which keeps phones off the mobile pages) and `/states...`. Production's rewrite rules are templated by Ansible in the
+infrastructure repo, so a new route needs a rule there too. A legacy file that Apache already serves can hand its address to Laravel instead,
+by including `laravel.php` (as `index.php`, `404.php`, `debates/index.php`, `rss/index.php` and `postal/event.php` do); its route then needs no rule.
 
 The Representative and Senator pages (lists, profiles, and the postcode and ID lookups at `/mp/` and `/senator/`) use
 controllers in `www/includes/Http/Controllers/` and Blade views that extend `layout.legacy`, which draws them between
@@ -126,10 +127,9 @@ make docker-dump-schema   # regenerate db/schema.sql after migrating
 ```
 
 CI (`.github/workflows/php.yml`) runs lint + phpcs + `composer audit`, then the `PHPUnit` and `Pest` suites as separate
-jobs against MySQL 8.4. A **coverage** job then merges their coverage (`phpcov`) and JUnit reports
-(`.github/scripts/merge-junit.php`) and sends the result to SonarCloud, which reads one JUnit file. A PR from a fork gets
-no secrets, so the job keeps its reports instead, and `sonar-fork.yml` scans them once someone approves the run in the
-`sonar-fork-scan` environment. A **schema-check** job
+jobs against MySQL 8.4. A **coverage** job then merges their coverage (`phpcov`) and uploads it to Qlty, except on
+Dependabot PRs. A PR from a fork gets no secrets, so the job keeps the coverage instead, and `qlty-fork.yml` uploads it
+once someone approves the run in the `qlty-fork-upload` environment. A **schema-check** job
 migrates a fresh database and diffs the dump against `db/schema.sql`.
 `perl.yml` and `shellcheck.yml` lint the Perl and cron-shell scripts against the sibling checkouts.
 
@@ -156,7 +156,7 @@ migrates a fresh database and diffs the dump against `db/schema.sql`.
   and follow [betterspecs.org](https://betterspecs.org): `describe()` per function, `when`/`with`/`without` contexts,
   descriptions under 40 characters, one `expect()` per `it()`, datasets for repeated cases. Everything else under
   `tests/` is a PHPUnit class. Run everything with `./vendor/bin/pest`; a bare `phpunit` refuses to load the specs,
-  but `phpunit --testsuite=PHPUnit` works and CI uses it, as Pest rewrites the JUnit file paths Sonar needs.
+  but `phpunit --testsuite=PHPUnit` works and CI uses it.
 - Keep one test class per file. With several, PHPUnit and Pest each run a different one and skip the rest silently.
 - Tests: `*Test.php` are unit tests, `*IntegrationTest.php` need the database; `tests/bootstrap.php` wraps each
   test in mysqli and Eloquent transactions rolled back in `tearDown`, and defines the constants the legacy code

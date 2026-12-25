@@ -67,9 +67,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Suites are defined in phpunit.xml. Pest's launcher rewrites the JUnit file paths of
-        # PHPUnit classes, which Sonar needs to match tests to files, so that suite runs under
-        # phpunit. Remove this leg once every test is a Pest spec.
+        # Suites are defined in phpunit.xml. Remove the PHPUnit leg once every test is a Pest spec.
         include:
           - suite: PHPUnit
             runner: phpunit
@@ -176,8 +174,7 @@ jobs:
           XDEBUG_MODE=coverage ./vendor/bin/${{ matrix.runner }} \
             --testsuite=${{ matrix.suite }} \
             --coverage-text \
-            --coverage-php=coverage/${{ matrix.suite }}.cov \
-            --log-junit=coverage/junit-${{ matrix.suite }}.xml
+            --coverage-php=coverage/${{ matrix.suite }}.cov
         env:
           DB_HOST: 127.0.0.1
           DB_USER: root
@@ -193,21 +190,17 @@ jobs:
           path: |
             coverage/${{ matrix.suite }}.cov
             coverage/subprocess-*.cov
-            coverage/junit-${{ matrix.suite }}.xml
           if-no-files-found: error
 
   coverage:
-    name: Merge coverage and scan with Sonar
+    name: Merge coverage and upload to Qlty
     runs-on: ubuntu-latest
     needs: test
     permissions:
       contents: read
-      pull-requests: write
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 0  # Needed for SonarCloud analysis
       - name: Setup PHP 8.3
         uses: shivammathur/setup-php@v2
         with:
@@ -223,25 +216,21 @@ jobs:
           pattern: coverage-*
           path: coverage
           merge-multiple: true
-      # Sonar reads one JUnit file, and it merges nothing for us, so combine both here.
-      - name: Merge coverage and test reports
-        run: |
-          ./vendor/bin/phpcov merge --clover=coverage/clover.xml --text=php://stdout coverage
-          php .github/scripts/merge-junit.php coverage/junit.xml coverage/junit-*.xml
-      - name: SonarQube Scan
-        # Dependabot and fork runs get no repository secrets, so the scan can't sign in
+      - name: Merge coverage
+        run: ./vendor/bin/phpcov merge --clover=coverage/clover.xml --text=php://stdout coverage
+      - name: Upload coverage to Qlty
+        # Dependabot and fork runs get no repository secrets, so the upload can't sign in
         if: github.actor != 'dependabot[bot]' && !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
-        uses: SonarSource/sonarqube-scan-action@v8.5.1
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      - name: Keep the reports for sonar-fork.yml
+        uses: qltysh/qlty-action/coverage@56bee2d751c94b7bd8de22f64c9b5f398048e13f # v2.8.1
+        with:
+          token: ${{ secrets.QLTY_COVERAGE_TOKEN }}
+          files: coverage/clover.xml
+      - name: Keep the coverage for qlty-fork.yml
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
         uses: actions/upload-artifact@v7
         with:
-          name: sonar-reports
-          path: |
-            coverage/clover.xml
-            coverage/junit.xml
+          name: qlty-coverage
+          path: coverage/clover.xml
           if-no-files-found: error
 
   visual:

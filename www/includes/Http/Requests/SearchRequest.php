@@ -11,6 +11,11 @@ use Illuminate\Foundation\Http\FormRequest;
 class SearchRequest extends FormRequest {
 
     /**
+     * Each order of results, and the ?o= that asks for it.
+     */
+    public const ORDERS = ['date' => null, 'relevance' => 'r', 'person' => 'p'];
+
+    /**
      * @return array<string, list<string>>
      *   Rules for each query parameter. The methods below read them leniently, as a search page answers anything.
      */
@@ -48,6 +53,13 @@ class SearchRequest extends FormRequest {
     }
 
     /**
+     * The path of this search's RSS feed, for the search string and any houses chosen.
+     */
+    public function feedPath(): string {
+        return 'search/rss/?' . http_build_query(array_filter(['s' => $this->searchString(), 'in' => $this->chosen()]));
+    }
+
+    /**
      * The old section= (or maj=) and groupby= parameters, for the forms to carry along.
      *
      * @return array<string, string>
@@ -70,21 +82,50 @@ class SearchRequest extends FormRequest {
     }
 
     /**
-     * The order of the results: "relevance" for ?o=r, otherwise "date", newest first.
+     * How many results a feed's page has, from ?n=: 20 unless given, and at most 1,000.
      */
-    public function order(): string {
-        return $this->query('o') === 'r' ? 'relevance' : 'date';
+    public function perPage(): int {
+        $n = (string) $this->query('n', '');
+        return ctype_digit($n) && (int) $n > 0 ? min((int) $n, 1000) : 20;
     }
 
     /**
-     * The parliament and house keys chosen with ?in[]=.
+     * How to show the results, from ?o=: "relevance", "person" for who says the words the most, or "date", newest
+     * first.
+     */
+    public function view(): string {
+        return array_search($this->query('o'), self::ORDERS, true) ?: 'date';
+    }
+
+    /**
+     * The order of the speeches: "relevance" or "date".
+     */
+    public function order(): string {
+        return $this->view() === 'relevance' ? 'relevance' : 'date';
+    }
+
+    /**
+     * Whether to show who says the words the most.
+     */
+    public function byPerson(): bool {
+        return $this->view() === 'person';
+    }
+
+    /**
+     * The parliament and house keys chosen with ?in[]=, or with old links' ?house=1 or ?house=2.
      *
      * @return list<string>
      *   The keys, as given.
      */
     public function chosen(): array {
         $in = $this->query('in', []);
-        return array_values(array_filter(is_array($in) ? $in : [$in], 'is_string'));
+        $in = array_values(array_filter(is_array($in) ? $in : [$in], 'is_string'));
+        $house = match ($this->query('house')) {
+            '1' => 'federal-representatives',
+            '2' => 'federal-senate',
+            default => null,
+        };
+        return $in === [] && $house !== null ? [$house] : $in;
     }
 
 }
