@@ -40,7 +40,6 @@ _mysqldata/*
 _xapiandb/*
 
 # test and coverage reports
-phpcs-report.json
 .phpunit.result.cache
 coverage/*
 

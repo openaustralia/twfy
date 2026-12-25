@@ -71,16 +71,16 @@ or `composer.lock`.
 
 ```bash
 make lint-ci | grep -v "No syntax errors detected in" # ignore all the "its ok" messages
-make phpcs-ci 
+make pint
 composer validate
 ```
 
 ### Updating formatting
 
-Use `phpcbf` to fix formatting that GitHub Actions complains about, eg:
+Pint checks the PHP files your branch changes. To fix the style it complains about:
 
 ```bash
-./vendor/bin/phpcbf www/includes/easyparliament/alert.php www/includes/easyparliament/user.php
+make pint-fix
 ```
 
 ## Running the app locally
