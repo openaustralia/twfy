@@ -1296,14 +1296,12 @@ class HANSARDLIST {
             if ($itemdata['major'] && $hansardmajors[$itemdata['major']]['type'] == 'debate') {
                 // Debate.
                 if ($itemdata['htype'] != 10) {
-                    $section = $this->_get_section($itemdata);
-                    $itemdata['parent']['body'] = $section['body'];
-                    // $itemdata['parent']['listurl'] = $section['listurl'];
+                    $headings = [$this->_get_section($itemdata)];
                     if ($itemdata['section_id'] != $itemdata['subsection_id']) {
-                        $subsection = $this->_get_subsection($itemdata);
-                        $itemdata['parent']['body'] .= ': ' . $subsection['body'];
-                        // $itemdata['parent']['listurl'] = $subsection['listurl'];
+                        $headings[] = $this->_get_subsection($itemdata);
                     }
+                    // A heading's row can be missing, so name the parent by whichever are there.
+                    $itemdata['parent']['body'] = implode(': ', array_column($headings, 'body'));
                     if ($itemdata['major'] == 5) {
                         $itemdata['parent']['body'] = 'NIA: ' . $itemdata['parent']['body'];
                     }
