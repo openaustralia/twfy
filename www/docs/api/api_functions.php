@@ -4,7 +4,6 @@
  * @file
  */
 
-include_once __DIR__ . '/../../../../phplib/rabx.php';
 include_once __DIR__ . '/../../includes/request.php';
 
 use Illuminate\Database\Eloquent\Model;
@@ -12,6 +11,7 @@ use Illuminate\Database\Capsule\Manager as DB;
 use OpenAustralia\TWFY\Models\ApiDailyUsage;
 use OpenAustralia\TWFY\Models\ApiKey;
 use OpenAustralia\TWFY\Models\ApiStat;
+use OpenAustralia\TWFY\Support\Rabx;
 
 /**
  * The METHODS.
@@ -282,9 +282,7 @@ function api_output_php($arr) {
  *
  */
 function api_output_rabx($arr) {
-    $out = '';
-    // rabx_wire_wr is in phplib/rabx.php. It converts a PHP array into a binary format that can be read by rabx_read in the same library.
-    rabx_wire_wr($arr, $out);
+    $out = Rabx::encode($arr);
     if (get_http_var('verbose')) {
         $out = str_replace(',', ",\n", $out);
     }
