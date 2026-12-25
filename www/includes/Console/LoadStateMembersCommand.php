@@ -14,6 +14,8 @@ use OpenAustralia\TWFY\States\StateMembersCsv;
  */
 class LoadStateMembersCommand extends Command {
 
+    use HoldsHansardLoadLock;
+
     protected $signature = 'hansard:load-state-members
         {state : The state, such as nsw or vic}
         {directory : The folder holding people.csv and members.csv, such as ../openaustralia-parser/data/vic}
@@ -24,7 +26,7 @@ class LoadStateMembersCommand extends Command {
     /**
      * Saves every named member in the files, or none if a file has a mistake.
      */
-    public function handle(): int {
+    public function load(): int {
         $state = State::tryFrom(strtolower((string) $this->argument('state')));
         if ($state === null || !$state->isLoaded()) {
             $this->components->error("'{$this->argument('state')}' is not a state with members to load");

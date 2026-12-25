@@ -45,6 +45,17 @@ function cookies_spec_user_for(array $cookies): ?int {
     return twfy_laravel_user()?->user_id;
 }
 
+/**
+ * Signs out at /user/logout/ with these cookies, as a browser would.
+ *
+ * @param array<string, string> $cookies
+ *   Cookie values by name.
+ */
+function cookies_spec_sign_out(array $cookies): void {
+    twfy_laravel()->make(Kernel::class)->handle(Request::create('/user/logout/', 'GET', [], $cookies));
+    laravel_spec_new_request();
+}
+
 beforeEach(function () {
     // Laravel's Recaller reads a "remember me" cookie with @unserialize(), which warns. The site's own handler must skip it.
     set_error_handler('error_handler');
@@ -94,8 +105,7 @@ describe('a later request', function () {
     describe('after signing out', function () {
         beforeEach(function () {
             $this->cookies = cookies_spec_sign_in(true);
-            cookies_spec_user_for($this->cookies);
-            (new THEUSER())->logout('/safe-path');
+            cookies_spec_sign_out($this->cookies);
         });
 
         it('is nobody with the old session cookie', function () {
@@ -120,7 +130,7 @@ describe('a later request', function () {
         });
 
         it('can still sign out', function () {
-            $this->theUser->logout('/safe-path');
+            cookies_spec_sign_out($this->cookies);
 
             expect(cookies_spec_user_for($this->cookies))->toBeNull();
         });

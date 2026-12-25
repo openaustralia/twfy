@@ -24,8 +24,8 @@ use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Support\StoredText;
 
 /**
- * A year of a federal house's sitting days, at /debates/?y= or /senate/?y=, a day of its debates, at ?d=, or one item
- * of them, at ?id=: a proceeding, a topic or a speech.
+ * A federal house's debates at /debates/ or /senate/: its busiest debates and latest year of sitting days with no
+ * query, a year at ?y=, a day at ?d=, or one item of them at ?id=: a proceeding, a topic or a speech.
  */
 class FederalDebatesController {
 
@@ -40,6 +40,11 @@ class FederalDebatesController {
      * An item of the Senate's debates.
      */
     public function senate(Request $request): View|RedirectResponse {
+        // Old links named a Senate item as ?gid=.
+        if ($request->filled('gid') && !$request->filled('id')) {
+            $query = ['id' => $request->query('gid')] + Arr::except($request->query(), ['gid']);
+            return $this->movedPermanently('/senate/?' . http_build_query($query));
+        }
         return $this->show($request, House::Senate);
     }
 
@@ -48,23 +53,29 @@ class FederalDebatesController {
      * its own.
      */
     private function show(Request $request, House $house): View|RedirectResponse {
+        if ($request->filled('d') && $request->filled('c')) {
+            return $this->column($request, $house);
+        }
         if ($request->filled('d')) {
             return $this->day($house, (string) $request->query('d'));
         }
         if ($request->filled('y')) {
             $year = (string) $request->query('y');
             abort_unless(preg_match('/^\d{4}$/', $year) === 1, 404);
-            return app(HansardController::class)->page(collect(DebatesHouse::federal())->firstWhere('key', $house->hansardKey()), (int) $year);
+            return app(HansardController::class)->page($this->debatesHouse($house), (int) $year);
         }
 
         $id = (string) $request->query('id', '');
-        abort_if($id === '', 404);
+        if ($id === '') {
+            return $this->front($house);
+        }
 
         $item = Hansard::where('gid', $house->gidPrefix() . $id)->with('epobject')->first();
         if ($item === null) {
             $moved = $this->movedTo($house->gidPrefix() . $id);
             abort_if($moved === null, 404);
-            return $this->redirect($request, $house, $moved);
+            $query = Arr::except($request->query(), ['id']);
+            return $this->movedPermanently($house->debateUrl($moved) . ($query ? '&' . http_build_query($query) : ''));
         }
 
         $section = $item->type === HansardType::MajorHeading ? $item : Hansard::with('epobject')->find($item->section_id);
@@ -85,13 +96,77 @@ class FederalDebatesController {
     }
 
     /**
+     * The house's latest year of sitting days, with its busiest debates from the last week it sat.
+     */
+    private function front(House $house): View {
+        $view = app(HansardController::class)->page($this->debatesHouse($house), null);
+        $rss = $house === House::Senate ? 'senate/senate.rss' : 'debates/debates.rss';
+        return $view->with([
+            'busiest' => $this->busiest($house),
+            'rss' => '/' . $rss,
+            'metadata' => $view->getData()['metadata'] + ['rss' => $rss],
+        ]);
+    }
+
+    /**
+     * The 20 topics with the most speeches in the week up to the house's latest sitting day.
+     *
+     * @return list<array{title: string, proceeding: string|null, date: \Illuminate\Support\Carbon, speeches: int, url: string}>
+     *   The topics, the busiest first.
+     */
+    private function busiest(House $house): array {
+        $latest = Hansard::where('major', $house->debatesMajor())->max('hdate');
+        if ($latest === null) {
+            return [];
+        }
+
+        $counts = Hansard::where('major', $house->debatesMajor())
+          ->whereBetween('hdate', [Carbon::parse($latest)->subDays(7)->toDateString(), $latest])
+          ->where('htype', HansardType::Speech->value)
+          ->groupBy('subsection_id')
+          ->select('subsection_id')
+          ->selectRaw('COUNT(*) AS speeches')
+          ->orderByDesc('speeches')
+          ->limit(20)
+          ->pluck('speeches', 'subsection_id');
+        $topics = Hansard::with('epobject')->whereIn('epobject_id', $counts->keys())->get()->keyBy('epobject_id');
+        $sections = Hansard::with('epobject')->whereIn('epobject_id', $topics->pluck('section_id'))->get()->keyBy('epobject_id');
+
+        return $counts->filter(fn ($speeches, $id): bool => isset($topics[$id]))
+          ->map(fn ($speeches, $id): array => [
+              'title' => $this->text($topics[$id]),
+              'proceeding' => $topics[$id]->type === HansardType::MinorHeading && isset($sections[$topics[$id]->section_id]) ? $this->text($sections[$topics[$id]->section_id]) : null,
+              'date' => Carbon::parse($topics[$id]->hdate),
+              'speeches' => (int) $speeches,
+              'url' => $house->debateUrl($topics[$id]->anchor),
+          ])
+          ->values()
+          ->all();
+    }
+
+    /**
+     * Old links to a column of a day, ?d=&c=, which go to the first item in it, or to the day if it has none.
+     */
+    private function column(Request $request, House $house): RedirectResponse {
+        $date = $this->date((string) $request->query('d'));
+        $column = (string) $request->query('c');
+        abort_unless(ctype_digit($column), 404);
+
+        $first = Hansard::onDay($house->debatesMajor(), $date->toDateString())
+          ->where('gid', 'like', $house->gidPrefix() . $date->toDateString() . '.' . $column . '.%')
+          ->orderBy('hpos')
+          ->first(['gid']);
+        return $this->movedPermanently($first ? $house->debateUrl($first->anchor) : $house->dayUrl($date));
+    }
+
+    /**
      * What every page of a house's debates on a day is given.
      *
      * @return array<string, mixed>
      *   The values, by name.
      */
     private function common(House $house, Carbon $date): array {
-        $debatesHouse = collect(DebatesHouse::federal())->firstWhere('key', $house->hansardKey());
+        $debatesHouse = $this->debatesHouse($house);
         return [
             'page' => $house === House::Senate ? 'lordsdebates' : 'debates',
             'house' => $house,
@@ -113,8 +188,7 @@ class FederalDebatesController {
      *   The day, as YYYY-MM-DD.
      */
     private function day(House $house, string $day): View {
-        abort_unless(preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $day, $parts) && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]), 404);
-        $date = Carbon::parse($day);
+        $date = $this->date($day);
         $rows = Hansard::onDay($house->debatesMajor(), $date->toDateString())
           ->orderBy('hpos')
           ->get(['epobject_id', 'gid', 'htype', 'section_id', 'subsection_id', 'speaker_id', 'hpos']);
@@ -348,11 +422,27 @@ class FederalDebatesController {
     }
 
     /**
-     * Sends a request on to another item of the same house, keeping its search words and highlighting.
+     * A 301 to a path on this site. Laravel's url() would drop the slash before a query, as in /debates/?id=.
      */
-    private function redirect(Request $request, House $house, string $id): RedirectResponse {
-        $query = Arr::except($request->query(), ['id']);
-        return redirect()->away($request->getSchemeAndHttpHost() . $house->debateUrl($id) . ($query ? '&' . http_build_query($query) : ''), 301);
+    private function movedPermanently(string $path): RedirectResponse {
+        return redirect()->away(url('/') . $path, 301);
+    }
+
+    /**
+     * The house's debates, as the Hansard pages know it.
+     */
+    private function debatesHouse(House $house): DebatesHouse {
+        return collect(DebatesHouse::federal())->firstWhere('key', $house->hansardKey());
+    }
+
+    /**
+     * A day given as YYYY-MM-DD, or a 404 if it isn't a real day.
+     */
+    private function date(string $day): Carbon {
+        $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $day) === 1 ? Carbon::createFromFormat('!Y-m-d', $day) : null;
+        abort_if(!$date || $date->toDateString() !== $day, 404);
+
+        return $date;
     }
 
     /**

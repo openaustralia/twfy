@@ -203,6 +203,42 @@ describe('GET /debates/?id=', function () {
         });
     });
 
+    describe('without a query', function () {
+        it('lists the busiest debates', function () {
+            expect(MemberPageStubs::get('/debates/')->getContent())->toMatch('/Busiest debates.*>Made-up Bill 2036; Second Reading<\/a>/s');
+        });
+
+        it('counts their speeches', function () {
+            expect(MemberPageStubs::get('/debates/')->getContent())->toContain('Made-up Bills, 4 March 2036, 2 speeches');
+        });
+
+        it('links to the RSS feed', function () {
+            expect(MemberPageStubs::get('/debates/')->getContent())->toContain('href="/debates/debates.rss"');
+        });
+
+        it('names the feed in the head', function () {
+            expect(MemberPageStubs::get('/debates/')->getContent())->toContain('[rss:debates/debates.rss]');
+        });
+
+        it('shows the latest year', function () {
+            expect(MemberPageStubs::get('/debates/')->getContent())->toContain('Parliament debates in 2036');
+        });
+    });
+
+    describe('when it names a column of a day', function () {
+        it('goes to its first item', function () {
+            expect(MemberPageStubs::get('/debates/?d=2036-03-04&c=5')->headers->get('Location'))->toBe('http://localhost/debates/?id=2036-03-04.5.1');
+        });
+
+        it('goes to the day without one', function () {
+            expect(MemberPageStubs::get('/debates/?d=2036-03-04&c=99')->headers->get('Location'))->toBe('http://localhost/debates/?d=2036-03-04');
+        });
+
+        it('answers 404 for no such date', function () {
+            expect(MemberPageStubs::get('/debates/?d=2036-02-31&c=5')->getStatusCode())->toBe(404);
+        });
+    });
+
     it('answers 404 for no such item', function () {
         expect(MemberPageStubs::get('/debates/?id=2036-03-04.99.1')->getStatusCode())->toBe(404);
     });
@@ -228,5 +264,13 @@ describe('GET /senate/?id=', function () {
 
     it('shows a topic in the Senate', function () {
         expect(MemberPageStubs::get('/senate/?id=2036-03-04.3.2')->getContent())->toContain('>Senate</a>');
+    });
+
+    it('lists only its own busiest debates', function () {
+        expect(MemberPageStubs::get('/senate/')->getContent())->toMatch('/Busiest debates.*>Made-up Motion<\/a>/s');
+    });
+
+    it('sends an old ?gid= link on', function () {
+        expect(MemberPageStubs::get('/senate/?gid=2036-03-04.3.2&s=motion')->headers->get('Location'))->toBe('http://localhost/senate/?id=2036-03-04.3.2&s=motion');
     });
 });

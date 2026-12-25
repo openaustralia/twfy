@@ -85,8 +85,6 @@ class LatestActivity {
           ->get(['hansard.epobject_id', 'epobject.body']);
 
         $listUrl = new \URL($hansardmajors[$major]['page_all']);
-        // The Senate reads its gid back as ?gid=, not ?id= (dbtypes.php's gidvar).
-        $gidvar = $hansardmajors[$major]['gidvar'];
 
         foreach ($sections as $section) {
             $sectionId = $section->epobject_id;
@@ -100,7 +98,7 @@ class LatestActivity {
               ->get(['epobject.body', 'hansard.gid']);
             foreach ($topicRows as $topic) {
                 $topicUrl = clone $listUrl;
-                $topicUrl->insert([$gidvar => fix_gid_from_db($topic->gid)]);
+                $topicUrl->insert(['id' => fix_gid_from_db($topic->gid)]);
                 $subsections[] = ['title' => $topic->body, 'url' => $topicUrl->generate('none')];
             }
             $topics = \FrontPageView::summarizeTopics($subsections, self::MAX_TOPICS);
@@ -125,7 +123,7 @@ class LatestActivity {
                 $entry = \HansardSpeechView::speakerEntry($speakerData);
                 $firstSpeech = $firstSpeechBySpeaker[$speakerId];
                 $speechUrl = clone $listUrl;
-                $speechUrl->insert([$gidvar => fix_gid_from_db($firstSpeech['subsection_gid'])]);
+                $speechUrl->insert(['id' => fix_gid_from_db($firstSpeech['subsection_gid'])]);
                 $entry->firstSpeechUrl = $speechUrl->generate('none') . '#g' . gid_to_anchor(fix_gid_from_db($firstSpeech['speech_gid']));
                 $speakers[] = $entry;
             }
