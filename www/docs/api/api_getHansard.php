@@ -122,8 +122,7 @@ function _api_getHansard_search($array) {
             api_error('page must be a positive integer');
             return;
         }
-        // Xapian stores the offset as an unsigned 32-bit document count.
-        if (((int) $pagenum - 1) * $size > 0xFFFFFFFF) {
+        if (((int) $pagenum - 1) * $size > HANSARDLIST::MAX_SEARCH_OFFSET) {
             api_error('Page offset is too large');
             return;
         }
