@@ -794,16 +794,15 @@ function send_template_email($data, $merge, $bulk = false) {
         return false;
     }
 
-    // Now merge all the tokens from $merge into $emailtext...
-    $search = [];
-    $replace = [];
+    // Now merge all the tokens from $merge into $emailtext. strtr() puts each value in as it is, where a regular
+    // expression would read the "$16" in "$16.8 million" as a reference to a match and drop it.
+    $tokens = [];
 
     foreach ($merge as $key => $val) {
-        $search[] = '/{' . $key . '}/';
-        $replace[] = $val;
+        $tokens['{' . $key . '}'] = $val;
     }
 
-    $emailtext = preg_replace($search, $replace, $emailtext);
+    $emailtext = strtr($emailtext, $tokens);
 
     // Send it!
     $success = send_email($data['to'], $subject, $emailtext, $bulk, mail_kind_for_template($data['template']), $data['unsubscribe_url'] ?? null);
