@@ -19,7 +19,8 @@ class ErrorPage {
 
         return view('errors.page', $message + [
             'page' => 'home',
-            'metadata' => ['title' => e($message['title'])],
+            // The menu's sign-in links bring people back to the page they left, and this one doesn't exist.
+            'metadata' => ['title' => e($message['title']), 'no_return' => $status === 404],
             'notFound' => $status === 404,
         ])->render();
     }
