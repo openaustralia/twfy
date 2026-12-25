@@ -146,6 +146,24 @@ describe('Hansard search', function () {
         'zero page' => [['page' => '0'], 400, 'page must be a positive integer'],
     ]);
 
+    it('ignores pages Xapian cannot use', function (array $args, array $expected) {
+        global $SEARCHENGINE;
+        $saved = $SEARCHENGINE;
+        try {
+            $SEARCHENGINE = new SEARCHENGINE('housing');
+            $info = (new HANSARDLIST())->_get_data_by_search(['s' => 'housing', 'pop' => 1] + $args)['info'];
+        } finally {
+            $SEARCHENGINE = $saved;
+        }
+        expect([$info['results_per_page'], $info['page']])->toBe($expected);
+    })->with([
+        'valid values' => [['num' => '5', 'p' => '3'], [5, '3']],
+        'lists' => [['num' => ['1'], 'p' => ['1']], [20, 1]],
+        'negatives' => [['num' => '-5', 'p' => '-5'], [20, 1]],
+        'fractions' => [['num' => '2.5', 'p' => '1.5'], [20, 1]],
+        'past the last offset' => [['num' => '1000', 'p' => '4294969'], [1000, 1]],
+    ]);
+
     it('distinguishes no speakers from errors', function (string $error, int $status, string $body) {
         $result = api_error_spec(fn () => _api_getHansard_speaker_counts(['error' => $error]));
         expect($result)->toBe(['status' => $status, 'body' => $body]);
