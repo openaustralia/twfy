@@ -1,0 +1,10 @@
+{
+    "preset": "laravel",
+    "exclude": [
+        "_mysqldata",
+        "_xapiandb",
+        "node_modules",
+        "storage",
+        "bootstrap/cache"
+    ]
+}
