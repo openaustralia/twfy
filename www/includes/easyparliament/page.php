@@ -2682,7 +2682,6 @@ class PAGE {
 
             // Generate all the page links.
             $URL = new URL($this_page);
-            $URL->insert(['wtt' => get_http_var('wtt')]);
             for ($n = $firstpage; $n <= $lastpage; $n++) {
 
                 if ($n > 1) {
