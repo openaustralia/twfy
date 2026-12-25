@@ -2,7 +2,7 @@
 
 /**
  * @file
- * The parent heading HANSARDLIST gives each search result, with a stand-in for Xapian.
+ * What HANSARDLIST gives for a search, with a stand-in for Xapian, and for a calendar.
  */
 
 require_once __DIR__ . '/../bootstrap.php';
@@ -98,4 +98,30 @@ describe('HANSARDLIST::_get_data_by_search()', function () {
         'no subsection' => [true, false, 'Bills'],
         'neither' => [false, false, ''],
     ]);
+});
+
+describe('HANSARDLIST::_get_data_by_calendar()', function () {
+    describe('without a page, as in the API', function () {
+        beforeEach(function () {
+            $this->previousPage = $GLOBALS['this_page'] ?? null;
+            $GLOBALS['this_page'] = null;
+            set_error_handler(function (int $level, string $message): never {
+                throw new ErrorException($message, 0, $level);
+            }, E_DEPRECATED);
+        });
+
+        afterEach(function () {
+            restore_error_handler();
+            $GLOBALS['this_page'] = $this->previousPage;
+        });
+
+        it('lists a year\'s sitting days', function () {
+            // The calendar reads through mysqli, which can't see what Eloquent has yet to commit.
+            getSharedTestConnection()->query("INSERT INTO hansard (epobject_id, gid, htype, major, hdate) VALUES (900300, 'uk.org.publicwhip/debate/2026-03-08.900300.1', 10, 1, '2026-03-08')");
+
+            $data = (new DEBATELIST())->_get_data_by_calendar(['year' => '2026']);
+
+            expect($data['years'][2026][3])->toBe([8]);
+        });
+    });
 });

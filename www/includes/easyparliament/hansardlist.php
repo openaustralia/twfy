@@ -1594,7 +1594,7 @@ class HANSARDLIST {
 
         $YEARURL = new URL($hansardmajors[$this->major]['page_year']);
 
-        if (substr($this_page, -4) == 'year') {
+        if (str_ends_with((string) $this_page, 'year')) {
             // Only need next/prev on these pages.
             // Not sure this is the best place for this, but...
 
