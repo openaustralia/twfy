@@ -21,4 +21,25 @@ describe('error_handler()', function () {
 
         expect(ob_get_clean())->toBe('');
     });
+
+    describe('on a live site', function () {
+        beforeEach(function () {
+            // In its own process, as DEVSITE is a constant and a fatal error exits.
+            $includes = realpath(__DIR__ . '/../../www/includes') . '/';
+            $this->output = function (string $level) use ($includes): string {
+                $code = 'define("DEVSITE", false); define("DOMAIN", "example.org"); define("INCLUDESPATH", "' . $includes . '");'
+                    . 'require "' . $includes . '../../vendor/autoload.php"; require "' . $includes . 'utility.php";'
+                    . 'error_handler(' . $level . ', "A secret message", "A secret file", 1); echo "carried on";';
+                return (string) shell_exec(escapeshellarg(PHP_BINARY) . ' -d error_log=/dev/null -r ' . escapeshellarg($code));
+            };
+        });
+
+        it('shows a visitor nothing of a warning', function () {
+            expect(($this->output)('E_WARNING'))->toBe('carried on');
+        });
+
+        it('tells a visitor about a fatal error without its details', function () {
+            expect(($this->output)('E_USER_ERROR'))->toBe("<p>Oops, sorry, an error has occurred!</p>\n");
+        });
+    });
 });

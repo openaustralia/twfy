@@ -175,9 +175,13 @@ function error_handler(int $errno, string $errmsg, string $filename, int $linenu
             vardump(adodb_backtrace());
         }
     } else {
-        print ("<pre>" . htmlentities_notags($err) . "</pre>");
-        // On live sites we display a nice message and email the problem.
+        // On live sites we record the problem, and tell the visitor only when the page can't carry on. Printing a warning
+        // would show them our source code, and would break an API reply.
         error_log($err);
+
+        if (!$fatal) {
+            return;
+        }
 
         $message = [
             'title' => "Sorry, an error has occurred",
