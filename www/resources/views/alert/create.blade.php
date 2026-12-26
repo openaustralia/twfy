@@ -19,7 +19,7 @@ Get an email, no more than once a day, when a person speaks in parliament, when 
 </ul>
 </div>
 @endif
-<form method="post" action="{{ route('alert.store', [], false) }}/" novalidate aria-label="Set up an email alert" class="flex max-w-[800px] flex-col gap-6 rounded-2xl bg-white p-5 shadow-lg md:p-8">
+<form method="post" action="{{ route('alert.store', [], false) }}/" novalidate aria-label="Set up an email alert" class="flex max-w-[800px] flex-col gap-5 rounded-2xl bg-white p-5 shadow-lg md:px-8 md:py-6">
 @csrf
 @if ($recommended)
 <input type="hidden" name="r" value="1">
@@ -42,10 +42,12 @@ Email me when
 <input type="hidden" name="keyword" value="{{ $keyword }}">
 @endif
 @else
-<div>
+<p class="!m-0 text-base text-slate-900">Choose a person, a word or phrase, or both.</p>
+<div class="flex flex-wrap items-start gap-5">
+<div class="min-w-0 flex-[1_1_220px]">
 <label for="pid" class="block text-base font-bold text-slate-900">Person</label>
-<p id="pid-hint" class="!m-0 !mt-1 text-sm text-slate-600">Leave this as anyone to be alerted about a word or phrase whoever says it.</p>
-<select id="pid" name="pid" autocomplete="off" class="mt-2 box-border block min-h-[44px] w-full max-w-[480px] rounded border border-solid border-slate-500 bg-white px-3 py-2.5 text-base text-slate-900">
+<p id="pid-hint" class="!m-0 !mt-1 text-sm text-slate-600">Leave this as it is for anyone.</p>
+<select id="pid" name="pid" autocomplete="off" class="mt-2 box-border block min-h-[44px] w-full rounded border border-solid border-slate-500 bg-white px-3 py-2.5 text-base text-slate-900">
 <option value="">Any Representative or Senator</option>
 @foreach (['Representatives' => $representatives, 'Senators' => $senators] as $label => $members)
 <optgroup label="{{ $label }}">
@@ -55,7 +57,7 @@ Email me when
 </optgroup>
 @endforeach
 </select>
-<div id="pid-combobox" hidden class="relative mt-2 max-w-[480px]">
+<div id="pid-combobox" hidden class="relative mt-2">
 <input id="pid-search" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pid-options" aria-describedby="pid-hint" autocomplete="off" spellcheck="false" class="box-border block min-h-[44px] w-full rounded border border-solid border-slate-500 bg-white px-3 py-2.5 text-base text-slate-900">
 <ul id="pid-options" role="listbox" aria-label="People" hidden class="absolute left-0 right-0 z-10 !m-0 !mt-1 max-h-[22rem] list-none overflow-y-auto rounded border border-solid border-slate-300 bg-white !p-1 shadow-lg"></ul>
 </div>
@@ -84,7 +86,7 @@ Email me when
   menu.replaceWith(select);
   input.id = 'pid';
   box.hidden = false;
-  document.getElementById('pid-hint').textContent = 'Type 3 or more letters of their name or electorate, or leave this empty to be alerted about a word or phrase whoever says it.';
+  document.getElementById('pid-hint').textContent = 'Type 3 or more letters of a name or electorate.';
   var chosen = people.find(function (person) { return String(person.id) === select.value; });
   input.value = chosen ? chosen.name : '';
 
@@ -201,10 +203,13 @@ Email me when
 })();
 </script>
 </div>
-<x-account.field name="keyword" label="Word or phrase" :value="old('keyword', $keyword)" maxlength="255" hint="Alerts use the same rules as search. Enter one topic per alert." />
+<x-account.field name="keyword" label="Word or phrase" :value="old('keyword', $keyword)" maxlength="255" hint="One topic per alert. It works like search." />
+</div>
 @endif
 @unless ($signedIn)
+<div>
 <x-account.field name="email" label="Your email address" type="email" :value="old('email')" autocomplete="email" maxlength="255" hint="We'll email you a link to confirm the alert. If you sign in first, you won't need to." />
+</div>
 @endunless
 <div>
 <button type="submit" class="box-border inline-flex min-h-[44px] cursor-pointer items-center rounded border-0 bg-teal-700 px-5 py-2.5 text-base font-semibold text-white hover:bg-teal-800">Set up this alert</button>
