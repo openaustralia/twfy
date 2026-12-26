@@ -22,7 +22,8 @@ class AlertRequest extends FormRequest
 
         return [
             'email' => $email,
-            'keyword' => ['nullable', 'string', 'max:255', 'required_without:pid'],
+            // ALERT::add() drops a keyword of 0, leaving an alert about nothing.
+            'keyword' => ['nullable', 'string', 'max:255', 'required_without:pid', 'not_in:0'],
             'pid' => ['nullable', 'integer', Rule::exists(Member::class, 'person_id')],
             'r' => ['nullable', 'in:1'],
         ];
@@ -38,6 +39,7 @@ class AlertRequest extends FormRequest
             'email.required' => 'Please enter your email address',
             'email.email' => 'Please enter a valid email address',
             'keyword.required_without' => 'Please choose a person, enter a word or phrase, or both',
+            'keyword.not_in' => 'Please enter a different word or phrase',
             'pid.integer' => 'Please choose a valid person',
             'pid.exists' => 'Please choose a valid person',
         ];

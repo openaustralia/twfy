@@ -156,6 +156,13 @@ describe('POST /alert/', function () {
         });
     });
 
+    describe('with a keyword of 0', function () {
+        it('adds nothing', function (string $keyword) {
+            ($this->post)(['email' => 'zero.alertspec@example.org', 'keyword' => $keyword]);
+            expect(Alert::query()->where('email', 'zero.alertspec@example.org')->exists())->toBeFalse();
+        })->with(['0', ' 0 ']);
+    });
+
     describe('with an unknown person', function () {
         it('adds no alert', function () {
             ($this->post)(['email' => 'sam.alertsignup@example.org', 'pid' => '97399']);
