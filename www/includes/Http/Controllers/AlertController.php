@@ -2,10 +2,10 @@
 
 namespace OpenAustralia\TWFY\Http\Controllers;
 
-use Illuminate\Support\Collection;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use OpenAustralia\TWFY\Alerts\Suggestions;
 use OpenAustralia\TWFY\Enums\House;
 use OpenAustralia\TWFY\Http\Requests\AlertRequest;
@@ -15,12 +15,13 @@ use OpenAustralia\TWFY\Models\Member;
  * Asking for an email alert. Links from profiles and searches only fill in the form, so nobody is subscribed by
  * following a link: the alert starts when the form is posted.
  */
-class AlertController {
-
+class AlertController
+{
     /**
      * The form, or what the last request did.
      */
-    public function create(Request $request): View {
+    public function create(Request $request): View
+    {
         $result = $request->session()->get('alert_result');
         if (is_array($result)) {
             return view('alert.result', ['page' => 'alertwelcome'] + $result);
@@ -50,18 +51,19 @@ class AlertController {
     /**
      * Adds the alert, at once for someone signed in, or once they confirm their address for anyone else.
      */
-    public function store(AlertRequest $request): RedirectResponse {
+    public function store(AlertRequest $request): RedirectResponse
+    {
         $email = $request->email();
         $personId = $request->filled('pid') ? (int) $request->input('pid') : null;
         $keyword = trim((string) $request->input('keyword', ''));
         $confirm = $request->user() === null;
 
         $details = ['email' => $email, 'pid' => $personId ?? '', 'keyword' => $keyword, 'recommended' => $request->input('r') === '1' ? 1 : 0];
-        $outcome = (new \ALERT())->add($details, $confirm);
+        $outcome = (new \ALERT)->add($details, $confirm);
         $person = $personId !== null ? $this->latestTerm($personId) : null;
 
         // The address ends in a slash, as Apache would answer /alert with a redirect.
-        return redirect()->to(route('alert.create') . '/')->with('alert_result', [
+        return redirect()->to(route('alert.create').'/')->with('alert_result', [
             'outcome' => match (true) {
                 $outcome === -2 => 'existing',
                 $outcome > 0 && $confirm => 'confirming',
@@ -80,10 +82,11 @@ class AlertController {
     /**
      * What the alert is about, as "Jane Example mentions 'budget'", or null when it is about nothing known.
      */
-    private function criteria(?Member $person, string $keyword): ?string {
+    private function criteria(?Member $person, string $keyword): ?string
+    {
         return match (true) {
-            $person !== null && $keyword !== '' => $person->full_name . " mentions '$keyword'",
-            $person !== null => $person->full_name . ' contributes',
+            $person !== null && $keyword !== '' => $person->full_name." mentions '$keyword'",
+            $person !== null => $person->full_name.' contributes',
             $keyword !== '' => "'$keyword' is mentioned",
             default => null,
         };
@@ -92,15 +95,15 @@ class AlertController {
     /**
      * What the person autocomplete shows for each member of a house.
      *
-     * @param \Illuminate\Support\Collection<int, \OpenAustralia\TWFY\Models\Member> $members
-     *   Their terms.
-     * @param \OpenAustralia\TWFY\Enums\House $house
-     *   The house they sit in.
-     *
-     * @return \Illuminate\Support\Collection<int, array<string, int|string|null>>
-     *   One entry a person.
+     * @param  Collection<int, Member>  $members
+     *                                            Their terms.
+     * @param  House  $house
+     *                        The house they sit in.
+     * @return Collection<int, array<string, int|string|null>>
+     *                                                         One entry a person.
      */
-    private function choices(Collection $members, House $house): Collection {
+    private function choices(Collection $members, House $house): Collection
+    {
         return $members->map(fn (Member $member): array => [
             'id' => $member->person_id,
             'name' => $member->full_name,
@@ -114,18 +117,19 @@ class AlertController {
     /**
      * Someone's latest term, or null when there is nobody with that person_id.
      */
-    private function latestTerm(int $personId): ?Member {
+    private function latestTerm(int $personId): ?Member
+    {
         return Member::query()->where('person_id', $personId)->orderByDesc('entered_house')->first();
     }
 
     /**
      * The members of a house now, by last name.
      *
-     * @return \Illuminate\Support\Collection<int, \OpenAustralia\TWFY\Models\Member>
-     *   Their terms.
+     * @return Collection<int, Member>
+     *                                 Their terms.
      */
-    private function sitting(House $house): Collection {
+    private function sitting(House $house): Collection
+    {
         return Member::query()->inHouse($house)->sitting()->orderBy('last_name')->orderBy('first_name')->get();
     }
-
 }

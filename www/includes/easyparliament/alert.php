@@ -40,10 +40,8 @@ use Illuminate\Database\QueryException;
 use OpenAustralia\TWFY\EmailDomains\DomainChecks;
 use OpenAustralia\TWFY\Models\Alert as AlertModel;
 
-/**
- *
- */
-function alert_confirmation_advert($details) {
+function alert_confirmation_advert($details)
+{
     if ($details['pid']) {
         $advert_shown = 'twfy-alert-word';
         ?>
@@ -61,56 +59,54 @@ function alert_confirmation_advert($details) {
             <a href="<?php echo WEBPATH ?>alert/"><strong>Sign up for an email alert</strong></a>
         </p>
     <?php }
+
     return $advert_shown;
 }
 
-/**
- *
- */
-function alert_details_to_criteria($details) {
+function alert_details_to_criteria($details)
+{
     $criteria = [];
     if (isset($details['keyword']) && $details['keyword']) {
         $criteria[] = $details['keyword'];
     }
     if ($details['pid']) {
-        $criteria[] = 'speaker:' . $details['pid'];
+        $criteria[] = 'speaker:'.$details['pid'];
     }
     $criteria = implode(' ', $criteria);
+
     return $criteria;
 }
 
-/**
- *
- */
-class ALERT {
+class ALERT
+{
+    public $alert_id = '';
 
+    public $email = '';
 
-    public $alert_id = "";
-    public $email = "";
     /**
      * Sets the terms that are used to prdduce the search results.
      */
-    public $criteria = "";
-    public $deleted = "";        /**
-                                  * Flag set when user requests deletion of alert.
-                                  */
+    public $criteria = '';
+
+    public $deleted = '';
+
+    /**
+     * Flag set when user requests deletion of alert.
+     */
     /**
      * Boolean - Has the user confirmed via email?
      */
-    public $confirmed = "";
-    public $registrationtoken = "";
+    public $confirmed = '';
 
-    /**
-     *
-     */
-    public function __construct() {
+    public $registrationtoken = '';
 
-    }
+    public function __construct() {}
 
     /**
      * FUNCTION: fetch.
      */
-    public function fetch($confirmed, $deleted) {
+    public function fetch($confirmed, $deleted)
+    {
         // Pass it an alert id and it will fetch data about alerts from the db
         // and put it all in the appropriate variables.
         // Normal usage is for $confirmed variable to be set to true
@@ -119,12 +115,12 @@ class ALERT {
 
         // Look for this alert_id's details.
         $alerts = AlertModel::where('confirmed', (bool) $confirmed)
-          ->where('deleted', (bool) $deleted)
-          ->orderBy('email')
-          ->get(['alert_id', 'email', 'criteria', 'registrationtoken', 'deleted', 'confirmed']);
+            ->where('deleted', (bool) $deleted)
+            ->orderBy('email')
+            ->get(['alert_id', 'email', 'criteria', 'registrationtoken', 'deleted', 'confirmed']);
 
         $data = $alerts->toArray();
-        $info = "Alert";
+        $info = 'Alert';
         $data = ['info' => $info, 'data' => $data];
 
         return $data;
@@ -133,7 +129,8 @@ class ALERT {
     /**
      * FUNCTION: listalserts.
      */
-    public function listalerts() {
+    public function listalerts()
+    {
 
         // Lists all live alerts.
 
@@ -148,7 +145,8 @@ class ALERT {
     /**
      * FUNCTION: add.
      */
-    public function add($details, $confirmation_email = false, $instantly_confirm = true) {
+    public function add($details, $confirmation_email = false, $instantly_confirm = true)
+    {
 
         /*
         Adds a new alert's info into the database.
@@ -163,17 +161,18 @@ class ALERT {
         // The BOOL variables confirmed and deleted will be true or false and will need to be
         // converted to 1/0 for MySQL.
 
-        $alerttime = gmdate("YmdHis");
+        $alerttime = gmdate('YmdHis');
 
         $criteria = alert_details_to_criteria($details);
 
         $existing = AlertModel::where('email', $details['email'])
-          ->where('criteria', $criteria)
-          ->where('confirmed', true);
+            ->where('criteria', $criteria)
+            ->where('confirmed', true);
         $first = (clone $existing)->first();
         if ($first !== null) {
             if ($first->deleted) {
                 $existing->update(['deleted' => false]);
+
                 return 1;
             } else {
                 return -2;
@@ -195,7 +194,7 @@ class ALERT {
                 'criteria' => $criteria,
                 'deleted' => false,
                 // Confirmed straight away only when no confirmation email is wanted.
-                'confirmed' => !$confirmation_email && $instantly_confirm,
+                'confirmed' => ! $confirmation_email && $instantly_confirm,
                 // MJ OA-437 add as recommendation.
                 'recommended' => $details['recommended'] == 1,
                 // The database's clock, not PHP's (#1040).
@@ -234,7 +233,8 @@ class ALERT {
     /**
      * FUNCTION:  send_confirmation_email.
      */
-    public function send_confirmation_email($details) {
+    public function send_confirmation_email($details)
+    {
 
         // After we've add()ed an alert we'll be sending them
         // a confirmation email with a link to confirm their address.
@@ -242,8 +242,8 @@ class ALERT {
         // passed on to us here.
         // A brief check of the facts...
         if (
-            !is_numeric($this->alert_id) ||
-            !isset($details['email']) ||
+            ! is_numeric($this->alert_id) ||
+            ! isset($details['email']) ||
             $details['email'] == ''
         ) {
             return false;
@@ -252,21 +252,21 @@ class ALERT {
         // We prefix the registration token with the alert's id and '-'.
         // Not for any particularly good reason, but we do.
 
-        $urltoken = $this->alert_id . '-' . $this->registrationtoken;
+        $urltoken = $this->alert_id.'-'.$this->registrationtoken;
 
-        $confirmurl = 'https://' . DOMAIN . WEBPATH . 'A/' . $urltoken;
+        $confirmurl = 'https://'.DOMAIN.WEBPATH.'A/'.$urltoken;
 
         // Arrays we need to send a templated email.
         $data = [
             'to' => $details['email'],
-            'template' => 'alert_confirmation'
+            'template' => 'alert_confirmation',
         ];
 
         $merge = [
             'FIRSTNAME' => 'THEY WORK FOR YOU',
             'LASTNAME' => ' ALERT CONFIRMATION',
             'CONFIRMURL' => $confirmurl,
-            'CRITERIA' => $this->criteria_pretty()
+            'CRITERIA' => $this->criteria_pretty(),
         ];
 
         $success = send_template_email($data, $merge);
@@ -280,10 +280,11 @@ class ALERT {
     /**
      * FUNCTION: email_exists.
      */
-    public function email_exists($email) {
+    public function email_exists($email)
+    {
         // Returns true if there's a user with this email address.
 
-        if ($email != "") {
+        if ($email != '') {
             return AlertModel::where('email', $email)->exists();
         } else {
             return false;
@@ -294,7 +295,8 @@ class ALERT {
     /**
      * FUNCTION: confirm.
      */
-    public function confirm($token) {
+    public function confirm($token)
+    {
         // The user has clicked the link in their confirmation email
         // and the confirm page has passed the token from the URL to here.
         // If all goes well the alert will be confirmed.
@@ -312,13 +314,13 @@ class ALERT {
         }
         [$alert_id, $registrationtoken] = $token_parts;
 
-        if (!is_numeric($alert_id) || $registrationtoken == '') {
+        if (! is_numeric($alert_id) || $registrationtoken == '') {
             return false;
         }
 
         $alert = AlertModel::where('alert_id', $alert_id)
-          ->where('registrationtoken', $registrationtoken)
-          ->first();
+            ->where('registrationtoken', $registrationtoken)
+            ->first();
         if ($alert === null) {
             // Couldn't find this alert in the DB. Maybe the token was
             // wrong or incomplete?
@@ -333,13 +335,15 @@ class ALERT {
         $alert->save();
 
         $this->confirmed = true;
+
         return true;
     }
 
     /**
      * FUNCTION:  delete.
      */
-    public function delete($token) {
+    public function delete($token)
+    {
         // The user has clicked the link in their delete confirmation email
         // and the deletion page has passed the token from the URL to here.
         // If all goes well the alert will be flagged as deleted.
@@ -356,13 +360,13 @@ class ALERT {
         }
         [$alert_id, $registrationtoken] = $bits;
 
-        if (!is_numeric($alert_id) || $registrationtoken == '') {
+        if (! is_numeric($alert_id) || $registrationtoken == '') {
             return false;
         }
 
         $alert = AlertModel::where('alert_id', $alert_id)
-          ->where('registrationtoken', $registrationtoken)
-          ->first();
+            ->where('registrationtoken', $registrationtoken)
+            ->first();
         if ($alert === null) {
             // Couldn't find this alert in the DB. Maybe the token was
             // wrong or incomplete?
@@ -370,12 +374,13 @@ class ALERT {
         }
 
         $alert->deleted = true;
-        if (!$alert->save()) {
+        if (! $alert->save()) {
             // Couldn't delete this alert in the DB.
             return false;
         }
 
         $this->deleted = true;
+
         return true;
     }
 
@@ -383,27 +388,29 @@ class ALERT {
      * The https link that one-click unsubscribe uses, authorised by the
      * registration token of one of an address's alerts.
      */
-    public static function unsubscribe_url(int|string $alert_id, string $registrationtoken): string {
-        return 'https://' . DOMAIN . WEBPATH . 'alert/unsubscribe/?t=' . $alert_id . '-' . $registrationtoken;
+    public static function unsubscribe_url(int|string $alert_id, string $registrationtoken): string
+    {
+        return 'https://'.DOMAIN.WEBPATH.'alert/unsubscribe/?t='.$alert_id.'-'.$registrationtoken;
     }
 
     /**
      * The address of the alert a token belongs to, or null if the token
      * doesn't match an alert. Changes nothing.
      */
-    public function email_for_token(mixed $token): ?string {
+    public function email_for_token(mixed $token): ?string
+    {
         // get_http_var() hands back an array for ?t[]=x.
-        if (!is_string($token)) {
+        if (! is_string($token)) {
             return null;
         }
         $bits = explode(strstr($token, '::') ? '::' : '-', $token);
-        if (count($bits) < 2 || !is_numeric($bits[0]) || $bits[1] == '') {
+        if (count($bits) < 2 || ! is_numeric($bits[0]) || $bits[1] == '') {
             return null;
         }
 
         return AlertModel::where('alert_id', $bits[0])
-          ->where('registrationtoken', $bits[1])
-          ->value('email');
+            ->where('registrationtoken', $bits[1])
+            ->value('email');
     }
 
     /**
@@ -412,10 +419,11 @@ class ALERT {
      * deletion as the link at the foot of an alert.
      *
      * @return int|false
-     *   How many alerts were removed (0 if they were already gone), or false
-     *   if the token doesn't match an alert.
+     *                   How many alerts were removed (0 if they were already gone), or false
+     *                   if the token doesn't match an alert.
      */
-    public function delete_all_at_address(mixed $token): int|false {
+    public function delete_all_at_address(mixed $token): int|false
+    {
         $email = $this->email_for_token($token);
         if ($email === null) {
             return false;
@@ -424,38 +432,34 @@ class ALERT {
         $alerts = AlertModel::where('email', $email)->where('deleted', false)->get();
         $removed = 0;
         foreach ($alerts as $alert) {
-            if ($this->delete($alert->alert_id . '-' . $alert->registrationtoken)) {
+            if ($this->delete($alert->alert_id.'-'.$alert->registrationtoken)) {
                 $removed++;
             }
         }
+
         return $removed;
     }
 
     /**
      * Functions for accessing the user's variables.
      */
-    public function alert_id() {
+    public function alert_id()
+    {
         return $this->alert_id;
     }
 
-    /**
-     *
-     */
-    public function email() {
+    public function email()
+    {
         return $this->email;
     }
 
-    /**
-     *
-     */
-    public function criteria() {
+    public function criteria()
+    {
         return $this->criteria;
     }
 
-    /**
-     *
-     */
-    public function criteria_pretty($html = false) {
+    public function criteria_pretty($html = false)
+    {
         $criteria = explode(' ', $this->criteria);
         $words = [];
         $spokenby = '';
@@ -469,30 +473,26 @@ class ALERT {
         }
         $criteria = '';
         if (count($words)) {
-            $criteria .= ($html ? '<li>' : '* ') . 'Containing the ' . make_plural('word', count($words)) . ': ' . implode(' ', $words) . ($html ? '</li>' : '') . "\n";
+            $criteria .= ($html ? '<li>' : '* ').'Containing the '.make_plural('word', count($words)).': '.implode(' ', $words).($html ? '</li>' : '')."\n";
         }
         if ($spokenby) {
-            $criteria .= ($html ? '<li>' : '* ') . "Spoken by $spokenby" . ($html ? '</li>' : '') . "\n";
+            $criteria .= ($html ? '<li>' : '* ')."Spoken by $spokenby".($html ? '</li>' : '')."\n";
         }
+
         return $criteria;
     }
 
-    /**
-     *
-     */
-    public function deleted() {
+    public function deleted()
+    {
         return $this->deleted;
     }
 
-    /**
-     *
-     */
-    public function confirmed() {
+    public function confirmed()
+    {
         return $this->confirmed;
     }
 
     // PRIVATE FUNCTIONS BELOW... ////////////////.
-
 
     // End USER class.
 }

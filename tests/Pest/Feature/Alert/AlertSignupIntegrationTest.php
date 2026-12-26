@@ -5,12 +5,12 @@
  * Asking for an email alert at /alert/, through Laravel's routes. Uses fictional people and addresses.
  */
 
-require_once __DIR__ . '/../../../bootstrap.php';
-require_once __DIR__ . '/../../../../www/includes/utility.php';
-require_once __DIR__ . '/../../Support/AccountRequests.php';
-require_once __DIR__ . '/../../Support/AlertFixtures.php';
-require_once __DIR__ . '/../../Support/MemberFixtures.php';
-require_once __DIR__ . '/../../Support/MemberPageStubs.php';
+require_once __DIR__.'/../../../bootstrap.php';
+require_once __DIR__.'/../../../../www/includes/utility.php';
+require_once __DIR__.'/../../Support/AccountRequests.php';
+require_once __DIR__.'/../../Support/AlertFixtures.php';
+require_once __DIR__.'/../../Support/MemberFixtures.php';
+require_once __DIR__.'/../../Support/MemberPageStubs.php';
 
 use OpenAustralia\TWFY\Alerts\Suggestions;
 use OpenAustralia\TWFY\Models\Alert;
@@ -28,6 +28,7 @@ beforeEach(function () {
     $this->sent = [];
     set_mail_transport(function ($to) {
         $this->sent[] = $to;
+
         return true;
     });
     $this->visitor = AccountRequests::visitor();

@@ -25,8 +25,8 @@ use OpenAustralia\TWFY\Support\StoredText;
  *     `lastupdate` column (MySQL `ON UPDATE CURRENT_TIMESTAMP`) is left in
  *     place for compatibility with existing code paths.
  */
-class Member extends Model {
-
+class Member extends Model
+{
     /**
      * The end date of a term or office that is still running.
      */
@@ -88,57 +88,60 @@ class Member extends Model {
      * @var array<string,string>
      */
     protected $casts = [
-        'house'         => 'int',
-        'person_id'     => 'int',
+        'house' => 'int',
+        'person_id' => 'int',
         'entered_house' => 'date',
-        'left_house'    => 'date',
-        'dob'           => 'date',
-        'lastupdate'    => 'datetime',
-        'created_at'    => 'datetime',
-        'updated_at'    => 'datetime',
+        'left_house' => 'date',
+        'dob' => 'date',
+        'lastupdate' => 'datetime',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
     ];
 
     /**
      * Defines the relationship to the Memberinfo model.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany
-     *   Related member info rows.
+     * @return HasMany
+     *                 Related member info rows.
      */
-    public function info(): HasMany {
+    public function info(): HasMany
+    {
         return $this->hasMany(Memberinfo::class, 'member_id', 'member_id');
     }
 
     /**
      * The offices this member's person holds now.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany
-     *   Office rows with no end date.
+     * @return HasMany
+     *                 Office rows with no end date.
      */
-    public function currentOffices(): HasMany {
+    public function currentOffices(): HasMany
+    {
         return $this->hasMany(Moffice::class, 'person', 'person_id')
-          ->current()
-          ->orderBy('moffice_id');
+            ->current()
+            ->orderBy('moffice_id');
     }
 
     /**
      * The house this term is in, federal or state.
      */
-    public function memberHouse(): MemberHouse {
+    public function memberHouse(): MemberHouse
+    {
         return Houses::for($this->house);
     }
 
     /**
      * Terms in one house.
      *
-     * @param \Illuminate\Database\Eloquent\Builder<Member> $query
-     *   The query to narrow.
-     * @param \OpenAustralia\TWFY\Parliament\MemberHouse $house
-     *   The house.
-     *
-     * @return \Illuminate\Database\Eloquent\Builder<Member>
-     *   The same query, limited to that house.
+     * @param  Builder<Member>  $query
+     *                                  The query to narrow.
+     * @param  MemberHouse  $house
+     *                              The house.
+     * @return Builder<Member>
+     *                         The same query, limited to that house.
      */
-    public function scopeInHouse(Builder $query, MemberHouse $house): Builder {
+    public function scopeInHouse(Builder $query, MemberHouse $house): Builder
+    {
         return $query->where('house', $house->number());
     }
 
@@ -148,13 +151,13 @@ class Member extends Model {
      * Use this wherever a lookup means federal members and has no house of its own, as state members share the table
      * and some electorate names, such as Newcastle, belong to both.
      *
-     * @param \Illuminate\Database\Eloquent\Builder<Member> $query
-     *   The query to narrow.
-     *
-     * @return \Illuminate\Database\Eloquent\Builder<Member>
-     *   The same query, limited to the federal houses.
+     * @param  Builder<Member>  $query
+     *                                  The query to narrow.
+     * @return Builder<Member>
+     *                         The same query, limited to the federal houses.
      */
-    public function scopeFederal(Builder $query): Builder {
+    public function scopeFederal(Builder $query): Builder
+    {
         return $query->whereIn('house', array_column(House::cases(), 'value'));
     }
 
@@ -163,28 +166,28 @@ class Member extends Model {
      *
      * A term that ends on a date and one that starts the same day, as when a member changes party, both cover it.
      *
-     * @param \Illuminate\Database\Eloquent\Builder<Member> $query
-     *   The query to narrow.
-     * @param string $date
-     *   The date, as YYYY-MM-DD.
-     *
-     * @return \Illuminate\Database\Eloquent\Builder<Member>
-     *   The same query, limited to terms that cover the date.
+     * @param  Builder<Member>  $query
+     *                                  The query to narrow.
+     * @param  string  $date
+     *                        The date, as YYYY-MM-DD.
+     * @return Builder<Member>
+     *                         The same query, limited to terms that cover the date.
      */
-    public function scopeCoveringDate(Builder $query, string $date): Builder {
+    public function scopeCoveringDate(Builder $query, string $date): Builder
+    {
         return $query->where('entered_house', '<=', $date)->where('left_house', '>=', $date);
     }
 
     /**
      * Terms still running: those ending on the latest date in the table, which is 9999-12-31 while members sit.
      *
-     * @param \Illuminate\Database\Eloquent\Builder<Member> $query
-     *   The query to narrow.
-     *
-     * @return \Illuminate\Database\Eloquent\Builder<Member>
-     *   The same query, limited to running terms.
+     * @param  Builder<Member>  $query
+     *                                  The query to narrow.
+     * @return Builder<Member>
+     *                         The same query, limited to running terms.
      */
-    public function scopeSitting(Builder $query): Builder {
+    public function scopeSitting(Builder $query): Builder
+    {
         return $query->where('left_house', static::query()->max('left_house'));
     }
 
@@ -193,15 +196,15 @@ class Member extends Model {
      *
      * With three or more words, the second may end the first name or start the last name, so this tries both.
      *
-     * @param \Illuminate\Database\Eloquent\Builder<Member> $query
-     *   The query to narrow.
-     * @param string $name
-     *   The first and last names, separated by a space.
-     *
-     * @return \Illuminate\Database\Eloquent\Builder<Member>
-     *   The same query, limited to that name. A single word matches nobody.
+     * @param  Builder<Member>  $query
+     *                                  The query to narrow.
+     * @param  string  $name
+     *                        The first and last names, separated by a space.
+     * @return Builder<Member>
+     *                         The same query, limited to that name. A single word matches nobody.
      */
-    public function scopeNamed(Builder $query, string $name): Builder {
+    public function scopeNamed(Builder $query, string $name): Builder
+    {
         $words = explode(' ', $name, 3);
         if (count($words) < 2) {
             return $query->whereIn('member_id', []);
@@ -213,22 +216,24 @@ class Member extends Model {
         [$first, $middle, $last] = $words;
 
         return $query->where(fn (Builder $either) => $either
-          ->where(fn (Builder $split) => $split->where('first_name', "$first $middle")->where('last_name', $last))
-          ->orWhere(fn (Builder $split) => $split->where('first_name', $first)->where('last_name', "$middle $last")));
+            ->where(fn (Builder $split) => $split->where('first_name', "$first $middle")->where('last_name', $last))
+            ->orWhere(fn (Builder $split) => $split->where('first_name', $first)->where('last_name', "$middle $last")));
     }
 
     /**
      * Whether this term is still running. One saved with an unknown end keeps the open end date, but nothing says the
      * person is still sitting, so it is not.
      */
-    public function isSitting(): bool {
+    public function isSitting(): bool
+    {
         return $this->left_house->toDateString() === self::NO_END_DATE && $this->left_reason !== 'unknown';
     }
 
     /**
      * Whether the party code names a presiding office, such as Speaker.
      */
-    public function isPresidingOfficer(): bool {
+    public function isPresidingOfficer(): bool
+    {
         return isset(self::PRESIDING_OFFICERS[$this->party]);
     }
 
@@ -236,14 +241,16 @@ class Member extends Model {
      * Whether the start is not known: the table's placeholder of 1 January 1000, which a member starts with until their
      * dates are filled in.
      */
-    public function enteredDateUnknown(): bool {
+    public function enteredDateUnknown(): bool
+    {
         return $this->entered_house->year === 1000;
     }
 
     /**
      * Whether the start is only known to the year. Some Senate terms are stored as 1 January.
      */
-    public function enteredYearOnly(): bool {
+    public function enteredYearOnly(): bool
+    {
         return $this->house === House::Senate->value && $this->entered_house->format('m-d') === '01-01';
     }
 
@@ -251,18 +258,20 @@ class Member extends Model {
      * The term of whoever sits for an electorate or state, or else of whoever left it last, in either federal house or
      * one.
      */
-    public static function latestInElectorate(string $electorate, ?House $house = null): ?self {
+    public static function latestInElectorate(string $electorate, ?House $house = null): ?self
+    {
         return static::query()
-          ->where('constituency', $electorate)
-          ->when($house, fn (Builder $query): Builder => $query->inHouse($house), fn (Builder $query): Builder => $query->federal())
-          ->orderByDesc('left_house')
-          ->first();
+            ->where('constituency', $electorate)
+            ->when($house, fn (Builder $query): Builder => $query->inHouse($house), fn (Builder $query): Builder => $query->federal())
+            ->orderByDesc('left_house')
+            ->first();
     }
 
     /**
      * A person's latest term.
      */
-    public static function latestForPerson(int $personId): ?self {
+    public static function latestForPerson(int $personId): ?self
+    {
         return static::query()->where('person_id', $personId)->orderByDesc('entered_house')->first();
     }
 
@@ -271,18 +280,18 @@ class Member extends Model {
      *
      * Words are plain text, such as "gonçalves", and match the entities the columns store, such as "Gon&ccedil;alves".
      *
-     * @param \Illuminate\Database\Eloquent\Builder<Member> $query
-     *   The query to narrow.
-     * @param string $search
-     *   The words to look for, in any order. Blank matches everyone.
-     *
-     * @return \Illuminate\Database\Eloquent\Builder<Member>
-     *   The same query, limited to terms that match every word.
+     * @param  Builder<Member>  $query
+     *                                  The query to narrow.
+     * @param  string  $search
+     *                          The words to look for, in any order. Blank matches everyone.
+     * @return Builder<Member>
+     *                         The same query, limited to terms that match every word.
      */
-    public function scopeMatching(Builder $query, string $search): Builder {
+    public function scopeMatching(Builder $query, string $search): Builder
+    {
         foreach (preg_split('/\s+/', trim($search), -1, PREG_SPLIT_NO_EMPTY) as $word) {
             // A search word is not a pattern, so % and _ match themselves.
-            $patterns = array_map(fn (string $form): string => '%' . addcslashes($form, '\\%_') . '%', StoredText::encodings($word));
+            $patterns = array_map(fn (string $form): string => '%'.addcslashes($form, '\\%_').'%', StoredText::encodings($word));
             $query->where(function (Builder $any) use ($patterns): void {
                 foreach (['first_name', 'last_name', 'constituency'] as $column) {
                     foreach ($patterns as $pattern) {
@@ -298,15 +307,15 @@ class Member extends Model {
     /**
      * Terms for one party.
      *
-     * @param \Illuminate\Database\Eloquent\Builder<Member> $query
-     *   The query to narrow.
-     * @param string $party
-     *   The party as stored.
-     *
-     * @return \Illuminate\Database\Eloquent\Builder<Member>
-     *   The same query, limited to that party.
+     * @param  Builder<Member>  $query
+     *                                  The query to narrow.
+     * @param  string  $party
+     *                         The party as stored.
+     * @return Builder<Member>
+     *                         The same query, limited to that party.
      */
-    public function scopeOfParty(Builder $query, string $party): Builder {
+    public function scopeOfParty(Builder $query, string $party): Builder
+    {
         return $query->where('party', $party);
     }
 
@@ -314,26 +323,26 @@ class Member extends Model {
      * The members sitting in a house, one per person, with what a list shows about them. A term whose end is unknown
      * is left out, as nothing says the person is still sitting.
      *
-     * @param \OpenAustralia\TWFY\Parliament\MemberHouse $house
-     *   The house.
-     * @param \OpenAustralia\TWFY\Enums\MemberOrder $order
-     *   How to sort them.
-     * @param string $search
-     *   Words every member must match, if any.
-     * @param string|null $party
-     *   The one party to show, if any.
-     *
-     * @return \Illuminate\Database\Eloquent\Collection<int, Member>
-     *   The members, in order.
+     * @param  MemberHouse  $house
+     *                              The house.
+     * @param  MemberOrder  $order
+     *                              How to sort them.
+     * @param  string  $search
+     *                          Words every member must match, if any.
+     * @param  string|null  $party
+     *                              The one party to show, if any.
+     * @return Collection<int, Member>
+     *                                 The members, in order.
      */
-    public static function sittingList(MemberHouse $house, MemberOrder $order, string $search = '', ?string $party = null): Collection {
+    public static function sittingList(MemberHouse $house, MemberOrder $order, string $search = '', ?string $party = null): Collection
+    {
         $query = static::query()
-          ->inHouse($house)
-          ->sitting()
-          ->where('left_reason', '!=', 'unknown')
-          ->matching($search)
-          ->when($party !== null, fn (Builder $query): Builder => $query->ofParty($party))
-          ->with('currentOffices');
+            ->inHouse($house)
+            ->sitting()
+            ->where('left_reason', '!=', 'unknown')
+            ->matching($search)
+            ->when($party !== null, fn (Builder $query): Builder => $query->ofParty($party))
+            ->with('currentOffices');
         foreach ($order->columns() as $column) {
             $query->orderBy($column);
         }
@@ -345,50 +354,56 @@ class Member extends Model {
      * The parties of the members sitting in a house, A to Z. A presiding officer's code names their office, not a party, and
      * a member whose party is not recorded has none.
      *
-     * @return \Illuminate\Support\Collection<int, string>
-     *   Party names.
+     * @return SupportCollection<int, string>
+     *                                        Party names.
      */
-    public static function sittingParties(MemberHouse $house): SupportCollection {
+    public static function sittingParties(MemberHouse $house): SupportCollection
+    {
         return static::query()
-          ->inHouse($house)
-          ->sitting()
-          ->where('left_reason', '!=', 'unknown')
-          ->whereNotIn('party', array_keys(self::PRESIDING_OFFICERS))
-          ->where('party', '!=', '')
-          ->distinct()
-          ->orderBy('party')
-          ->pluck('party');
+            ->inHouse($house)
+            ->sitting()
+            ->where('left_reason', '!=', 'unknown')
+            ->whereNotIn('party', array_keys(self::PRESIDING_OFFICERS))
+            ->where('party', '!=', '')
+            ->distinct()
+            ->orderBy('party')
+            ->pluck('party');
     }
 
     /**
      * The name, ready to show, with any title such as "Ms Jane Citizen" for the Australian Parliament. State members
      * are shown without one, as federal members are.
      */
-    protected function fullName(): Attribute {
+    protected function fullName(): Attribute
+    {
         return Attribute::get(function (): string {
             $title = $this->memberHouse()->state() === null ? $this->title : '';
-            return StoredText::decode(trim($title . ' ' . $this->first_name . ' ' . $this->last_name));
+
+            return StoredText::decode(trim($title.' '.$this->first_name.' '.$this->last_name));
         });
     }
 
     /**
      * The address of this person's photo for a round avatar, the larger one if there are two, if there is one.
      */
-    protected function avatarUrl(): Attribute {
+    protected function avatarUrl(): Attribute
+    {
         return Attribute::get(fn (): ?string => find_rep_image($this->person_id)[0]);
     }
 
     /**
      * The first letters of the first and last names, such as "GP", for a person with no photo.
      */
-    protected function initials(): Attribute {
-        return Attribute::get(fn (): string => mb_strtoupper(mb_substr($this->display_first_name, 0, 1) . mb_substr($this->display_last_name, 0, 1)));
+    protected function initials(): Attribute
+    {
+        return Attribute::get(fn (): string => mb_strtoupper(mb_substr($this->display_first_name, 0, 1).mb_substr($this->display_last_name, 0, 1)));
     }
 
     /**
      * The first and last names without a title, ready to show.
      */
-    protected function shortName(): Attribute {
+    protected function shortName(): Attribute
+    {
         return Attribute::get(fn (): string => "$this->display_first_name $this->display_last_name");
     }
 
@@ -397,48 +412,55 @@ class Member extends Model {
     /**
      * The first name, ready to show.
      */
-    protected function displayFirstName(): Attribute {
+    protected function displayFirstName(): Attribute
+    {
         return Attribute::get(fn (): string => StoredText::decode($this->first_name));
     }
 
     /**
      * The last name, ready to show.
      */
-    protected function displayLastName(): Attribute {
+    protected function displayLastName(): Attribute
+    {
         return Attribute::get(fn (): string => StoredText::decode($this->last_name));
     }
 
     /**
      * The electorate or state, ready to show.
      */
-    protected function displayConstituency(): Attribute {
+    protected function displayConstituency(): Attribute
+    {
         return Attribute::get(fn (): string => StoredText::decode($this->constituency));
     }
 
     /**
      * The party, or "-" for a presiding officer, whose party code names their office instead.
      */
-    protected function partyLabel(): Attribute {
+    protected function partyLabel(): Attribute
+    {
         return Attribute::get(fn (): string => $this->isPresidingOfficer() ? '-' : (string) $this->party);
     }
 
     /**
      * The party, or the office a presiding officer's party code stands for.
      */
-    protected function partyName(): Attribute {
+    protected function partyName(): Attribute
+    {
         return Attribute::get(fn (): string => self::PRESIDING_OFFICERS[$this->party][0] ?? (string) $this->party);
     }
 
     /**
      * The positions held now, as a list of descriptions, with any presiding office first.
      */
-    protected function positions(): Attribute {
+    protected function positions(): Attribute
+    {
         return Attribute::get(function (): array {
             $positions = $this->currentOffices->pluck('description')->filter()->values()->all();
             if ($this->isPresidingOfficer()) {
                 [$office, $house] = self::PRESIDING_OFFICERS[$this->party];
                 array_unshift($positions, "$office, {$house->title()}");
             }
+
             return $positions;
         });
     }
@@ -446,15 +468,16 @@ class Member extends Model {
     /**
      * The address of this member's profile. Titles are left out, as the profile is found by name.
      */
-    protected function profileUrl(): Attribute {
+    protected function profileUrl(): Attribute
+    {
         return Attribute::get(fn (): string => $this->memberHouse()->profileUrl($this));
     }
 
     /**
      * The address of this person's small photo, if there is one.
      */
-    protected function photoUrl(): Attribute {
+    protected function photoUrl(): Attribute
+    {
         return Attribute::get(fn (): ?string => find_rep_image($this->person_id, true)[0]);
     }
-
 }
