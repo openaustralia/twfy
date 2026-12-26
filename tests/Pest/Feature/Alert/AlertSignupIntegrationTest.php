@@ -61,13 +61,20 @@ describe('GET /alert/', function () {
         expect(AccountRequests::send('GET', '/alert/', [], $this->visitor)->getContent())->toContain('"name":"Robin Alertsignup"');
     });
 
-    it('explains how alerts work', function () {
-        expect(AccountRequests::send('GET', '/alert/', [], $this->visitor)->getContent())->toContain('How alerts work');
+    it('gives the autocomplete their party', function () {
+        MemberFixtures::term(97302, ['first_name' => 'Kim', 'last_name' => 'Partyspec', 'party' => 'Example Party']);
+
+        expect(AccountRequests::send('GET', '/alert/', [], $this->visitor)->getContent())->toContain('"party":"Example Party"');
     });
 
-    it('links to the tips for choosing words', function () {
-        expect(AccountRequests::send('GET', '/alert/', [], $this->visitor)->getContent())->toContain('<a href="#choosing-words"')->toContain('id="choosing-words"');
-    });
+    it('starts on the kind of alert the link fills in', function (string $query, string $kind) {
+        expect(AccountRequests::send('GET', '/alert/'.$query, [], $this->visitor)->getContent())->toMatch('/value="'.$kind.'" checked/');
+    })->with([
+        'nothing' => ['', 'person'],
+        'a person' => ['?pid=97301', 'person'],
+        'a word' => ['?keyword=budget', 'word'],
+        'both' => ['?pid=97301&keyword=budget', 'both'],
+    ]);
 
     describe('with only=1 and a person', function () {
         it('asks to confirm', function () {
@@ -203,6 +210,32 @@ describe('POST /alert/', function () {
         it('says what is missing', function () {
             ($this->post)(['email' => 'sam.alertsignup@example.org']);
             expect(($this->after)())->toContain('Please choose a person, enter a word or phrase, or both');
+        });
+    });
+
+    describe('with a kind that needs more', function () {
+        beforeEach(function () {
+            $this->send = fn (array $input) => ($this->post)($input + ['email' => 'kind.alertspec@example.org']);
+        });
+
+        it('adds nothing', function (array $input) {
+            ($this->send)($input);
+            expect(Alert::query()->where('email', 'kind.alertspec@example.org')->exists())->toBeFalse();
+        })->with([
+            'a person, with nobody chosen' => [['kind' => 'person']],
+            'a word, left empty' => [['kind' => 'word']],
+            'both, with no word' => [['kind' => 'both', 'pid' => '97301']],
+            'both, with no person' => [['kind' => 'both', 'keyword' => 'budget']],
+        ]);
+
+        it('says what is missing', function () {
+            ($this->send)(['kind' => 'both', 'pid' => '97301']);
+            expect(($this->after)())->toContain('Please enter a word or phrase');
+        });
+
+        it('stays on that kind', function () {
+            ($this->send)(['kind' => 'both', 'pid' => '97301']);
+            expect(($this->after)())->toMatch('/value="both" checked/');
         });
     });
 
