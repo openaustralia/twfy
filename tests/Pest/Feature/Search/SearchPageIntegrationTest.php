@@ -5,9 +5,9 @@
  * The search page at /search, through Laravel's routes. Search itself is off here, as XAPIANDB is not set.
  */
 
-require_once __DIR__ . '/../../../bootstrap.php';
-require_once __DIR__ . '/../../../../www/includes/utility.php';
-require_once __DIR__ . '/../../Support/MemberPageStubs.php';
+require_once __DIR__.'/../../../bootstrap.php';
+require_once __DIR__.'/../../../../www/includes/utility.php';
+require_once __DIR__.'/../../Support/MemberPageStubs.php';
 
 use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Models\Member;
@@ -17,7 +17,8 @@ uses(TransactionalTestCase::class);
 /**
  * Saves a member with a made-up name.
  */
-function search_page_spec_member(int $id, int $house, string $last): Member {
+function search_page_spec_member(int $id, int $house, string $last): Member
+{
     return Member::create([
         'member_id' => $id,
         'house' => $house,
@@ -35,7 +36,7 @@ function search_page_spec_member(int $id, int $house, string $last): Member {
 describe('GET /search', function () {
     beforeEach(function () {
         MemberPageStubs::bind();
-        $this->page = fn (string $query): string => MemberPageStubs::get('/search/' . $query)->getContent();
+        $this->page = fn (string $query): string => MemberPageStubs::get('/search/'.$query)->getContent();
     });
 
     afterEach(function () {
@@ -73,7 +74,7 @@ describe('GET /search', function () {
         });
 
         it('keeps an old filter', function (string $query, string $input) {
-            expect(($this->page)('?s=budget&' . $query))->toContain($input);
+            expect(($this->page)('?s=budget&'.$query))->toContain($input);
         })->with([
             'section' => ['section=senate', '<input type="hidden" name="section" value="senate">'],
             'maj' => ['maj=senate', '<input type="hidden" name="section" value="senate">'],
@@ -123,7 +124,7 @@ describe('GET /search', function () {
         });
 
         it('chooses the house an old link gives', function (string $house, string $key) {
-            expect(($this->page)("?s=budget&o=p&house=$house"))->toContain('value="' . $key . '" checked');
+            expect(($this->page)("?s=budget&o=p&house=$house"))->toContain('value="'.$key.'" checked');
         })->with([['1', 'federal-representatives'], ['2', 'federal-senate']]);
 
         it('says search is off', function () {
