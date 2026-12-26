@@ -278,12 +278,24 @@ jobs:
       - name: Link phplib as sibling
         run: ln -s ${{ github.workspace }}/phplib-checkout ../phplib
       - name: Setup PHP 8.3
+        id: setup-php
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
           extensions: mbstring, mysqli
           coverage: none
           tools: composer
+      # The search pages need Xapian. This shares the Pest job's cached build
+      - name: Cache the Xapian PHP extension
+        uses: actions/cache@v6
+        with:
+          path: xapian-php
+          key: xapian-php-1.4.22-${{ runner.os }}-php${{ steps.setup-php.outputs.php-version }}
+      - name: Install the Xapian PHP extension
+        run: .github/scripts/install-php-xapian.sh xapian-php
+        env:
+          XAPIAN_VERSION: 1.4.22
+          XAPIAN_BINDINGS_SHA256: 6b5454833ac52a3e32c0bb3a7290a5a2b50488d8918f2a45269557e4de9a31e5
       - name: Install PHP dependencies
         run: composer install --no-interaction --prefer-dist
       - name: Load database schema
@@ -320,7 +332,8 @@ jobs:
         run: npm ci
       - name: Build Tailwind CSS
         run: npm run build:css
-      # Hide PHP deprecation messages, as production does, and set QUERY_STRING, as Apache does
+      # Hide PHP deprecation messages, as production does, index the sample Hansard for search, and set QUERY_STRING, as
+      # Apache does
       - name: Start PHP application
         run: |
           cp conf/general-example.local-dev conf/general
@@ -329,7 +342,9 @@ jobs:
             -e 's/DB_PASSWORD", "openaustralia"/DB_PASSWORD", "twfypass"/' \
             -e 's/DB_NAME", "openaustralia"/DB_NAME", "twfy"/' \
             -e 's/"DEVSITE", true/"DEVSITE", false/' \
+            -e "s#\"XAPIANDB\", ''#\"XAPIANDB\", '/tmp/searchdb'#" \
             conf/general
+          php artisan search:index
           echo '<?php $_SERVER["QUERY_STRING"] ??= "";' > /tmp/query-string.php
           php -d auto_prepend_file=/tmp/query-string.php -S 127.0.0.1:8080 -t www/docs > /tmp/twfy-server.log 2>&1 &
           for attempt in {1..30}; do curl --fail http://127.0.0.1:8080/ && exit 0; sleep 1; done
