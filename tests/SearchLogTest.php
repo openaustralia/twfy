@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Capsule\Manager as DB;
+use OpenAustralia\TWFY\Models\Member;
 
 require_once __DIR__ . '/../www/includes/easyparliament/searchlog.php';
 
@@ -150,6 +151,19 @@ protected function setUp(): void {
         $this->assertSame(1, substr_count($url, 'speaker'));
         $this->assertStringContainsString('speaker%3A10749', $url);
         $this->assertStringContainsString('pop=1', $url);
+    }
+
+    /**
+     * Test that a search for words by a speaker is named after both.
+     */
+    public function test_popular_recent_keeps_the_words_of_a_speaker_search(): void {
+        Member::create(['member_id' => 940011, 'person_id' => 940011, 'house' => 1, 'first_name' => 'Pat', 'last_name' => 'O&rsquo;Example']);
+        $this->insertSearchLog('<b>budget</b> speaker:940011', 5);
+
+        $results = $this->createSearchLog()->popular_recent(10);
+
+        $this->assertSame('<b>budget</b> by Pat O’Example', $results[0]['visible_name']);
+        $this->assertStringEndsWith('>&lt;b&gt;budget&lt;/b&gt; by Pat O’Example</a>', $results[0]['display']);
     }
 
 }

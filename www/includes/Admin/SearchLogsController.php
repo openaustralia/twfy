@@ -2,7 +2,6 @@
 
 namespace OpenAustralia\TWFY\Admin;
 
-use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Models\SearchQueryLog;
 
 /**
@@ -73,15 +72,7 @@ class SearchLogsController extends AdminController {
      * "cost of living" and cost of living are counted separately.
      */
     private static function label(?string $query): string {
-        $query = self::withoutRepeats($query);
-        $position = strpos($query, ':');
-        if ($position) {
-            $member = Member::where('person_id', substr($query, $position + 1))->first(['first_name', 'last_name']);
-            if ($member) {
-                return $member->first_name . ' ' . $member->last_name;
-            }
-        }
-        return $query;
+        return SearchQueryLog::label(self::withoutRepeats($query));
     }
 
     /**

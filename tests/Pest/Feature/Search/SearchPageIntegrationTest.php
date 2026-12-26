@@ -103,6 +103,20 @@ describe('GET /search', function () {
         });
     });
 
+    describe('with words and a description of the search', function () {
+        // Only an index can describe a search, so the view is given a description here.
+        beforeEach(fn () => view()->composer('search.index', fn ($view) => $view->with('description', 'containing budget')));
+
+        it('offers to show who says them the most', function () {
+            expect(($this->page)('?s=budget'))->toContain('Who says this the most?');
+        });
+
+        it('does not offer that for one person', function () {
+            search_page_spec_member(900001, 1, 'Zyxspec');
+            expect(($this->page)('?s=budget&pid=900101'))->toContain('Get an email alert')->not->toContain('Who says this the most?');
+        });
+    });
+
     describe('with o=p', function () {
         it('keeps the view when houses change', function () {
             expect(($this->page)('?s=budget&o=p'))->toContain('<input type="hidden" name="o" value="p">');

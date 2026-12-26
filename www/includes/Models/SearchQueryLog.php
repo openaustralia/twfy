@@ -88,4 +88,21 @@ class SearchQueryLog extends Model {
           ->orderByDesc('max_time');
     }
 
+    /**
+     * What to call a search, as plain text: a speaker search uses the person's name, such as Jane Citizen, or
+     * budget by Jane Citizen when it has words too.
+     */
+    public static function label(string $query): string {
+        if (!preg_match('/\bspeaker:(\d+)/', $query, $matches)) {
+            return $query;
+        }
+        $member = Member::where('person_id', $matches[1])->first(['first_name', 'last_name']);
+        if (!$member) {
+            return $query;
+        }
+        $name = html_entity_decode($member->first_name . ' ' . $member->last_name, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $words = trim(preg_replace('/\s+/', ' ', str_replace($matches[0], '', $query)));
+        return $words === '' ? $name : $words . ' by ' . $name;
+    }
+
 }

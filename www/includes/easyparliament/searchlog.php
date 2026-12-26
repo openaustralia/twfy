@@ -2,7 +2,7 @@
 
 require_once __DIR__ . '/../request.php';
 
-use OpenAustralia\TWFY\Models\Member;
+use OpenAustralia\TWFY\Models\SearchQueryLog;
 
 /**
  * For doing stuff with searchlogs.
@@ -85,22 +85,13 @@ class SEARCHLOG {
         $query = implode(' ', array_unique(explode(' ', $query)));
         $this->SEARCHURL->insert(['s' => $query, 'pop' => 1]);
         $url = $this->SEARCHURL->generate();
-        $htmlescape = 1;
-        if ($pos = strpos($query, ':')) {
-            $member = Member::where('person_id', substr($query, $pos + 1))
-              ->first(['first_name', 'last_name']);
-            if ($member) {
-                $query = $member->first_name . ' ' . $member->last_name;
-                $htmlescape = 0;
-            }
-        }
-        $visible_name = preg_replace('/"/', '', $query);
+        $visible_name = str_replace('"', '', SearchQueryLog::label($query));
 
         $rowarray = $q->row($row);
         $rowarray['query'] = $query;
         $rowarray['visible_name'] = $visible_name;
         $rowarray['url'] = $url;
-        $rowarray['display'] = '<a href="' . $url . '">' . ($htmlescape ? htmlentities($visible_name) : $visible_name) . '</a>';
+        $rowarray['display'] = '<a href="' . $url . '">' . htmlspecialchars($visible_name) . '</a>';
 
         return $rowarray;
     }
