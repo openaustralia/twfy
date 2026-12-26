@@ -1,0 +1,6 @@
+alert_id,email,criteria,deleted,registrationtoken,confirmed,created
+1,user@example.test,speaker:10007,0,demoalerttoken0000000001,1,2026-02-15 12:00:00
+2,user@example.test,housing affordability,0,demoalerttoken0000000002,1,2026-02-15 12:00:00
+3,user@example.test,climate speaker:10914,0,demoalerttoken0000000003,1,2026-02-15 12:00:00
+4,user@example.test,speaker:10914,0,demoalerttoken0000000004,0,2026-02-15 12:00:00
+5,user@example.test,public transport,1,demoalerttoken0000000005,1,2026-02-15 12:00:00

@@ -298,6 +298,7 @@ jobs:
         run: >-
           ./vendor/bin/phinx seed:run -c phinx.php
           -s EpobjectSeeder -s HansardSeeder -s MemberSeeder -s MemberinfoSeeder -s MofficeSeeder
+          -s UsersSeeder -s AlertsSeeder -s ApiKeySeeder
         env:
           DB_HOST: 127.0.0.1
           DB_USER: twfyuser
@@ -338,7 +339,7 @@ jobs:
       - name: Install the Percy CLI
         run: npm install --no-save @percy/cli@1.33.2
       - name: Send screenshots to Percy
-        run: npx percy snapshot percy-snapshots.yml --base-url http://127.0.0.1:8080
+        run: npx percy snapshot percy-snapshots.js
         env:
           PERCY_TOKEN: ${{ secrets.PERCY_TOKEN }}
 
