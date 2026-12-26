@@ -146,6 +146,7 @@ describe('Hansard search', function () {
         'maximum' => [['num' => '1001'], 200, 1000],
         'negative size' => [['num' => '-1'], 400, 'num must be a non-negative integer'],
         'zero page' => [['page' => '0'], 400, 'page must be a positive integer'],
+        'page past the last offset' => [['num' => '1000', 'page' => '4294969'], 400, 'Page offset is too large'],
     ]);
 
     it('ignores pages Xapian cannot use', function (array $args, array $expected) {
@@ -165,6 +166,19 @@ describe('Hansard search', function () {
         'fractions' => [['num' => '2.5', 'p' => '1.5'], [20, 1]],
         'past the last offset' => [['num' => '1000', 'p' => '4294969'], [1000, 1]],
     ]);
+
+    it('says when search is switched off', function () {
+        expect(search_by_usage('housing')['error'])->toBe('Hansard search is unavailable');
+    });
+
+    it('finds a number written with a comma', function () {
+        $engine = new SEARCHENGINE('');
+        $engine->words = ['1500'];
+        $engine->wordchars = 'A-Za-z0-9:';
+        $text = 'We built 1,500 homes.';
+        expect([$engine->position_of_first_word($text), $engine->highlight($text)])
+            ->toBe([9, 'We built <span class="hi">1,500</span> homes.']);
+    });
 
     it('distinguishes no speakers from errors', function (string $error, int $status, string $body) {
         $result = api_error_spec(fn () => _api_getHansard_speaker_counts(['error' => $error]));

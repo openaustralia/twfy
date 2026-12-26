@@ -215,6 +215,16 @@ describe('getDebates', function () {
         expect(api_methods_spec('getDebates', ['type' => 'senate']))->toBe(['error' => 'That is not a valid search.']);
     });
 
+    it('refuses what it cannot find', function (array $query, int $status, string $message) {
+        $response = ApiServer::get('/api/getDebates', ['key' => ApiFixtures::KEY, 'type' => 'representatives'] + $query);
+
+        expect($response['status'])->toBe($status)->and($response['body'])->toContain($message);
+    })->with([
+        'a date in words' => [['date' => '8 April'], 400, 'of the right format (YYYY-MM-DD)'],
+        'a day that does not exist' => [['date' => '2026-02-30'], 400, 'a valid date'],
+        'an unknown speech' => [['gid' => '2026-03-01.99.99'], 404, 'there is no Hansard object with a gid of'],
+    ]);
+
     it('gives a speech\'s debate by gid', function () {
         expect(api_methods_spec('getDebates', ['type' => 'representatives', 'gid' => ApiFixtures::DATE.'.3.1'])[0]['gid'])->toBe(ApiFixtures::DATE.'.1.1');
     });
@@ -273,9 +283,50 @@ describe('getHansard', function () {
                 ],
             ]);
         });
+
+        it('gives no speakers when nothing matches', function () {
+            expect(api_methods_spec('getHansard', ['search' => 'unspoken', 'order' => 'p']))->toBe([]);
+        });
+
+        it('finds and describes', function (string $search, string $description, array $gids) {
+            $found = api_methods_spec('getHansard', ['search' => $search]);
+
+            expect([$found['searchdescription'], array_column($found['rows'], 'gid')])->toBe([$description, $gids]);
+        })->with(function () {
+            $later = ApiFixtures::LATER_DATE.'.1.1';
+            $first = ApiFixtures::DATE.'.3.1';
+
+            return [
+                'a word' => ['library', "containing the word 'library'", [$later]],
+                'two words' => ['library opened', "containing the words 'library' and 'opened'", [$later]],
+                'three words' => ['the library opened', "containing the words 'the', 'library', and 'opened'", [$later]],
+                'a phrase' => ['"library opened"', 'containing the phrase "library opened"', [$later]],
+                'a phrase out of order' => ['"opened library"', 'containing the phrase "opened library"', []],
+                'a word and a phrase' => ['the "library opened"', 'containing the word \'the\' and the phrase "library opened"', [$later]],
+                'an excluded word' => ['opened -library', "containing the word 'opened' but not the word 'library'", [$first]],
+                'the House' => ['opened section:representatives', "containing the word 'opened' in House debates", [$later, $first]],
+                'the Senate' => ['opened section:senate', "containing the word 'opened' in Senate debates", []],
+                'grouped by day' => ['opened groupby:date', "containing the word 'opened' grouped by day", [$later, $first]],
+                'grouped by debate' => ['opened groupby:debates', "containing the word 'opened' grouped by debate/department", [$later, $first]],
+                'every speech' => ['opened groupby:speeches', "containing the word 'opened' showing all speeches", [$later, $first]],
+            ];
+        });
+
+        it('finds a person\'s speeches', function () {
+            $found = api_methods_spec('getHansard', ['person' => (string) ApiFixtures::REPRESENTATIVE]);
+
+            expect([$found['searchdescription'], count($found['rows'])])->toBe(["by Ren\u{e9}e Exampleton", 2]);
+        });
+
+        it('highlights what it found', function (string $search, string $body) {
+            expect(api_methods_spec('getHansard', ['search' => $search])['rows'][0]['body'])->toContain($body);
+        })->with([
+            'a word' => ['library', 'The <span class="hi">library</span> opened.'],
+            'a phrase' => ['"library opened"', 'The <span class="hi">library opened</span>.'],
+        ]);
     });
 
-    it('finds by person', function () {
-        expect(api_methods_spec('getHansard', ['person' => (string) ApiFixtures::REPRESENTATIVE]))->toBeArray();
-    })->skip('Needs a Xapian index, which the specs have none of.');
+    it('says when the index is unavailable', function () {
+        expect(api_methods_spec('getHansard', ['search' => 'opened', 'order' => 'p']))->toBe(['error' => 'Hansard search is unavailable']);
+    });
 });
