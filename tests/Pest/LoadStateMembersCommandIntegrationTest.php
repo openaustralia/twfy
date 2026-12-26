@@ -6,7 +6,7 @@
  * are made up.
  */
 
-require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__.'/../bootstrap.php';
 
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
@@ -25,11 +25,11 @@ uses(TransactionalTestCase::class);
 const NSW_COMMAND_MEMBERS = "member id,nsw id,name,chamber,electorate,party,date of election,type of election,date ceased to be a member,reason\n";
 
 beforeEach(function () {
-    $this->directory = sys_get_temp_dir() . '/nsw-members-command-' . uniqid();
+    $this->directory = sys_get_temp_dir().'/nsw-members-command-'.uniqid();
     File::ensureDirectoryExists($this->directory);
     $this->files = function (string $people, string $members): void {
-        File::put($this->directory . '/people.csv', "nsw id,title,first name,last name\n" . $people);
-        File::put($this->directory . '/members.csv', NSW_COMMAND_MEMBERS . $members);
+        File::put($this->directory.'/people.csv', "nsw id,title,first name,last name\n".$people);
+        File::put($this->directory.'/members.csv', NSW_COMMAND_MEMBERS.$members);
     };
     $this->run = fn (): int => Artisan::call('hansard:load-state-members', ['state' => 'nsw', 'directory' => $this->directory]);
     $this->member = fn (int $id): ?Member => Member::find(StateMembers::memberId(State::NewSouthWales, $id, NswChamber::LegislativeAssembly));
@@ -51,7 +51,7 @@ describe('hansard:load-state-members', function () {
         });
 
         it('saves each member', function () {
-            expect(($this->member)(7)->party . ($this->member)(8)->constituency)->toBe('Example PartySampleford');
+            expect(($this->member)(7)->party.($this->member)(8)->constituency)->toBe('Example PartySampleford');
         });
 
         it('says how many it saved', function () {
@@ -220,8 +220,8 @@ describe('hansard:load-state-members without --prune', function () {
 describe('hansard:load-state-members with links', function () {
     beforeEach(function () {
         ($this->files)("7,Ms,Ada,Example\n", "3000071,7,Ada Example,Legislative Assembly,Exampleton,,,,,\n");
-        File::put($this->directory . '/person-links.csv', "person id,state,state id,name\n10555,NSW,7,Ada Example\n");
-        $this->runLinked = fn (): int => Artisan::call('hansard:load-state-members', ['state' => 'nsw', 'directory' => $this->directory, '--links' => $this->directory . '/person-links.csv']);
+        File::put($this->directory.'/person-links.csv', "person id,state,state id,name\n10555,NSW,7,Ada Example\n");
+        $this->runLinked = fn (): int => Artisan::call('hansard:load-state-members', ['state' => 'nsw', 'directory' => $this->directory, '--links' => $this->directory.'/person-links.csv']);
     });
 
     it('saves them under the linked person', function () {
@@ -238,36 +238,36 @@ describe('hansard:load-state-members with links', function () {
     });
 
     it('names a mistake in the links', function () {
-        File::put($this->directory . '/person-links.csv', "person id,state,state id,name\nten,NSW,7,Ada Example\n");
+        File::put($this->directory.'/person-links.csv', "person id,state,state id,name\nten,NSW,7,Ada Example\n");
 
         expect(($this->runLinked)())->toBe(1);
     });
 });
 
 it('loads both Tasmanian houses under one person', function () {
-    File::put($this->directory . '/people.csv', "tas id,title,first name,last name\n9912,,Ada,Example\n");
-    File::put($this->directory . '/members.csv', str_replace('nsw id', 'tas id', NSW_COMMAND_MEMBERS)
-      . "9099122,9912,Ada Example,Legislative Council,Hobart,Independent,4.5.2002,general_election,1.3.2014,resigned\n"
-      . "9099121,9912,Ada Example,House of Assembly,Clark,Independent,15.3.2014,general_election,,\n");
+    File::put($this->directory.'/people.csv', "tas id,title,first name,last name\n9912,,Ada,Example\n");
+    File::put($this->directory.'/members.csv', str_replace('nsw id', 'tas id', NSW_COMMAND_MEMBERS)
+      ."9099122,9912,Ada Example,Legislative Council,Hobart,Independent,4.5.2002,general_election,1.3.2014,resigned\n"
+      ."9099121,9912,Ada Example,House of Assembly,Clark,Independent,15.3.2014,general_election,,\n");
 
     expect(Artisan::call('hansard:load-state-members', ['state' => 'tas', 'directory' => $this->directory]))->toBe(0);
     expect(Member::where('person_id', 9009912)->orderBy('member_id')->pluck('house', 'member_id')->all())
-      ->toBe([9099121 => 13, 9099122 => 14]);
+        ->toBe([9099121 => 13, 9099122 => 14]);
     expect(Houses::for(13))->toBe(TasChamber::HouseOfAssembly);
     expect(Houses::for(14))->toBe(TasChamber::LegislativeCouncil);
 });
 
 it('loads both Western Australian houses under one person on each run', function () {
-    File::put($this->directory . '/people.csv', "wa id,title,first name,last name\n500010,Ms,Ada,Example\n");
-    File::put($this->directory . '/members.csv', str_replace('nsw id', 'wa id', NSW_COMMAND_MEMBERS)
-      . "8500011,500010,Ada Example,Legislative Assembly,Exampleton,,1.2.2010,,1.3.2021,\n"
-      . "8500012,500010,Ada Example,Legislative Council,Western Australia,,22.5.2025,,,\n");
+    File::put($this->directory.'/people.csv', "wa id,title,first name,last name\n500010,Ms,Ada,Example\n");
+    File::put($this->directory.'/members.csv', str_replace('nsw id', 'wa id', NSW_COMMAND_MEMBERS)
+      ."8500011,500010,Ada Example,Legislative Assembly,Exampleton,,1.2.2010,,1.3.2021,\n"
+      ."8500012,500010,Ada Example,Legislative Council,Western Australia,,22.5.2025,,,\n");
 
     $args = ['state' => 'wa', 'directory' => $this->directory];
     expect(Artisan::call('hansard:load-state-members', $args))->toBe(0);
     expect(Artisan::call('hansard:load-state-members', $args))->toBe(0);
     expect(Member::where('person_id', 8500010)->orderBy('member_id')->pluck('house', 'member_id')->all())
-      ->toBe([8500011 => 11, 8500012 => 12]);
+        ->toBe([8500011 => 11, 8500012 => 12]);
     expect(StateMembers::storedPersonId(State::WesternAustralia, 500009))->toBeNull();
     expect(Houses::for(11))->toBe(WaChamber::LegislativeAssembly);
     expect(Houses::for(12))->toBe(WaChamber::LegislativeCouncil);

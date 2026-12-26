@@ -5,9 +5,9 @@
  * The timelines and party change notice on a profile. Uses fictional members.
  */
 
-require_once __DIR__ . '/../bootstrap.php';
-require_once __DIR__ . '/Support/MemberFixtures.php';
-require_once __DIR__ . '/../../www/includes/utility.php';
+require_once __DIR__.'/../bootstrap.php';
+require_once __DIR__.'/Support/MemberFixtures.php';
+require_once __DIR__.'/../../www/includes/utility.php';
 
 use Illuminate\Support\Carbon;
 use OpenAustralia\TWFY\Enums\House;
@@ -20,28 +20,31 @@ uses(TransactionalTestCase::class);
 /**
  * Adds a term in the House for a fictional person.
  *
- * @param int $member
- *   The member id.
- * @param string $entered
- *   When it started.
- * @param array<string, int|string> $overrides
- *   Columns to change.
+ * @param  int  $member
+ *                       The member id.
+ * @param  string  $entered
+ *                           When it started.
+ * @param  array<string, int|string>  $overrides
+ *                                                Columns to change.
  */
-function history_term(int $member, string $entered, array $overrides = []): Member {
+function history_term(int $member, string $entered, array $overrides = []): Member
+{
     return MemberFixtures::term($member, $overrides + ['person_id' => 97601, 'entered_house' => $entered]);
 }
 
 /**
  * Adds a term that ended with a move to another party.
  */
-function history_left_party(int $member, string $party, string $entered, string $left): Member {
+function history_left_party(int $member, string $party, string $entered, string $left): Member
+{
     return history_term($member, $entered, ['party' => $party, 'left_house' => $left, 'left_reason' => 'changed_party']);
 }
 
 /**
  * The fictional person's history.
  */
-function history(): ServiceHistory {
+function history(): ServiceHistory
+{
     return new ServiceHistory(Person::find(97601));
 }
 
@@ -205,7 +208,7 @@ describe('ServiceHistory::seats()', function () {
             history_term(97602, '2022-05-21');
 
             expect(history()->seats()[1])
-              ->toMatchArray(['name' => 'Not in Parliament', 'dates' => '21 May 2021 to 21 May 2022 (1 year)', 'gap' => true]);
+                ->toMatchArray(['name' => 'Not in Parliament', 'dates' => '21 May 2021 to 21 May 2022 (1 year)', 'gap' => true]);
         });
     });
 
