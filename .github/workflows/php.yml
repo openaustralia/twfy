@@ -15,7 +15,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # Pint compares against origin/main
+          fetch-depth: 0 # Pint compares against an earlier commit
           persist-credentials: false
       - name: Setup PHP 8.3
         uses: shivammathur/setup-php@v2
@@ -43,7 +43,8 @@ jobs:
       - name: Pint
         run: make pint
         env:
-          PINT_BASE: origin/${{ github.base_ref || 'main' }}
+          # On a push to main, origin/main is the pushed commit, so compare with the commit before the push
+          PINT_BASE: ${{ github.event_name == 'push' && github.event.before || format('origin/{0}', github.base_ref) }}
 
   audit:
     name: Audit dependencies
