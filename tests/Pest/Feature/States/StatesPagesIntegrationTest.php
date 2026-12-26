@@ -5,9 +5,9 @@
  * The State parliaments pages at /states, through Laravel's routes. Uses fictional people and made-up debates.
  */
 
-require_once __DIR__ . '/../../../bootstrap.php';
-require_once __DIR__ . '/../../../../www/includes/utility.php';
-require_once __DIR__ . '/../../Support/MemberPageStubs.php';
+require_once __DIR__.'/../../../bootstrap.php';
+require_once __DIR__.'/../../../../www/includes/utility.php';
+require_once __DIR__.'/../../Support/MemberPageStubs.php';
 
 use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Models\Epobject;
@@ -23,15 +23,16 @@ const STATES_SPEC_DAY = '2026-03-05';
 /**
  * Saves one item of a day's debates, and returns it.
  *
- * @param array<string, mixed> $row
- *   Anything to set on the hansard row.
+ * @param  array<string, mixed>  $row
+ *                                     Anything to set on the hansard row.
  */
-function states_spec_item(string $body, int $position, array $row = []): Hansard {
+function states_spec_item(string $body, int $position, array $row = []): Hansard
+{
     $text = Epobject::create(['title' => '', 'body' => $body, 'type' => 1]);
 
     return Hansard::create($row + [
         'epobject_id' => $text->epobject_id,
-        'gid' => 'uk.org.publicwhip/nswla/' . STATES_SPEC_DAY . '.1.' . $position,
+        'gid' => 'uk.org.publicwhip/nswla/'.STATES_SPEC_DAY.'.1.'.$position,
         'htype' => 10,
         'speaker_id' => 0,
         'major' => 201,
@@ -49,11 +50,12 @@ function states_spec_item(string $body, int $position, array $row = []): Hansard
 /**
  * A person with a role.
  */
-function states_spec_person(string $role): User {
+function states_spec_person(string $role): User
+{
     return User::create([
         'firstname' => 'Ada',
         'lastname' => 'Statesspec',
-        'email' => strtolower($role) . '.statesspec@example.test',
+        'email' => strtolower($role).'.statesspec@example.test',
         'status' => $role,
         'password' => 'a-hash',
     ]);
@@ -62,9 +64,11 @@ function states_spec_person(string $role): User {
 /**
  * An ordinary user a Superuser has turned State parliaments on for.
  */
-function states_spec_enabled_person(): User {
+function states_spec_enabled_person(): User
+{
     $person = states_spec_person('User');
     UserFeatures::setOverride($person, UserFeatures::STATE_PARLIAMENTS, true);
+
     return $person;
 }
 
@@ -80,7 +84,7 @@ beforeEach(function () {
         'constituency' => 'Testville',
         'entered_house' => '2023-03-25',
         'left_house' => '9999-12-31',
-'left_reason' => 'still_in_office',
+        'left_reason' => 'still_in_office',
         'person_id' => 3004000,
     ]);
     $bills = states_spec_item('Bills', 1);
@@ -208,7 +212,7 @@ describe('GET /states', function () {
                 'gid' => 'uk.org.publicwhip/walc/1874-08-06.1.1',
             ]);
             expect(($this->page)())->toContain('href="http://localhost/states/wa/council"')
-              ->not->toContain('href="http://localhost/states/wa/assembly"');
+                ->not->toContain('href="http://localhost/states/wa/assembly"');
             expect(MemberPageStubs::get('/states/wa/council/1874-08-06')->getStatusCode())->toBe(200);
         });
 
@@ -222,7 +226,7 @@ describe('GET /states', function () {
 
         it('links both Tasmanian member lists without offering debates', function () {
             expect(($this->page)())->toContain('Members available', '/states/tas/assembly/members', '/states/tas/council/members')
-              ->not->toContain('/states/tas/assembly"');
+                ->not->toContain('/states/tas/assembly"');
         });
 
         it('says why Tasmania is blocked', function () {
@@ -433,7 +437,7 @@ describe('GET /states/nsw/debates', function () {
     describe('for someone it was turned on for, by week', function () {
         beforeEach(function () {
             MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
-            $this->page = fn (string $query = '?week=' . STATES_SPEC_DAY): string => MemberPageStubs::get('/states/nsw/debates' . $query)->getContent();
+            $this->page = fn (string $query = '?week='.STATES_SPEC_DAY): string => MemberPageStubs::get('/states/nsw/debates'.$query)->getContent();
         });
 
         it('names the parliament', function () {
@@ -453,11 +457,11 @@ describe('GET /states/nsw/debates', function () {
         });
 
         it('links a proceeding to its day', function () {
-            expect(($this->page)())->toContain('href="/states/nsw/assembly/' . STATES_SPEC_DAY . '#proceeding-');
+            expect(($this->page)())->toContain('href="/states/nsw/assembly/'.STATES_SPEC_DAY.'#proceeding-');
         });
 
         it('says when only the other house sat', function () {
-            expect(($this->page)('?house=council&week=' . STATES_SPEC_DAY))->toContain('Council did not sit');
+            expect(($this->page)('?house=council&week='.STATES_SPEC_DAY))->toContain('Council did not sit');
         });
 
         it('answers 404 for no such house', function () {
@@ -558,8 +562,8 @@ describe('GET /states/nsw/{chamber}/members', function () {
 
         it('leaves out members of the other chamber', function () {
             expect(MemberPageStubs::get('/states/nsw/council/members')->getContent())
-              ->not->toContain('Sam Sample')
-              ->toContain('There are no members to show.');
+                ->not->toContain('Sam Sample')
+                ->toContain('There are no members to show.');
         });
 
         it('leaves out members who have left', function () {
@@ -572,7 +576,7 @@ describe('GET /states/nsw/{chamber}/members', function () {
                 'constituency' => 'Otherton',
                 'entered_house' => '2023-03-25',
                 'left_house' => '9999-12-31',
-'left_reason' => 'still_in_office',
+                'left_reason' => 'still_in_office',
                 'person_id' => 3004001,
             ]);
             Member::where('member_id', 3040001)->update(['left_house' => '2024-01-01']);
@@ -586,18 +590,18 @@ describe('GET /states/nsw/{chamber}/members', function () {
 describe('GET /states/nsw/{chamber}/{date}', function () {
     describe('for a visitor who is signed out', function () {
         it('answers 404', function () {
-            expect(MemberPageStubs::get('/states/nsw/assembly/' . STATES_SPEC_DAY)->getStatusCode())->toBe(404);
+            expect(MemberPageStubs::get('/states/nsw/assembly/'.STATES_SPEC_DAY)->getStatusCode())->toBe(404);
         });
     });
 
     describe('for someone it was turned on for, reading the contents of a day', function () {
         beforeEach(function () {
             MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
-            $this->page = fn (string $address = '/states/nsw/assembly/' . STATES_SPEC_DAY): string => MemberPageStubs::get($address)->getContent();
+            $this->page = fn (string $address = '/states/nsw/assembly/'.STATES_SPEC_DAY): string => MemberPageStubs::get($address)->getContent();
         });
 
         it('answers 200', function () {
-            expect(MemberPageStubs::get('/states/nsw/assembly/' . STATES_SPEC_DAY)->getStatusCode())->toBe(200);
+            expect(MemberPageStubs::get('/states/nsw/assembly/'.STATES_SPEC_DAY)->getStatusCode())->toBe(200);
         });
 
         it('shows the house, state and date', function () {
@@ -644,13 +648,13 @@ describe('GET /states/nsw/{chamber}/{date}', function () {
 
         describe('with the other chamber', function () {
             it('answers 404 with nothing loaded', function () {
-                expect(MemberPageStubs::get('/states/nsw/council/' . STATES_SPEC_DAY)->getStatusCode())->toBe(404);
+                expect(MemberPageStubs::get('/states/nsw/council/'.STATES_SPEC_DAY)->getStatusCode())->toBe(404);
             });
         });
 
         describe('with a chamber that does not exist', function () {
             it('answers 404', function () {
-                expect(MemberPageStubs::get('/states/nsw/senate/' . STATES_SPEC_DAY)->getStatusCode())->toBe(404);
+                expect(MemberPageStubs::get('/states/nsw/senate/'.STATES_SPEC_DAY)->getStatusCode())->toBe(404);
             });
         });
     });
@@ -659,18 +663,18 @@ describe('GET /states/nsw/{chamber}/{date}', function () {
 describe('GET /states/nsw/{chamber}/{date}/{topic}', function () {
     describe('for a visitor who is signed out', function () {
         it('answers 404', function () {
-            expect(MemberPageStubs::get('/states/nsw/assembly/' . STATES_SPEC_DAY . '/1')->getStatusCode())->toBe(404);
+            expect(MemberPageStubs::get('/states/nsw/assembly/'.STATES_SPEC_DAY.'/1')->getStatusCode())->toBe(404);
         });
     });
 
     describe('for someone it was turned on for, reading a topic', function () {
         beforeEach(function () {
             MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
-            $this->page = fn (string $address = '/states/nsw/assembly/' . STATES_SPEC_DAY . '/1'): string => MemberPageStubs::get($address)->getContent();
+            $this->page = fn (string $address = '/states/nsw/assembly/'.STATES_SPEC_DAY.'/1'): string => MemberPageStubs::get($address)->getContent();
         });
 
         it('answers 200', function () {
-            expect(MemberPageStubs::get('/states/nsw/assembly/' . STATES_SPEC_DAY . '/1')->getStatusCode())->toBe(200);
+            expect(MemberPageStubs::get('/states/nsw/assembly/'.STATES_SPEC_DAY.'/1')->getStatusCode())->toBe(200);
         });
 
         it('shows house, state and topic', function () {
@@ -721,7 +725,7 @@ describe('GET /states/nsw/{chamber}/{date}/{topic}', function () {
             beforeEach(function () {
                 $other = fn (int $topic, string $title, int $position) => Hansard::create([
                     'epobject_id' => Epobject::create(['title' => '', 'body' => $title, 'type' => 1])->epobject_id,
-                    'gid' => 'uk.org.publicwhip/nswla/' . STATES_SPEC_DAY . '.' . $topic . '.1',
+                    'gid' => 'uk.org.publicwhip/nswla/'.STATES_SPEC_DAY.'.'.$topic.'.1',
                     'htype' => 11,
                     'speaker_id' => 0,
                     'major' => 201,
@@ -748,13 +752,13 @@ describe('GET /states/nsw/{chamber}/{date}/{topic}', function () {
 
         describe('with a topic nothing is loaded for', function () {
             it('answers 404', function () {
-                expect(MemberPageStubs::get('/states/nsw/assembly/' . STATES_SPEC_DAY . '/9')->getStatusCode())->toBe(404);
+                expect(MemberPageStubs::get('/states/nsw/assembly/'.STATES_SPEC_DAY.'/9')->getStatusCode())->toBe(404);
             });
         });
 
         describe('with the other chamber', function () {
             it('answers 404 with nothing loaded', function () {
-                expect(MemberPageStubs::get('/states/nsw/council/' . STATES_SPEC_DAY . '/1')->getStatusCode())->toBe(404);
+                expect(MemberPageStubs::get('/states/nsw/council/'.STATES_SPEC_DAY.'/1')->getStatusCode())->toBe(404);
             });
         });
     });
@@ -787,7 +791,7 @@ describe('GET /states/nsw/members/{nswId} for someone who was also a federal mem
 
 describe('GET /states/nsw/members/{nswId} for someone with a photo from the Australian Parliament', function () {
     beforeEach(function () {
-        $this->photo = FILEIMAGEPATH . 'mps/97406.jpg';
+        $this->photo = FILEIMAGEPATH.'mps/97406.jpg';
         file_put_contents($this->photo, 'not a real photo');
         Member::create(['member_id' => 97406, 'house' => 1, 'first_name' => 'Pia', 'last_name' => 'Pictured', 'constituency' => 'Photoville', 'entered_house' => '2007-11-24', 'left_house' => '2013-09-07', 'person_id' => 97406]);
         Member::create(['member_id' => 3040061, 'house' => 3, 'first_name' => 'Pia', 'last_name' => 'Pictured', 'constituency' => 'Picturetown', 'entered_house' => '2019-03-23', 'left_house' => '9999-12-31', 'left_reason' => 'still_in_office', 'person_id' => 97406]);
@@ -819,7 +823,7 @@ describe('GET /states/nsw/assembly/members with a member whose end is unknown', 
 
 describe('GET /states/nsw/assembly/members with a photo for a member', function () {
     beforeEach(function () {
-        $this->photo = FILEIMAGEPATH . 'mps/3004000.jpg';
+        $this->photo = FILEIMAGEPATH.'mps/3004000.jpg';
         file_put_contents($this->photo, 'not a real photo');
         MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
         $this->page = fn (): string => MemberPageStubs::get('/states/nsw/assembly/members')->getContent();
@@ -840,7 +844,7 @@ describe('GET /states/nsw/assembly/members with a photo for a member', function 
 
 describe('GET /states/nsw/assembly/{date}/{n} with a photo for the speaker', function () {
     beforeEach(function () {
-        $this->photo = FILEIMAGEPATH . 'mps/3004000.jpg';
+        $this->photo = FILEIMAGEPATH.'mps/3004000.jpg';
         file_put_contents($this->photo, 'not a real photo');
         MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
     });
@@ -961,17 +965,17 @@ describe('Tasmania with members only', function () {
 
     it('links members without offering chamber debates', function () {
         expect(MemberPageStubs::get('/states/tas/assembly/members')->getContent())
-          ->toContain('href="/states/tas/members/900"')
-          ->not->toContain('/states/tas/assembly"');
+            ->toContain('href="/states/tas/members/900"')
+            ->not->toContain('/states/tas/assembly"');
     });
 
     it('shows the member without debate links or a feed', function () {
         expect(MemberPageStubs::get('/states/tas/members/900')->getContent())
-          ->toContain('>Teresa Sample</h1>')
-          ->not->toContain('/states/tas/assembly"', '/states/tas/members/900/feed', 'Most recent appearances');
+            ->toContain('>Teresa Sample</h1>')
+            ->not->toContain('/states/tas/assembly"', '/states/tas/members/900/feed', 'Most recent appearances');
     });
 
     it('returns 404 for unavailable debate and feed pages', function (string $path) {
-        expect(MemberPageStubs::get('/states/tas/' . $path)->getStatusCode())->toBe(404);
+        expect(MemberPageStubs::get('/states/tas/'.$path)->getStatusCode())->toBe(404);
     })->with(['assembly', 'council', 'debates', 'members/900/feed']);
 });
