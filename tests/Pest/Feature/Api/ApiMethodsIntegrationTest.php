@@ -7,9 +7,9 @@
  * Specs marked skip describe behaviour the API should have and doesn't yet; the reason says what it does instead.
  */
 
-require_once __DIR__ . '/../../../PageRenderingIntegrationTestCase.php';
-require_once __DIR__ . '/../../Support/ApiServer.php';
-require_once __DIR__ . '/../../Support/ApiFixtures.php';
+require_once __DIR__.'/../../../PageRenderingIntegrationTestCase.php';
+require_once __DIR__.'/../../Support/ApiServer.php';
+require_once __DIR__.'/../../Support/ApiFixtures.php';
 
 use Illuminate\Support\Facades\File;
 use OpenAustralia\TWFY\Models\Indexbatch;
@@ -26,17 +26,19 @@ afterAll(fn () => ApiFixtures::remove());
 /**
  * The JSON a method answers with, decoded, called with the first fictional key.
  *
- * @param array<string, string> $query
- *   The other query variables.
+ * @param  array<string, string>  $query
+ *                                        The other query variables.
  */
-function api_methods_spec(string $method, array $query = []): mixed {
+function api_methods_spec(string $method, array $query = []): mixed
+{
     return json_decode(ApiServer::get("/api/$method", ['key' => ApiFixtures::KEY] + $query)['body'], true);
 }
 
 /**
  * The person ids in a list of members.
  */
-function api_methods_spec_people(mixed $members): array {
+function api_methods_spec_people(mixed $members): array
+{
     return is_array($members) ? array_map('intval', array_column($members, 'person_id')) : [];
 }
 
@@ -181,15 +183,15 @@ describe('getDebates', function () {
         });
 
         it('gives each debate its gid', function () {
-            expect($this->day[0]['entry']['gid'])->toBe(ApiFixtures::DATE . '.1.1');
+            expect($this->day[0]['entry']['gid'])->toBe(ApiFixtures::DATE.'.1.1');
         });
 
         it('lists the parts of a debate', function () {
-            expect($this->day[0]['subs'][0]['gid'])->toBe(ApiFixtures::DATE . '.2.1');
+            expect($this->day[0]['subs'][0]['gid'])->toBe(ApiFixtures::DATE.'.2.1');
         });
 
         it('links each part', function () {
-            expect($this->day[0]['subs'][0]['listurl'])->toBe('/debates/?id=' . ApiFixtures::DATE . '.2.1');
+            expect($this->day[0]['subs'][0]['listurl'])->toBe('/debates/?id='.ApiFixtures::DATE.'.2.1');
         });
 
         it('says a part is final', function () {
@@ -214,11 +216,11 @@ describe('getDebates', function () {
     });
 
     it('gives a speech\'s debate by gid', function () {
-        expect(api_methods_spec('getDebates', ['type' => 'representatives', 'gid' => ApiFixtures::DATE . '.3.1'])[0]['gid'])->toBe(ApiFixtures::DATE . '.1.1');
+        expect(api_methods_spec('getDebates', ['type' => 'representatives', 'gid' => ApiFixtures::DATE.'.3.1'])[0]['gid'])->toBe(ApiFixtures::DATE.'.1.1');
     });
 
     it('gives a debate by its own gid', function () {
-        expect(api_methods_spec('getDebates', ['type' => 'representatives', 'gid' => ApiFixtures::DATE . '.1.1']))->toBeArray();
+        expect(api_methods_spec('getDebates', ['type' => 'representatives', 'gid' => ApiFixtures::DATE.'.1.1']))->toBeArray();
     })->skip('Returns an empty body, labelled text/html.');
 
     it('gives a year\'s sitting days', function () {
@@ -233,15 +235,14 @@ describe('getDebates', function () {
 describe('getHansard', function () {
     describe('with an index', function () {
         beforeEach(function () {
-            if (!class_exists('XapianWritableDatabase')) {
+            if (! class_exists('XapianWritableDatabase')) {
                 $this->markTestSkipped('PHP has no Xapian extension here');
             }
             $this->batches = Indexbatch::pluck('indexbatch_id');
             ApiFixtures::laterSpeech();
             File::deleteDirectory(API_METHODS_SPEC_INDEX);
             $items = SearchIndexer::items()->whereIn('hansard.epobject_id', [ApiFixtures::SPEECH, ApiFixtures::LATER_SPEECH]);
-            SearchIndexer::open(API_METHODS_SPEC_INDEX)->index($items, function (): void {
-            });
+            SearchIndexer::open(API_METHODS_SPEC_INDEX)->index($items, function (): void {});
         });
 
         afterEach(function () {
@@ -256,15 +257,15 @@ describe('getHansard', function () {
 
             expect(array_column($found['rows'], 'gid'))->toBe([$gid]);
         })->with([
-            'first' => ['1', ApiFixtures::LATER_DATE . '.1.1'],
-            'second' => ['2', ApiFixtures::DATE . '.3.1'],
+            'first' => ['1', ApiFixtures::LATER_DATE.'.1.1'],
+            'second' => ['2', ApiFixtures::DATE.'.3.1'],
         ]);
 
         it('counts speeches by speaker', function () {
             expect(api_methods_spec('getHansard', ['search' => 'opened', 'order' => 'p']))->toBe([
                 ApiFixtures::REPRESENTATIVE => [
                     'house' => '1',
-                    'name' => ApiFixtures::REPRESENTATIVE_FIRST_NAME . ' Exampleton MP',
+                    'name' => ApiFixtures::REPRESENTATIVE_FIRST_NAME.' Exampleton MP',
                     'party' => 'Example Party',
                     'count' => 2,
                     'mindate' => '2026-03',

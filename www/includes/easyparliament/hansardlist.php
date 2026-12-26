@@ -4,8 +4,8 @@
  * @file
  */
 
-include_once __DIR__ . "/searchengine.php";
-include_once __DIR__ . "/searchlog.php";
+include_once __DIR__.'/searchengine.php';
+include_once __DIR__.'/searchlog.php';
 
 use OpenAustralia\TWFY\Models\Hansard;
 
@@ -48,23 +48,27 @@ use OpenAustralia\TWFY\Models\Hansard;
  * and used in the LIMIT of the _get_hansard_data() function.
  * The template could then display links to next/prev pages in the sequence.
  */
-class HANSARDLIST {
-
+class HANSARDLIST
+{
     public const DEFAULT_SEARCH_PAGE_SIZE = 20;
+
     public const MAX_SEARCH_PAGE_SIZE = 1000;
+
     // Xapian stores the offset as an unsigned 32-bit document count.
     public const MAX_SEARCH_OFFSET = 0xFFFFFFFF;
 
     protected $listpage;
+
     protected $commentspage;
+
     protected $url;
+
     protected $bill_title;
 
     // We add 'wrans' or 'debate' onto the end of this in the appropriate classes'
     // constructors.
     // If you change this, change it in COMMENTSLIST->_fix_gid() too!
     public $gidprefix = 'uk.org.publicwhip/';
-
 
     // This will be used to cache information about speakers on this page.
     /**
@@ -87,7 +91,6 @@ class HANSARDLIST {
     // So we don't have to continually fetch the same data in get_hansard_data().
     public $epobjectid_to_gid = [];
 
-
     // This is so we can tell what type of thing we're displaying from outside
     // the object. eg, so we know if we should be able to post comments to the
     // item. It will have a value set if we are displaying by 'gid' (not 'date').
@@ -96,20 +99,18 @@ class HANSARDLIST {
      */
     public $htype;
 
-
     /**
      * Reset to the relevant major ID in DEBATELIST or WRANSLIST.
      */
     public $major;
-
 
     // When we view a particular item, we set these to the epobject_id and gid.
     /**
      * Of the item so we can attach things to it from outside.
      */
     public $epobject_id;
-    public $gid;
 
+    public $gid;
 
     // This will be set if $this->most_recent_day() is called. Just so we.
     /**
@@ -117,17 +118,10 @@ class HANSARDLIST {
      */
     public $most_recent_day;
 
-    /**
-     *
-     */
-    public function __construct() {
+    public function __construct() {}
 
-    }
-
-    /**
-     *
-     */
-    public function display($view, $args = [], $format = 'html') {
+    public function display($view, $args = [], $format = 'html')
+    {
         // $view is what we're viewing by:
         // 'gid' is the gid of a hansard object,
         // 'date' is all items on a date,
@@ -153,7 +147,7 @@ class HANSARDLIST {
         if (in_array($view, $validviews)) {
 
             // What function do we call for this view?
-            $function = '_get_data_by_' . $view;
+            $function = '_get_data_by_'.$view;
             // Get all the data that's to be rendered.
             $data = $this->$function($args);
             if (isset($data['info']['redirected_gid'])) {
@@ -163,6 +157,7 @@ class HANSARDLIST {
         } else {
             // Don't have a valid $view.
             $PAGE->error_message("You haven't specified a view type.");
+
             return false;
         }
 
@@ -185,10 +180,8 @@ class HANSARDLIST {
         return $return;
     }
 
-    /**
-     *
-     */
-    public function render($view, $data, $format = 'html', $mobile = 0) {
+    public function render($view, $data, $format = 'html', $mobile = 0)
+    {
         // Once we have the data that's to be rendered,
         // include the template.
 
@@ -197,8 +190,8 @@ class HANSARDLIST {
             return $data;
         }
 
-        $standard_template = __DIR__ . "/../easyparliament/templates/$format/hansard_$view.php";
-        $mobile_template = __DIR__ . "/../easyparliament/templates/$format/hansard_{$view}_mobile.php";
+        $standard_template = __DIR__."/../easyparliament/templates/$format/hansard_$view.php";
+        $mobile_template = __DIR__."/../easyparliament/templates/$format/hansard_{$view}_mobile.php";
 
         // Not every possible view here has a mobile version. So, only use the mobile version template if it exists.
         if ($mobile && file_exists($mobile_template)) {
@@ -206,6 +199,7 @@ class HANSARDLIST {
         } else {
             include $standard_template;
         }
+
         return true;
 
     }
@@ -213,7 +207,8 @@ class HANSARDLIST {
     /**
      * A hansard.proof value as the API returns it: true for a proof (draft), false for final, null for unknown.
      */
-    public static function proof_from_db(string|int|bool|null $value): ?bool {
+    public static function proof_from_db(string|int|bool|null $value): ?bool
+    {
         return $value === null || $value === '' ? null : (bool) (int) $value;
     }
 
@@ -226,7 +221,8 @@ class HANSARDLIST {
      * A hansard column value as the API returns it. Eloquent returns the integer columns as PHP integers, but parlDBQuery()
      * returned every value as a string, so cast them back to keep the API output the same. Null stays null.
      */
-    public static function api_value(string $column, mixed $value): mixed {
+    public static function api_value(string $column, mixed $value): mixed
+    {
         return $value !== null && in_array($column, self::API_STRING_COLUMNS, true) ? (string) $value : $value;
     }
 
@@ -234,29 +230,26 @@ class HANSARDLIST {
      * Whether any of this house's Hansard on a date is known to be a proof (draft), not yet final.
      * False also covers unknown (null), so only a known proof shows the notice.
      */
-    public function day_is_proof(string $date): bool {
+    public function day_is_proof(string $date): bool
+    {
         return Hansard::where('hdate', $date)
-          ->where('major', $this->major)
-          ->where('proof', true)
-          ->exists();
+            ->where('major', $this->major)
+            ->where('proof', true)
+            ->exists();
     }
 
-    /**
-     *
-     */
-    public function total_items() {
+    public function total_items()
+    {
         // Returns number of items in debates or wrans, depending on which class this is,
         // DEBATELIST or WRANSLIST.
 
-        $q = parlDBQuery("SELECT COUNT(*) AS count FROM hansard WHERE major=?", $this->major);
+        $q = parlDBQuery('SELECT COUNT(*) AS count FROM hansard WHERE major=?', $this->major);
 
         return $q->field(0, 'count');
     }
 
-    /**
-     *
-     */
-    public function most_recent_day() {
+    public function most_recent_day()
+    {
         /*
         Very simple. Returns an array of stuff about the most recent data
         for this major:
@@ -277,10 +270,10 @@ class HANSARDLIST {
         // What we return.
         $data = [];
 
-        $q = parlDBQuery("SELECT MAX(hdate) AS hdate
+        $q = parlDBQuery('SELECT MAX(hdate) AS hdate
 						FROM 	hansard
 						WHERE	major = ?
-						", $this->major);
+						', $this->major);
         if ($q->rows() > 0) {
 
             $hdate = $q->field(0, 'hdate');
@@ -295,7 +288,7 @@ class HANSARDLIST {
                 $data = [
                     'hdate' => $hdate,
                     'timestamp' => $timestamp,
-                    'listurl' => $URL->generate()
+                    'listurl' => $URL->generate(),
                 ];
 
                 // This is just because it's an expensive query
@@ -308,31 +301,23 @@ class HANSARDLIST {
         return $data;
     }
 
-    /**
-     *
-     */
-    public function htype() {
+    public function htype()
+    {
         return $this->htype;
     }
 
-    /**
-     *
-     */
-    public function epobject_id() {
+    public function epobject_id()
+    {
         return $this->epobject_id;
     }
 
-    /**
-     *
-     */
-    public function gid() {
+    public function gid()
+    {
         return $this->gid;
     }
 
-    /**
-     *
-     */
-    public function _get_section($itemdata) {
+    public function _get_section($itemdata)
+    {
         // Pass it an array of data about an item and it will return an
         // array of data about the item's section heading.
 
@@ -350,11 +335,11 @@ class HANSARDLIST {
             // For getting hansard data.
             $input = [
                 'amount' => [
-                    'body' => true
+                    'body' => true,
                 ],
                 'where' => [
-                    'hansard.epobject_id=' => $itemdata['section_id']
-                ]
+                    'hansard.epobject_id=' => $itemdata['section_id'],
+                ],
             ];
 
             $sectiondata = $this->_get_hansard_data($input);
@@ -373,10 +358,8 @@ class HANSARDLIST {
         return $sectiondata;
     }
 
-    /**
-     *
-     */
-    public function _get_subsection($itemdata) {
+    public function _get_subsection($itemdata)
+    {
         // Pass it an array of data about an item and it will return an
         // array of data about the item's subsection heading.
 
@@ -392,11 +375,11 @@ class HANSARDLIST {
             // For getting hansard data.
             $input = [
                 'amount' => [
-                    'body' => true
+                    'body' => true,
                 ],
                 'where' => [
-                    'hansard.epobject_id=' => $itemdata['subsection_id']
-                ]
+                    'hansard.epobject_id=' => $itemdata['subsection_id'],
+                ],
             ];
 
             $subsectiondata = $this->_get_hansard_data($input);
@@ -414,16 +397,14 @@ class HANSARDLIST {
         return $subsectiondata;
     }
 
-    /**
-     *
-     */
-    public function _get_nextprev_items($itemdata) {
+    public function _get_nextprev_items($itemdata)
+    {
         global $hansardmajors;
 
         // Pass it an array of item info, of a section/subsection, and this will return
         // data for the next/prev items.
 
-        twfy_debug(get_class($this), "getting next/prev items");
+        twfy_debug(get_class($this), 'getting next/prev items');
 
         // What we return.
         $nextprevdata = [];
@@ -436,12 +417,12 @@ class HANSARDLIST {
             if ($hansardmajors[$itemdata['major']]['type'] == 'other') {
                 $where = 'htype = 11';
             } else {
-                $where = "(htype = 10 OR htype = 11)";
+                $where = '(htype = 10 OR htype = 11)';
             }
         } else {
             // Anything else in debates - get the next element that isn't
             // a subsection or section, and is within THIS subsection.
-            $where = "subsection_id = '" . $itemdata['subsection_id'] . "' AND (htype != 10 AND htype != 11)";
+            $where = "subsection_id = '".$itemdata['subsection_id']."' AND (htype != 10 AND htype != 11)";
         }
 
         // Find if there are next/previous debate items of our
@@ -491,11 +472,11 @@ class HANSARDLIST {
             $input = [
                 'amount' => [
                     'body' => true,
-                    'speaker' => true
+                    'speaker' => true,
                 ],
                 'where' => $wherearr,
                 'order' => 'hpos DESC',
-                'limit' => 1
+                'limit' => 1,
             ];
 
             $prevdata = $this->_get_hansard_data($input);
@@ -507,20 +488,20 @@ class HANSARDLIST {
                     $nextprevdata['prev'] = [
                         'body' => "Previous $thing",
                         'url' => $prevdata[0]['listurl'],
-                        'title' => $prevdata[0]['body']
+                        'title' => $prevdata[0]['body'],
                     ];
                 } else {
                     // Linking to the prev speaker.
 
                     if (isset($prevdata[0]['speaker']) && count($prevdata[0]['speaker']) > 0) {
-                        $title = $prevdata[0]['speaker']['first_name'] . ' ' . $prevdata[0]['speaker']['last_name'];
+                        $title = $prevdata[0]['speaker']['first_name'].' '.$prevdata[0]['speaker']['last_name'];
                     } else {
                         $title = '';
                     }
                     $nextprevdata['prev'] = [
                         'body' => 'Previous speaker',
                         'url' => $prevdata[0]['commentsurl'],
-                        'title' => $title
+                        'title' => $title,
                     ];
                 }
             }
@@ -535,11 +516,11 @@ class HANSARDLIST {
             $input = [
                 'amount' => [
                     'body' => true,
-                    'speaker' => true
+                    'speaker' => true,
                 ],
                 'where' => $wherearr,
                 'order' => 'hpos ASC',
-                'limit' => 1
+                'limit' => 1,
             ];
             $nextdata = $this->_get_hansard_data($input);
 
@@ -550,20 +531,20 @@ class HANSARDLIST {
                     $nextprevdata['next'] = [
                         'body' => "Next $thing",
                         'url' => $nextdata[0]['listurl'],
-                        'title' => $nextdata[0]['body']
+                        'title' => $nextdata[0]['body'],
                     ];
                 } else {
                     // Linking to the next speaker.
 
                     if (isset($nextdata[0]['speaker']) && count($nextdata[0]['speaker']) > 0) {
-                        $title = $nextdata[0]['speaker']['first_name'] . ' ' . $nextdata[0]['speaker']['last_name'];
+                        $title = $nextdata[0]['speaker']['first_name'].' '.$nextdata[0]['speaker']['last_name'];
                     } else {
                         $title = '';
                     }
                     $nextprevdata['next'] = [
                         'body' => 'Next speaker',
                         'url' => $nextdata[0]['commentsurl'],
-                        'title' => $title
+                        'title' => $title,
                     ];
                 }
             }
@@ -576,7 +557,7 @@ class HANSARDLIST {
             $nextprevdata['up'] = [
                 'body' => htmlspecialchars($this->bill_title),
                 'title' => '',
-                'url' => $URL->generate() . $this->url,
+                'url' => $URL->generate().$this->url,
             ];
         } elseif ($itemdata['htype'] == '10' || $itemdata['htype'] == '11') {
             // Create URL for this (sub)section's date.
@@ -584,9 +565,9 @@ class HANSARDLIST {
             $URL->remove(['id']);
             $things = $hansardmajors[$itemdata['major']]['title'];
             $nextprevdata['up'] = [
-                'body' => "All $things on " . format_date($itemdata['hdate'], SHORTDATEFORMAT),
+                'body' => "All $things on ".format_date($itemdata['hdate'], SHORTDATEFORMAT),
                 'title' => '',
-                'url' => $URL->generate()
+                'url' => $URL->generate(),
             ];
         } else {
             // We'll be setting $nextprevdata['up'] within $this->get_data_by_gid()
@@ -597,40 +578,38 @@ class HANSARDLIST {
         return $nextprevdata;
     }
 
-    /**
-     *
-     */
-    public function _get_nextprev_dates($date) {
+    public function _get_nextprev_dates($date)
+    {
         global $hansardmajors;
         // Pass it a yyyy-mm-dd date and it'll return an array
         // containing the next/prev dates that contain items from
         // $this->major of hansard object.
 
-        twfy_debug(get_class($this), "getting next/prev dates");
+        twfy_debug(get_class($this), 'getting next/prev dates');
 
         // What we return.
         $nextprevdata = [];
 
         $URL = new URL($this->listpage);
 
-        $looper = ["next", "prev"];
+        $looper = ['next', 'prev'];
 
         foreach ($looper as $n => $nextorprev) {
 
             $URL->reset();
 
             if ($nextorprev == 'next') {
-                $q = parlDBQuery("SELECT MIN(hdate) AS hdate
+                $q = parlDBQuery('SELECT MIN(hdate) AS hdate
 							FROM 	hansard
 							WHERE 	major = ?
 							AND		hdate > ?
-							", $this->major, $date);
+							', $this->major, $date);
             } else {
-                $q = parlDBQuery("SELECT MAX(hdate) AS hdate
+                $q = parlDBQuery('SELECT MAX(hdate) AS hdate
 							FROM 	hansard
 							WHERE 	major = ?
 							AND		hdate < ?
-							", $this->major, $date);
+							', $this->major, $date);
             }
 
             // The '!= NULL' bit is needed otherwise I was getting errors
@@ -651,7 +630,7 @@ class HANSARDLIST {
                     'hdate' => $q->field(0, 'hdate'),
                     'url' => $URL->generate(),
                     'body' => $body,
-                    'title' => $title
+                    'title' => $title,
                 ];
             }
         }
@@ -664,17 +643,15 @@ class HANSARDLIST {
         $nextprevdata['up'] = [
             'body' => "All of $year's $thing",
             'title' => '',
-            'url' => $URL->generate()
+            'url' => $URL->generate(),
         ];
 
         return $nextprevdata;
 
     }
 
-    /**
-     *
-     */
-    public function _validate_date($args) {
+    public function _validate_date($args)
+    {
         // Used when we're viewing things by (_get_data_by_date() functions).
         // If $args['date'] is a valid yyyy-mm-dd date, it is returned.
         // Else false is returned.
@@ -684,18 +661,21 @@ class HANSARDLIST {
             $date = $args['date'];
         } else {
             $PAGE->error_message("Sorry, we don't have a date.");
+
             return false;
         }
 
-        if (!preg_match("/^(\d\d\d\d)-(\d{1,2})-(\d{1,2})$/", $date, $matches)) {
-            $PAGE->error_message("Sorry, '" . htmlentities($date) . "' isn't of the right format (YYYY-MM-DD).");
+        if (! preg_match("/^(\d\d\d\d)-(\d{1,2})-(\d{1,2})$/", $date, $matches)) {
+            $PAGE->error_message("Sorry, '".htmlentities($date)."' isn't of the right format (YYYY-MM-DD).");
+
             return false;
         }
 
         [$string, $year, $month, $day] = $matches;
 
-        if (!checkdate($month, $day, $year)) {
-            $PAGE->error_message("Sorry, '" . htmlentities($date) . "' isn't a valid date.");
+        if (! checkdate($month, $day, $year)) {
+            $PAGE->error_message("Sorry, '".htmlentities($date)."' isn't a valid date.");
+
             return false;
         }
 
@@ -707,14 +687,13 @@ class HANSARDLIST {
         return $date;
     }
 
-    /**
-     *
-     */
-    public function _get_item($args) {
+    public function _get_item($args)
+    {
         global $PAGE;
 
-        if (!isset($args['gid']) && $args['gid'] == '') {
+        if (! isset($args['gid']) && $args['gid'] == '') {
             $PAGE->error_message("Sorry, we don't have an item gid.");
+
             return false;
         }
 
@@ -727,19 +706,19 @@ class HANSARDLIST {
             'where' => [
                 // Need to add the 'uk.org.publicwhip/debate/' or whatever on before
                 // looking in the DB.
-                'gid=' => $this->gidprefix . $args['gid']
-            ]
+                'gid=' => $this->gidprefix.$args['gid'],
+            ],
         ];
 
-        twfy_debug(get_class($this), "looking for redirected gid");
-        $gid = $this->gidprefix . $args['gid'];
-        $q = parlDBQuery("SELECT gid_to FROM gidredirect WHERE gid_from = ?", $gid);
+        twfy_debug(get_class($this), 'looking for redirected gid');
+        $gid = $this->gidprefix.$args['gid'];
+        $q = parlDBQuery('SELECT gid_to FROM gidredirect WHERE gid_from = ?', $gid);
         if ($q->rows() == 0) {
             $itemdata = $this->_get_hansard_data($input);
         } else {
             do {
                 $gid = $q->field(0, 'gid_to');
-                $q = parlDBQuery("SELECT gid_to FROM gidredirect WHERE gid_from = ?", $gid);
+                $q = parlDBQuery('SELECT gid_to FROM gidredirect WHERE gid_from = ?', $gid);
             } while ($q->rows() > 0);
             $redirected_gid = $gid;
             twfy_debug(get_class($this), "found redirected gid $redirected_gid");
@@ -827,7 +806,8 @@ class HANSARDLIST {
                 return $itemdata;
             }
 
-            $PAGE->error_message("Sorry, there is no Hansard object with a gid of '" . htmlentities($args['gid']) . "'.");
+            $PAGE->error_message("Sorry, there is no Hansard object with a gid of '".htmlentities($args['gid'])."'.");
+
             return false;
         }
 
@@ -835,39 +815,37 @@ class HANSARDLIST {
 
     }
 
-    /**
-     *
-     */
-    public function check_gid_change($gid, $from, $to) {
+    public function check_gid_change($gid, $from, $to)
+    {
         $input = [
             'amount' => [
                 'body' => true,
                 'speaker' => true,
-            ]
+            ],
         ];
         if (strstr($gid, $from)) {
             $check_gid = str_replace($from, $to, $gid);
-            $input['where'] = ['gid=' => $this->gidprefix . $check_gid];
+            $input['where'] = ['gid=' => $this->gidprefix.$check_gid];
             $itemdata = $this->_get_hansard_data($input);
             if (count($itemdata) > 0) {
                 $itemdata[0]['redirected_gid'] = $check_gid;
                 $itemdata = $itemdata[0];
+
                 return $itemdata;
             }
         }
+
         return null;
     }
 
-    /**
-     *
-     */
-    public function _get_data_by_date($args) {
+    public function _get_data_by_date($args)
+    {
         // For displaying the section and subsection headings as
         // links for an entire day of debates/wrans.
 
         global $DATA, $this_page;
 
-        twfy_debug(get_class($this), "getting data by date");
+        twfy_debug(get_class($this), 'getting data by date');
 
         // Where we'll put all the data we want to render.
         $data = [];
@@ -886,14 +864,14 @@ class HANSARDLIST {
             $input = [
                 'amount' => [
                     'body' => true,
-                    'excerpt' => true
+                    'excerpt' => true,
                 ],
                 'where' => [
                     'hdate=' => "$date",
                     'htype=' => '10',
-                    'major=' => $this->major
+                    'major=' => $this->major,
                 ],
-                'order' => 'hpos'
+                'order' => 'hpos',
             ];
 
             $sections = $this->_get_hansard_data($input);
@@ -913,14 +891,14 @@ class HANSARDLIST {
                     $input = [
                         'amount' => [
                             'body' => true,
-                            'excerpt' => true
+                            'excerpt' => true,
                         ],
                         'where' => [
                             'section_id=' => $sections[$n]['epobject_id'],
                             'htype=' => '11',
-                            'major=' => $this->major
+                            'major=' => $this->major,
                         ],
-                        'order' => 'hpos'
+                        'order' => 'hpos',
                     ];
 
                     $rows = $this->_get_hansard_data($input);
@@ -942,10 +920,8 @@ class HANSARDLIST {
         return $data;
     }
 
-    /**
-     *
-     */
-    public function _get_data_by_recent($args) {
+    public function _get_data_by_recent($args)
+    {
 
         if (isset($args['days']) && is_numeric($args['days'])) {
             $limit = 'LIMIT ?';
@@ -990,22 +966,24 @@ class HANSARDLIST {
     /**
      * XXX: Abolish this entirely?
      */
-    public function _get_data_by_person($args) {
+    public function _get_data_by_person($args)
+    {
         global $PAGE, $hansardmajors;
         $items_to_list = $args['max'] ?? 20;
 
         // Where we'll put all the data we want to render.
         $data = [];
 
-        if (!isset($args['member_ids']) || !is_string($args['member_ids'])) {
-            $PAGE->error_message("Sorry, we need a valid string of member IDs.");
+        if (! isset($args['member_ids']) || ! is_string($args['member_ids'])) {
+            $PAGE->error_message('Sorry, we need a valid string of member IDs.');
+
             return $data;
         }
 
-        $where = 'hansard.speaker_id in (' . $args['member_ids'] . ')';
+        $where = 'hansard.speaker_id in ('.$args['member_ids'].')';
 
         if (isset($this->major)) {
-            $majorwhere = "AND hansard.major = '" . $this->major . "' ";
+            $majorwhere = "AND hansard.major = '".$this->major."' ";
         } else {
             // We're getting results for all debates/wrans/etc.
             $majorwhere = '';
@@ -1061,30 +1039,27 @@ class HANSARDLIST {
             for ($n = 0; $n < count($speeches); $n++) {
                 $thing = $hansardmajors[$speeches[$n]['major']]['title'];
                 // Add the parent's body on...
-                $speeches[$n]['parent']['body'] = $speeches[$n]['body_section'] . ' | ' . $thing;
+                $speeches[$n]['parent']['body'] = $speeches[$n]['body_section'].' | '.$thing;
                 if ($speeches[$n]['subsection_id'] != $speeches[$n]['section_id']) {
-                    $speeches[$n]['parent']['body'] = $speeches[$n]['body_subsection'] .
-                        ' | ' . $speeches[$n]['parent']['body'];
+                    $speeches[$n]['parent']['body'] = $speeches[$n]['body_subsection'].
+                        ' | '.$speeches[$n]['parent']['body'];
                 }
             }
             $data['rows'] = $speeches;
         } else {
             $data['rows'] = [];
         }
+
         return $data;
     }
 
-    /**
-     *
-     */
-    public function _get_data_by_search_min($args) {
+    public function _get_data_by_search_min($args)
+    {
         return $this->_get_data_by_search($args);
     }
 
-    /**
-     *
-     */
-    public function _get_data_by_search($args) {
+    public function _get_data_by_search($args)
+    {
 
         // Creates a fairly standard $data structure for the search function.
         // Will probably be rendered by the hansard_search.php template.
@@ -1099,7 +1074,8 @@ class HANSARDLIST {
             // eg, by doing filter_user_input($s, 'strict');
             $searchstring = $args['s'];
         } else {
-            $PAGE->error_message("No search string");
+            $PAGE->error_message('No search string');
+
             return false;
         }
 
@@ -1118,7 +1094,7 @@ class HANSARDLIST {
 
         // What page are we on?
         $page = $args['p'] ?? 1;
-        if (!is_scalar($page) || !ctype_digit((string) $page) || $page < 1 || ($page - 1) * $results_per_page > self::MAX_SEARCH_OFFSET) {
+        if (! is_scalar($page) || ! ctype_digit((string) $page) || $page < 1 || ($page - 1) * $results_per_page > self::MAX_SEARCH_OFFSET) {
             $page = 1;
         }
         $data['info']['page'] = $page;
@@ -1137,19 +1113,20 @@ class HANSARDLIST {
         $data['info']['total_results'] = $count;
         // Log this query so we can improve them - if it wasn't a "popular
         // query" link.
-        if (!isset($args['pop']) or $args['pop'] != 1) {
+        if (! isset($args['pop']) or $args['pop'] != 1) {
             global $SEARCHLOG;
             $SEARCHLOG->add(
                 [
                     'query' => $searchstring,
                     'page' => $page,
-                    'hits' => $count
+                    'hits' => $count,
                 ]
             );
         }
         // No results.
         if ($count <= 0) {
             $data['rows'] = [];
+
             return $data;
         }
 
@@ -1179,6 +1156,7 @@ class HANSARDLIST {
         if (count($gids) <= 0) {
             // No results.
             $data['rows'] = [];
+
             return $data;
         }
         // If ($sort_order=='created') { print_r($gids); }.
@@ -1206,10 +1184,10 @@ class HANSARDLIST {
 
             // Get the data for the gid from the database.
             $rows_found = Hansard::query()
-              ->toBase()
-              ->join('epobject', 'hansard.epobject_id', '=', 'epobject.epobject_id')
-              ->where('hansard.gid', $gid)
-              ->get(['hansard.gid', 'hansard.hdate', 'hansard.section_id', 'hansard.subsection_id', 'hansard.htype', 'hansard.major', 'hansard.speaker_id', 'hansard.hpos', 'hansard.proof', 'epobject.body']);
+                ->toBase()
+                ->join('epobject', 'hansard.epobject_id', '=', 'epobject.epobject_id')
+                ->where('hansard.gid', $gid)
+                ->get(['hansard.gid', 'hansard.hdate', 'hansard.section_id', 'hansard.subsection_id', 'hansard.htype', 'hansard.major', 'hansard.speaker_id', 'hansard.hpos', 'hansard.proof', 'epobject.body']);
 
             if ($rows_found->count() > 1) {
                 $PAGE->error_message("Got more than one row getting data for $gid");
@@ -1273,7 +1251,7 @@ class HANSARDLIST {
                 'htype' => $itemdata['htype'],
                 'gid' => $itemdata['gid'],
                 'section_id' => $itemdata['section_id'],
-                'subsection_id' => $itemdata['subsection_id']
+                'subsection_id' => $itemdata['subsection_id'],
             ];
 
             // We append the query onto the end of the URL as variable 's'
@@ -1300,11 +1278,11 @@ class HANSARDLIST {
                     // $itemdata['parent']['listurl'] = $section['listurl'];
                     if ($itemdata['section_id'] != $itemdata['subsection_id']) {
                         $subsection = $this->_get_subsection($itemdata);
-                        $itemdata['parent']['body'] .= ': ' . $subsection['body'];
+                        $itemdata['parent']['body'] .= ': '.$subsection['body'];
                         // $itemdata['parent']['listurl'] = $subsection['listurl'];
                     }
                     if ($itemdata['major'] == 5) {
-                        $itemdata['parent']['body'] = 'NIA: ' . $itemdata['parent']['body'];
+                        $itemdata['parent']['body'] = 'NIA: '.$itemdata['parent']['body'];
                     }
 
                 } else {
@@ -1317,12 +1295,12 @@ class HANSARDLIST {
                 // Wrans or WMS.
                 $section = $this->_get_section($itemdata);
                 $subsection = $this->_get_subsection($itemdata);
-                $body = $hansardmajors[$itemdata['major']]['title'] . ' &#8212; ';
+                $body = $hansardmajors[$itemdata['major']]['title'].' &#8212; ';
                 if (isset($section['body'])) {
                     $body .= $section['body'];
                 }
                 if (isset($subsection['body'])) {
-                    $body .= ': ' . $subsection['body'];
+                    $body .= ': '.$subsection['body'];
                 }
                 if (isset($subsection['listurl'])) {
                     $listurl = $subsection['listurl'];
@@ -1331,7 +1309,7 @@ class HANSARDLIST {
                 }
                 $itemdata['parent'] = [
                     'body' => $body,
-                    'listurl' => $listurl
+                    'listurl' => $listurl,
                 ];
             }
 
@@ -1345,10 +1323,8 @@ class HANSARDLIST {
         return $data;
     }
 
-    /**
-     *
-     */
-    public function _get_data_by_calendar($args) {
+    public function _get_data_by_calendar($args)
+    {
         /*
         We should have come here via _get_data_by_calendar() in
         DEBATELIST or WRANLIST, so $this->major should now be set.
@@ -1391,8 +1367,8 @@ class HANSARDLIST {
         $data = [
             'info' => [
                 'page' => $this->listpage,
-                'major' => $this->major
-            ]
+                'major' => $this->major,
+            ],
         ];
 
         // Set a variable so we know what we're displaying...
@@ -1403,7 +1379,8 @@ class HANSARDLIST {
 
             // A check to prevent anyone requestion 500000 months.
             if ($args['months'] > 12) {
-                $PAGE->error_message("Sorry, you can't view " . $args['months'] . " months.");
+                $PAGE->error_message("Sorry, you can't view ".$args['months'].' months.');
+
                 return $data;
             }
 
@@ -1443,15 +1420,16 @@ class HANSARDLIST {
             // 'recentyear' will include all the months that haven't happened yet.
 
             // Find the most recent date we have data for.
-            $q = parlDBQuery("SELECT MAX(hdate) AS hdate
+            $q = parlDBQuery('SELECT MAX(hdate) AS hdate
 							FROM	hansard
 							WHERE	major = ?
-							", $this->major);
+							', $this->major);
 
             if ($q->field(0, 'hdate') != null) {
                 $recentdate = $q->field(0, 'hdate');
             } else {
                 $PAGE->error_message("Couldn't find the most recent date");
+
                 return $data;
             }
 
@@ -1477,7 +1455,7 @@ class HANSARDLIST {
                     // $firstmonth is negative, hence the '+'.
                     // ()
                     $firstmonth = 12 + $firstmonth;
-                };
+                }
 
             } else {
                 // $action == 'recentyear'
@@ -1503,12 +1481,12 @@ class HANSARDLIST {
             $from = sprintf('%04d-%02d-01', intval($firstyear), intval($firstmonth));
             $to = sprintf('%04d-%02d-%02d', intval($finalyear), intval($finalmonth), date('t', mktime(0, 0, 0, intval($finalmonth), 1, intval($finalyear))));
             // Check there are some dates for this year/month.
-            $q = parlDBQuery("SELECT epobject_id
+            $q = parlDBQuery('SELECT epobject_id
 							FROM	hansard
                             WHERE	hdate >= ?
                             AND 	hdate <= ?
 							LIMIT 	1
-							", $from, $to);
+							', $from, $to);
 
             if ($q->rows() == 0) {
                 // No data in db, so return empty array!
@@ -1531,7 +1509,7 @@ class HANSARDLIST {
 
         $params = [$this->major, $first_date];
         if ($finalyear > $firstyear || $finalmonth >= $firstmonth) {
-            $where = "AND hdate <= ?";
+            $where = 'AND hdate <= ?';
             $params[] = $final_date;
         } else {
             $where = '';
@@ -1569,7 +1547,7 @@ class HANSARDLIST {
             // month.
             for ($y = $firstyear; $y <= $finalyear; $y++) {
 
-                if (!isset($years[$y])) {
+                if (! isset($years[$y])) {
                     $years[$y] = [1 => [], 2 => [], 3 => [], 4 => [], 5 => [], 6 => [], 7 => [], 8 => [], 9 => [], 10 => [], 11 => [], 12 => []];
                 } else {
 
@@ -1579,7 +1557,7 @@ class HANSARDLIST {
                     $maxmonth = $y == $finalyear ? $finalmonth : 12;
 
                     for ($m = $minmonth; $m <= $maxmonth; $m++) {
-                        if (!isset($years[$y][$m])) {
+                        if (! isset($years[$y][$m])) {
                             $years[$y][$m] = [];
                         }
                     }
@@ -1608,7 +1586,7 @@ class HANSARDLIST {
 
                 $nextprev['prev'] = [
                     'body' => $firstyear - 1,
-                    'url' => $YEARURL->generate()
+                    'url' => $YEARURL->generate(),
                 ];
 
             } else {
@@ -1651,10 +1629,8 @@ class HANSARDLIST {
 
     }
 
-    /**
-     *
-     */
-    public function _get_hansard_data($input) {
+    public function _get_hansard_data($input)
+    {
         global $hansardmajors;
 
         /*
@@ -1703,14 +1679,14 @@ class HANSARDLIST {
 
         // The fields to fetch from db. 'table' => array ('field1', 'field2').
         $fieldsarr = [
-            'hansard' => ['epobject_id', 'htype', 'gid', 'hpos', 'section_id', 'subsection_id', 'hdate', 'htime', 'source_url', 'major', 'proof']
+            'hansard' => ['epobject_id', 'htype', 'gid', 'hpos', 'section_id', 'subsection_id', 'hdate', 'htime', 'source_url', 'major', 'proof'],
         ];
 
-        if (!empty($amount['speaker'])) {
+        if (! empty($amount['speaker'])) {
             $fieldsarr['hansard'][] = 'speaker_id';
         }
 
-        if (!empty($amount['body'])) {
+        if (! empty($amount['body'])) {
             $fieldsarr['epobject'] = ['body'];
             $join = 'LEFT OUTER JOIN epobject ON hansard.epobject_id = epobject.epobject_id';
         } else {
@@ -1730,7 +1706,7 @@ class HANSARDLIST {
             $query->leftJoin('epobject', 'hansard.epobject_id', '=', 'epobject.epobject_id');
         }
         foreach ($wherearr as $key => $val) {
-            if (!preg_match('/^\s*([\w.]+)\s*(=|<>|!=|<=|>=|<|>|LIKE)\s*$/i', $key, $m)) {
+            if (! preg_match('/^\s*([\w.]+)\s*(=|<>|!=|<=|>=|<|>|LIKE)\s*$/i', $key, $m)) {
                 throw new InvalidArgumentException("Unsupported where clause '$key'");
             }
             $query->where($m[1], $m[2], $val);
@@ -1782,12 +1758,12 @@ class HANSARDLIST {
                     if ($item['htype'] == '10') {
                         // Section - get a count of items within this section that
                         // don't have a subsection heading.
-                        $where = "section_id = '" . $item['epobject_id'] . "'
-							AND subsection_id = '" . $item['epobject_id'] . "'";
+                        $where = "section_id = '".$item['epobject_id']."'
+							AND subsection_id = '".$item['epobject_id']."'";
 
                     } else {
                         // Subsection - get a count of items within this subsection.
-                        $where = "subsection_id = '" . $item['epobject_id'] . "'";
+                        $where = "subsection_id = '".$item['epobject_id']."'";
                     }
 
                     $r = parlDBQuery("SELECT COUNT(*) AS count
@@ -1808,27 +1784,27 @@ class HANSARDLIST {
                 // on the daily list pages.
 
                 if (
-                    !empty($amount['excerpt']) &&
+                    ! empty($amount['excerpt']) &&
                     ($item['htype'] == '10' ||
                         $item['htype'] == '11')
                 ) {
                     if ($item['htype'] == '10') {
-                        $r = parlDBQuery("SELECT epobject.body
+                        $r = parlDBQuery('SELECT epobject.body
                                     FROM 	hansard,
                                             epobject
                                     WHERE	hansard.section_id = ?
                                     AND     hansard.subsection_id = ?
                                     AND		hansard.epobject_id = epobject.epobject_id
                                     ORDER BY hansard.hpos ASC
-                                    LIMIT	1", $item['epobject_id'], $item['epobject_id']);
+                                    LIMIT	1', $item['epobject_id'], $item['epobject_id']);
                     } else {
-                        $r = parlDBQuery("SELECT epobject.body
+                        $r = parlDBQuery('SELECT epobject.body
                                     FROM 	hansard,
                                             epobject
                                     WHERE	hansard.subsection_id = ?
                                     AND		hansard.epobject_id = epobject.epobject_id
                                     ORDER BY hansard.hpos ASC
-                                    LIMIT	1", $item['epobject_id']);
+                                    LIMIT	1', $item['epobject_id']);
                     }
 
                     if ($r->rows() > 0) {
@@ -1846,7 +1822,7 @@ class HANSARDLIST {
                     'htype' => $item['htype'],
                     'gid' => $item['gid'],
                     'section_id' => $item['section_id'],
-                    'subsection_id' => $item['subsection_id']
+                    'subsection_id' => $item['subsection_id'],
                 ];
 
                 $item['listurl'] = $this->_get_listurl($item_data);
@@ -1859,8 +1835,8 @@ class HANSARDLIST {
                         // Another hack...
                         $COMMENTSURL->remove(['id']);
                         $id = preg_replace('#^.*?_.*?_#', '', $item['gid']);
-                        $fragment = $this->url . '/' . $id;
-                        $item['commentsurl'] = $COMMENTSURL->generate() . $fragment;
+                        $fragment = $this->url.'/'.$id;
+                        $item['commentsurl'] = $COMMENTSURL->generate().$fragment;
                     } else {
                         if ($getvar == 'gid') {
                             $COMMENTSURL->remove(['id']);
@@ -1872,7 +1848,7 @@ class HANSARDLIST {
 
                 // Get the speaker for this item, if applicable.
                 if (
-                    !empty($amount['speaker']) &&
+                    ! empty($amount['speaker']) &&
                     $item['speaker_id'] != ''
                 ) {
 
@@ -1891,10 +1867,8 @@ class HANSARDLIST {
         return $data;
     }
 
-    /**
-     *
-     */
-    public function _get_listurl($id_data, $url_args = [], $encode = 'html') {
+    public function _get_listurl($id_data, $url_args = [], $encode = 'html')
+    {
         global $hansardmajors;
         // Generates an item's listurl - this is the 'contextual' url
         // for an item, in the full list view with an anchor (if appropriate).
@@ -1920,7 +1894,7 @@ class HANSARDLIST {
         if ($id_data['htype'] == '11' || $id_data['htype'] == '10') {
             if ($this->major == 6) {
                 $id = preg_replace('#^.*?_.*?_#', '', $id_data['gid']);
-                $fragment = $this->url . '/' . $id;
+                $fragment = $this->url.'/'.$id;
                 $LISTURL->remove(['id']);
             } else {
                 $LISTURL->insert(['id' => $id_data['gid']]);
@@ -1943,10 +1917,10 @@ class HANSARDLIST {
             } else {
                 // We haven't cached the gid, so fetch from db.
 
-                $r = parlDBQuery("SELECT gid
+                $r = parlDBQuery('SELECT gid
 								FROM 	hansard
 								WHERE	epobject_id = ?
-								", $parent_epobject_id);
+								', $parent_epobject_id);
 
                 if ($r->rows() > 0) {
                     // Remove the "uk.org.publicwhip/blah/" from the gid:
@@ -1963,7 +1937,7 @@ class HANSARDLIST {
                 $LISTURL->insert(['id' => $parent_gid]);
                 // Use a truncated form of this item's gid for the anchor.
 
-                $fragment = '#g' . gid_to_anchor($id_data['gid']);
+                $fragment = '#g'.gid_to_anchor($id_data['gid']);
             }
         }
 
@@ -1971,13 +1945,11 @@ class HANSARDLIST {
             $LISTURL->insert($url_args);
         }
 
-        return $LISTURL->generate($encode) . $fragment;
+        return $LISTURL->generate($encode).$fragment;
     }
 
-    /**
-     *
-     */
-    public function _get_speaker($speaker_id, $hdate) {
+    public function _get_speaker($speaker_id, $hdate)
+    {
         // Pass it the id of a speaker. If $this->speakers doesn't
         // already contain data about the speaker, it's fetched from the DB
         // and put in $this->speakers.
@@ -1986,17 +1958,17 @@ class HANSARDLIST {
 
         if ($speaker_id != 0) {
 
-            if (!isset($this->speakers[$speaker_id])) {
+            if (! isset($this->speakers[$speaker_id])) {
                 // Speaker isn't cached, so fetch the data.
 
-                $q = parlDBQuery("SELECT title, first_name,
+                $q = parlDBQuery('SELECT title, first_name,
 										last_name,
 										house,
 										constituency,
 										party,
                                         person_id
 								FROM 	member
-						WHERE	member_id = ?", $speaker_id);
+						WHERE	member_id = ?', $speaker_id);
                 if ($q->rows() > 0) {
                     // *SHOULD* only get one row back here...
                     $house = $q->field(0, 'house');
@@ -2017,13 +1989,13 @@ class HANSARDLIST {
                     $speaker = [
                         'member_id' => $speaker_id,
                         'title' => $q->field(0, 'title'),
-                        "first_name" => $q->field(0, "first_name"),
-                        "last_name" => $q->field(0, "last_name"),
+                        'first_name' => $q->field(0, 'first_name'),
+                        'last_name' => $q->field(0, 'last_name'),
                         'house' => $q->field(0, 'house'),
-                        "constituency" => $q->field(0, "constituency"),
-                        "party" => $q->field(0, "party"),
-                        "person_id" => $q->field(0, "person_id"),
-                        "url" => $URL->generate(),
+                        'constituency' => $q->field(0, 'constituency'),
+                        'party' => $q->field(0, 'party'),
+                        'person_id' => $q->field(0, 'person_id'),
+                        'url' => $URL->generate(),
                     ];
 
                     global $parties;
@@ -2032,8 +2004,8 @@ class HANSARDLIST {
                         $speaker['party'] = $parties[$speaker['party']];
                     }
 
-                    $q = parlDBQuery("SELECT dept, position FROM moffice WHERE person = ?
-								AND to_date >= ? AND from_date <= ?", $speaker['person_id'], $hdate, $hdate);
+                    $q = parlDBQuery('SELECT dept, position FROM moffice WHERE person = ?
+								AND to_date >= ? AND from_date <= ?', $speaker['person_id'], $hdate, $hdate);
                     if ($q->rows() > 0) {
                         for ($row = 0; $row < $q->rows(); $row++) {
                             $dept = $q->field($row, 'dept');
@@ -2042,7 +2014,7 @@ class HANSARDLIST {
                                 $speaker['office'][] = [
                                     'dept' => $dept,
                                     'position' => $pos,
-                                    'pretty' => prettify_office($pos, $dept)
+                                    'pretty' => prettify_office($pos, $dept),
                                 ];
                             }
                         }
@@ -2062,16 +2034,14 @@ class HANSARDLIST {
         }
     }
 
-    /**
-     *
-     */
-    public function _get_data_by_gid($args) {
+    public function _get_data_by_gid($args)
+    {
 
         // We need to get the data for this gid.
         // Then depending on what htype it is, we get the data for other items too.
         global $DATA, $this_page, $hansardmajors;
 
-        twfy_debug(get_class($this), "getting data by gid");
+        twfy_debug(get_class($this), 'getting data by gid');
 
         // Where we'll put all the data we want to render.
         $data = [];
@@ -2090,7 +2060,7 @@ class HANSARDLIST {
             ];
             $parent = $this->_get_hansard_data($input);
             // Display that item, i.e. the whole of the Written Answer.
-            twfy_debug(get_class($this), "instead of " . $args['gid'] . " selecting subheading gid " . $parent[0]['gid'] . " to get whole wrans");
+            twfy_debug(get_class($this), 'instead of '.$args['gid'].' selecting subheading gid '.$parent[0]['gid'].' to get whole wrans');
             $args['gid'] = $parent[0]['gid'];
             $itemdata = $this->_get_item($args);
             $itemdata['redirected_gid'] = $args['gid'];
@@ -2104,11 +2074,11 @@ class HANSARDLIST {
                     'section_id=' => $itemdata['epobject_id'],
                 ],
                 'order' => 'hpos ASC',
-                'limit' => 1
+                'limit' => 1,
             ];
             $next = $this->_get_hansard_data($input);
             if ($next) {
-                twfy_debug(get_class($this), 'instead of ' . $args['gid'] . ' moving to ' . $next[0]['gid']);
+                twfy_debug(get_class($this), 'instead of '.$args['gid'].' moving to '.$next[0]['gid']);
                 $args['gid'] = $next[0]['gid'];
                 $itemdata = $this->_get_item($args);
                 $itemdata['redirected_gid'] = $args['gid'];
@@ -2208,25 +2178,25 @@ class HANSARDLIST {
                     'amount' => $amount,
                     'where' => [
                         'section_id=' => $itemdata['epobject_id'],
-                        'subsection_id=' => $itemdata['epobject_id']
+                        'subsection_id=' => $itemdata['epobject_id'],
                     ],
-                    'order' => 'hpos ASC'
+                    'order' => 'hpos ASC',
                 ];
 
                 $data['rows'] = $this->_get_hansard_data($input);
-                if (!count($data['rows']) || (count($data['rows']) == 1 && strstr($data['rows'][0]['body'], 'was asked'))) {
+                if (! count($data['rows']) || (count($data['rows']) == 1 && strstr($data['rows'][0]['body'], 'was asked'))) {
 
                     $input = [
                         'amount' => [
                             'body' => true,
-                            'excerpt' => true
+                            'excerpt' => true,
                         ],
                         'where' => [
                             'section_id=' => $sectionrow['epobject_id'],
                             'htype=' => '11',
-                            'major=' => $this->major
+                            'major=' => $this->major,
                         ],
-                        'order' => 'hpos'
+                        'order' => 'hpos',
                     ];
                     $data['subrows'] = $this->_get_hansard_data($input);
                     if (count($data['subrows']) == 1) {
@@ -2239,9 +2209,9 @@ class HANSARDLIST {
                 $input = [
                     'amount' => $amount,
                     'where' => [
-                        'subsection_id=' => $itemdata['epobject_id']
+                        'subsection_id=' => $itemdata['epobject_id'],
                     ],
-                    'order' => 'hpos ASC'
+                    'order' => 'hpos ASC',
                 ];
 
                 $data['rows'] = $this->_get_hansard_data($input);
@@ -2271,169 +2241,142 @@ class HANSARDLIST {
 
     }
 
-    /**
-     *
-     */
-    public function _get_data_by_column($args) {
+    public function _get_data_by_column($args)
+    {
         global $this_page;
 
-        twfy_debug(get_class($this), "getting data by column");
+        twfy_debug(get_class($this), 'getting data by column');
 
         $input = [
             'amount' => ['body' => true],
-            'where' => ['hdate=' => $args['date'], 'major=' => $this->major, 'gid LIKE ' => '%.' . $args['column'] . '.%'],
-            'order' => 'hpos'
+            'where' => ['hdate=' => $args['date'], 'major=' => $this->major, 'gid LIKE ' => '%.'.$args['column'].'.%'],
+            'order' => 'hpos',
         ];
         $data = $this->_get_hansard_data($input);
 
         return $data;
     }
-
 }
 
-/**
- *
- */
-class WMSLIST extends WRANSLIST {
-
+class WMSLIST extends WRANSLIST
+{
     public $major = 4;
+
     public $listpage = 'wms';
+
     public $commentspage = 'wms';
 
-    /**
-     *
-     */
-    public function __construct() {
+    public function __construct()
+    {
 
         $this->gidprefix .= 'wms/';
     }
 
-    /**
-     *
-     */
-    public function _get_data_by_recent_wms($args = []) {
+    public function _get_data_by_recent_wms($args = [])
+    {
         return $this->_get_data_by_recent_wrans($args);
     }
-
 }
 
-/**
- *
- */
-class WHALLLIST extends DEBATELIST {
+class WHALLLIST extends DEBATELIST
+{
     public $major = 2;
+
     public $listpage = 'whalls';
+
     public $commentspage = 'whall';
 
-    /**
-     *
-     */
-    public function __construct() {
+    public function __construct()
+    {
         // Sets $db.
         parent::__construct();
         $this->gidprefix .= 'westminhall/';
     }
-
 }
 
-/**
- *
- */
-class NILIST extends DEBATELIST {
+class NILIST extends DEBATELIST
+{
     public $major = 5;
+
     public $listpage = 'nidebates';
+
     public $commentspage = 'nidebate';
 
-    /**
-     *
-     */
-    public function __construct() {
+    public function __construct()
+    {
         // Sets $db.
         parent::__construct();
         $this->gidprefix .= 'ni/';
     }
-
 }
 
-/**
- *
- */
-class SPLIST extends DEBATELIST {
+class SPLIST extends DEBATELIST
+{
     public $major = 7;
+
     public $listpage = 'spdebates';
+
     public $commentspage = 'spdebate';
 
-    /**
-     *
-     */
-    public function __construct() {
+    public function __construct()
+    {
         // Sets $db.
         parent::__construct();
         $this->gidprefix .= 'spor/';
     }
-
 }
 
-/**
- *
- */
-class SPWRANSLIST extends WRANSLIST {
+class SPWRANSLIST extends WRANSLIST
+{
     public $major = 8;
+
     public $listpage = 'spwrans';
+
     public $commentspage = 'spwrans';
 
-    /**
-     *
-     */
-    public function __construct() {
+    public function __construct()
+    {
         // Sets $db.
         parent::__construct();
         $this->gidprefix .= 'spwa/';
     }
 
-    /**
-     *
-     */
-    public function get_gid_from_spid($spid) {
-        if (!is_string($spid)) {
+    public function get_gid_from_spid($spid)
+    {
+        if (! is_string($spid)) {
             return null;
         }
         $literal = addcslashes($spid, '\\%_');
         $gid = Hansard::query()
-          ->toBase()
-          ->where('gid', 'like', 'uk.org.publicwhip/spwa/%.' . $literal . '.h')
-          ->value('gid');
+            ->toBase()
+            ->where('gid', 'like', 'uk.org.publicwhip/spwa/%.'.$literal.'.h')
+            ->value('gid');
         if ($gid) {
             return str_replace('uk.org.publicwhip/spwa/', '', $gid);
         }
+
         return null;
     }
-
 }
 
-/**
- *
- */
-class LORDSDEBATELIST extends DEBATELIST {
+class LORDSDEBATELIST extends DEBATELIST
+{
     public $major = 101;
+
     public $listpage = 'lordsdebates';
+
     public $commentspage = 'lordsdebate';
 
-    /**
-     *
-     */
-    public function __construct() {
+    public function __construct()
+    {
         // Sets $db.
         parent::__construct();
         $this->gidprefix = 'uk.org.publicwhip/lords/';
     }
-
 }
 
-/**
- *
- */
-class DEBATELIST extends HANSARDLIST {
+class DEBATELIST extends HANSARDLIST
+{
     public $major = 1;
 
     // The page names we want to link to for item permalinks.
@@ -2441,40 +2384,33 @@ class DEBATELIST extends HANSARDLIST {
      * If you change listpage, you'll have to change it in _get_listurl too I'm afraid.
      */
     public $listpage = 'debates';
+
     public $commentspage = 'debate';
 
-    /**
-     *
-     */
-    public function __construct() {
+    public function __construct()
+    {
         // Sets $db.
         parent::__construct();
         $this->gidprefix .= 'debate/';
     }
 
-    /**
-     *
-     */
-    public function total_speeches() {
+    public function total_speeches()
+    {
 
-        $q = parlDBQuery("SELECT COUNT(*) AS count FROM hansard WHERE major=? AND htype = 12", $this->major);
+        $q = parlDBQuery('SELECT COUNT(*) AS count FROM hansard WHERE major=? AND htype = 12', $this->major);
 
         return $q->field(0, 'count');
     }
 
-    /**
-     *
-     */
-    public function biggest_debates($args = []) {
+    public function biggest_debates($args = [])
+    {
         // So we can just get the data back for special formatting
         // on the front page, without doing the whole display() thing.
         return $this->_get_data_by_biggest_debates($args);
     }
 
-    /**
-     *
-     */
-    public function _get_data_by_biggest_debates($args = []) {
+    public function _get_data_by_biggest_debates($args = [])
+    {
         // Returns an array of the debates with most speeches in from
         // a set number of recent days (that's recent days starting from the
         // most recent day that had any debates on).
@@ -2487,23 +2423,23 @@ class DEBATELIST extends HANSARDLIST {
 
         // Get the most recent day on which we have a debate.
         $recentday = $this->most_recent_day();
-        if (!count($recentday)) {
+        if (! count($recentday)) {
             return [];
         }
 
-        if (!isset($args['days']) || !is_numeric($args['days'])) {
+        if (! isset($args['days']) || ! is_numeric($args['days'])) {
             $args['days'] = 1;
         }
-        if (!isset($args['num']) || !is_numeric($args['num'])) {
+        if (! isset($args['num']) || ! is_numeric($args['num'])) {
             $args['num'] = 1;
         }
 
         if ($args['num'] == 1) {
-            $datewhere = "h.hdate = '" . getParlDB()->escape($recentday['hdate']) . "'";
+            $datewhere = "h.hdate = '".getParlDB()->escape($recentday['hdate'])."'";
         } else {
             $firstdate = gmdate('Y-m-d', $recentday['timestamp'] - (86400 * $args['days']));
-            $datewhere = "h.hdate >= '" . getParlDB()->escape($firstdate) . "'
-						AND		h.hdate <= '" . getParlDB()->escape($recentday['hdate']) . "'";
+            $datewhere = "h.hdate >= '".getParlDB()->escape($firstdate)."'
+						AND		h.hdate <= '".getParlDB()->escape($recentday['hdate'])."'";
         }
 
         // FIXME: This query needs converting to parameters.
@@ -2535,7 +2471,7 @@ class DEBATELIST extends HANSARDLIST {
                 'htype' => $q->field($row, 'htype'),
                 'section_id' => $q->field($row, 'section_id'),
                 'subsection_id' => $q->field($row, 'subsection_id'),
-                'epobject_id' => $q->field($row, 'epobject_id')
+                'epobject_id' => $q->field($row, 'epobject_id'),
             ];
 
             $list_url = $this->_get_listurl($item_data);
@@ -2549,7 +2485,7 @@ class DEBATELIST extends HANSARDLIST {
                 'contentcount' => $contentcount,
                 'body' => $body,
                 'hdate' => $hdate,
-                'list_url' => $list_url
+                'list_url' => $list_url,
             ];
 
             // If this is a subsection, we're going to prepend the title
@@ -2558,9 +2494,9 @@ class DEBATELIST extends HANSARDLIST {
 
                 $r = parlDBQuery("SELECT body
 								FROM	epobject
-						WHERE	epobject_id = '" . getParlDB()->escape($item_data['section_id']) . "'");
+						WHERE	epobject_id = '".getParlDB()->escape($item_data['section_id'])."'");
                 if ($r->rows() > 0) {
-                    $debate['body'] = $r->field(0, 'body') . ' | ' . $debate['body'];
+                    $debate['body'] = $r->field(0, 'body').' | '.$debate['body'];
                 }
             }
 
@@ -2569,20 +2505,16 @@ class DEBATELIST extends HANSARDLIST {
 
         $data = [
             'info' => [],
-            'data' => $data
+            'data' => $data,
         ];
 
         return $data;
 
     }
-
 }
 
-/**
- *
- */
-class WRANSLIST extends HANSARDLIST {
-
+class WRANSLIST extends HANSARDLIST
+{
     public $major = 3;
 
     // The page names we want to link to for item permalinks.
@@ -2590,36 +2522,33 @@ class WRANSLIST extends HANSARDLIST {
      * If you change listpage, you'll have to change it in _get_listurl too I'm afraid.
      */
     public $listpage = 'wrans';
+
     /**
      * We don't have a separate page for wrans comments.
      */
     public $commentspage = 'wrans';
 
-    /**
-     *
-     */
-    public function __construct() {
+    public function __construct()
+    {
         // Sets $db.
         parent::__construct();
         $this->gidprefix .= 'wrans/';
     }
 
-    /**
-     *
-     */
-    public function total_questions() {
-        $q = parlDBQuery("SELECT COUNT(*) AS count FROM hansard WHERE major='" . $this->major . "' AND minor = 1");
+    public function total_questions()
+    {
+        $q = parlDBQuery("SELECT COUNT(*) AS count FROM hansard WHERE major='".$this->major."' AND minor = 1");
+
         return $q->field(0, 'count');
     }
 
-    /**
-     *
-     */
-    public function _get_data_by_mp($args = []) {
+    public function _get_data_by_mp($args = [])
+    {
         global $PAGE;
         $data = [];
-        if (!isset($args['person_id']) || !is_numeric($args['person_id'])) {
-            $PAGE->error_message("Sorry, we need a valid person ID.");
+        if (! isset($args['person_id']) || ! is_numeric($args['person_id'])) {
+            $PAGE->error_message('Sorry, we need a valid person ID.');
+
             return $data;
         }
         $page = $args['page'] ? $args['page'] : 1;
@@ -2628,7 +2557,7 @@ class WRANSLIST extends HANSARDLIST {
         $person_id = $args['person_id'];
 
         $total_results = 0;
-        $q = parlDBQuery("SELECT e.body, es.body AS section_body, ess.body AS subsection_body,
+        $q = parlDBQuery('SELECT e.body, es.body AS section_body, ess.body AS subsection_body,
 						h.hdate, h.htype, h.gid, h.subsection_id, h.section_id, h.epobject_id
 					FROM hansard h, epobject e, epobject es, epobject ess, member m
 					WHERE h.htype = 12 AND major = 3 AND minor = 1
@@ -2638,17 +2567,17 @@ class WRANSLIST extends HANSARDLIST {
 						AND h.speaker_id = m.member_id
 						AND person_id = ?
 					ORDER BY hdate DESC
-					LIMIT ?, ?", $person_id, $offset, $limit);
+					LIMIT ?, ?', $person_id, $offset, $limit);
         for ($row = 0; $row < $q->rows; $row++) {
             $subsection_id = $q->field($row, 'subsection_id');
             $section_body = $q->field($row, 'section_body');
             $subsection_body = $q->field($row, 'subsection_body');
-            $r = parlDBQuery("SELECT e.body
+            $r = parlDBQuery('SELECT e.body
 							FROM	hansard h, epobject e
 							WHERE	h.epobject_id = e.epobject_id
 							AND	minor = 2
 							AND		h.subsection_id = ?
-							", $q->field($row, 'subsection_id'));
+							', $q->field($row, 'subsection_id'));
             $answer = $r->field(0, 'body');
             $data[] = [
                 'hdate' => $q->field($row, 'hdate'),
@@ -2656,21 +2585,20 @@ class WRANSLIST extends HANSARDLIST {
                 'subsection_body' => $subsection_body,
                 'question' => $q->field($row, 'body'),
                 'answer' => $answer,
-                'gid' => $q->field($row, 'gid')
+                'gid' => $q->field($row, 'gid'),
             ];
         }
         $info = [
             'page' => $page,
             'results_per_page' => $limit,
-            'total_results' => $total_results
+            'total_results' => $total_results,
         ];
+
         return ['data' => $data, 'info' => $info];
     }
 
-    /**
-     *
-     */
-    public function _get_data_by_recent_wrans($args = []) {
+    public function _get_data_by_recent_wrans($args = [])
+    {
         global $hansardmajors;
 
         // $args['days'] is the number of days back to look for biggest debates.
@@ -2681,23 +2609,23 @@ class WRANSLIST extends HANSARDLIST {
 
         // Get the most recent day on which we have wrans.
         $recentday = $this->most_recent_day();
-        if (!count($recentday)) {
+        if (! count($recentday)) {
             return [];
         }
 
-        if (!isset($args['days']) || !is_numeric($args['days'])) {
+        if (! isset($args['days']) || ! is_numeric($args['days'])) {
             $args['days'] = 1;
         }
-        if (!isset($args['num']) || !is_numeric($args['num'])) {
+        if (! isset($args['num']) || ! is_numeric($args['num'])) {
             $args['num'] = 1;
         }
 
         if ($args['num'] == 1) {
-            $datewhere = "h.hdate = '" . getParlDB()->escape($recentday['hdate']) . "'";
+            $datewhere = "h.hdate = '".getParlDB()->escape($recentday['hdate'])."'";
         } else {
             $firstdate = gmdate('Y-m-d', $recentday['timestamp'] - (86400 * $args['days']));
-            $datewhere = "h.hdate >= '" . getParlDB()->escape($firstdate) . "'
-						AND		h.hdate <= '" . getParlDB()->escape($recentday['hdate']) . "'";
+            $datewhere = "h.hdate >= '".getParlDB()->escape($firstdate)."'
+						AND		h.hdate <= '".getParlDB()->escape($recentday['hdate'])."'";
         }
 
         // Get a random selection of subsections in wrans.
@@ -2730,7 +2658,7 @@ class WRANSLIST extends HANSARDLIST {
                 'htype' => $q->field($row, 'htype'),
                 'section_id' => $q->field($row, 'section_id'),
                 'subsection_id' => $q->field($row, 'subsection_id'),
-                'epobject_id' => $q->field($row, 'epobject_id')
+                'epobject_id' => $q->field($row, 'epobject_id'),
             ];
 
             $list_url = $this->_get_listurl($item_data);
@@ -2741,23 +2669,23 @@ class WRANSLIST extends HANSARDLIST {
             // Get the parent section for this item.
             $parentbody = '';
             if ($q->field($row, 'section_id')) {
-                $r = parlDBQuery("SELECT e.body
+                $r = parlDBQuery('SELECT e.body
 							FROM	hansard h, epobject e
 							WHERE	h.epobject_id = e.epobject_id
 							AND		h.epobject_id = ?
-							", $q->field($row, 'section_id'));
+							', $q->field($row, 'section_id'));
                 $parentbody = $r->field(0, 'body');
             }
 
             // Get the question for this item.
-            $r = parlDBQuery("SELECT e.body,
+            $r = parlDBQuery('SELECT e.body,
 									h.speaker_id, h.hdate
 							FROM	hansard h, epobject e
 							WHERE	h.epobject_id = e.epobject_id
 							AND 	h.subsection_id = ?
 							ORDER BY hpos
 							LIMIT 1
-							", $q->field($row, 'epobject_id'));
+							', $q->field($row, 'epobject_id'));
             $childbody = $r->field(0, 'body');
             $speaker = $this->_get_speaker($r->field(0, 'speaker_id'), $r->field(0, 'hdate'));
 
@@ -2767,50 +2695,45 @@ class WRANSLIST extends HANSARDLIST {
                 'list_url' => $list_url,
                 'child' => [
                     'body' => $childbody,
-                    'speaker' => $speaker
+                    'speaker' => $speaker,
                 ],
                 'parent' => [
-                    'body' => $parentbody
-                ]
+                    'body' => $parentbody,
+                ],
             ];
 
         }
 
         $data = [
             'info' => [],
-            'data' => $data
+            'data' => $data,
         ];
 
         return $data;
 
     }
-
 }
 
-/**
- *
- */
-class StandingCommittee extends DEBATELIST {
+class StandingCommittee extends DEBATELIST
+{
     public $major = 6;
+
     public $listpage = 'pbc_clause';
+
     public $commentspage = 'pbc_speech';
 
-    /**
-     *
-     */
-    public function __construct($session = '', $title = '') {
+    public function __construct($session = '', $title = '')
+    {
         // Sets $db.
         parent::__construct();
         $this->gidprefix .= 'standing/';
         $this->bill_title = $title;
-        $this->url = urlencode($session) . '/' . urlencode($title);
+        $this->url = urlencode($session).'/'.urlencode($title);
     }
 
-    /**
-     *
-     */
-    public function _get_committee($bill_id) {
-        include_once __DIR__ . "/../easyparliament/member.php";
+    public function _get_committee($bill_id)
+    {
+        include_once __DIR__.'/../easyparliament/member.php';
         $q = parlDBQuery('SELECT COUNT(*) AS c from hansard WHERE major=6 AND minor=?
             AND htype=10', $bill_id);
         $sittings = $q->field(0, 'c');
@@ -2833,26 +2756,25 @@ class StandingCommittee extends DEBATELIST {
                 $comm['members'][$member_id] = $arr;
             }
         }
+
         return $comm;
     }
 
-    /**
-     *
-     */
-    public function _get_data_by_bill($args) {
+    public function _get_data_by_bill($args)
+    {
         global $DATA, $this_page;
         $data = [];
         $input = [
             'amount' => [
                 'body' => true,
-                'excerpt' => true
+                'excerpt' => true,
             ],
             'where' => [
                 'htype=' => '10',
                 'major=' => $this->major,
                 'minor=' => $args['id'],
             ],
-            'order' => 'hdate,hpos'
+            'order' => 'hdate,hpos',
         ];
         $sections = $this->_get_hansard_data($input);
         if (count($sections) > 0) {
@@ -2862,14 +2784,14 @@ class StandingCommittee extends DEBATELIST {
                 $input = [
                     'amount' => [
                         'body' => true,
-                        'excerpt' => true
+                        'excerpt' => true,
                     ],
                     'where' => [
                         'section_id=' => $sections[$n]['epobject_id'],
                         'htype=' => '11',
-                        'major=' => $this->major
+                        'major=' => $this->major,
                     ],
-                    'order' => 'hpos'
+                    'order' => 'hpos',
                 ];
                 $rows = $this->_get_hansard_data($input);
                 array_unshift($rows, $sectionrow);
@@ -2880,13 +2802,12 @@ class StandingCommittee extends DEBATELIST {
         $data['info']['major'] = $this->major;
         $data['info']['committee'] = $this->_get_committee($args['id']);
         $DATA->set_page_metadata($this_page, 'title', $args['title']);
+
         return $data;
     }
 
-    /**
-     *
-     */
-    public function _get_data_by_session($args) {
+    public function _get_data_by_session($args)
+    {
         global $DATA, $this_page;
         $session = $args['session'];
         $q = parlDBQuery('SELECT id, title from bills WHERE session=? ORDER BY title', $session);
@@ -2915,26 +2836,24 @@ class StandingCommittee extends DEBATELIST {
         $nextprev = [];
         $nextprev['prev'] = ['body' => 'Previous session', 'title' => ''];
         $nextprev['next'] = ['body' => 'Next session', 'title' => ''];
-        $q = parlDBQuery("SELECT session FROM bills WHERE session < ? ORDER BY session DESC LIMIT 1", $session);
+        $q = parlDBQuery('SELECT session FROM bills WHERE session < ? ORDER BY session DESC LIMIT 1', $session);
         $prevyear = $q->field(0, 'session');
-        $q = parlDBQuery("SELECT session FROM bills WHERE session > ? ORDER BY session ASC LIMIT 1", $session);
+        $q = parlDBQuery('SELECT session FROM bills WHERE session > ? ORDER BY session ASC LIMIT 1', $session);
         $nextyear = $q->field(0, 'session');
         if ($prevyear) {
-            $nextprev['prev']['url'] = $YEARURL->generate() . $prevyear . '/';
+            $nextprev['prev']['url'] = $YEARURL->generate().$prevyear.'/';
         }
         if ($nextyear) {
-            $nextprev['next']['url'] = $YEARURL->generate() . $nextyear . '/';
+            $nextprev['next']['url'] = $YEARURL->generate().$nextyear.'/';
         }
         $DATA->set_page_metadata($this_page, 'nextprev', $nextprev);
 
         return $data;
     }
 
-    /**
-     *
-     */
-    public function _get_data_by_recent_debates($args) {
-        if (!isset($args['num'])) {
+    public function _get_data_by_recent_debates($args)
+    {
+        if (! isset($args['num'])) {
             $args['num'] = 20;
         }
         $q = parlDBQuery('SELECT gid, minor, hdate from hansard
@@ -2949,17 +2868,17 @@ class StandingCommittee extends DEBATELIST {
             $title = $qq->field(0, 'title');
             $session = $qq->field(0, 'session');
             preg_match('#_(\d\d)-(\d)_#', $gid, $m);
-            $sitting = make_ranking($m[1] + 0) . ' sitting';
+            $sitting = make_ranking($m[1] + 0).' sitting';
             if ($m[2] > 0) {
                 $sitting .= ", part $m[2]";
             }
             $data[$hdate][] = [
                 'bill' => $title,
                 'sitting' => $sitting,
-                'url' => "$session/" . urlencode($title),
+                'url' => "$session/".urlencode($title),
             ];
         }
+
         return $data;
     }
-
 }

@@ -20,40 +20,55 @@ use OpenAustralia\TWFY\Models\PostcodeLookup;
  *
  * Every id sits between FIRST_ID and LAST_ID, so remove() can clear them without touching anything else.
  */
-final class ApiFixtures {
-
+final class ApiFixtures
+{
     public const KEY = 'apispecAaaaaaaaaaaaaaaaa';
+
     public const SECOND_KEY = 'apispecBbbbbbbbbbbbbbbbb';
+
     public const DISABLED_KEY = 'apispecDisabledAaaaaaaaa';
+
     // api_key.user_id is a mediumint.
     public const USER_ID = 8381000;
 
     public const REPRESENTATIVE = 9810001;
+
     public const SENATOR = 9810002;
+
     public const FORMER_REPRESENTATIVE = 9810003;
 
     // The parser stores names with HTML entities, and the API decodes them.
     public const REPRESENTATIVE_FIRST_NAME = 'Ren&eacute;e';
+
     public const DIVISION = 'Testvale';
+
     public const POSTCODE = '9998';
 
     public const DATE = '2026-03-04';
+
     public const SECTION = 9810101;
+
     public const SUBSECTION = 9810102;
+
     public const SPEECH = 9810103;
+
     // A speech on another day, which only the search specs add.
     public const LATER_DATE = '2026-04-08';
+
     public const LATER_SPEECH = 9810104;
+
     // Curly quotes and an accent, as UTF-8, to show how the API encodes them.
     public const SPEECH_BODY = "<p>The caf\u{e9} \u{2018}Testvale\u{2019} opened.</p>";
 
     private const FIRST_ID = 9810000;
+
     private const LAST_ID = 9819999;
 
     /**
      * Adds the rows, after clearing any a failed run left behind.
      */
-    public static function create(): void {
+    public static function create(): void
+    {
         self::requireTestDatabase();
         self::remove();
 
@@ -76,14 +91,15 @@ final class ApiFixtures {
     /**
      * Adds a second speech by the Representative, in another month, so a search can find two.
      */
-    public static function laterSpeech(): void {
+    public static function laterSpeech(): void
+    {
         self::requireTestDatabase();
         Hansard::whereKey(self::LATER_SPEECH)->delete();
         Epobject::whereKey(self::LATER_SPEECH)->delete();
         Epobject::forceCreate(['epobject_id' => self::LATER_SPEECH, 'title' => '', 'body' => '<p>The library opened.</p>', 'type' => 1]);
         Hansard::forceCreate([
             'epobject_id' => self::LATER_SPEECH,
-            'gid' => 'uk.org.publicwhip/debate/' . self::LATER_DATE . '.1.1',
+            'gid' => 'uk.org.publicwhip/debate/'.self::LATER_DATE.'.1.1',
             'htype' => 12,
             'speaker_id' => self::REPRESENTATIVE,
             'major' => 1,
@@ -100,7 +116,8 @@ final class ApiFixtures {
     /**
      * Removes the rows, and the calls the specs logged with the fictional keys.
      */
-    public static function remove(): void {
+    public static function remove(): void
+    {
         self::requireTestDatabase();
         $range = [self::FIRST_ID, self::LAST_ID];
         $keyIds = ApiKey::whereIn('api_key', [self::KEY, self::SECOND_KEY, self::DISABLED_KEY])->pluck('id');
@@ -118,9 +135,10 @@ final class ApiFixtures {
     /**
      * Refuses to write unless the database's name contains "test", as remove() deletes a whole range of ids.
      */
-    private static function requireTestDatabase(): void {
-        $name = (new Member())->getConnection()->getDatabaseName();
-        if (!str_contains($name, 'test')) {
+    private static function requireTestDatabase(): void
+    {
+        $name = (new Member)->getConnection()->getDatabaseName();
+        if (! str_contains($name, 'test')) {
             throw new RuntimeException("The database is '$name'; the API fixtures only write to one whose name contains 'test'");
         }
     }
@@ -128,10 +146,11 @@ final class ApiFixtures {
     /**
      * A term for a fictional person, a sitting Representative for Testvale unless told otherwise.
      *
-     * @param array<string, int|string> $overrides
-     *   Columns to change.
+     * @param  array<string, int|string>  $overrides
+     *                                                Columns to change.
      */
-    private static function member(int $id, array $overrides): void {
+    private static function member(int $id, array $overrides): void
+    {
         Member::forceCreate($overrides + [
             'member_id' => $id,
             'person_id' => $id,
@@ -149,7 +168,8 @@ final class ApiFixtures {
     /**
      * One House of Representatives debate: a section, a subsection and a speech by the Representative.
      */
-    private static function day(): void {
+    private static function day(): void
+    {
         $rows = [
             [self::SECTION, 10, 'Example Bill 2026', '', 0],
             [self::SUBSECTION, 11, 'Second Reading', '', 0],
@@ -159,7 +179,7 @@ final class ApiFixtures {
             Epobject::forceCreate(['epobject_id' => $id, 'title' => $title, 'body' => $body, 'type' => 1]);
             Hansard::forceCreate([
                 'epobject_id' => $id,
-                'gid' => 'uk.org.publicwhip/debate/' . self::DATE . '.' . ($hpos + 1) . '.1',
+                'gid' => 'uk.org.publicwhip/debate/'.self::DATE.'.'.($hpos + 1).'.1',
                 'htype' => $htype,
                 'speaker_id' => $speaker,
                 'major' => 1,
@@ -167,11 +187,10 @@ final class ApiFixtures {
                 'subsection_id' => $htype === 10 ? 0 : self::SUBSECTION,
                 'hpos' => $hpos + 1,
                 'hdate' => self::DATE,
-                'htime' => '09:3' . $hpos . ':00',
+                'htime' => '09:3'.$hpos.':00',
                 'source_url' => '',
                 'proof' => false,
             ]);
         }
     }
-
 }

@@ -6,10 +6,8 @@
 
 include_once 'api_getHansard.php';
 
-/**
- *
- */
-function api_getDebates_front() {
+function api_getDebates_front()
+{
     ?>
     <p class="!text-lg !text-slate-900">Fetch Debates.</p>
     <p>This includes Oral Questions.</p>
@@ -82,10 +80,8 @@ function api_getDebates_front() {
     <?php
 }
 
-/**
- *
- */
-function api_getDebates_type($t) {
+function api_getDebates_type($t)
+{
     if ($t == 'representatives') {
         $list = 'DEBATE';
         $type = 'debates';
@@ -94,6 +90,7 @@ function api_getDebates_type($t) {
         $type = 'lords';
     } else {
         api_error('Unknown type');
+
         return;
     }
     if ($d = get_http_var('date')) {
@@ -121,30 +118,22 @@ function api_getDebates_type($t) {
     }
 }
 
-/**
- *
- */
-function api_getDebates_date($d) {
+function api_getDebates_date($d)
+{
     api_error('You must supply a type');
 }
 
-/**
- *
- */
-function api_getDebates_search($s) {
+function api_getDebates_search($s)
+{
     api_error('You must supply a type');
 }
 
-/**
- *
- */
-function api_getDebates_person($p) {
+function api_getDebates_person($p)
+{
     api_error('You must supply a type');
 }
 
-/**
- *
- */
-function api_getDebates_gid($p) {
+function api_getDebates_gid($p)
+{
     api_error('You must supply a type');
 }
