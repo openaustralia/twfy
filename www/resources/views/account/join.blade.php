@@ -4,7 +4,7 @@
 @section('content')
 <x-page>
 <x-page-title class="!mb-2">Join OpenAustralia.org.au</x-page-title>
-<x-page-lede>With a free account you can manage your email alerts in one place and suggest glossary terms. Already joined? <x-account.link href="{{ route('login', [], false) }}">Log in</x-account.link>.</x-page-lede>
+<x-page-lede>Join for free to manage your subscriptions to elected representatives and what they say in Australia's houses of parliament. Already joined? <x-account.link href="{{ route('login', [], false) }}">Log in</x-account.link>.</x-page-lede>
 <x-account.error-summary />
 <form method="post" action="{{ WEBPATH }}user/?pg=join" novalidate aria-label="Join OpenAustralia.org.au" class="flex max-w-[800px] flex-col gap-8 rounded-2xl bg-white p-5 shadow-lg md:p-8">
 @csrf
