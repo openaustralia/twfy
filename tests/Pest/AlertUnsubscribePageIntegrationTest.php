@@ -8,8 +8,8 @@
  * send, never removes an alert.
  */
 
-require_once __DIR__ . '/../PageRenderingIntegrationTestCase.php';
-require_once __DIR__ . '/Support/AlertFixtures.php';
+require_once __DIR__.'/../PageRenderingIntegrationTestCase.php';
+require_once __DIR__.'/Support/AlertFixtures.php';
 
 use OpenAustralia\TWFY\Models\Alert as AlertModel;
 
@@ -17,20 +17,20 @@ use OpenAustralia\TWFY\Models\Alert as AlertModel;
 // rows are real and have to be removed afterwards.
 uses(PageRenderingIntegrationTestCase::class);
 
-const UNSUBSCRIBE_PAGE = __DIR__ . '/../../www/docs/alert/unsubscribe/index.php';
+const UNSUBSCRIBE_PAGE = __DIR__.'/../../www/docs/alert/unsubscribe/index.php';
 const UNSUBSCRIBE_PAGE_URI = '/alert/unsubscribe/';
 const UNSUBSCRIBE_PAGE_EMAIL = 'unsubscribe.page.test@example.invalid';
 
 /**
  * Whether the page removed an alert.
  *
- * @param int $id
- *   The alert's id.
- *
+ * @param  int  $id
+ *                   The alert's id.
  * @return bool
- *   True if the alert is deleted.
+ *              True if the alert is deleted.
  */
-function page_removed_alert(int $id): bool {
+function page_removed_alert(int $id): bool
+{
     return AlertModel::findOrFail($id)->deleted;
 }
 
@@ -47,7 +47,7 @@ describe('/alert/unsubscribe/', function () {
     // What a link preview or mail scanner does.
     describe('with a GET', function () {
         beforeEach(function () {
-            $this->page = $this->renderPage(UNSUBSCRIBE_PAGE, 'GET', ['t' => $this->a . '-pagetokena'], uri: UNSUBSCRIBE_PAGE_URI);
+            $this->page = $this->renderPage(UNSUBSCRIBE_PAGE, 'GET', ['t' => $this->a.'-pagetokena'], uri: UNSUBSCRIBE_PAGE_URI);
         });
 
         it('runs without error', function () {
@@ -70,7 +70,7 @@ describe('/alert/unsubscribe/', function () {
     // What a mail app's Unsubscribe button sends.
     describe('with a POST', function () {
         beforeEach(function () {
-            $this->page = $this->renderPage(UNSUBSCRIBE_PAGE, 'POST', ['t' => $this->a . '-pagetokena'], uri: UNSUBSCRIBE_PAGE_URI);
+            $this->page = $this->renderPage(UNSUBSCRIBE_PAGE, 'POST', ['t' => $this->a.'-pagetokena'], uri: UNSUBSCRIBE_PAGE_URI);
         });
 
         it('runs without error', function () {
@@ -92,15 +92,15 @@ describe('/alert/unsubscribe/', function () {
 
     describe('with an invalid token', function () {
         it('answers 400', function (string $method) {
-            expect($this->renderPage(UNSUBSCRIBE_PAGE, $method, ['t' => $this->a . '-wrongtoken'], uri: UNSUBSCRIBE_PAGE_URI)['status'])->toBe(400);
+            expect($this->renderPage(UNSUBSCRIBE_PAGE, $method, ['t' => $this->a.'-wrongtoken'], uri: UNSUBSCRIBE_PAGE_URI)['status'])->toBe(400);
         })->with(['GET', 'POST']);
 
         it('says the link doesn\'t work', function (string $method) {
-            expect($this->renderPage(UNSUBSCRIBE_PAGE, $method, ['t' => $this->a . '-wrongtoken'], uri: UNSUBSCRIBE_PAGE_URI)['output'])->toContain("This link doesn't work");
+            expect($this->renderPage(UNSUBSCRIBE_PAGE, $method, ['t' => $this->a.'-wrongtoken'], uri: UNSUBSCRIBE_PAGE_URI)['output'])->toContain("This link doesn't work");
         })->with(['GET', 'POST']);
 
         it('removes nothing', function () {
-            $this->renderPage(UNSUBSCRIBE_PAGE, 'POST', ['t' => $this->a . '-wrongtoken'], uri: UNSUBSCRIBE_PAGE_URI);
+            $this->renderPage(UNSUBSCRIBE_PAGE, 'POST', ['t' => $this->a.'-wrongtoken'], uri: UNSUBSCRIBE_PAGE_URI);
 
             expect(page_removed_alert($this->a))->toBeFalse();
         });
