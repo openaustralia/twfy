@@ -6,17 +6,13 @@
 
 include_once 'api_getConstituencies.php';
 
-/**
- *
- */
-function api_getDivisions_front() {
+function api_getDivisions_front()
+{
     api_getConstituencies_front();
 }
 
-/**
- *
- */
-function api_getDivisions_postcode($pc) {
+function api_getDivisions_postcode($pc)
+{
     $pc = preg_replace('#[^0-9]#i', '', $pc);
     if (is_postcode($pc)) {
         $constituency = postcode_to_constituency($pc);
@@ -41,23 +37,17 @@ function api_getDivisions_postcode($pc) {
     }
 }
 
-/**
- *
- */
-function api_getDivisions_search($s) {
+function api_getDivisions_search($s)
+{
     api_getConstituencies_search($s);
 }
 
-/**
- *
- */
-function api_getDivisions_date($date) {
+function api_getDivisions_date($date)
+{
     api_getConstituencies_date($date);
 }
 
-/**
- *
- */
-function api_getDivisions($date = null) {
+function api_getDivisions($date = null)
+{
     api_getConstituencies($date);
 }

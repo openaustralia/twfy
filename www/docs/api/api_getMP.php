@@ -9,12 +9,10 @@ use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Models\Moffice;
 use OpenAustralia\TWFY\Models\Personinfo;
 
-include_once __DIR__ . '/../../includes/easyparliament/member.php';
+include_once __DIR__.'/../../includes/easyparliament/member.php';
 
-/**
- *
- */
-function api_getMP_front() {
+function api_getMP_front()
+{
     ?>
     <p class="!text-lg !text-slate-900">Fetch a particular member of the House of Representatives.</p>
 
@@ -70,10 +68,8 @@ function api_getMP_front() {
     <?php
 }
 
-/**
- *
- */
-function _api_getMP_row($row) {
+function _api_getMP_row($row)
+{
     global $parties;
     $row['full_name'] = member_full_name(
         $row['house'],
@@ -95,9 +91,9 @@ function _api_getMP_row($row) {
     // Ministerialships and Select Committees.
 
     $offices = Moffice::where('to_date', '9999-12-31')
-      ->where('person', $row['person_id'])
-      ->orderByDesc('from_date')
-      ->get();
+        ->where('person', $row['person_id'])
+        ->orderByDesc('from_date')
+        ->get();
     foreach ($offices as $office) {
         $row['office'][] = api_row_columns($office);
     }
@@ -107,6 +103,7 @@ function _api_getMP_row($row) {
             $row[$k] = html_entity_decode($r);
         }
     }
+
     return $row;
 }
 
@@ -114,9 +111,10 @@ function _api_getMP_row($row) {
  * A person's own website and social media pages, for those we know.
  *
  * @return array<string, string>
- *   Addresses, by where they lead.
+ *                               Addresses, by where they lead.
  */
-function _api_getMP_links(int $personId): array {
+function _api_getMP_links(int $personId): array
+{
     $keys = ['mp_website' => 'website', 'mp_twitter_url' => 'twitter', 'mp_facebook_url' => 'facebook'];
     $known = Personinfo::query()->where('person_id', $personId)->whereIn('data_key', array_keys($keys))->toBase()->pluck('data_value', 'data_key');
     $links = [];
@@ -125,19 +123,22 @@ function _api_getMP_links(int $personId): array {
             $links[$name] = html_entity_decode($known->get($key));
         }
     }
+
     return $links;
 }
 
 /**
  * Every term of one person in a house, latest first.
  */
-function _api_getMP_person(House $house, int $id): void {
+function _api_getMP_person(House $house, int $id): void
+{
     $terms = Member::inHouse($house)
-      ->where('person_id', $id)
-      ->orderByDesc('left_house')
-      ->get();
+        ->where('person_id', $id)
+        ->orderByDesc('left_house')
+        ->get();
     if ($terms->isEmpty()) {
         api_error('Unknown person ID', 404);
+
         return;
     }
     $links = _api_getMP_links($id);
@@ -149,14 +150,13 @@ function _api_getMP_person(House $house, int $id): void {
 /**
  * Every House of Representatives term of one person, latest first.
  */
-function api_getMP_id($id): void {
+function api_getMP_id($id): void
+{
     _api_getMP_person(House::Representatives, (int) $id);
 }
 
-/**
- *
- */
-function api_getMP_postcode($pc) {
+function api_getMP_postcode($pc)
+{
     $pc = preg_replace('#[^0-9]#i', '', $pc);
 
     if (is_postcode($pc)) {
@@ -175,10 +175,8 @@ function api_getMP_postcode($pc) {
     }
 }
 
-/**
- *
- */
-function api_getMP_constituency($constituency) {
+function api_getMP_constituency($constituency)
+{
     $person = _api_getMP_constituency($constituency);
     if ($person) {
         $output = $person;
@@ -192,7 +190,8 @@ function api_getMP_constituency($constituency) {
  * Very similary to MEMBER's constituency_to_person_id
  * Should all be abstracted properly :-/.
  */
-function _api_getMP_constituency($constituency) {
+function _api_getMP_constituency($constituency)
+{
 
     if ($constituency == '') {
         return false;

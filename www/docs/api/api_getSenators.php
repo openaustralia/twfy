@@ -6,10 +6,8 @@
 
 include_once 'api_getMembers.php';
 
-/**
- *
- */
-function api_getSenators_front() {
+function api_getSenators_front()
+{
     ?>
     <p class="!text-lg !text-slate-900">Fetch a list of Senators.</p>
 
@@ -52,34 +50,27 @@ function api_getSenators_front() {
 /**
  * See api_getMembers.php for these shared functions .
  */
-function api_getSenators_party($s) {
+function api_getSenators_party($s)
+{
     api_getMembers_party(2, $s);
 }
 
-/**
- *
- */
-function api_getSenators_state($s) {
+function api_getSenators_state($s)
+{
     api_getMembers_state(2, $s);
 }
 
-/**
- *
- */
-function api_getSenators_search($s) {
+function api_getSenators_search($s)
+{
     api_getMembers_search(2, $s);
 }
 
-/**
- *
- */
-function api_getSenators_date($date) {
+function api_getSenators_date($date)
+{
     api_getMembers_date(2, $date);
 }
 
-/**
- *
- */
-function api_getSenators($date = null) {
+function api_getSenators($date = null)
+{
     api_getMembers(2, $date);
 }

@@ -12,9 +12,7 @@ require_once __DIR__.'/../../Support/ApiServer.php';
 require_once __DIR__.'/../../Support/ApiFixtures.php';
 
 use Illuminate\Support\Facades\File;
-use OpenAustralia\TWFY\Models\Indexbatch;
 use OpenAustralia\TWFY\Models\Member;
-use OpenAustralia\TWFY\Search\SearchIndexer;
 
 uses(PageRenderingIntegrationTestCase::class);
 

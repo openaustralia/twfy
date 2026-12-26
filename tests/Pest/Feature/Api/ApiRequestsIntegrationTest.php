@@ -8,9 +8,9 @@
  * pass unchanged when the API moves to Laravel, apart from changes made on purpose, such as the character set.
  */
 
-require_once __DIR__ . '/../../../PageRenderingIntegrationTestCase.php';
-require_once __DIR__ . '/../../Support/ApiServer.php';
-require_once __DIR__ . '/../../Support/ApiFixtures.php';
+require_once __DIR__.'/../../../PageRenderingIntegrationTestCase.php';
+require_once __DIR__.'/../../Support/ApiServer.php';
+require_once __DIR__.'/../../Support/ApiFixtures.php';
 
 use OpenAustralia\TWFY\Models\ApiDailyUsage;
 use OpenAustralia\TWFY\Models\ApiKey;
@@ -24,19 +24,21 @@ afterAll(fn () => ApiFixtures::remove());
 /**
  * Calls a method with the first fictional key.
  *
- * @param array<string, string> $query
- *   The other query variables.
- * @param array<string, string> $headers
- *   Request headers.
+ * @param  array<string, string>  $query
+ *                                        The other query variables.
+ * @param  array<string, string>  $headers
+ *                                          Request headers.
  */
-function api_spec_call(string $method, array $query = [], array $headers = []): array {
+function api_spec_call(string $method, array $query = [], array $headers = []): array
+{
     return ApiServer::get("/api/$method", ['key' => ApiFixtures::KEY] + $query, $headers);
 }
 
 /**
  * The JSON body of a call, decoded.
  */
-function api_spec_json(string $method, array $query = []): mixed {
+function api_spec_json(string $method, array $query = []): mixed
+{
     return json_decode(api_spec_call($method, $query)['body'], true);
 }
 
@@ -44,7 +46,7 @@ describe('the key', function () {
     describe('when missing', function () {
         it('is asked for', function () {
             expect(json_decode(ApiServer::get('/api/getSenators')['body'], true))
-              ->toBe(['error' => 'No API key provided. Please see http://www.openaustralia.org/api/key for more information.']);
+                ->toBe(['error' => 'No API key provided. Please see http://www.openaustralia.org/api/key for more information.']);
         });
 
         it('answers 401', function () {
@@ -84,11 +86,11 @@ describe('the key', function () {
 
     describe('in an Authorization header', function () {
         it('works', function () {
-            expect(json_decode(ApiServer::get('/api/getSenators', [], ['Authorization' => 'Bearer ' . ApiFixtures::KEY])['body'], true)[0]['full_name'])->toBe('Sam Senatorspec');
+            expect(json_decode(ApiServer::get('/api/getSenators', [], ['Authorization' => 'Bearer '.ApiFixtures::KEY])['body'], true)[0]['full_name'])->toBe('Sam Senatorspec');
         });
 
         it('answers 400 if the parameter differs', function () {
-            expect(ApiServer::get('/api/getSenators', ['key' => ApiFixtures::SECOND_KEY], ['Authorization' => 'Bearer ' . ApiFixtures::KEY])['status'])->toBe(400);
+            expect(ApiServer::get('/api/getSenators', ['key' => ApiFixtures::SECOND_KEY], ['Authorization' => 'Bearer '.ApiFixtures::KEY])['status'])->toBe(400);
         });
     });
 
@@ -226,7 +228,7 @@ describe('a call from a page on another site', function () {
 describe('the character set', function () {
     // The API says ISO-8859-1 but sends the database's UTF-8 bytes. Step 4 of #1102 changes the label to UTF-8.
     it('sends a name as UTF-8', function () {
-        expect(api_spec_call('getRepresentative', ['id' => (string) ApiFixtures::REPRESENTATIVE])['body'])->toContain('"first_name":"Ren' . "\u{e9}" . 'e"');
+        expect(api_spec_call('getRepresentative', ['id' => (string) ApiFixtures::REPRESENTATIVE])['body'])->toContain('"first_name":"Ren'."\u{e9}".'e"');
     });
 
     it('decodes HTML entities in names', function () {
