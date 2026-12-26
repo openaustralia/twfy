@@ -5,21 +5,19 @@
  * General utility functions v1.1 (well, it was). *
  */
 
+use Sentry\SentrySdk;
 use Sentry\Severity;
 use Sentry\Tracing\SpanStatus;
-use Sentry\SentrySdk;
 use Sentry\Tracing\TransactionContext;
 
-include_once __DIR__ . '/strptime.php';
+include_once __DIR__.'/strptime.php';
 
 use OpenAustralia\TWFY\EmailSuppressions;
 
-if (!function_exists('twfy_debug')) {
+if (! function_exists('twfy_debug')) {
 
-/**
- *
- */
-    function twfy_debug($header, $text = "") {
+    function twfy_debug($header, $text = '')
+    {
         // Pass it a brief header word and some debug text and it'll be output.
 
         // We set ?DEBUGTAG=n in the URL.
@@ -40,7 +38,7 @@ if (!function_exists('twfy_debug')) {
             $levels = [
                 1 => ['SKIN', 'THEUSER', 'TIME', 'SQLERROR', 'PAGE', 'TEMPLATE', 'SEARCH', 'ALERTS', 'MP'],
                 2 => ['SQL', 'EMAIL', 'WIKIPEDIA', 'hansardlist', 'debatelist', 'wranslist', 'whalllist'],
-                3 => ['SQLRESULT']
+                3 => ['SQLRESULT'],
                 // Higher than this: 'DATA', etc.
             ];
 
@@ -59,7 +57,7 @@ if (!function_exists('twfy_debug')) {
 
             // If we can show this header, then, er, show it.
             if (in_array($header, $allowed_headers) || $debug_level >= 4) {
-                print "<p><span style=\"color:#039;\"><strong>" . htmlspecialchars($header, ENT_QUOTES, 'UTF-8') . "</strong></span> " . htmlspecialchars($text, ENT_QUOTES, 'UTF-8') . "</p>\n";
+                echo '<p><span style="color:#039;"><strong>'.htmlspecialchars($header, ENT_QUOTES, 'UTF-8').'</strong></span> '.htmlspecialchars($text, ENT_QUOTES, 'UTF-8')."</p>\n";
             }
         }
     }
@@ -69,13 +67,14 @@ if (!function_exists('twfy_debug')) {
 /**
  * This is set as the default error handler. Your code tools may try to convince you it isn't used, but it is.
  */
-function error_handler(int $errno, string $errmsg, string $filename, int $linenum, ?array $vars = []) {
+function error_handler(int $errno, string $errmsg, string $filename, int $linenum, ?array $vars = [])
+{
     // Custom error-handling function.
     // Sends an email to BUGSLIST.
     global $PAGE;
 
     // PHP calls a handler for errors the @ operator suppressed too, and expects it to skip them.
-    if (!(error_reporting() & $errno)) {
+    if (! (error_reporting() & $errno)) {
         return false;
     }
 
@@ -84,39 +83,39 @@ function error_handler(int $errno, string $errmsg, string $filename, int $linenu
     // consider are E_WARNING, E_NOTICE, E_USER_ERROR,
     // E_USER_WARNING and E_USER_NOTICE.
     $errortype = [
-        E_ERROR => "Error",
-        E_WARNING => "Warning",
-        E_PARSE => "Parsing Error",
-        E_NOTICE => "Notice",
-        E_CORE_ERROR => "Core Error",
-        E_CORE_WARNING => "Core Warning",
-        E_COMPILE_ERROR => "Compile Error",
-        E_COMPILE_WARNING => "Compile Warning",
-        E_USER_ERROR => "User Error",
-        E_USER_WARNING => "User Warning",
-        E_USER_NOTICE => "User Notice",
+        E_ERROR => 'Error',
+        E_WARNING => 'Warning',
+        E_PARSE => 'Parsing Error',
+        E_NOTICE => 'Notice',
+        E_CORE_ERROR => 'Core Error',
+        E_CORE_WARNING => 'Core Warning',
+        E_COMPILE_ERROR => 'Compile Error',
+        E_COMPILE_WARNING => 'Compile Warning',
+        E_USER_ERROR => 'User Error',
+        E_USER_WARNING => 'User Warning',
+        E_USER_NOTICE => 'User Notice',
         // PHP 5 only, 2048 = E_STRICT.
-        2048 => "Runtime Notice"
+        2048 => 'Runtime Notice',
     ];
 
     // Completely ignore E_DEPRECATED messages on production server.
-    if ($errno == 8192 && !DEVSITE) {
+    if ($errno == 8192 && ! DEVSITE) {
         return;
     }
 
     $err = '';
     if (isset($_SERVER['REQUEST_URI'])) {
-        $err .= "URL:\t\thttps://" . DOMAIN . $_SERVER['REQUEST_URI'] . "\n";
+        $err .= "URL:\t\thttps://".DOMAIN.$_SERVER['REQUEST_URI']."\n";
     } else {
         $err .= "URL:\t\tNone - running from command line?\n";
     }
     if (isset($_SERVER['HTTP_REFERER'])) {
-        $err .= "Referer:\t" . $_SERVER['HTTP_REFERER'] . "\n";
+        $err .= "Referer:\t".$_SERVER['HTTP_REFERER']."\n";
     } else {
         $err .= "Referer:\tNone\n";
     }
     if (isset($_SERVER['HTTP_USER_AGENT'])) {
-        $err .= "User-Agent:\t" . $_SERVER['HTTP_USER_AGENT'] . "\n";
+        $err .= "User-Agent:\t".$_SERVER['HTTP_USER_AGENT']."\n";
     } else {
         $err .= "User-Agent:\tNone\n";
     }
@@ -126,7 +125,7 @@ function error_handler(int $errno, string $errmsg, string $filename, int $linenu
     $err .= "File:\t\t$filename\n";
     $err .= "Line:\t\t$linenum\n";
     if (count($_POST)) {
-        $err .= "_POST:";
+        $err .= '_POST:';
         foreach ($_POST as $k => $v) {
             if (is_scalar($v) || $v === null) {
                 $value = (string) $v;
@@ -144,11 +143,11 @@ function error_handler(int $errno, string $errmsg, string $filename, int $linenu
         $source = file($filename);
         $err .= "\nSource:\n\n";
         // Show the line, plus prev and next, with line numbers.
-        $err .= $linenum - 2 . " " . $source[$linenum - 3];
-        $err .= $linenum - 1 . " " . $source[$linenum - 2];
-        $err .= $linenum . " " . $source[$linenum - 1];
-        $err .= $linenum + 1 . " " . $source[$linenum];
-        $err .= $linenum + 2 . " " . $source[$linenum + 1];
+        $err .= $linenum - 2 .' '.$source[$linenum - 3];
+        $err .= $linenum - 1 .' '.$source[$linenum - 2];
+        $err .= $linenum.' '.$source[$linenum - 1];
+        $err .= $linenum + 1 .' '.$source[$linenum];
+        $err .= $linenum + 2 .' '.$source[$linenum + 1];
     }
 
     // Will we need to exit after this error?
@@ -164,8 +163,8 @@ function error_handler(int $errno, string $errmsg, string $filename, int $linenu
     if (DEVSITE) {
         // On a devsite we just display the problem.
         $message = [
-            'title' => "Error",
-            'text' => "$err\n"
+            'title' => 'Error',
+            'text' => "$err\n",
         ];
         if (is_object($PAGE)) {
             $PAGE->error_message($message, $fatal);
@@ -179,19 +178,19 @@ function error_handler(int $errno, string $errmsg, string $filename, int $linenu
         // would show them our source code, and would break an API reply.
         error_log($err);
 
-        if (!$fatal) {
+        if (! $fatal) {
             return;
         }
 
         $message = [
-            'title' => "Sorry, an error has occurred",
-            'text' => "We've been notified by email and will try to fix the problem soon!"
+            'title' => 'Sorry, an error has occurred',
+            'text' => "We've been notified by email and will try to fix the problem soon!",
         ];
 
         if (is_object($PAGE)) {
             $PAGE->error_message($message, $fatal);
         } else {
-            print "<p>Oops, sorry, an error has occurred!</p>\n";
+            echo "<p>Oops, sorry, an error has occurred!</p>\n";
         }
     }
 
@@ -206,16 +205,18 @@ function error_handler(int $errno, string $errmsg, string $filename, int $linenu
 /**
  * Replacement for var_dump()
  */
-function vardump($blah) {
-    print "<pre>\n";
+function vardump($blah)
+{
+    echo "<pre>\n";
     var_dump($blah);
-    print "</pre>\n";
+    echo "</pre>\n";
 }
 
 /**
  * Pretty prints the backtrace, copied from https://uk.php.net/manual/en/function.debug-backtrace.php.
  */
-function adodb_backtrace($print = true) {
+function adodb_backtrace($print = true)
+{
     $s = '';
     if (phpversion() >= 4.3) {
 
@@ -231,7 +232,7 @@ function adodb_backtrace($print = true) {
             $tabs -= 1;
             $s .= '<font face="Courier New,Courier">';
             if (isset($arr['class'])) {
-                $s .= $arr['class'] . '.';
+                $s .= $arr['class'].'.';
             }
             $args = [];
             if (isset($arr['args'])) {
@@ -239,9 +240,9 @@ function adodb_backtrace($print = true) {
                     if (is_null($v)) {
                         $args[] = 'null';
                     } elseif (is_array($v)) {
-                        $args[] = 'Array[' . count($v) . ']';
+                        $args[] = 'Array['.count($v).']';
                     } elseif (is_object($v)) {
-                        $args[] = 'Object:' . get_class($v);
+                        $args[] = 'Object:'.get_class($v);
                     } elseif (is_bool($v)) {
                         $args[] = $v ? 'true' : 'false';
                     } else {
@@ -255,24 +256,26 @@ function adodb_backtrace($print = true) {
                 }
             }
 
-            $s .= $arr['function'] . '(' . implode(', ', $args) . ')';
+            $s .= $arr['function'].'('.implode(', ', $args).')';
             $s .= "\n";
         }
         if ($print) {
-            print $s;
+            echo $s;
         }
     }
+
     return $s;
 }
 
 /**
  * Far from foolproof, but better than nothing.
  */
-function validate_email($string) {
+function validate_email($string)
+{
     if (
-        !preg_match('/^[-!#$%&\'*+\\.\\0-9=?A-Z^_`a-z{|}~]+' .
-            '@' .
-            '[-!#$%&\'*+\\\\0-9=?A-Z^_`a-z{|}~]+\.' .
+        ! preg_match('/^[-!#$%&\'*+\\.\\0-9=?A-Z^_`a-z{|}~]+'.
+            '@'.
+            '[-!#$%&\'*+\\\\0-9=?A-Z^_`a-z{|}~]+\.'.
             '[-!#$%&\'*+\\.\\0-9=?A-Z^_`a-z{|}~]+$/', $string)
     ) {
         return false;
@@ -281,12 +284,10 @@ function validate_email($string) {
     }
 }
 
-if (!function_exists('validate_postcode')) {
+if (! function_exists('validate_postcode')) {
 
-/**
- *
- */
-    function validate_postcode($postcode) {
+    function validate_postcode($postcode)
+    {
         $postcode = trim($postcode);
 
         $num = '0123456789';
@@ -299,14 +300,15 @@ if (!function_exists('validate_postcode')) {
 
 }
 
-if (!function_exists('getmicrotime')) {
+if (! function_exists('getmicrotime')) {
 
-/**
- * Returns the unixtime in microseconds.
- */
-    function getmicrotime() {
+    /**
+     * Returns the unixtime in microseconds.
+     */
+    function getmicrotime()
+    {
         $mtime = microtime();
-        $mtime = explode(" ", $mtime);
+        $mtime = explode(' ', $mtime);
         $mtime = $mtime[1] + $mtime[0];
 
         return $mtime;
@@ -318,16 +320,14 @@ if (!function_exists('getmicrotime')) {
  * Output a timestamp since the page was started. */
 $timestamp_last = $timestamp_start = getmicrotime();
 
-if (!function_exists('twfy_debug_timestamp')) {
+if (! function_exists('twfy_debug_timestamp')) {
 
-/**
- *
- */
-    function twfy_debug_timestamp($label = "") {
+    function twfy_debug_timestamp($label = '')
+    {
         global $timestamp_last, $timestamp_start;
         $t = getmicrotime();
-        twfy_debug("TIME", sprintf(
-            "%f msecs since start; %f msecs since last; %s",
+        twfy_debug('TIME', sprintf(
+            '%f msecs since start; %f msecs since last; %s',
             ($t - $timestamp_start) * 1000.0,
             ($t - $timestamp_last) * 1000.0,
             $label
@@ -337,12 +337,10 @@ if (!function_exists('twfy_debug_timestamp')) {
 
 }
 
-if (!function_exists('format_date')) {
+if (! function_exists('format_date')) {
 
-/**
- *
- */
-    function format_date($date, $format) {
+    function format_date($date, $format)
+    {
         // Pass it a date (YYYY-MM-DD) and a
         // PHP date format string (eg, "Y-m-d H:i:s")
         // and it returns a nicely formatted string according to requirements.
@@ -352,19 +350,17 @@ if (!function_exists('format_date')) {
 
             return gmdate($format, gmmktime(0, 0, 0, $month, $day, $year));
         } else {
-            return "";
+            return '';
         }
 
     }
 
 }
 
-if (!function_exists('format_time')) {
+if (! function_exists('format_time')) {
 
-/**
- *
- */
-    function format_time($time, $format) {
+    function format_time($time, $format)
+    {
         // Pass it a time (HH:MM:SS) and a
         // PHP date format string (eg, "H:i")
         // and it returns a nicely formatted string according to requirements.
@@ -374,22 +370,20 @@ if (!function_exists('format_time')) {
 
             return gmdate($format, gmmktime($hour, $min, $sec));
         } else {
-            return "";
+            return '';
         }
     }
 
 }
 
-/**
- *
- */
-function relative_time($datetime) {
+function relative_time($datetime)
+{
     // Pass it a 'YYYY-MM-DD HH:MM:SS' and it will return something
     // like "Two hours ago", "Last week", etc.
 
     // http://maniacalrage.net/projects/relative/
 
-    if (!preg_match("/\d\d\d\d-\d\d-\d\d \d\d\:\d\d\:\d\d/", $datetime)) {
+    if (! preg_match("/\d\d\d\d-\d\d-\d\d \d\d\:\d\d\:\d\d/", $datetime)) {
         return '';
     }
 
@@ -412,44 +406,43 @@ function relative_time($datetime) {
     if ($months > 0) {
         // Over a month old, just show the actual date.
         $date = substr($datetime, 0, 10);
+
         return format_date($date, LONGDATEFORMAT);
 
     } else {
         $relative_date = '';
         if ($weeks > 0) {
             // Weeks and days.
-            $relative_date .= ($relative_date ? ', ' : '') . $weeks . ' week' . ($weeks > 1 ? 's' : '');
-            $relative_date .= $days > 0 ? ($relative_date ? ', ' : '') . $days . ' day' . ($days > 1 ? 's' : '') : '';
+            $relative_date .= ($relative_date ? ', ' : '').$weeks.' week'.($weeks > 1 ? 's' : '');
+            $relative_date .= $days > 0 ? ($relative_date ? ', ' : '').$days.' day'.($days > 1 ? 's' : '') : '';
         } elseif ($days > 0) {
             // Days and hours.
-            $relative_date .= ($relative_date ? ', ' : '') . $days . ' day' . ($days > 1 ? 's' : '');
-            $relative_date .= $hours > 0 ? ($relative_date ? ', ' : '') . $hours . ' hour' . ($hours > 1 ? 's' : '') : '';
+            $relative_date .= ($relative_date ? ', ' : '').$days.' day'.($days > 1 ? 's' : '');
+            $relative_date .= $hours > 0 ? ($relative_date ? ', ' : '').$hours.' hour'.($hours > 1 ? 's' : '') : '';
         } elseif ($hours > 0) {
             // Hours and minutes.
-            $relative_date .= ($relative_date ? ', ' : '') . $hours . ' hour' . ($hours > 1 ? 's' : '');
-            $relative_date .= $minutes > 0 ? ($relative_date ? ', ' : '') . $minutes . ' minute' . ($minutes > 1 ? 's' : '') : '';
+            $relative_date .= ($relative_date ? ', ' : '').$hours.' hour'.($hours > 1 ? 's' : '');
+            $relative_date .= $minutes > 0 ? ($relative_date ? ', ' : '').$minutes.' minute'.($minutes > 1 ? 's' : '') : '';
         } elseif ($minutes > 0) {
             // Minutes only.
-            $relative_date .= ($relative_date ? ', ' : '') . $minutes . ' minute' . ($minutes > 1 ? 's' : '');
+            $relative_date .= ($relative_date ? ', ' : '').$minutes.' minute'.($minutes > 1 ? 's' : '');
         } else {
             // Seconds only.
-            $relative_date .= ($relative_date ? ', ' : '') . $seconds . ' second' . ($seconds > 1 ? 's' : '');
+            $relative_date .= ($relative_date ? ', ' : '').$seconds.' second'.($seconds > 1 ? 's' : '');
         }
     }
 
     // Return relative date and add proper verbiage.
-    return $relative_date . ' ago';
+    return $relative_date.' ago';
 
 }
 
-/**
- *
- */
-function parse_date($date) {
+function parse_date($date)
+{
     $now = time();
     $date = preg_replace('#\b([a-z]|on|an|of|in|the|year of our lord)\b#i', '', $date);
     $date = preg_replace('#[\x80-\xff]#', '', $date);
-    if (!$date) {
+    if (! $date) {
         return null;
     }
 
@@ -499,7 +492,7 @@ function parse_date($date) {
             }
         }
     }
-    if (!$epoch && $day && $month && $year) {
+    if (! $epoch && $day && $month && $year) {
         $t = mktime(0, 0, 0, $month, $day, $year);
         $day = date('d', $t);
         $month = date('m', $t);
@@ -510,6 +503,7 @@ function parse_date($date) {
     if ($epoch == 0) {
         return null;
     }
+
     return ['iso' => "$year-$month-$day", 'epoch' => $epoch, 'day' => $day, 'month' => $month, 'year' => $year];
 }
 
@@ -518,17 +512,17 @@ function parse_date($date) {
  * Return a copy of TEXT in which certain block-level HTML tags have been
  * replaced by single spaces, and other HTML tags have been removed.
  */
-function strip_tags_tospaces($text) {
-    $text = preg_replace("#\<(p|br|div|td|tr|th|table)[^>]*\>#i", " ", $text);
+function strip_tags_tospaces($text)
+{
+    $text = preg_replace("#\<(p|br|div|td|tr|th|table)[^>]*\>#i", ' ', $text);
+
     return strip_tags(trim($text));
 }
 
-if (!function_exists('trim_characters')) {
+if (! function_exists('trim_characters')) {
 
-/**
- *
- */
-    function trim_characters($text, $start, $length) {
+    function trim_characters($text, $start, $length)
+    {
         // Pass it a string, a numeric start position and a numeric length.
         // If the start position is > 0, the string will be trimmed to start at the
         // nearest word boundary after (or at) that position.
@@ -542,10 +536,10 @@ if (!function_exists('trim_characters')) {
 
         // Split long strings up so they don't go too long.
         // Mainly for URLs which are displayed, but aren't links when trimmed.
-        $text = preg_replace("/(\S{60})/", "\$1 ", $text);
+        $text = preg_replace("/(\S{60})/", '$1 ', $text);
 
         // Otherwise the word boundary matching goes odd...
-        $text = preg_replace("/[\n\r]/", " ", $text);
+        $text = preg_replace("/[\n\r]/", ' ', $text);
 
         // Trim start.
         if ($start > 0) {
@@ -557,7 +551,7 @@ if (!function_exists('trim_characters')) {
                 // Strip spare space at the start.
                 $text = preg_replace("/^\s/", '', $text);
             }
-            $text = '...' . $text;
+            $text = '...'.$text;
         }
 
         // Trim end.
@@ -583,10 +577,8 @@ if (!function_exists('trim_characters')) {
 
 }
 
-/**
- *
- */
-function filter_user_input($text, $filter_type) {
+function filter_user_input($text, $filter_type)
+{
     /*
     We use this to filter any major user input, especially comments.
     Gets rid of bad HTML, basically.
@@ -623,10 +615,8 @@ function filter_user_input($text, $filter_type) {
 
 }
 
-/**
- *
- */
-function prepare_comment_for_display($text) {
+function prepare_comment_for_display($text)
+{
     // Makes any URLs into HTML links.
     // Turns \n's into <br>.
 
@@ -639,22 +629,22 @@ function prepare_comment_for_display($text) {
         "/((http(s?):\/\/)|(www\.))([a-zA-Z\d\_\.\+\,\;\?\%\~\-\/\#\='\*\$\!\(\)\&]+)([a-zA-Z\d\_\?\%\~\-\/\#\='\*\$\!\&])/",
         function ($matches) use ($link_length) {
             $url = $matches[0];
+
             return (strlen($url) > $link_length)
-                ? '<a href="' . $url . '">' . substr($url, 0, $link_length) . "...</a>"
-                : '<a href="' . $url . '" rel="nofollow">' . $url . '</a>';
+                ? '<a href="'.$url.'">'.substr($url, 0, $link_length).'...</a>'
+                : '<a href="'.$url.'" rel="nofollow">'.$url.'</a>';
         },
         $text
     );
     $text = str_replace('<a href="www', '<a href="http://www', $text);
-    $text = preg_replace("/([\w\.]+)(@)([\w\.\-]+)/i", "<a href=\"mailto:$0\">$0</a>", $text);
+    $text = preg_replace("/([\w\.]+)(@)([\w\.\-]+)/i", '<a href="mailto:$0">$0</a>', $text);
     $text = str_replace("\n", "<br>\n", $text);
+
     return $text;
 }
 
-/**
- *
- */
-function htmlentities_notags($text) {
+function htmlentities_notags($text)
+{
     // If you want to do htmlentities() on some text that has HTML tags
     // in it, then you need this function.
 
@@ -669,8 +659,8 @@ function htmlentities_notags($text) {
     // $tbl["«"] = "&laquo;";.
 
     // Don't want to encode these things.
-    unset($tbl["<"]);
-    unset($tbl[">"]);
+    unset($tbl['<']);
+    unset($tbl['>']);
     unset($tbl["'"]);
     unset($tbl['"']);
 
@@ -684,10 +674,8 @@ function htmlentities_notags($text) {
 
 }
 
-/**
- *
- */
-function fix_gid_from_db($gid, $keepmajor = false) {
+function fix_gid_from_db($gid, $keepmajor = false)
+{
     // The gids in the database are longer than we use in the site.
     // Feed this a gid from the db and it will be returned truncated.
 
@@ -707,12 +695,10 @@ function fix_gid_from_db($gid, $keepmajor = false) {
 
 }
 
-if (!function_exists('gid_to_anchor')) {
+if (! function_exists('gid_to_anchor')) {
 
-/**
- *
- */
-    function gid_to_anchor($gid) {
+    function gid_to_anchor($gid)
+    {
         // For trimming gids to be used as #anchors in pages.
         // Extracted here so we keep it consistent.
         // The gid should already be truncated using fix_gid_from_db(), so it
@@ -724,10 +710,8 @@ if (!function_exists('gid_to_anchor')) {
 
 }
 
-/**
- *
- */
-function send_template_email($data, $merge, $bulk = false) {
+function send_template_email($data, $merge, $bulk = false)
+{
     /*
     We should have some email templates in INCLUDESPATH/easyparliament/templates/emails/.
 
@@ -760,20 +744,22 @@ function send_template_email($data, $merge, $bulk = false) {
     */
     global $PAGE;
 
-    if (!isset($data['to']) || $data['to'] == '') {
-        $PAGE->error_message("We need an email address to send to.");
+    if (! isset($data['to']) || $data['to'] == '') {
+        $PAGE->error_message('We need an email address to send to.');
+
         return false;
     }
 
-    $filename = __DIR__ . '/easyparliament/templates/emails/' . $data['template'] . '.txt';
+    $filename = __DIR__.'/easyparliament/templates/emails/'.$data['template'].'.txt';
 
-    if (!file_exists($filename)) {
-        $PAGE->error_message("Sorry, we could not find the email template '" . htmlentities($data['template']) . "'.");
+    if (! file_exists($filename)) {
+        $PAGE->error_message("Sorry, we could not find the email template '".htmlentities($data['template'])."'.");
+
         return false;
     }
 
     // Get the text from the template.
-    $handle = fopen($filename, "r");
+    $handle = fopen($filename, 'r');
     $emailtext = fread($handle, filesize($filename));
     fclose($handle);
 
@@ -781,7 +767,7 @@ function send_template_email($data, $merge, $bulk = false) {
     $firstline = substr($emailtext, 0, strpos($emailtext, "\n"));
 
     // Work out what the subject line is.
-    if (preg_match("/Subject:/", $firstline)) {
+    if (preg_match('/Subject:/', $firstline)) {
         if (isset($data['subject'])) {
             $subject = trim($data['subject']);
         } else {
@@ -795,6 +781,7 @@ function send_template_email($data, $merge, $bulk = false) {
         $subject = $data['subject'];
     } else {
         $PAGE->error_message("We don't have a subject line for the email, so it wasn't sent.");
+
         return false;
     }
 
@@ -803,7 +790,7 @@ function send_template_email($data, $merge, $bulk = false) {
     $replace = [];
 
     foreach ($merge as $key => $val) {
-        $search[] = '/{' . $key . '}/';
+        $search[] = '/{'.$key.'}/';
         $replace[] = $val;
     }
 
@@ -821,11 +808,13 @@ function send_template_email($data, $merge, $bulk = false) {
  * has just asked for isn't a mailing list, so it never carries them. The link
  * must be https, and is refused if it could break out of the header.
  */
-function unsubscribe_headers($kind, $unsubscribe_url) {
-    if ($kind !== 'alert' || $unsubscribe_url === null || !preg_match('#^https://[^\s<>]+$#', $unsubscribe_url)) {
+function unsubscribe_headers($kind, $unsubscribe_url)
+{
+    if ($kind !== 'alert' || $unsubscribe_url === null || ! preg_match('#^https://[^\s<>]+$#', $unsubscribe_url)) {
         return '';
     }
-    return "List-Unsubscribe: <$unsubscribe_url>\n" .
+
+    return "List-Unsubscribe: <$unsubscribe_url>\n".
         "List-Unsubscribe-Post: List-Unsubscribe=One-Click\n";
 }
 
@@ -834,7 +823,8 @@ function unsubscribe_headers($kind, $unsubscribe_url) {
  * 'confirmation' (an alert, account sign-up or new email address), 'password' (a reset link),
  * or 'notice' (everything else).
  */
-function mail_kind_for_template($template) {
+function mail_kind_for_template($template)
+{
     $kinds = [
         'alert_mailout' => 'alert',
         'alert_confirmation' => 'confirmation',
@@ -842,6 +832,7 @@ function mail_kind_for_template($template) {
         'email_change_confirm' => 'confirmation',
         'password_reset' => 'password',
     ];
+
     return $kinds[$template] ?? 'notice';
 }
 
@@ -849,21 +840,18 @@ function mail_kind_for_template($template) {
  * The function that hands a finished message to the mail system, so tests can
  * capture what would be sent. Pass null to go back to PHP's mail().
  */
-function set_mail_transport(?callable $transport) {
+function set_mail_transport(?callable $transport)
+{
     $GLOBALS['mail_transport'] = $transport;
 }
 
-/**
- *
- */
-function mail_transport() {
+function mail_transport()
+{
     return $GLOBALS['mail_transport'] ?? 'mail';
 }
 
-/**
- *
- */
-function send_email($to, $subject, $message, $bulk = false, $kind = 'notice', $unsubscribe_url = null) {
+function send_email($to, $subject, $message, $bulk = false, $kind = 'notice', $unsubscribe_url = null)
+{
     // Use this rather than PHP's mail() direct, so we can make alterations
     // easily to all the emails we send out from the site.
 
@@ -872,17 +860,17 @@ function send_email($to, $subject, $message, $bulk = false, $kind = 'notice', $u
     // Everything is not BCC'd to REPORTLIST (unless it's already going to the list!).
 
     $headers =
-        "From: OpenAustralia.org <" . CONTACTEMAIL . ">\n" .
-        "Reply-To: OpenAustralia.org <" . CONTACTEMAIL . ">\n" .
-        "Content-Type: text/plain; charset=iso-8859-1\n" .
-        "Content-Transfer-Encoding: 8bit\n" .
-        ($bulk ? "Precedence: bulk\n" : "") .
+        'From: OpenAustralia.org <'.CONTACTEMAIL.">\n".
+        'Reply-To: OpenAustralia.org <'.CONTACTEMAIL.">\n".
+        "Content-Type: text/plain; charset=iso-8859-1\n".
+        "Content-Transfer-Encoding: 8bit\n".
+        ($bulk ? "Precedence: bulk\n" : '').
         // Postal echoes this tag back in its delivery webhooks, so we can tell
         // which mail an event is about. It is only ever the kind, never an
         // address or an id.
-        "X-Postal-Tag: $kind\n" .
-        unsubscribe_headers($kind, $unsubscribe_url) .
-        "X-Mailer: PHP/" . phpversion();
+        "X-Postal-Tag: $kind\n".
+        unsubscribe_headers($kind, $unsubscribe_url).
+        'X-Mailer: PHP/'.phpversion();
     /*
     if ($to != REPORTLIST) {
     $headers .= "\r\nBcc: " . BCCADDRESS;
@@ -892,7 +880,8 @@ function send_email($to, $subject, $message, $bulk = false, $kind = 'notice', $u
     // person has just asked for (confirmations, passwords) is still sent.
     // A skip is not a failure, so it reports success.
     if ($kind === 'alert' && EmailSuppressions::isSuppressed($to)) {
-        twfy_debug('EMAIL', "Not sending alert email to a suppressed address");
+        twfy_debug('EMAIL', 'Not sending alert email to a suppressed address');
+
         return true;
     }
 
@@ -912,7 +901,7 @@ function send_email($to, $subject, $message, $bulk = false, $kind = 'notice', $u
     try {
         $success = call_user_func(mail_transport(), $to, $subject, $message, $headers);
 
-        if (!$success) {
+        if (! $success) {
             \Sentry\withScope(function ($scope) use ($bulk) {
                 $scope->setTag('bulk', $bulk ? 'true' : 'false');
                 \Sentry\captureMessage('mail() failed', Severity::warning());
@@ -932,34 +921,32 @@ function send_email($to, $subject, $message, $bulk = false, $kind = 'notice', $u
 // Cal's functions from
 // https://www.iamcal.com/publish/article.php?id=13
 
-if (!function_exists('get_http_var')) {
+if (! function_exists('get_http_var')) {
 
-/**
- * Call this with a key name to get a GET or POST variable.
- */
-    function get_http_var($name, $default = '') {
+    /**
+     * Call this with a key name to get a GET or POST variable.
+     */
+    function get_http_var($name, $default = '')
+    {
         if (array_key_exists($name, $_GET)) {
             return clean_var($_GET[$name]);
         }
         if (array_key_exists($name, $_POST)) {
             return clean_var($_POST[$name]);
         }
+
         return $default;
     }
 
 }
 
-/**
- *
- */
-function clean_var($a) {
+function clean_var($a)
+{
     return $a;
 }
 
-/**
- *
- */
-function recursive_strip($a) {
+function recursive_strip($a)
+{
     if (is_array($a)) {
         foreach ($a as $key => $val) {
             $a[$key] = recursive_strip($val);
@@ -967,18 +954,21 @@ function recursive_strip($a) {
     } else {
         $a = stripslashes($a);
     }
+
     return $a;
 }
 
-if (!function_exists('get_cookie_var')) {
+if (! function_exists('get_cookie_var')) {
 
-/**
- * Call this with a key name to get a COOKIE variable.
- */
-    function get_cookie_var($name, $default = '') {
+    /**
+     * Call this with a key name to get a COOKIE variable.
+     */
+    function get_cookie_var($name, $default = '')
+    {
         if (array_key_exists($name, $_COOKIE)) {
             return clean_var($_COOKIE[$name]);
         }
+
         return $default;
     }
 
@@ -989,122 +979,116 @@ if (!function_exists('get_cookie_var')) {
  * hidden form variables. It then outputs hidden form variables
  * based on the session_vars for this page.
  */
-function hidden_form_vars($omit = []) {
+function hidden_form_vars($omit = [])
+{
     global $DATA, $this_page;
 
-    $session_vars = $DATA->page_metadata($this_page, "session_vars");
+    $session_vars = $DATA->page_metadata($this_page, 'session_vars');
 
     foreach ($session_vars as $n => $key) {
-        if (!in_array($key, $omit)) {
-            print "<input type=\"hidden\" name=\"$key\" value=\"" . htmlentities(get_http_var($key)) . "\">\n";
+        if (! in_array($key, $omit)) {
+            echo "<input type=\"hidden\" name=\"$key\" value=\"".htmlentities(get_http_var($key))."\">\n";
         }
     }
 }
 
-/**
- *
- */
-function make_ranking($rank) {
+function make_ranking($rank)
+{
     // 11th, 12th, 13th use "th" not "st", "nd", "rd"
     if (floor(($rank % 100) / 10) == 1) {
-        return $rank . "th";
+        return $rank.'th';
     }
     // 1st
     if ($rank % 10 == 1) {
-        return $rank . "st";
+        return $rank.'st';
     }
     // 2nd
     if ($rank % 10 == 2) {
-        return $rank . "nd";
+        return $rank.'nd';
     }
     // 3rd
     if ($rank % 10 == 3) {
-        return $rank . "rd";
+        return $rank.'rd';
     }
+
     // Everything else use th.
-    return $rank . "th";
+    return $rank.'th';
 }
 
-/**
- *
- */
-function make_plural($word, $number) {
+function make_plural($word, $number)
+{
     if ($number == 1) {
         return $word;
     }
-    return $word . "s";
+
+    return $word.'s';
 }
 
 /**
  * Can't have the entities in XML so replace all theones we currently have with numerical entities
  * This is yucky. XXX.
  */
-function entities_to_numbers($string) {
+function entities_to_numbers($string)
+{
     $string = str_replace(
         ['&Ouml;', '&acirc;', '&uacute;', '&aacute;', '&iacute;', '&ocirc;'],
         ['&#214;', '&#226;', '&#250;', '&#225;', '&#237;', '&#244;'],
         $string
     );
+
     return $string;
 }
 
-if (!function_exists('make_member_url')) {
+if (! function_exists('make_member_url')) {
 
-/**
- *
- */
-    function make_member_url($name, $const = '', $house = 1) {
+    function make_member_url($name, $const = '', $house = 1)
+    {
         $s = [' ', '&amp;', '&ocirc;', '&ouml;', '&acirc;', '&iacute;', '&aacute;', '&uacute;'];
         $r = ['_', 'and', 'o', 'o', 'a', 'i', 'a', 'u'];
         $name = preg_replace('#^the #', '', strtolower($name));
         $out = urlencode(str_replace($s, $r, $name));
         if ($const && ($house == 1 || $house == 2)) {
-            $out .= '/' . urlencode(str_replace($s, $r, strtolower($const)));
+            $out .= '/'.urlencode(str_replace($s, $r, strtolower($const)));
         } elseif ($house == 0) {
             $out = 'elizabeth_the_second';
         }
+
         return $out;
     }
 
 }
 
-if (!function_exists('member_full_name')) {
+if (! function_exists('member_full_name')) {
 
-/**
- *
- */
-    function member_full_name($house, $title, $first_name, $last_name, $constituency) {
+    function member_full_name($house, $title, $first_name, $last_name, $constituency)
+    {
         $s = 'ERROR';
         if ($house == 1 || $house == 2 || $house == 3 || $house == 4) {
-            $s = $first_name . ' ' . $last_name;
+            $s = $first_name.' '.$last_name;
             // State members (houses 3 and 4) are shown without a title, as federal members are.
             if ($title && $house <= 2) {
-                $s = $title . ' ' . $s;
+                $s = $title.' '.$s;
             }
         } elseif ($house == 0) {
             // Queen.
             $s = "$first_name $last_name";
         }
+
         return $s;
     }
 
 }
 
-/**
- *
- */
-function prettify_office($pos, $dept) {
+function prettify_office($pos, $dept)
+{
     $lookup = [
         'Prime Minister, HM Treasury' => 'Prime Minister',
         'Secretary of State, Foreign & Commonwealth Office' => 'Foreign Secretary',
         'Secretary of State, Home Office' => 'Home Secretary',
-        'Minister of State (Energy), Department of Trade and Industry'
-        => 'Minister for energy, Department of Trade and Industry',
-        'Minister of State (Pensions), Department for Work and Pensions'
-        => 'Minister for pensions, Department for Work and Pensions',
+        'Minister of State (Energy), Department of Trade and Industry' => 'Minister for energy, Department of Trade and Industry',
+        'Minister of State (Pensions), Department for Work and Pensions' => 'Minister for pensions, Department for Work and Pensions',
         'Lords Commissioner, HM Treasury' => 'Lords Commissioner, HM Treasury, i.e. Government Whip',
-        'Parliamentary Secretary to the Treasury, HM Treasury'
-        => 'Parliamentary Secretary to the Treasury, i.e. Chief Whip',
+        'Parliamentary Secretary to the Treasury, HM Treasury' => 'Parliamentary Secretary to the Treasury, i.e. Chief Whip',
     ];
     // Government post, or Chairman of Select Committee.
     if ($pos && $dept) {
@@ -1118,34 +1102,33 @@ function prettify_office($pos, $dept) {
         // Member of Select Committee.
         $pretty = "Member, $dept";
     }
+
     return $pretty;
 }
 
-/**
- *
- */
-function major_summary($data, $limit = "", $majors_filter = null, $heading = null) {
+function major_summary($data, $limit = '', $majors_filter = null, $heading = null)
+{
     global $hansardmajors;
 
     $one_date = false;
     if (isset($data['date'])) {
         $one_date = true;
     }
-    $limitsql = "";
+    $limitsql = '';
     if ($limit) {
         $limitsql = " limit $limit";
     }
 
     $daytext = [];
-    if (!$one_date) {
+    if (! $one_date) {
         $todaystime = gmmktime(0, 0, 0, date('m'), date('d'), date('Y'));
         foreach ($data as $major => $array) {
             if ($todaystime - $array['timestamp'] == 86400) {
                 $daytext[$major] = "Yesterday's";
             } elseif ($todaystime - $array['timestamp'] <= (6 * 86400)) {
-                $daytext[$major] = gmdate('l', $array['timestamp']) . "'s";
+                $daytext[$major] = gmdate('l', $array['timestamp'])."'s";
             } else {
-                $daytext[$major] = "The most recent ";
+                $daytext[$major] = 'The most recent ';
             }
         }
     }
@@ -1154,17 +1137,18 @@ function major_summary($data, $limit = "", $majors_filter = null, $heading = nul
         $printed_majors = array_values(array_intersect($printed_majors, $majors_filter));
     }
     if ($heading !== null) {
-        print '<h5 class="mb-3 border-b border-slate-200 pb-2 text-base font-semibold text-slate-800">' . $heading . '</h5>';
+        echo '<h5 class="mb-3 border-b border-slate-200 pb-2 text-base font-semibold text-slate-800">'.$heading.'</h5>';
     }
     $list_classes = $heading === null
         ? 'hansard-day'
         : 'hansard-day !m-0 !list-none [&_ul]:!list-none [&_li]:!list-none space-y-1 [&_a]:!text-teal-800 [&_a:hover]:!text-teal-600 [&_li]:!border-b [&_li]:!border-slate-100 [&_li]:py-2 [&_li:last-child]:!border-0';
     $list_id = $heading === null ? ' id="hansard-day"' : '';
-    print '<ul' . $list_id . ' class="' . $list_classes . '">';
+    echo '<ul'.$list_id.' class="'.$list_classes.'">';
     while (count($printed_majors)) {
-        if (!array_key_exists($printed_majors[0], $data)) {
+        if (! array_key_exists($printed_majors[0], $data)) {
             unset($printed_majors[0]);
             sort($printed_majors);
+
             continue;
         }
 
@@ -1176,9 +1160,9 @@ function major_summary($data, $limit = "", $majors_filter = null, $heading = nul
         $q = parlDBQuery('SELECT major, body, gid
 				FROM hansard,epobject
 				WHERE hansard.epobject_id = epobject.epobject_id AND section_id=0
-				AND hdate="' . $date . '"
-				AND major IN (' . implode(',', $printed_majors) . ')
-				ORDER BY major desc, hpos' . $limitsql);
+				AND hdate="'.$date.'"
+				AND major IN ('.implode(',', $printed_majors).')
+				ORDER BY major desc, hpos'.$limitsql);
         $current_major = 0;
         for ($i = 0; $i < $q->rows(); $i++) {
             $gid = fix_gid_from_db($q->field($i, 'gid'));
@@ -1187,7 +1171,7 @@ function major_summary($data, $limit = "", $majors_filter = null, $heading = nul
             // If (strstr($body, 'Chair]')) continue;.
             if ($major != $current_major) {
                 if ($current_major) {
-                    print '</ul>';
+                    echo '</ul>';
                 }
                 $LISTURL = new URL($hansardmajors[$major]['page_all']);
                 _major_summary_title($major, $data, $LISTURL, $daytext, $heading !== null);
@@ -1197,10 +1181,10 @@ function major_summary($data, $limit = "", $majors_filter = null, $heading = nul
                 sort($printed_majors);
             }
             $LISTURL->insert(['id' => $gid]);
-            print '<li><a href="' . $LISTURL->generate() . '">';
-            print $body . '</a>';
+            echo '<li><a href="'.$LISTURL->generate().'">';
+            echo $body.'</a>';
         }
-        print '</ul>';
+        echo '</ul>';
         if ($one_date) {
             $printed_majors = [];
         }
@@ -1212,8 +1196,8 @@ function major_summary($data, $limit = "", $majors_filter = null, $heading = nul
             $date = $data[4]['hdate'];
         }
         $q = parlDBQuery('SELECT section_id, body, gid FROM hansard,epobject
-				WHERE hansard.epobject_id = epobject.epobject_id AND major=4 AND hdate="' . $date . '" AND subsection_id=0
-				ORDER BY major, hpos' . $limitsql);
+				WHERE hansard.epobject_id = epobject.epobject_id AND major=4 AND hdate="'.$date.'" AND subsection_id=0
+				ORDER BY major, hpos'.$limitsql);
         if ($q->rows()) {
             $LISTURL = new URL($hansardmajors[4]['page_all']);
             _major_summary_title(4, $data, $LISTURL, $daytext, $heading !== null);
@@ -1222,46 +1206,44 @@ function major_summary($data, $limit = "", $majors_filter = null, $heading = nul
                 $gid = fix_gid_from_db($q->field($i, 'gid'));
                 $body = $q->field($i, 'body');
                 $section_id = $q->field($i, 'section_id');
-                if (!$section_id) {
+                if (! $section_id) {
                     if ($current_sid++) {
-                        print '</ul>';
+                        echo '</ul>';
                     }
-                    print '<li>' . $body . '<ul' . ($heading !== null ? ' class="!list-none"' : '') . '>';
+                    echo '<li>'.$body.'<ul'.($heading !== null ? ' class="!list-none"' : '').'>';
 
                 } else {
                     $LISTURL->insert(['id' => $gid]);
-                    print '<li><a href="' . $LISTURL->generate() . '">';
-                    print $body . '</a>';
+                    echo '<li><a href="'.$LISTURL->generate().'">';
+                    echo $body.'</a>';
                 }
             }
-            print '</ul></ul>';
+            echo '</ul></ul>';
         }
     }
-    print '</ul>';
+    echo '</ul>';
 }
 
-/**
- *
- */
-function _major_summary_title($major, $data, $LISTURL, $daytext, $card_mode = false) {
+function _major_summary_title($major, $data, $LISTURL, $daytext, $card_mode = false)
+{
     global $hansardmajors;
-    print '<li><strong>';
+    echo '<li><strong>';
     if (isset($daytext[$major])) {
-        print $daytext[$major] . ' ';
+        echo $daytext[$major].' ';
     }
-    print '<a href="';
+    echo '<a href="';
     if (isset($data[$major]['listurl'])) {
-        print $data[$major]['listurl'];
+        echo $data[$major]['listurl'];
     } else {
-        print $LISTURL->generate();
+        echo $LISTURL->generate();
     }
-    print '">' . $hansardmajors[$major]['title'] . '</a>';
+    echo '">'.$hansardmajors[$major]['title'].'</a>';
     if (isset($daytext[$major])) {
-        print ':';
+        echo ':';
     }
-    print '</strong> <ul' . ($card_mode ? ' class="!list-none"' : '') . '>';
+    echo '</strong> <ul'.($card_mode ? ' class="!list-none"' : '').'>';
 }
 
-include_once __DIR__ . '/SentryBrowserScript.php';
-include_once __DIR__ . '/SentryScrubber.php';
-include_once __DIR__ . '/SentryTracing.php';
+include_once __DIR__.'/SentryBrowserScript.php';
+include_once __DIR__.'/SentryScrubber.php';
+include_once __DIR__.'/SentryTracing.php';

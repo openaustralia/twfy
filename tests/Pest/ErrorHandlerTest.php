@@ -7,8 +7,8 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../bootstrap.php';
-require_once __DIR__ . '/../../www/includes/utility.php';
+require_once __DIR__.'/../bootstrap.php';
+require_once __DIR__.'/../../www/includes/utility.php';
 
 describe('error_handler()', function () {
     it('takes the error number as an int', function () {
@@ -25,12 +25,13 @@ describe('error_handler()', function () {
     describe('on a live site', function () {
         beforeEach(function () {
             // In its own process, as DEVSITE is a constant and a fatal error exits.
-            $includes = realpath(__DIR__ . '/../../www/includes') . '/';
+            $includes = realpath(__DIR__.'/../../www/includes').'/';
             $this->output = function (string $level) use ($includes): string {
-                $code = 'define("DEVSITE", false); define("DOMAIN", "example.org"); define("INCLUDESPATH", "' . $includes . '");'
-                    . 'require "' . $includes . '../../vendor/autoload.php"; require "' . $includes . 'utility.php";'
-                    . 'error_handler(' . $level . ', "A secret message", "A secret file", 1); echo "carried on";';
-                return (string) shell_exec(escapeshellarg(PHP_BINARY) . ' -d error_log=/dev/null -r ' . escapeshellarg($code));
+                $code = 'define("DEVSITE", false); define("DOMAIN", "example.org"); define("INCLUDESPATH", "'.$includes.'");'
+                    .'require "'.$includes.'../../vendor/autoload.php"; require "'.$includes.'utility.php";'
+                    .'error_handler('.$level.', "A secret message", "A secret file", 1); echo "carried on";';
+
+                return (string) shell_exec(escapeshellarg(PHP_BINARY).' -d error_log=/dev/null -r '.escapeshellarg($code));
             };
         });
 
