@@ -165,9 +165,32 @@ describe('getSenator', function () {
         expect(api_methods_spec_people(api_methods_spec('getSenator', ['id' => (string) ApiFixtures::SENATOR])))->toBe([ApiFixtures::SENATOR]);
     });
 
+    it('gives their photo, as getSenators does', function () {
+        $photo = __DIR__.'/../../../../www/docs/images/mps/'.ApiFixtures::SENATOR.'.jpg';
+        File::put($photo, '');
+        try {
+            $image = api_methods_spec('getSenator', ['id' => (string) ApiFixtures::SENATOR])[0]['image'] ?? null;
+        } finally {
+            File::delete($photo);
+        }
+        expect($image)->toContain((string) ApiFixtures::SENATOR);
+    });
+
     it('refuses an id it does not know', function () {
         expect(api_methods_spec('getSenator', ['id' => '9819999']))->toHaveKey('error');
     });
+});
+
+describe('the links of one person', function () {
+    it('has those we know', function (string $method, array $query) {
+        $answer = api_methods_spec($method, $query);
+        expect(array_intersect_key($answer[0] ?? $answer, array_flip(['website', 'twitter', 'facebook'])))
+            ->toBe(['website' => 'https://testvale.example/?a=1&b=2', 'twitter' => 'https://twitter.example/testvale']);
+    })->with([
+        'a Representative by id' => ['getRepresentative', ['id' => (string) ApiFixtures::REPRESENTATIVE]],
+        'a Representative by division' => ['getRepresentative', ['division' => ApiFixtures::DIVISION]],
+        'a Senator' => ['getSenator', ['id' => (string) ApiFixtures::SENATOR]],
+    ]);
 });
 
 describe('getDivisions', function () {

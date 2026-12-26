@@ -24,11 +24,13 @@ final class ApiServer {
      *   The query string variables.
      * @param array<string, string> $headers
      *   Request headers, by name.
+     * @param string $method
+     *   The HTTP method.
      *
      * @return array{status: int, headers: array<string, string>, body: string}
      *   The response. Header names are lower case.
      */
-    public static function get(string $path, array $query = [], array $headers = []): array {
+    public static function get(string $path, array $query = [], array $headers = [], string $method = 'GET'): array {
         self::start();
         $url = 'http://127.0.0.1:' . self::$port . $path . ($query === [] ? '' : '?' . http_build_query($query));
         $lines = [];
@@ -37,7 +39,7 @@ final class ApiServer {
         }
         $context = stream_context_create([
             'http' => [
-                'method' => 'GET',
+                'method' => $method,
                 'header' => implode("\r\n", $lines),
                 'ignore_errors' => true,
                 'follow_location' => 0,

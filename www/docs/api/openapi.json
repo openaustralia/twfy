@@ -313,6 +313,9 @@
           "full_name": { "type": "string" },
           "name": { "type": "string", "description": "The same as full_name, kept for older callers." },
           "image": { "type": "string", "description": "The address of a photo, when there is one." },
+          "website": { "type": "string", "format": "uri", "description": "Their own website, if we know it. Only when asking for one person or division, as are twitter and facebook." },
+          "twitter": { "type": "string", "format": "uri" },
+          "facebook": { "type": "string", "format": "uri" },
           "office": { "type": "array", "items": { "$ref": "#/components/schemas/Office" } }
         }
       },

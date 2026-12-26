@@ -17,6 +17,13 @@ $methods = api_get_methods();
 // @todo: Need to override error handling.
 
 if ($q_method = get_http_var('method')) {
+    // Pages on other sites may call the API from a browser. A browser asks first when the key is in a header.
+    header('Access-Control-Allow-Origin: *');
+    if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+        header('Access-Control-Allow-Headers: Authorization');
+        http_response_code(204);
+        exit;
+    }
     if (get_http_var('docs')) {
         $key = 'DOCS';
     } else {

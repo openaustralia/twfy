@@ -207,6 +207,22 @@ describe('the output', function () {
     });
 });
 
+describe('a call from a page on another site', function () {
+    it('is allowed', function () {
+        expect(api_spec_call('getSenators')['headers'])->toHaveKey('access-control-allow-origin', '*');
+    });
+
+    it('may read an error', function () {
+        expect(ApiServer::get('/api/getSenators')['headers'])->toHaveKey('access-control-allow-origin', '*');
+    });
+
+    it('may send the key in a header', function () {
+        $answer = ApiServer::get('/api/getSenators', [], ['Origin' => 'https://example.test'], 'OPTIONS');
+        expect($answer['status'])->toBe(204)
+            ->and($answer['headers'])->toHaveKey('access-control-allow-headers', 'Authorization');
+    });
+});
+
 describe('the character set', function () {
     // The API says ISO-8859-1 but sends the database's UTF-8 bytes. Step 4 of #1102 changes the label to UTF-8.
     it('sends a name as UTF-8', function () {

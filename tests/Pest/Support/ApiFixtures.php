@@ -14,6 +14,7 @@ use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\Indexbatch;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Models\Moffice;
+use OpenAustralia\TWFY\Models\Personinfo;
 use OpenAustralia\TWFY\Models\PostcodeLookup;
 use OpenAustralia\TWFY\Search\SearchIndexer;
 
@@ -45,6 +46,9 @@ final class ApiFixtures
     public const DIVISION = 'Testvale';
 
     public const POSTCODE = '9998';
+
+    // Stored with an HTML entity, as the loader may leave one.
+    public const WEBSITE = 'https://testvale.example/?a=1&amp;b=2';
 
     public const DATE = '2026-03-04';
 
@@ -93,6 +97,11 @@ final class ApiFixtures
         self::member(self::SENATOR, ['house' => 2, 'first_name' => 'Sam', 'last_name' => 'Senatorspec', 'constituency' => 'Tasmania', 'party' => 'Another Party']);
         self::member(self::FORMER_REPRESENTATIVE, ['first_name' => 'Pat', 'last_name' => 'Formerton', 'entered_house' => '2004-10-09', 'left_house' => '2007-11-24', 'left_reason' => 'general_election']);
         Moffice::forceCreate(['moffice_id' => self::REPRESENTATIVE, 'dept' => '', 'position' => 'Minister for Examples', 'from_date' => '2025-01-01', 'to_date' => '9999-12-31', 'person' => self::REPRESENTATIVE, 'source' => '']);
+
+        foreach ([self::REPRESENTATIVE, self::SENATOR] as $person) {
+            Personinfo::forceCreate(['person_id' => $person, 'data_key' => 'mp_website', 'data_value' => self::WEBSITE]);
+            Personinfo::forceCreate(['person_id' => $person, 'data_key' => 'mp_twitter_url', 'data_value' => 'https://twitter.example/testvale']);
+        }
 
         PostcodeLookup::forceCreate(['postcode' => self::POSTCODE, 'name' => self::DIVISION]);
 
@@ -162,6 +171,7 @@ final class ApiFixtures
         ApiKey::whereIn('api_key', [self::KEY, self::SECOND_KEY, self::DISABLED_KEY])->delete();
         Member::whereBetween('member_id', $range)->delete();
         Moffice::whereBetween('person', $range)->delete();
+        Personinfo::whereBetween('person_id', $range)->delete();
         PostcodeLookup::where('postcode', self::POSTCODE)->delete();
         Hansard::whereBetween('epobject_id', $range)->delete();
         Epobject::whereBetween('epobject_id', $range)->delete();

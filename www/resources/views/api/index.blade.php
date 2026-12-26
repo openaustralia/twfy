@@ -38,7 +38,7 @@ $codeBlock = 'm-0 block overflow-x-auto break-all rounded-lg border border-solid
   headers: { Authorization: 'Bearer <span class="text-teal-300">YOUR_KEY</span>' },
 });
 console.log(await response.json());</pre>
-<p class="!m-0 !mt-2 text-sm text-slate-600">A web page on another site can't fetch the API directly. Use JSONP instead: add <code class="rounded bg-slate-100 px-1.5 py-0.5 text-[13px]">callback</code>, and put your key in the address as <code class="rounded bg-slate-100 px-1.5 py-0.5 text-[13px]">key=</code>, as a script tag can't send headers. If you send a key both ways, they must match.</p>
+<p class="!m-0 !mt-2 text-sm text-slate-600">A web page on any site can fetch the API directly, but your key is then visible to anyone who looks. You can also put your key in the address as <code class="rounded bg-slate-100 px-1.5 py-0.5 text-[13px]">key=</code>, or add <code class="rounded bg-slate-100 px-1.5 py-0.5 text-[13px]">callback</code> for JSONP. If you send a key both ways, they must match.</p>
 </div>
 </li>
 </ol>

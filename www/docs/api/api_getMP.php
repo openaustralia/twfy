@@ -7,6 +7,7 @@
 use OpenAustralia\TWFY\Enums\House;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Models\Moffice;
+use OpenAustralia\TWFY\Models\Personinfo;
 
 include_once __DIR__ . '/../../includes/easyparliament/member.php';
 
@@ -52,6 +53,8 @@ function api_getMP_front() {
             "lastupdate" : "2008-07-20 22:54:54",
             "full_name" : "Tony Abbott",
             "image" : "/images/mpsL/10001.jpg",
+            "website" : "http://www.tonyabbott.com.au/",
+            "twitter" : "http://twitter.com/TonyAbbottMHR",
             "office" : [{
                 "moffice_id" : "23013",
                 "dept" : "",
@@ -108,10 +111,28 @@ function _api_getMP_row($row) {
 }
 
 /**
- * Every House of Representatives term of one person, latest first.
+ * A person's own website and social media pages, for those we know.
+ *
+ * @return array<string, string>
+ *   Addresses, by where they lead.
  */
-function api_getMP_id($id): void {
-    $terms = Member::inHouse(House::Representatives)
+function _api_getMP_links(int $personId): array {
+    $keys = ['mp_website' => 'website', 'mp_twitter_url' => 'twitter', 'mp_facebook_url' => 'facebook'];
+    $known = Personinfo::query()->where('person_id', $personId)->whereIn('data_key', array_keys($keys))->toBase()->pluck('data_value', 'data_key');
+    $links = [];
+    foreach ($keys as $key => $name) {
+        if ($known->get($key)) {
+            $links[$name] = html_entity_decode($known->get($key));
+        }
+    }
+    return $links;
+}
+
+/**
+ * Every term of one person in a house, latest first.
+ */
+function _api_getMP_person(House $house, int $id): void {
+    $terms = Member::inHouse($house)
       ->where('person_id', $id)
       ->orderByDesc('left_house')
       ->get();
@@ -119,9 +140,17 @@ function api_getMP_id($id): void {
         api_error('Unknown person ID', 404);
         return;
     }
-    $output = $terms->map(fn (Member $term): array => _api_getMP_row(api_row_columns($term)))->all();
+    $links = _api_getMP_links($id);
+    $output = $terms->map(fn (Member $term): array => _api_getMP_row(api_row_columns($term)) + $links)->all();
     $lastModified = $terms->max(fn (Member $term): int => (int) strtotime((string) $term->getRawOriginal('lastupdate')));
     api_output($output, $lastModified);
+}
+
+/**
+ * Every House of Representatives term of one person, latest first.
+ */
+function api_getMP_id($id): void {
+    _api_getMP_person(House::Representatives, (int) $id);
 }
 
 /**
@@ -184,5 +213,5 @@ function _api_getMP_constituency($constituency) {
         $term = $seat->orderByDesc('left_house')->first();
     }
 
-    return $term === null ? false : _api_getMP_row(api_row_columns($term));
+    return $term === null ? false : _api_getMP_row(api_row_columns($term)) + _api_getMP_links($term->person_id);
 }
