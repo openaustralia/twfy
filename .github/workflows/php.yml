@@ -275,6 +275,11 @@ jobs:
           repository: openaustralia/phplib
           path: phplib-checkout
           ref: main
+      - name: Switch phplib to PR branch if it exists
+        run: git fetch origin "$BRANCH" && git checkout "$BRANCH" || echo "No PR branch found, using main"
+        working-directory: phplib-checkout
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
       - name: Link phplib as sibling
         run: ln -s ${{ github.workspace }}/phplib-checkout ../phplib
       - name: Setup PHP 8.3
