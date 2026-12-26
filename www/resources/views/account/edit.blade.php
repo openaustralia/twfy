@@ -8,7 +8,7 @@ Back to your details
 </x-account.link>
 <x-page-title class="!mb-2 !mt-2">Edit your details</x-page-title>
 <x-page-lede>Change your name, email address, password and email settings. Fields marked optional can be left blank.</x-page-lede>
-<x-account.errors />
+<x-account.error-summary />
 <x-account.status />
 <form method="post" action="{{ route('account.update', [], false) }}" novalidate aria-label="Edit your details" class="flex max-w-[800px] flex-col gap-8 rounded-2xl bg-white p-5 shadow-lg md:p-8">
 @csrf
