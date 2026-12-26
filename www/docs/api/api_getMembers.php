@@ -5,6 +5,7 @@
  */
 
 use Illuminate\Database\Eloquent\Builder;
+use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Models\Member;
 
 include_once 'api_getMP.php';
@@ -35,10 +36,13 @@ function api_getMembers_party($house, $s) {
 }
 
 /**
- * Sitting members whose electorate or state contains the search.
+ * Sitting members whose electorate or state contains the search. A state can be given by its name or its short code,
+ * whichever of them we hold it under.
  */
 function api_getMembers_state($house, $s) {
-    _api_getMembers_terms(_api_sitting_members($house)->where('constituency', 'like', "%$s%"));
+    $state = State::tryFrom(strtolower($s)) ?? collect(State::cases())->first(fn (State $state): bool => strcasecmp($state->title(), $s) === 0);
+    $sitting = _api_sitting_members($house);
+    _api_getMembers_terms($state === null ? $sitting->where('constituency', 'like', "%$s%") : $sitting->whereIn('constituency', [$state->value, $state->title()]));
 }
 
 /**

@@ -85,7 +85,7 @@
         "parameters": [
           { "name": "date", "in": "query", "description": "Senators as the Senate was on this date.", "schema": { "type": "string" } },
           { "name": "party", "in": "query", "description": "Senators of a party, matched by part of its name.", "schema": { "type": "string" } },
-          { "name": "state", "in": "query", "description": "Senators for a state or territory, such as Tasmania.", "schema": { "type": "string" } },
+          { "name": "state", "in": "query", "description": "Senators for a state or territory, by its name or short code, such as Queensland or QLD.", "schema": { "type": "string" } },
           { "name": "search", "in": "query", "description": "Senators whose name or state contains this text.", "schema": { "type": "string" } },
           { "$ref": "#/components/parameters/output" },
           { "$ref": "#/components/parameters/callback" }

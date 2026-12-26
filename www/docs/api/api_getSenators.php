@@ -21,7 +21,7 @@ function api_getSenators_front() {
         <dd>Fetch the list of Senators from the given party.</dd>
         <dt>state (optional)</dt>
         <dd>Fetch the list of Senators from the given state.<br />
-            (NSW, Tasmania, WA, Queensland, Victoria, SA, NT, ACT)</dd>
+            Use its name or its short code, such as Queensland or QLD.</dd>
         <dt>search (optional)</dt>
         <dd>Fetch the list of Senators that match this search string in their name.</dd>
     </dl>
