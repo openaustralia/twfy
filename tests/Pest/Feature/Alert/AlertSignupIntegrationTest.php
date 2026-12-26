@@ -26,8 +26,10 @@ beforeEach(function () {
     MemberPageStubs::bind();
     MemberFixtures::term(97301, ['first_name' => 'Robin', 'last_name' => 'Alertsignup']);
     $this->sent = [];
-    set_mail_transport(function ($to) {
+    $this->messages = [];
+    set_mail_transport(function ($to, $subject, $message) {
         $this->sent[] = $to;
+        $this->messages[] = $message;
 
         return true;
     });
@@ -137,10 +139,50 @@ describe('POST /alert/', function () {
     });
 
     describe('with an alert already started', function () {
-        it('says so', function () {
-            AlertFixtures::alert('sam.alertsignup@example.org', 'speaker:97301');
+        describe('for someone signed in', function () {
+            it('says so', function () {
+                $user = User::create(['firstname' => 'Sam', 'lastname' => 'Alertsignup', 'email' => 'sam.alertsignup@example.org', 'password' => 'stored-hash', 'confirmed' => true]);
+                $session = AccountRequests::signIn($user);
+                AlertFixtures::alert('sam.alertsignup@example.org', 'speaker:97301');
+                ($this->post)(['pid' => '97301'], $session);
+                expect(($this->after)($session))->toContain('You already have this alert');
+            });
+        });
+
+        describe('for a visitor', function () {
+            beforeEach(function () {
+                $this->alert = AlertFixtures::alert('sam.alertsignup@example.org', 'speaker:97301');
+                ($this->post)(['email' => 'sam.alertsignup@example.org', 'pid' => '97301']);
+            });
+
+            it('shows what a new address sees', function () {
+                $existing = ($this->after)();
+                ($this->post)(['email' => 'new.alertsignup@example.org', 'pid' => '97301']);
+                expect($existing)->toContain('Check your email')->toBe(($this->after)());
+            });
+
+            it('emails the address that it has the alert', function () {
+                expect($this->messages)->toHaveCount(1)->{0}->toContain('that you already have');
+            });
+
+            it('adds no second alert', function () {
+                expect(Alert::query()->where('email', 'sam.alertsignup@example.org')->count())->toBe(1);
+            });
+        });
+    });
+
+    describe('with an alert a visitor\'s address had stopped', function () {
+        beforeEach(function () {
+            $this->alert = AlertFixtures::alert('sam.alertsignup@example.org', 'speaker:97301', true, true);
             ($this->post)(['email' => 'sam.alertsignup@example.org', 'pid' => '97301']);
-            expect(($this->after)())->toContain('You already have this alert');
+        });
+
+        it('leaves it stopped', function () {
+            expect($this->alert->fresh()->deleted)->toBeTrue();
+        });
+
+        it('emails the link that restarts it', function () {
+            expect($this->messages)->toHaveCount(1)->{0}->toContain("/A/{$this->alert->token}");
         });
     });
 
@@ -200,6 +242,11 @@ describe('Suggestions::for()', function () {
     it('leaves out who they already follow', function () {
         AlertFixtures::alert('sam.alertsignup@example.org', 'speaker:97302');
         expect(Suggestions::for('sam.alertsignup@example.org', 97301)->all())->toBe([]);
+    });
+
+    it('leaves out nobody when the address is unproven', function () {
+        AlertFixtures::alert('sam.alertsignup@example.org', 'speaker:97302');
+        expect(Suggestions::for(null, 97301)->pluck('person_id')->all())->toBe([97302]);
     });
 
     it('needs two followers', function () {

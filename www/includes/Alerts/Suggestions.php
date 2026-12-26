@@ -2,6 +2,7 @@
 
 namespace OpenAustralia\TWFY\Alerts;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use OpenAustralia\TWFY\Models\Alert;
 use OpenAustralia\TWFY\Models\Member;
@@ -14,20 +15,21 @@ final class Suggestions
     /**
      * The people most followed by others who follow $personId, that $email doesn't follow yet.
      *
+     * @param  string|null  $email
+     *                              Null for an address nobody has shown is theirs, as leaving people out would say who it follows.
      * @return Collection<int, Member>
      *                                 Each person's latest term, at most $limit, leaving out anyone only one other follows.
      */
-    public static function for(string $email, int $personId, int $limit = 5): Collection
+    public static function for(?string $email, int $personId, int $limit = 5): Collection
     {
         $followers = Alert::query()->where('criteria', 'speaker:'.$personId)->select('email');
-        $following = Alert::query()->where('email', $email)->select('criteria');
         $personIds = Alert::query()
             ->countedByCriteria()
             ->speakerAlerts()
             ->where('criteria', 'not like', '% %')
             ->where('criteria', '!=', 'speaker:'.$personId)
             ->whereIn('email', $followers)
-            ->whereNotIn('criteria', $following)
+            ->when($email !== null, fn (Builder $query) => $query->whereNotIn('criteria', Alert::query()->where('email', $email)->select('criteria')))
             ->having('c', '>', 1)
             ->limit($limit)
             ->get()
