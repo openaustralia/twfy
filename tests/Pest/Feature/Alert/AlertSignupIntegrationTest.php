@@ -61,6 +61,14 @@ describe('GET /alert/', function () {
         expect(AccountRequests::send('GET', '/alert/', [], $this->visitor)->getContent())->toContain('"name":"Robin Alertsignup"');
     });
 
+    it('explains how alerts work', function () {
+        expect(AccountRequests::send('GET', '/alert/', [], $this->visitor)->getContent())->toContain('How alerts work');
+    });
+
+    it('links to the tips for choosing words', function () {
+        expect(AccountRequests::send('GET', '/alert/', [], $this->visitor)->getContent())->toContain('<a href="#choosing-words"')->toContain('id="choosing-words"');
+    });
+
     describe('with only=1 and a person', function () {
         it('asks to confirm', function () {
             expect(AccountRequests::send('GET', '/alert/?only=1&pid=97301', [], $this->visitor)->getContent())->toContain('<strong>Robin Alertsignup</strong> speaks.');

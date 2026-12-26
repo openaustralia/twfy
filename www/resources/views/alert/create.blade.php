@@ -1,4 +1,5 @@
 @extends('layout.legacy')
+@use('Illuminate\Support\HtmlString')
 
 @section('content')
 <x-page>
@@ -19,7 +20,8 @@ Get an email, no more than once a day, when a person speaks in parliament, when 
 </ul>
 </div>
 @endif
-<form method="post" action="{{ route('alert.store', [], false) }}/" novalidate aria-label="Set up an email alert" class="flex max-w-[800px] flex-col gap-5 rounded-2xl bg-white p-5 shadow-lg md:px-8 md:py-6">
+<div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+<form method="post" action="{{ route('alert.store', [], false) }}/" novalidate aria-label="Set up an email alert" class="flex min-w-0 max-w-[800px] flex-1 flex-col gap-5 rounded-2xl bg-white p-5 shadow-lg md:px-8 md:py-6">
 @csrf
 @if ($recommended)
 <input type="hidden" name="r" value="1">
@@ -203,7 +205,8 @@ Email me when
 })();
 </script>
 </div>
-<x-account.field name="keyword" label="Word or phrase" :value="old('keyword', $keyword)" maxlength="255" hint="One topic per alert. It works like search." />
+@php $keywordHint = new HtmlString('One topic per alert. <a href="#choosing-words" class="!text-teal-700">Tips for choosing your words</a>'); @endphp
+<x-account.field name="keyword" label="Word or phrase" :value="old('keyword', $keyword)" maxlength="255" :hint="$keywordHint" />
 </div>
 @endif
 @unless ($signedIn)
@@ -215,5 +218,22 @@ Email me when
 <button type="submit" class="box-border inline-flex min-h-[44px] cursor-pointer items-center rounded border-0 bg-teal-700 px-5 py-2.5 text-base font-semibold text-white hover:bg-teal-800">Set up this alert</button>
 </div>
 </form>
+@unless ($confirming)
+<aside aria-label="Help with alerts" class="box-border max-w-[800px] rounded-2xl bg-white p-5 text-[15px] leading-relaxed text-slate-700 shadow-md lg:w-[320px] lg:flex-none lg:p-6">
+<h2 class="!m-0 !mb-2 !block !p-0 text-lg font-bold text-slate-900">How alerts work</h2>
+<ul class="!m-0 !pl-5">
+<li><strong>Every time someone speaks:</strong> choose the person and leave the word or phrase empty.</li>
+<li><strong>Every time something is mentioned:</strong> enter a word or phrase and don't choose a person.</li>
+<li><strong>Only when someone mentions something:</strong> fill in both.</li>
+</ul>
+<p class="!m-0 !mt-3">Use one alert for each topic or person. You can set up as many as you like.</p>
+<h2 id="choosing-words" class="!m-0 !mb-2 !mt-6 !block !p-0 text-lg font-bold text-slate-900">Choosing your words</h2>
+<ul class="!m-0 !pl-5">
+<li>Use quotes for an exact phrase: <code>"Cole Inquiry"</code></li>
+<li>Use a minus sign to leave out a word: <code class="whitespace-nowrap">representation -taxation</code></li>
+</ul>
+</aside>
+@endunless
+</div>
 </x-page>
 @endsection
