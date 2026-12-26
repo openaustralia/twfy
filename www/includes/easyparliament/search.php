@@ -94,7 +94,7 @@ function find_constituency(array $args) {
 
     if ($constituency != '') {
         // Got a match, display....
-        $MEMBER = new MEMBER(['constituency' => $constituency]);
+        $MEMBER = new \MEMBER(['constituency' => $constituency]);
         $URL = new URL('mp');
         if ($MEMBER->valid) {
             $URL->insert(['m' => $MEMBER->member_id()]);
@@ -110,7 +110,7 @@ function find_constituency(array $args) {
     } elseif (count($constituencies)) {
         print "<h3>MPs in constituencies matching '" . htmlentities($searchterm) . "'</h3><ul>";
         foreach ($constituencies as $constituency) {
-            $MEMBER = new MEMBER(['constituency' => $constituency]);
+            $MEMBER = new \MEMBER(['constituency' => $constituency]);
             $URL = new URL('mp');
             if ($MEMBER->valid) {
                 $URL->insert(['m' => $MEMBER->member_id()]);
