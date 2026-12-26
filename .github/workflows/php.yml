@@ -303,6 +303,13 @@ jobs:
           DB_USER: twfyuser
           DB_PASSWORD: twfypass
           DB_NAME: twfy
+      # Off by default, so without this /states is a 404 and the menu has no State parliaments link
+      - name: Turn on the State parliaments feature
+        run: >-
+          mysql -h 127.0.0.1 -u twfyuser twfy
+          -e "INSERT INTO features (name, scope, value) VALUES ('state-parliaments', 'site', 'true')"
+        env:
+          MYSQL_PWD: twfypass
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
