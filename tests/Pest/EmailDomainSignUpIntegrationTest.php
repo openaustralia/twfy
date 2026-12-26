@@ -6,11 +6,11 @@
  * UserCheck API faked. Uses fictional people and domains.
  */
 
-require_once __DIR__ . '/../bootstrap.php';
-require_once __DIR__ . '/../../www/includes/utility.php';
-require_once __DIR__ . '/Support/AccountRequests.php';
-require_once __DIR__ . '/Support/AlertFixtures.php';
-require_once __DIR__ . '/Support/UserCheckFixtures.php';
+require_once __DIR__.'/../bootstrap.php';
+require_once __DIR__.'/../../www/includes/utility.php';
+require_once __DIR__.'/Support/AccountRequests.php';
+require_once __DIR__.'/Support/AlertFixtures.php';
+require_once __DIR__.'/Support/UserCheckFixtures.php';
 
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -29,7 +29,8 @@ defined('WEBPATH') || define('WEBPATH', '/');
 /**
  * Joins as a fictional person at the given address, and says whether they were added.
  */
-function sign_up(string $email): bool {
+function sign_up(string $email): bool
+{
     AccountRequests::send('POST', '/user/?pg=join', [
         'first_name' => 'Sam',
         'last_name' => 'Signupspec',
@@ -87,12 +88,12 @@ describe('joining', function () {
 
     describe('when the check fails in an unexpected way', function () {
         it('still signs the person up', function () {
-            DomainChecks::useInstead(new class ('k', 'https://api.usercheck.test', 1, 0) extends DomainChecks {
-
-                public function check(string $email, bool $live = true): ?EmailDomainCheck {
-                    throw new \RuntimeException('the table is missing');
+            DomainChecks::useInstead(new class('k', 'https://api.usercheck.test', 1, 0) extends DomainChecks
+            {
+                public function check(string $email, bool $live = true): ?EmailDomainCheck
+                {
+                    throw new RuntimeException('the table is missing');
                 }
-
             });
             expect(sign_up('sam.signupspec@example.test'))->toBeTrue();
         });
@@ -121,7 +122,7 @@ describe('ALERT::add()', function () {
     describe('with a disposable alert domain', function () {
         beforeEach(function () {
             Http::fake(['*' => Http::response(UserCheckFixtures::reply(disposable: true))]);
-            $this->result = (new ALERT())->add(AlertFixtures::details(['email' => 'alert.signupspec@throwaway.test']));
+            $this->result = (new ALERT)->add(AlertFixtures::details(['email' => 'alert.signupspec@throwaway.test']));
         });
 
         it('still adds the alert', function () {
@@ -140,7 +141,7 @@ describe('ALERT::add()', function () {
     describe('when UserCheck is down', function () {
         it('still adds the alert', function () {
             Http::fake(fn () => throw new ConnectionException('timed out'));
-            expect((new ALERT())->add(AlertFixtures::details(['email' => 'alert.signupspec@example.test'])))->toBe(1);
+            expect((new ALERT)->add(AlertFixtures::details(['email' => 'alert.signupspec@example.test'])))->toBe(1);
         });
     });
 });
@@ -159,7 +160,7 @@ describe('EmailChange::request()', function () {
     describe('with a disposable new domain', function () {
         beforeEach(function () {
             Http::fake(['*' => Http::response(UserCheckFixtures::reply(disposable: true))]);
-            $this->requested = (new EmailChange())->request($this->user, 'pat.new@throwaway.test');
+            $this->requested = (new EmailChange)->request($this->user, 'pat.new@throwaway.test');
         });
 
         it('still starts the change', function () {
