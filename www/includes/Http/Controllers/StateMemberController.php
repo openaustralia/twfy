@@ -23,19 +23,20 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * The members of a state parliament: a list for each chamber, and a profile and feed for each member.
  */
-class StateMemberController {
-
+class StateMemberController
+{
     /**
      * The members now sitting in one chamber, which can be searched, filtered by party and sorted, as a page or, with
      * ?f=csv, as a spreadsheet.
      */
-    public function index(MemberListRequest $request, State $parliament, StateChamber $chamber): View|StreamedResponse {
+    public function index(MemberListRequest $request, State $parliament, StateChamber $chamber): View|StreamedResponse
+    {
         $order = $request->order();
         $members = Member::sittingList($chamber, $order, $request->search(), $request->party());
 
         if ($request->wantsCsv()) {
             return CsvDownload::response(
-                $parliament->value . '-' . $chamber->slug() . '-members.csv',
+                $parliament->value.'-'.$chamber->slug().'-members.csv',
                 ['Person ID', 'Name', 'Party', 'Electorate'],
                 $members->map(fn (Member $member): array => [$member->person_id, ucfirst($member->full_name), $member->party_label, $member->display_constituency]),
             );
@@ -58,13 +59,14 @@ class StateMemberController {
     /**
      * One member's profile, with their latest speeches.
      */
-    public function show(State $parliament, Person $stateMember): View {
+    public function show(State $parliament, Person $stateMember): View
+    {
         $house = $stateMember->latest()->memberHouse();
         $profile = new MemberProfile($stateMember);
         $stateId = StateMembers::stateIdOfMember($parliament, $stateMember->latest()->member_id);
         $feed = $parliament->hasDebates() ? route('states.member.feed', [$parliament->value, $stateId], false) : null;
         // Photos are filed by person id, so someone who was in the Australian Parliament too has theirs here.
-        [$photo] = find_rep_image($stateMember->id);
+        [$photo] = find_profile_image($stateMember->id);
 
         return view('states.member', [
             'page' => 'states',
@@ -81,7 +83,7 @@ class StateMemberController {
                 ...OtherParliaments::for($stateMember, $parliament),
                 // The ACT's and the Northern Territory's members have no page of their own to link to.
                 ...($parliament->parliamentUrl($stateId) === null ? [] : [
-                  ['url' => $parliament->parliamentUrl($stateId), 'text' => $parliament->parliamentName() . ' web page for ' . $profile->name(), 'source' => null],
+                    ['url' => $parliament->parliamentUrl($stateId), 'text' => $parliament->parliamentName().' web page for '.$profile->name(), 'source' => null],
                 ]),
             ],
             'feed' => $feed,
@@ -94,15 +96,16 @@ class StateMemberController {
     /**
      * One member's latest speeches as an RSS feed.
      */
-    public function feed(State $parliament, Person $stateMember): Response {
+    public function feed(State $parliament, Person $stateMember): Response
+    {
         $items = MemberSpeeches::for($stateMember, 20)->map(fn (array $speech): array => [
             'title' => $speech['title'],
             'extract' => $speech['extract'],
             'link' => url($speech['url']),
-            'published' => Carbon::parse($speech['iso'] . ' ' . ($speech['time'] ?: '00:00:00'), $parliament->timeZone())->toRfc2822String(),
+            'published' => Carbon::parse($speech['iso'].' '.($speech['time'] ?: '00:00:00'), $parliament->timeZone())->toRfc2822String(),
         ]);
         $xml = view('states.feed', [
-            'title' => (new MemberProfile($stateMember))->name() . "'s recent appearances (OpenAustralia.org)",
+            'title' => (new MemberProfile($stateMember))->name()."'s recent appearances (OpenAustralia.org)",
             'link' => url($stateMember->latest()->profile_url),
             'self' => url(route('states.member.feed', [$parliament->value, StateMembers::stateIdOfMember($parliament, $stateMember->latest()->member_id)], false)),
             'items' => $items,
@@ -110,5 +113,4 @@ class StateMemberController {
 
         return response($xml, 200, ['Content-Type' => 'application/rss+xml; charset=UTF-8']);
     }
-
 }

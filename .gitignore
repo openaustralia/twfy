@@ -40,7 +40,6 @@ _mysqldata/*
 _xapiandb/*
 
 # test and coverage reports
-phpcs-report.json
 .phpunit.result.cache
 coverage/*
 
@@ -96,3 +95,4 @@ www/docs/style/tailwind/tailwind.css
 /.claude/*.local*
 /.claude/worktrees/
 /.claude/scheduled_tasks.*
+.qlty
