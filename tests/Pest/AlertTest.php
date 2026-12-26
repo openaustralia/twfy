@@ -3,7 +3,6 @@
 /**
  * @file
  */
-
 defined('WEBPATH') || define('WEBPATH', '/');
 
 describe('alert_details_to_criteria()', function () {
@@ -23,6 +22,6 @@ describe('alert_details_to_criteria()', function () {
 
 describe('new ALERT()', function () {
     it('starts with an empty property', function (string $property) {
-        expect((new ALERT())->$property)->toBe('');
+        expect((new ALERT)->$property)->toBe('');
     })->with(['alert_id', 'email', 'criteria']);
 });

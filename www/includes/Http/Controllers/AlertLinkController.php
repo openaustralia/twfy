@@ -15,8 +15,8 @@ use OpenAustralia\TWFY\Models\Member;
  * token in the link is what allows the change, so there is no session or CSRF token, and a mail app's one-click
  * unsubscribe (RFC 8058) can post straight to the unsubscribe address.
  */
-class AlertLinkController {
-
+class AlertLinkController
+{
     /**
      * The legacy page names, for the layout's title, of what each link asks and what it did.
      */
@@ -30,7 +30,8 @@ class AlertLinkController {
     /**
      * Asks before making the change.
      */
-    public function ask(Request $request): Response {
+    public function ask(Request $request): Response
+    {
         $action = $request->route('action');
         $alert = Alert::forToken($request->route('token') ?? $request->query('t'));
         if ($alert === null) {
@@ -48,7 +49,8 @@ class AlertLinkController {
     /**
      * Makes the change, then says what happened.
      */
-    public function act(Request $request): Response {
+    public function act(Request $request): Response
+    {
         $action = $request->route('action');
         $alert = Alert::forToken($request->input('t'));
         if ($alert === null) {
@@ -62,6 +64,7 @@ class AlertLinkController {
         };
 
         $personId = $alert->personId();
+
         return response(view('alert.link-done', [
             'page' => self::PAGES[$action][1],
             'action' => $action,
@@ -78,8 +81,8 @@ class AlertLinkController {
     /**
      * The friendly error, for a link whose token names no alert.
      */
-    private function failed(string $action): Response {
-        return response(view('alert.link-failed', ['page' => 'alert' . $action . 'failed']), 400);
+    private function failed(string $action): Response
+    {
+        return response(view('alert.link-failed', ['page' => 'alert'.$action.'failed']), 400);
     }
-
 }

@@ -5,12 +5,12 @@
  * The links in alert emails, which confirm, stop, restart or unsubscribe. Uses fictional people and addresses.
  */
 
-require_once __DIR__ . '/../../../bootstrap.php';
-require_once __DIR__ . '/../../../../www/includes/utility.php';
-require_once __DIR__ . '/../../Support/AccountRequests.php';
-require_once __DIR__ . '/../../Support/AlertFixtures.php';
-require_once __DIR__ . '/../../Support/MemberFixtures.php';
-require_once __DIR__ . '/../../Support/MemberPageStubs.php';
+require_once __DIR__.'/../../../bootstrap.php';
+require_once __DIR__.'/../../../../www/includes/utility.php';
+require_once __DIR__.'/../../Support/AccountRequests.php';
+require_once __DIR__.'/../../Support/AlertFixtures.php';
+require_once __DIR__.'/../../Support/MemberFixtures.php';
+require_once __DIR__.'/../../Support/MemberPageStubs.php';
 
 use OpenAustralia\TWFY\Models\Alert;
 
@@ -37,31 +37,31 @@ afterEach(function () {
 
 describe('GET /alert/confirm/', function () {
     it('asks first', function () {
-        expect(($this->get)('/alert/confirm/?t=' . $this->pending->token)->getContent())->toContain('Start this alert');
+        expect(($this->get)('/alert/confirm/?t='.$this->pending->token)->getContent())->toContain('Start this alert');
     });
 
     it('names the person', function () {
-        expect(($this->get)('/alert/confirm/?t=' . $this->pending->token)->getContent())->toContain('Robin Alertlinks contributes');
+        expect(($this->get)('/alert/confirm/?t='.$this->pending->token)->getContent())->toContain('Robin Alertlinks contributes');
     });
 
     it('confirms nothing', function () {
-        ($this->get)('/alert/confirm/?t=' . $this->pending->token);
+        ($this->get)('/alert/confirm/?t='.$this->pending->token);
         expect($this->pending->fresh()->confirmed)->toBeFalse();
     });
 
     it('starts no session', function () {
-        expect(($this->get)('/alert/confirm/?t=' . $this->pending->token)->headers->getCookies())->toBe([]);
+        expect(($this->get)('/alert/confirm/?t='.$this->pending->token)->headers->getCookies())->toBe([]);
     });
 
     describe('at the short link', function () {
         it('asks first', function () {
-            expect(($this->get)('/A/' . $this->pending->token)->getContent())->toContain('Start this alert');
+            expect(($this->get)('/A/'.$this->pending->token)->getContent())->toContain('Start this alert');
         });
     });
 
     describe('with a bad token', function () {
         it('answers 400', function (string $token) {
-            expect(($this->get)('/alert/confirm/?t=' . urlencode(str_replace('{id}', (string) $this->pending->alert_id, $token)))->getStatusCode())->toBe(400);
+            expect(($this->get)('/alert/confirm/?t='.urlencode(str_replace('{id}', (string) $this->pending->alert_id, $token)))->getStatusCode())->toBe(400);
         })->with([
             'a wrong secret' => '{id}-wrongtoken',
             'no id' => 'nonsense',
@@ -90,18 +90,18 @@ describe('POST /alert/confirm/', function () {
 
     describe('with the older :: separator', function () {
         it('confirms the alert', function () {
-            ($this->post)('/alert/confirm/', ['t' => $this->pending->alert_id . '::pendingtoken']);
+            ($this->post)('/alert/confirm/', ['t' => $this->pending->alert_id.'::pendingtoken']);
             expect($this->pending->fresh()->confirmed)->toBeTrue();
         });
     });
 
     describe('with a bad token', function () {
         it('answers 400', function () {
-            expect(($this->post)('/alert/confirm/', ['t' => $this->pending->alert_id . '-wrongtoken'])->getStatusCode())->toBe(400);
+            expect(($this->post)('/alert/confirm/', ['t' => $this->pending->alert_id.'-wrongtoken'])->getStatusCode())->toBe(400);
         });
 
         it('confirms nothing', function () {
-            ($this->post)('/alert/confirm/', ['t' => $this->pending->alert_id . '-wrongtoken']);
+            ($this->post)('/alert/confirm/', ['t' => $this->pending->alert_id.'-wrongtoken']);
             expect($this->pending->fresh()->confirmed)->toBeFalse();
         });
     });
@@ -109,16 +109,16 @@ describe('POST /alert/confirm/', function () {
 
 describe('GET /alert/delete/', function () {
     it('asks first', function () {
-        expect(($this->get)('/alert/delete/?t=' . $this->live->token)->getContent())->toContain('Stop this alert');
+        expect(($this->get)('/alert/delete/?t='.$this->live->token)->getContent())->toContain('Stop this alert');
     });
 
     it('escapes the keyword', function () {
         $alert = AlertFixtures::alert('sam.alertlinks@example.org', '<b>tax</b>', true, false, 'tagtoken');
-        expect(($this->get)('/alert/delete/?t=' . $alert->token)->getContent())->toContain('&lt;b&gt;tax&lt;/b&gt;');
+        expect(($this->get)('/alert/delete/?t='.$alert->token)->getContent())->toContain('&lt;b&gt;tax&lt;/b&gt;');
     });
 
     it('deletes nothing', function () {
-        ($this->get)('/D/' . $this->live->token);
+        ($this->get)('/D/'.$this->live->token);
         expect($this->live->fresh()->deleted)->toBeFalse();
     });
 });
@@ -149,11 +149,11 @@ describe('POST /alert/undelete/', function () {
 
 describe('GET /alert/unsubscribe/', function () {
     it('asks first', function () {
-        expect(($this->get)('/alert/unsubscribe/?t=' . $this->live->token)->getContent())->toContain('Unsubscribe from all alerts');
+        expect(($this->get)('/alert/unsubscribe/?t='.$this->live->token)->getContent())->toContain('Unsubscribe from all alerts');
     });
 
     it('removes nothing', function () {
-        ($this->get)('/alert/unsubscribe/?t=' . $this->live->token);
+        ($this->get)('/alert/unsubscribe/?t='.$this->live->token);
         expect($this->live->fresh()->deleted)->toBeFalse();
     });
 });
@@ -176,7 +176,7 @@ describe('POST /alert/unsubscribe/', function () {
     // RFC 8058: the token is in the address and the body says List-Unsubscribe=One-Click.
     describe('from a mail app', function () {
         it('removes every alert at the address', function () {
-            ($this->post)('/alert/unsubscribe/?t=' . $this->live->token, ['List-Unsubscribe' => 'One-Click']);
+            ($this->post)('/alert/unsubscribe/?t='.$this->live->token, ['List-Unsubscribe' => 'One-Click']);
             expect(Alert::query()->where('email', 'sam.alertlinks@example.org')->where('deleted', false)->count())->toBe(0);
         });
     });
