@@ -11,8 +11,8 @@ use OpenAustralia\TWFY\Parliament\StateChamber;
  * The files are kept by hand, so a mistake is named by file and line, and nothing is read past it. The state's own id
  * for a member is in a column named after it, such as "vic id".
  */
-class StateMembersCsv {
-
+class StateMembersCsv
+{
     /**
      * The values member.entered_reason accepts.
      */
@@ -38,27 +38,28 @@ class StateMembersCsv {
     /**
      * Reads one state's files.
      */
-    public function __construct(private readonly State $state) {
-        $this->idColumn = $state->value . ' id';
+    public function __construct(private readonly State $state)
+    {
+        $this->idColumn = $state->value.' id';
     }
 
     /**
      * Reads both files in a folder.
      *
-     * @param string $directory
-     *   The folder holding people.csv and members.csv.
+     * @param  string  $directory
+     *                             The folder holding people.csv and members.csv.
+     * @return list<StateStint>
+     *                          Each stint, with its person's name.
      *
-     * @return list<\OpenAustralia\TWFY\States\StateStint>
-     *   Each stint, with its person's name.
-     *
-     * @throws \OpenAustralia\TWFY\States\StateImportException
-     *   When a file is missing or has a mistake. The message says where.
+     * @throws StateImportException
+     *                              When a file is missing or has a mistake. The message says where.
      */
-    public function read(string $directory): array {
-        $people = $this->people($directory . '/people.csv');
+    public function read(string $directory): array
+    {
+        $people = $this->people($directory.'/people.csv');
         $stints = [];
         $memberIds = [];
-        foreach ($this->rows($directory . '/members.csv', ['member id', $this->idColumn, 'name', 'chamber', 'electorate', 'party', 'date of election', 'type of election', 'date ceased to be a member', 'reason']) as $line => $row) {
+        foreach ($this->rows($directory.'/members.csv', ['member id', $this->idColumn, 'name', 'chamber', 'electorate', 'party', 'date of election', 'type of election', 'date ceased to be a member', 'reason']) as $line => $row) {
             $where = "members.csv line $line";
             $memberId = $this->id($row['member id'], $where, 'member id');
             if (isset($memberIds[$memberId])) {
@@ -66,7 +67,7 @@ class StateMembersCsv {
             }
             $memberIds[$memberId] = $line;
             $id = $this->id($row[$this->idColumn], $where);
-            if (!StateMembers::validStateId($this->state, $id)) {
+            if (! StateMembers::validStateId($this->state, $id)) {
                 $rule = $this->state === State::WesternAustralia ? 'below a million and end in zero' : 'below 100000';
                 throw new StateImportException("$where: {$this->idColumn} $id must be positive and $rule");
             }
@@ -78,22 +79,23 @@ class StateMembersCsv {
             $this->checkName($row['name'], $person, $id, $where);
             $left = $this->date($row['date ceased to be a member'], $where);
             $stints[$line] = new StateStint(
-              $memberId,
-              $id,
-              $this->chamber($row['chamber'], $where),
-              $person['title'],
-              $person['first name'],
-              $person['last name'],
-              $row['electorate'],
-              $row['party'],
-              $this->date($row['date of election'], $where),
-              $this->reason($row['type of election'], self::ENTERED_REASONS, 'unknown', $where),
-              $left,
-              $this->reason($row['reason'], self::LEFT_REASONS, $left === null ? 'still_in_office' : 'unknown', $where),
-              $this->dob($person['dob'] ?? '', $id),
+                $memberId,
+                $id,
+                $this->chamber($row['chamber'], $where),
+                $person['title'],
+                $person['first name'],
+                $person['last name'],
+                $row['electorate'],
+                $row['party'],
+                $this->date($row['date of election'], $where),
+                $this->reason($row['type of election'], self::ENTERED_REASONS, 'unknown', $where),
+                $left,
+                $this->reason($row['reason'], self::LEFT_REASONS, $left === null ? 'still_in_office' : 'unknown', $where),
+                $this->dob($person['dob'] ?? '', $id),
             );
         }
         $this->checkOverlaps($stints);
+
         return array_values($stints);
     }
 
@@ -101,17 +103,17 @@ class StateMembersCsv {
      * Reads the parser's person-links.csv, which says which of the state's members are also someone in another
      * parliament.
      *
-     * @param string $path
-     *   The file. Without one, nobody is linked.
-     *
+     * @param  string  $path
+     *                        The file. Without one, nobody is linked.
      * @return array<int, int>
-     *   The person_id each linked member keeps, by the state's member id. Rows for other states are left out.
+     *                         The person_id each linked member keeps, by the state's member id. Rows for other states are left out.
      *
-     * @throws \OpenAustralia\TWFY\States\StateImportException
-     *   When the file has a mistake. The message says where.
+     * @throws StateImportException
+     *                              When the file has a mistake. The message says where.
      */
-    public function links(string $path): array {
-        if (!is_file($path)) {
+    public function links(string $path): array
+    {
+        if (! is_file($path)) {
             return [];
         }
         $links = [];
@@ -126,6 +128,7 @@ class StateMembersCsv {
             }
             $links[$stateId] = $this->id($row['person id'], $where, 'person id');
         }
+
         return $links;
     }
 
@@ -133,9 +136,10 @@ class StateMembersCsv {
      * Reads people.csv.
      *
      * @return array<int, array<string, string>>
-     *   Each person's row, by the state's id.
+     *                                           Each person's row, by the state's id.
      */
-    private function people(string $path): array {
+    private function people(string $path): array
+    {
         $people = [];
         foreach ($this->rows($path, [$this->idColumn, 'title', 'first name', 'last name']) as $line => $row) {
             $id = $this->id($row[$this->idColumn], "people.csv line $line");
@@ -144,29 +148,30 @@ class StateMembersCsv {
             }
             $people[$id] = $row;
         }
+
         return $people;
     }
 
     /**
      * The rows of a CSV file, by line number, keyed by the header.
      *
-     * @param string $path
-     *   The file.
-     * @param list<string> $columns
-     *   The columns it must have. Others are ignored, and the order does not matter.
-     *
+     * @param  string  $path
+     *                        The file.
+     * @param  list<string>  $columns
+     *                                 The columns it must have. Others are ignored, and the order does not matter.
      * @return \Generator<int, array<string, string>>
-     *   Each row, with blank lines left out.
+     *                                                Each row, with blank lines left out.
      */
-    private function rows(string $path, array $columns): \Generator {
-        if (!is_readable($path)) {
+    private function rows(string $path, array $columns): \Generator
+    {
+        if (! is_readable($path)) {
             throw new StateImportException("Can't read $path");
         }
         $file = fopen($path, 'r');
         try {
             $header = array_map(fn (?string $name): string => strtolower(trim((string) $name)), (array) fgetcsv($file, escape: ''));
             if (array_diff($columns, $header) !== []) {
-                throw new StateImportException(basename($path) . ' needs the columns: ' . implode(', ', $columns));
+                throw new StateImportException(basename($path).' needs the columns: '.implode(', ', $columns));
             }
             for ($line = 2; ($fields = fgetcsv($file, escape: '')) !== false; $line++) {
                 if ($fields === [null]) {
@@ -174,8 +179,7 @@ class StateMembersCsv {
                 }
                 yield $line => array_combine($header, array_map('trim', array_pad($fields, count($header), '')));
             }
-        }
-        finally {
+        } finally {
             fclose($file);
         }
     }
@@ -186,10 +190,11 @@ class StateMembersCsv {
      * A stint ends on the day the next begins, as when someone changes party, so periods that only meet at a date are
      * fine. A blank start or end counts as unbounded, so two stints with no dates for one person overlap.
      *
-     * @param array<int, \OpenAustralia\TWFY\States\StateStint> $stints
-     *   The stints, by the line they are on.
+     * @param  array<int, StateStint>  $stints
+     *                                          The stints, by the line they are on.
      */
-    private function checkOverlaps(array $stints): void {
+    private function checkOverlaps(array $stints): void
+    {
         $byPerson = [];
         foreach ($stints as $line => $stint) {
             foreach ($byPerson[$stint->stateId] ?? [] as $earlierLine => $earlier) {
@@ -207,17 +212,18 @@ class StateMembersCsv {
      * The name is only there to make the file readable, but it catches an id typed wrongly, which would otherwise give
      * a party or a date to the wrong person.
      *
-     * @param string $written
-     *   The name on the members.csv line.
-     * @param array<string, string> $person
-     *   The person's row in people.csv.
-     * @param int $id
-     *   The state's id.
-     * @param string $where
-     *   The file and line, for the message.
+     * @param  string  $written
+     *                           The name on the members.csv line.
+     * @param  array<string, string>  $person
+     *                                         The person's row in people.csv.
+     * @param  int  $id
+     *                   The state's id.
+     * @param  string  $where
+     *                         The file and line, for the message.
      */
-    private function checkName(string $written, array $person, int $id, string $where): void {
-        $expected = trim($person['first name'] . ' ' . $person['last name']);
+    private function checkName(string $written, array $person, int $id, string $where): void
+    {
+        $expected = trim($person['first name'].' '.$person['last name']);
         if (mb_strtolower($written) !== mb_strtolower($expected)) {
             throw new StateImportException("$where: the name '$written' is not {$this->idColumn} $id's name in people.csv, '$expected'");
         }
@@ -226,63 +232,72 @@ class StateMembersCsv {
     /**
      * An id, such as the state's id or a member id.
      */
-    private function id(string $text, string $where, ?string $what = null): int {
+    private function id(string $text, string $where, ?string $what = null): int
+    {
         $what ??= $this->idColumn;
+
         return ctype_digit($text) && $text !== '' ? (int) $text : throw new StateImportException("$where: '$text' is not a number in the $what column");
     }
 
     /**
      * A chamber, as the state's parliament names it.
      */
-    private function chamber(string $text, string $where): StateChamber {
+    private function chamber(string $text, string $where): StateChamber
+    {
         $names = array_map(fn (StateChamber $chamber): string => $chamber->apiName(), $this->state->chambers());
+
         return collect($this->state->chambers())->first(fn (StateChamber $chamber): bool => $chamber->apiName() === $text)
-          ?? throw new StateImportException("$where: '$text' is not " . implode(' or ', $names));
+          ?? throw new StateImportException("$where: '$text' is not ".implode(' or ', $names));
     }
 
     /**
      * A date written d.m.yyyy, as YYYY-MM-DD, or null when it is blank.
      */
-    private function date(string $text, string $where): ?string {
+    private function date(string $text, string $where): ?string
+    {
         if ($text === '') {
             return null;
         }
-        if (!preg_match('/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/', $text, $match) || !checkdate((int) $match[2], (int) $match[1], (int) $match[3])) {
+        if (! preg_match('/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/', $text, $match) || ! checkdate((int) $match[2], (int) $match[1], (int) $match[3])) {
             throw new StateImportException("$where: '$text' is not a date written d.m.yyyy");
         }
+
         return sprintf('%04d-%02d-%02d', $match[3], $match[2], $match[1]);
     }
 
     /**
      * A date of birth written YYYY-MM-DD, as the parser's fetchers write it, or null when it is blank.
      */
-    private function dob(string $text, int $id): ?string {
+    private function dob(string $text, int $id): ?string
+    {
         if ($text === '') {
             return null;
         }
-        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $text, $match) || !checkdate((int) $match[2], (int) $match[3], (int) $match[1])) {
+        if (! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $text, $match) || ! checkdate((int) $match[2], (int) $match[3], (int) $match[1])) {
             throw new StateImportException("people.csv: '$text' is not a date of birth written YYYY-MM-DD, for {$this->idColumn} $id");
         }
+
         return $text;
     }
 
     /**
      * A reason, which can be blank.
      *
-     * @param string $text
-     *   What the file says.
-     * @param list<string> $allowed
-     *   The values the database accepts.
-     * @param string $default
-     *   What a blank reason means.
-     * @param string $where
-     *   The file and line, for the message when the reason is not allowed.
+     * @param  string  $text
+     *                        What the file says.
+     * @param  list<string>  $allowed
+     *                                 The values the database accepts.
+     * @param  string  $default
+     *                           What a blank reason means.
+     * @param  string  $where
+     *                         The file and line, for the message when the reason is not allowed.
      */
-    private function reason(string $text, array $allowed, string $default, string $where): string {
+    private function reason(string $text, array $allowed, string $default, string $where): string
+    {
         if ($text === '') {
             return $default;
         }
-        return in_array($text, $allowed, true) ? $text : throw new StateImportException("$where: '$text' is not one of " . implode(', ', $allowed));
-    }
 
+        return in_array($text, $allowed, true) ? $text : throw new StateImportException("$where: '$text' is not one of ".implode(', ', $allowed));
+    }
 }
