@@ -15,7 +15,6 @@ require_once __DIR__ . '/../../www/docs/api/api_getMembers.php';
 require_once __DIR__ . '/../../www/docs/api/api_getSenator.php';
 require_once __DIR__ . '/../../www/docs/api/api_getConstituencies.php';
 
-use OpenAustralia\TWFY\Models\Constituency;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Models\Moffice;
 
@@ -91,8 +90,6 @@ beforeEach(function () {
     api_member_spec_term(97603, ['house' => 2, 'first_name' => 'Sam', 'last_name' => 'Senatorspec', 'constituency' => 'Tasmania']);
     api_member_spec_term(97604, ['last_name' => 'Indepton', 'constituency' => 'Otherspec', 'party' => 'Ind']);
     Moffice::forceCreate(['moffice_id' => 97601, 'dept' => '', 'position' => 'Minister for Specs', 'from_date' => '2025-01-01', 'to_date' => '9999-12-31', 'person' => 97601, 'source' => '']);
-    Constituency::forceCreate(['name' => 'Specvale', 'main_name' => true, 'from_date' => '2010-01-01', 'to_date' => '9999-12-31', 'cons_id' => 97601]);
-    Constituency::forceCreate(['name' => 'Spec Vale', 'main_name' => false, 'from_date' => '2010-01-01', 'to_date' => '9999-12-31', 'cons_id' => 97601]);
 });
 
 describe('api_getMembers()', function () {
@@ -218,23 +215,23 @@ describe('api_getSenator_id()', function () {
 });
 
 describe('api_getConstituencies()', function () {
-    it('lists the current electorates', function () {
-        expect(array_column(api_member_spec(fn () => api_getConstituencies())['body'], 'name'))->toContain('Specvale');
+    beforeEach(function () {
+        // Oldvale was abolished at the 2022 general election, and Vacantvale is waiting for a by-election.
+        api_member_spec_term(97605, ['last_name' => 'Resignton', 'constituency' => 'Vacantvale', 'left_house' => '2025-08-01', 'left_reason' => 'resigned']);
+        $this->names = fn (?string $date = null): array => array_column(api_member_spec(fn () => $date === null ? api_getConstituencies() : api_getConstituencies_date($date))['body'], 'name');
     });
 
-    it('leaves out an electorate\'s other names', function () {
-        expect(array_column(api_member_spec(fn () => api_getConstituencies())['body'], 'name'))->not->toContain('Spec Vale');
+    it('lists the current electorates, by name', function () {
+        expect(($this->names)())->toBe(['Otherspec', 'Specvale', 'Vacantvale']);
     });
 
-    describe('on a date before it existed', function () {
-        it('leaves it out', function () {
-            expect(array_column(api_member_spec(fn () => api_getConstituencies_date('2005-01-01'))['body'], 'name'))->not->toContain('Specvale');
-        });
+    it('lists the electorates there were on a date', function () {
+        expect(($this->names)('2018-01-01'))->toBe(['Oldvale', 'Specvale']);
     });
 });
 
 describe('api_getConstituencies_search()', function () {
-    it('gives the main name for another name', function () {
-        expect(array_column(api_member_spec(fn () => api_getConstituencies_search('Spec Vale'))['body'], 'name'))->toBe(['Specvale']);
+    it('finds current electorates by part of their name', function () {
+        expect(array_column(api_member_spec(fn () => api_getConstituencies_search('vale'))['body'], 'name'))->toBe(['Specvale']);
     });
 });
