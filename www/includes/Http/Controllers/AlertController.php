@@ -42,11 +42,27 @@ class AlertController
             'confirming' => $only && ($person !== null || $keyword !== ''),
             'person' => $person,
             'keyword' => $keyword,
+            'kind' => $this->kind($request, $person !== null, $keyword !== ''),
             'recommended' => $request->query('r') === '1',
             'representatives' => $representatives,
             'senators' => $senators,
             'people' => $this->choices($representatives, House::Representatives)->concat($this->choices($senators, House::Senate))->all(),
         ]);
+    }
+
+    /**
+     * Which kind of alert the form starts on: the one they last chose, or the one the link fills in.
+     */
+    private function kind(Request $request, bool $hasPerson, bool $hasKeyword): string
+    {
+        $chosen = $request->old('kind');
+
+        return match (true) {
+            in_array($chosen, AlertRequest::KINDS, true) => $chosen,
+            $hasPerson && $hasKeyword => 'both',
+            $hasKeyword => 'word',
+            default => 'person',
+        };
     }
 
     /**
@@ -97,6 +113,7 @@ class AlertController
             'name' => $member->full_name,
             'place' => $member->display_constituency,
             'house' => $house->title(),
+            'party' => $member->party_name,
             'photo' => $member->avatar_url,
             'initials' => $member->initials,
         ]);
