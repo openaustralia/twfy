@@ -12,6 +12,8 @@ use OpenAustralia\TWFY\EmailDomains\DomainChecks;
  */
 class JoinRequest extends FormRequest
 {
+    public const EMAIL_TAKEN = 'Someone has already joined with this email address';
+
     /**
      * @return array<string, list<mixed>>
      */
@@ -36,7 +38,7 @@ class JoinRequest extends FormRequest
             'first_name.required_without' => 'Enter a first name or a last name',
             'email.required' => 'Enter your email address',
             'email.email' => 'Enter an email address like name@example.com',
-            'email.unique' => 'Someone has already joined with this email address',
+            'email.unique' => self::EMAIL_TAKEN,
             'password.required' => 'Enter a password',
             'password.confirmed' => "The passwords don't match",
             'news.required' => 'Choose whether we can email you our news',

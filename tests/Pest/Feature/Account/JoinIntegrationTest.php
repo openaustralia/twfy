@@ -10,6 +10,7 @@ require_once __DIR__.'/../../../../www/includes/utility.php';
 require_once __DIR__.'/../../Support/AccountRequests.php';
 require_once __DIR__.'/../../Support/MemberPageStubs.php';
 
+use Illuminate\Events\Dispatcher;
 use OpenAustralia\TWFY\Models\User;
 
 uses(TransactionalTestCase::class);
@@ -196,6 +197,32 @@ describe('POST /user/?pg=join', function () {
             User::create(['firstname' => 'Pat', 'lastname' => 'Other', 'email' => 'robin.joinspec@example.org']);
             ($this->join)();
             expect(($this->after)())->toContain('Someone has already joined with this email address');
+        });
+    });
+
+    // Pressing Join twice sends two requests, and both can pass the check for an address already used.
+    describe('with an address taken after the check', function () {
+        beforeEach(function () {
+            $events = User::getEventDispatcher();
+            User::setEventDispatcher(new Dispatcher);
+            User::creating(fn (User $user) => User::withoutEvents(fn () => User::create(['firstname' => 'Pat', 'email' => $user->email])) && true);
+            try {
+                $this->response = ($this->join)();
+            } finally {
+                $events ? User::setEventDispatcher($events) : User::unsetEventDispatcher();
+            }
+        });
+
+        it('goes back to the form', function () {
+            expect($this->response->headers->get('Location'))->toEndWith('/user/?pg=join');
+        });
+
+        it('says so', function () {
+            expect(($this->after)())->toContain('Someone has already joined with this email address');
+        });
+
+        it('never repeats the password', function () {
+            expect(($this->after)())->not->toContain('correct-horse');
         });
     });
 
