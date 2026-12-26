@@ -95,3 +95,4 @@ www/docs/style/tailwind/tailwind.css
 /.claude/*.local*
 /.claude/worktrees/
 /.claude/scheduled_tasks.*
+.qlty
