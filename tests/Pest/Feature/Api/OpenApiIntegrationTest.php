@@ -98,6 +98,28 @@ describe('a JSON response', function () {
     ]);
 });
 
+describe('a search response', function () {
+    beforeEach(function () {
+        if (!class_exists('XapianWritableDatabase')) {
+            $this->markTestSkipped('PHP has no Xapian extension here');
+        }
+        ApiFixtures::indexSpeeches();
+    });
+
+    afterEach(fn () => ApiFixtures::removeIndex());
+
+    it('matches openapi.json', function (string $method, array $query) {
+        expect(openapi_spec_problems($method, $query))->toBe([]);
+    })->with([
+        'getHansard' => ['getHansard', ['search' => 'opened']],
+        'getHansard with no match' => ['getHansard', ['search' => 'unspoken']],
+        'getHansard by speaker' => ['getHansard', ['search' => 'opened', 'order' => 'p']],
+        'getHansard by speaker with no match' => ['getHansard', ['search' => 'unspoken', 'order' => 'p']],
+        'getDebates by search' => ['getDebates', ['type' => 'representatives', 'search' => 'opened']],
+        'getDebates by person' => ['getDebates', ['type' => 'representatives', 'person' => (string) ApiFixtures::REPRESENTATIVE]],
+    ]);
+});
+
 describe('getDivisions with an unknown postcode', function () {
     it('matches openapi.json', function () {
         expect(openapi_spec_problems('getDivisions', ['postcode' => '9997']))->toBe([]);

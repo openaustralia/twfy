@@ -5,15 +5,18 @@
  * Fictional rows for the API specs, committed so the built-in server, a separate process, can read them.
  */
 
+use Illuminate\Support\Facades\File;
 use OpenAustralia\TWFY\Models\ApiDailyUsage;
 use OpenAustralia\TWFY\Models\ApiKey;
 use OpenAustralia\TWFY\Models\ApiStat;
 use OpenAustralia\TWFY\Models\Constituency;
 use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Hansard;
+use OpenAustralia\TWFY\Models\Indexbatch;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Models\Moffice;
 use OpenAustralia\TWFY\Models\PostcodeLookup;
+use OpenAustralia\TWFY\Search\SearchIndexer;
 
 /**
  * A small fictional parliament: two keys held by one person, members, an electoral division and one sitting day.
@@ -60,6 +63,16 @@ final class ApiFixtures
     // Curly quotes and an accent, as UTF-8, to show how the API encodes them.
     public const SPEECH_BODY = "<p>The caf\u{e9} \u{2018}Testvale\u{2019} opened.</p>";
 
+    /** The XAPIANDB that PageRenderingIntegrationTestCase gives the server. */
+    private const INDEX = '/tmp/searchdb';
+
+    /**
+     * The index batches there were before indexSpeeches(), or null when it has not run.
+     *
+     * @var list<int>|null
+     */
+    private static ?array $batches = null;
+
     private const FIRST_ID = 9810000;
 
     private const LAST_ID = 9819999;
@@ -86,6 +99,31 @@ final class ApiFixtures
         PostcodeLookup::forceCreate(['postcode' => self::POSTCODE, 'name' => self::DIVISION]);
 
         self::day();
+    }
+
+    /**
+     * Indexes the Representative's two speeches, so a search can find them. Needs PHP's Xapian extension.
+     */
+    public static function indexSpeeches(): void
+    {
+        self::$batches = Indexbatch::pluck('indexbatch_id')->all();
+        self::laterSpeech();
+        File::deleteDirectory(self::INDEX);
+        $items = SearchIndexer::items()->whereIn('hansard.epobject_id', [self::SPEECH, self::LATER_SPEECH]);
+        SearchIndexer::open(self::INDEX)->index($items, function (): void {});
+    }
+
+    /**
+     * Removes what indexSpeeches() made, if it ran.
+     */
+    public static function removeIndex(): void
+    {
+        if (self::$batches === null) {
+            return;
+        }
+        File::deleteDirectory(self::INDEX);
+        Indexbatch::whereNotIn('indexbatch_id', self::$batches)->delete();
+        self::$batches = null;
     }
 
     /**

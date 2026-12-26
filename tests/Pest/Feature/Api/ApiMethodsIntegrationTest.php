@@ -11,14 +11,7 @@ require_once __DIR__.'/../../../PageRenderingIntegrationTestCase.php';
 require_once __DIR__.'/../../Support/ApiServer.php';
 require_once __DIR__.'/../../Support/ApiFixtures.php';
 
-use Illuminate\Support\Facades\File;
-use OpenAustralia\TWFY\Models\Indexbatch;
-use OpenAustralia\TWFY\Search\SearchIndexer;
-
 uses(PageRenderingIntegrationTestCase::class);
-
-// The XAPIANDB that PageRenderingIntegrationTestCase gives the server.
-const API_METHODS_SPEC_INDEX = '/tmp/searchdb';
 
 beforeAll(fn () => ApiFixtures::create());
 afterAll(fn () => ApiFixtures::remove());
@@ -234,12 +227,8 @@ describe('getDebates', function () {
     })->skip('Returns an empty body, labelled text/html.');
 
     it('gives a year\'s sitting days', function () {
-        expect(api_methods_spec('getDebates', ['type' => 'representatives', 'year' => '2026']))->toBeArray();
-    })->skip('Returns an HTML page labelled JavaScript: the calendar display has no API format.');
-
-    it('finds by search', function () {
-        expect(api_methods_spec('getDebates', ['type' => 'representatives', 'search' => 'cafe']))->toBeArray();
-    })->skip('Needs a Xapian index, which the specs have none of.');
+        expect(api_methods_spec('getDebates', ['type' => 'representatives', 'year' => '2026']))->toBe(['url' => '/debates/', 'dates' => [ApiFixtures::DATE]]);
+    })->skip('Development sites print a deprecation notice before the JSON.');
 });
 
 describe('getHansard', function () {
@@ -248,19 +237,10 @@ describe('getHansard', function () {
             if (! class_exists('XapianWritableDatabase')) {
                 $this->markTestSkipped('PHP has no Xapian extension here');
             }
-            $this->batches = Indexbatch::pluck('indexbatch_id');
-            ApiFixtures::laterSpeech();
-            File::deleteDirectory(API_METHODS_SPEC_INDEX);
-            $items = SearchIndexer::items()->whereIn('hansard.epobject_id', [ApiFixtures::SPEECH, ApiFixtures::LATER_SPEECH]);
-            SearchIndexer::open(API_METHODS_SPEC_INDEX)->index($items, function (): void {});
+            ApiFixtures::indexSpeeches();
         });
 
-        afterEach(function () {
-            if (isset($this->batches)) {
-                File::deleteDirectory(API_METHODS_SPEC_INDEX);
-                Indexbatch::whereNotIn('indexbatch_id', $this->batches)->delete();
-            }
-        });
+        afterEach(fn () => ApiFixtures::removeIndex());
 
         it('gives each page its own speech', function (string $page, string $gid) {
             $found = api_methods_spec('getHansard', ['search' => 'opened', 'num' => '1', 'page' => $page]);
@@ -311,6 +291,13 @@ describe('getHansard', function () {
                 'every speech' => ['opened groupby:speeches', "containing the word 'opened' showing all speeches", [$later, $first]],
             ];
         });
+
+        it('finds one house\'s speeches with getDebates', function (string $type, array $gids) {
+            expect(array_column(api_methods_spec('getDebates', ['type' => $type, 'search' => 'library'])['rows'], 'gid'))->toBe($gids);
+        })->with([
+            'the House' => ['representatives', [ApiFixtures::LATER_DATE.'.1.1']],
+            'the Senate' => ['senate', []],
+        ]);
 
         it('finds a person\'s speeches', function () {
             $found = api_methods_spec('getHansard', ['person' => (string) ApiFixtures::REPRESENTATIVE]);
