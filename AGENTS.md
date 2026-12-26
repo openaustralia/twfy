@@ -67,8 +67,7 @@ branch switch that deletes and recreates one, recreate the container (`docker co
 
 Sign-in, password reset and `/account` are Laravel routes, drawn inside the legacy `$PAGE` layout. Admin pages are not
 routed: each is a legacy page file in `www/docs/admin/` that calls a controller and a Blade view, so they need no Apache
-or Ansible rule. Legacy pages read who is signed in through `THEUSER` and sign people in or out with
-`twfy_laravel_with_session()`. Read [`docs/laravel.md`](docs/laravel.md) before changing any of these.
+or Ansible rule. Legacy pages read who is signed in through `THEUSER`. Read [`docs/laravel.md`](docs/laravel.md) before changing any of these.
 
 Features not ready for everyone sit behind a flag, built on Laravel Pennant's `features` table
 (`www/includes/Features/UserFeatures.php`). A flag is off until a Superuser switches it on for the whole site on the
