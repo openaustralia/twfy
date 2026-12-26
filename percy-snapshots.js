@@ -13,6 +13,10 @@ const publicPages = [
   { name: 'Debates for a day', url: '/debates/?d=2023-06-01' },
   { name: 'Debate', url: '/debates/?id=2023-06-01.100.1' },
   { name: 'State parliaments', url: '/states' },
+  { name: 'Search tips', url: '/search/' },
+  // pop=1 keeps these searches out of the log, which feeds the popular searches on other pages
+  { name: 'Search results', url: '/search/?s=climate&pop=1' },
+  { name: 'Search, who says this the most', url: '/search/?s=climate&o=p&pop=1' },
   { name: 'Email alerts', url: '/alert/' },
   { name: 'Log in', url: LOGIN_PATH },
   { name: 'Join', url: '/user/?pg=join' },
