@@ -11,7 +11,14 @@ require_once __DIR__ . '/../../../PageRenderingIntegrationTestCase.php';
 require_once __DIR__ . '/../../Support/ApiServer.php';
 require_once __DIR__ . '/../../Support/ApiFixtures.php';
 
+use Illuminate\Support\Facades\File;
+use OpenAustralia\TWFY\Models\Indexbatch;
+use OpenAustralia\TWFY\Search\SearchIndexer;
+
 uses(PageRenderingIntegrationTestCase::class);
+
+// The XAPIANDB that PageRenderingIntegrationTestCase gives the server.
+const API_METHODS_SPEC_INDEX = '/tmp/searchdb';
 
 beforeAll(fn () => ApiFixtures::create());
 afterAll(fn () => ApiFixtures::remove());
@@ -224,6 +231,49 @@ describe('getDebates', function () {
 });
 
 describe('getHansard', function () {
+    describe('with an index', function () {
+        beforeEach(function () {
+            if (!class_exists('XapianWritableDatabase')) {
+                $this->markTestSkipped('PHP has no Xapian extension here');
+            }
+            $this->batches = Indexbatch::pluck('indexbatch_id');
+            ApiFixtures::laterSpeech();
+            File::deleteDirectory(API_METHODS_SPEC_INDEX);
+            $items = SearchIndexer::items()->whereIn('hansard.epobject_id', [ApiFixtures::SPEECH, ApiFixtures::LATER_SPEECH]);
+            SearchIndexer::open(API_METHODS_SPEC_INDEX)->index($items, function (): void {
+            });
+        });
+
+        afterEach(function () {
+            if (isset($this->batches)) {
+                File::deleteDirectory(API_METHODS_SPEC_INDEX);
+                Indexbatch::whereNotIn('indexbatch_id', $this->batches)->delete();
+            }
+        });
+
+        it('gives each page its own speech', function (string $page, string $gid) {
+            $found = api_methods_spec('getHansard', ['search' => 'opened', 'num' => '1', 'page' => $page]);
+
+            expect(array_column($found['rows'], 'gid'))->toBe([$gid]);
+        })->with([
+            'first' => ['1', ApiFixtures::LATER_DATE . '.1.1'],
+            'second' => ['2', ApiFixtures::DATE . '.3.1'],
+        ]);
+
+        it('counts speeches by speaker', function () {
+            expect(api_methods_spec('getHansard', ['search' => 'opened', 'order' => 'p']))->toBe([
+                ApiFixtures::REPRESENTATIVE => [
+                    'house' => '1',
+                    'name' => ApiFixtures::REPRESENTATIVE_FIRST_NAME . ' Exampleton MP',
+                    'party' => 'Example Party',
+                    'count' => 2,
+                    'mindate' => '2026-03',
+                    'maxdate' => '2026-04',
+                ],
+            ]);
+        });
+    });
+
     it('finds by person', function () {
         expect(api_methods_spec('getHansard', ['person' => (string) ApiFixtures::REPRESENTATIVE]))->toBeArray();
     })->skip('Needs a Xapian index, which the specs have none of.');

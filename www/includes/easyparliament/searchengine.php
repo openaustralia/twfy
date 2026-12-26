@@ -29,6 +29,8 @@ $extract = $searchengine->highlight($extract);
 
  */
 
+use Illuminate\Database\Eloquent\Builder;
+use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Search\SearchableHouses;
 
@@ -604,6 +606,10 @@ function search_by_usage($search, $house = 0) {
     $data['pagetitle'] = $SEARCHENGINE->query_description_short();
     $SEARCHENGINE = new SEARCHENGINE($search . ' groupby:speech');
     $count = $SEARCHENGINE->run_count();
+    if ($count === null) {
+        $data['error'] = 'Hansard search is unavailable';
+        return $data;
+    }
     if ($count <= 0) {
         $data['error'] = 'No results';
         return $data;
@@ -621,12 +627,12 @@ function search_by_usage($search, $house = 0) {
     // Fetch all the speakers of the results, count them up and get min/max date usage.
     $speaker_count = [];
 
-    $q = parlDBQuery('SELECT gid, speaker_id, hdate FROM hansard WHERE gid IN ?', $gids);
-    for ($n = 0; $n < $q->rows(); $n++) {
-        $gid = $q->field($n, 'gid');
+    // Up to 10,000 rows, so read them without building a model for each.
+    $matches = Hansard::query()->whereIn('gid', $gids)->toBase()->get(['speaker_id', 'hdate']);
+    foreach ($matches as $match) {
         // This is member ID.
-        $speaker_id = $q->field($n, 'speaker_id');
-        $hdate = $q->field($n, 'hdate');
+        $speaker_id = $match->speaker_id;
+        $hdate = $match->hdate;
         if (!isset($speaker_count[$speaker_id])) {
             $speaker_count[$speaker_id] = 0;
             $maxdate[$speaker_id] = '1001-01-01';
@@ -644,34 +650,33 @@ function search_by_usage($search, $house = 0) {
     // Fetch details of all the speakers.
     if (count($speaker_count)) {
         $speaker_ids = array_keys($speaker_count);
-        $sql = 'SELECT member_id, person_id, title, first_name, last_name, constituency, house, party,
-                                moffice_id, dept, position, from_date, to_date, left_house
-                            FROM member LEFT JOIN moffice ON member.person_id = moffice.person
-                            WHERE member_id IN ?'
-                            . ($house ? " AND house=?" : '') .
-                            ' ORDER BY left_house DESC';
-        $q = $house
-            ? parlDBQuery($sql, $speaker_ids, (int) $house)
-            : parlDBQuery($sql, $speaker_ids);
-        for ($n = 0; $n < $q->rows(); $n++) {
-            $mid = $q->field($n, 'member_id');
+        $terms = Member::query()
+          ->leftJoin('moffice', 'member.person_id', '=', 'moffice.person')
+          ->whereIn('member_id', $speaker_ids)
+          ->when($house, fn (Builder $query): Builder => $query->where('house', (int) $house))
+          ->orderByDesc('left_house')
+          ->toBase()
+          ->get(['member_id', 'person_id', 'title', 'first_name', 'last_name', 'constituency', 'house', 'party', 'moffice_id', 'dept', 'position', 'to_date', 'left_house']);
+        foreach ($terms as $term) {
+            $mid = $term->member_id;
             if (!isset($pids[$mid])) {
-                $title = $q->field($n, 'title');
-                $first = $q->field($n, 'first_name');
-                $last = $q->field($n, 'last_name');
-                $cons = $q->field($n, 'constituency');
-                $house = $q->field($n, 'house');
-                $party = $q->field($n, 'party');
+                $title = $term->title;
+                $first = $term->first_name;
+                $last = $term->last_name;
+                $cons = $term->constituency;
+                // The API gives the house as a string.
+                $house = (string) $term->house;
+                $party = $term->party;
                 $full_name = ucfirst(member_full_name($house, $title, $first, $last, $cons));
-                $pid = $q->field($n, 'person_id');
+                $pid = $term->person_id;
                 $pids[$mid] = $pid;
                 $speakers[$pid]['house'] = $house;
-                $speakers[$pid]['left'] = $q->field($n, 'left_house');
+                $speakers[$pid]['left'] = $term->left_house;
             }
-            $dept = $q->field($n, 'dept');
-            $posn = $q->field($n, 'position');
-            $moffice_id = $q->field($n, 'moffice_id');
-            if ($dept && $q->field($n, 'to_date') == '9999-12-31') {
+            $dept = $term->dept;
+            $posn = $term->position;
+            $moffice_id = $term->moffice_id;
+            if ($dept && $term->to_date == '9999-12-31') {
                 $speakers[$pid]['office'][$moffice_id] = prettify_office($posn, $dept);
             }
             if (!isset($speakers[$pid]['name'])) {

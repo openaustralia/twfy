@@ -50,6 +50,11 @@ use OpenAustralia\TWFY\Models\Hansard;
  */
 class HANSARDLIST {
 
+    public const DEFAULT_SEARCH_PAGE_SIZE = 20;
+    public const MAX_SEARCH_PAGE_SIZE = 1000;
+    // Xapian stores the offset as an unsigned 32-bit document count.
+    public const MAX_SEARCH_OFFSET = 0xFFFFFFFF;
+
     protected $listpage;
     protected $commentspage;
     protected $url;
@@ -1105,21 +1110,15 @@ class HANSARDLIST {
 
         // Allows us to specify how many results we want
         // Mainly for glossary term adding.
-        if (isset($args['num']) && $args['num']) {
-            $results_per_page = $args['num'];
-        } else {
-            $results_per_page = 20;
-        }
-        if ($results_per_page > 1000) {
-            $results_per_page = 1000;
-        }
+        // The mobile search page passes on whatever the visitor sent, and Xapian needs a whole number.
+        $results_per_page = filter_var($args['num'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: self::DEFAULT_SEARCH_PAGE_SIZE;
+        $results_per_page = min($results_per_page, self::MAX_SEARCH_PAGE_SIZE);
 
         $data['info']['results_per_page'] = $results_per_page;
 
         // What page are we on?
-        if (isset($args['p']) && is_numeric($args['p'])) {
-            $page = $args['p'];
-        } else {
+        $page = $args['p'] ?? 1;
+        if (!is_scalar($page) || !ctype_digit((string) $page) || $page < 1 || ($page - 1) * $results_per_page > self::MAX_SEARCH_OFFSET) {
             $page = 1;
         }
         $data['info']['page'] = $page;
