@@ -8,6 +8,7 @@
 
 require_once __DIR__ . '/../bootstrap.php';
 require_once __DIR__ . '/../../www/includes/utility.php';
+require_once __DIR__ . '/Support/AccountRequests.php';
 require_once __DIR__ . '/Support/AlertFixtures.php';
 require_once __DIR__ . '/Support/UserCheckFixtures.php';
 
@@ -26,20 +27,19 @@ defined('DOMAIN') || define('DOMAIN', 'example.test');
 defined('WEBPATH') || define('WEBPATH', '/');
 
 /**
- * Details for USER::add().
- *
- * @return array<string, mixed>
- *   A fictional person at the given address.
+ * Joins as a fictional person at the given address, and says whether they were added.
  */
-function sign_up_details(string $email): array {
-    return [
-        'firstname' => 'Sam',
-        'lastname' => 'Signupspec',
+function sign_up(string $email): bool {
+    AccountRequests::send('POST', '/user/?pg=join', [
+        'first_name' => 'Sam',
+        'last_name' => 'Signupspec',
         'email' => $email,
-        'constituency' => 'Leeds',
         'password' => 'a-long-test-password',
-        'mp_alert' => false,
-    ];
+        'password_confirmation' => 'a-long-test-password',
+        'news' => '0',
+    ], AccountRequests::visitor());
+
+    return UserModel::where('email', $email)->exists();
 }
 
 beforeEach(function () {
@@ -58,15 +58,15 @@ afterEach(function () {
     laravel_spec_new_request();
 });
 
-describe('USER::add()', function () {
+describe('joining', function () {
     describe('with a disposable join domain', function () {
         beforeEach(function () {
             Http::fake(['*' => Http::response(UserCheckFixtures::reply(disposable: true))]);
-            $this->signedUp = (new USER())->add(sign_up_details('sam.signupspec@throwaway.test'), false);
+            $this->signedUp = sign_up('sam.signupspec@throwaway.test');
         });
 
-        it('still signs the person up', function () {
-            expect($this->signedUp)->toBeTrue();
+        it('refuses the person', function () {
+            expect($this->signedUp)->toBeFalse();
         });
 
         it('records a domain check for the domain', function () {
@@ -81,7 +81,7 @@ describe('USER::add()', function () {
     describe('when UserCheck is down', function () {
         it('still signs the person up', function () {
             Http::fake(fn () => throw new ConnectionException('timed out'));
-            expect((new USER())->add(sign_up_details('sam.signupspec@example.test'), false))->toBeTrue();
+            expect(sign_up('sam.signupspec@example.test'))->toBeTrue();
         });
     });
 
@@ -94,7 +94,7 @@ describe('USER::add()', function () {
                 }
 
             });
-            expect((new USER())->add(sign_up_details('sam.signupspec@example.test'), false))->toBeTrue();
+            expect(sign_up('sam.signupspec@example.test'))->toBeTrue();
         });
     });
 
@@ -102,7 +102,7 @@ describe('USER::add()', function () {
         it('sends nothing', function () {
             DomainChecks::useInstead(null);
             Http::fake();
-            (new USER())->add(sign_up_details('sam.signupspec@example.test'), false);
+            sign_up('sam.signupspec@example.test');
             Http::assertNothingSent();
         });
     });
@@ -111,7 +111,7 @@ describe('USER::add()', function () {
         it('sends nothing', function () {
             UserCheckFixtures::feature(false);
             Http::fake();
-            (new USER())->add(sign_up_details('sam.signupspec@example.test'), false);
+            sign_up('sam.signupspec@example.test');
             Http::assertNothingSent();
         });
     });

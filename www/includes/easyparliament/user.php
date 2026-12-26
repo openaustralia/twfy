@@ -22,7 +22,7 @@
  *
  *
  *
- * USER is extended into the THEUSER class which is used only for the person currently using the site. ie, it adds functions for logging in and out, checking log in status, etc.
+ * USER is extended into the THEUSER class which is used only for the person currently using the site. ie, it adds functions for checking log in status, etc.
  *
  *
  * GUESTUSER:
@@ -30,15 +30,13 @@
  *
  *
  *
- * Laravel keeps who is signed in (docs/adr/0002-laravel-auth-replaces-homegrown-sign-in.md). Fortify handles the login page.
+ * Laravel keeps who is signed in (docs/adr/0002-laravel-auth-replaces-homegrown-sign-in.md). Fortify handles the login page, and JoinController adds new users.
  *
  *
  * Functions here:
  *
  * USER
  * init()                Send it a user id to fetch data from DB.
- * add()                Add a new user to the DB.
- * send_confirmation_email()    Done after add()ing the user.
  * id_exists()            Checks if a user_id is valid.
  * is_able_to()        Is the user allowed to perform this action?
  * possible_statuses()    Return an array of the possible security statuses for users.
@@ -47,16 +45,10 @@
  * THEUSER
  * THEUSER()            Constructor that logs in if Laravel has them signed in.
  * isloggedin()        Check if the user is logged in or not.
- * login()                Log the user in.
- * logout()            Log the user out.
- * confirm()            With the correct token, confirms the user then logs them in.
  */
 
 require_once __DIR__ . '/../request.php';
 
-use Illuminate\Database\Capsule\Manager as DB;
-use OpenAustralia\TWFY\Auth\LoginResponse;
-use OpenAustralia\TWFY\EmailDomains\DomainChecks;
 use OpenAustralia\TWFY\Models\User as UserModel;
 
 /**
@@ -107,7 +99,6 @@ class USER {
     public $registrationtoken = "";
 
     // If you add more user variables above you should also:
-    // * Add the appropriate code to $this->add()
     // * Add accessor functions way down below...
 
     /**
@@ -149,158 +140,6 @@ class USER {
             return false;
         }
 
-    }
-
-    /**
-     *
-     */
-    public function add(array $details, bool $confirmation_required = true): bool {
-        // Adds a new user's info into the db.
-        // Then optionally (and usually) calls another function to
-        // send them a confirmation email.
-
-        /*
-        $details is an associative array of all the user's details, of the form:
-        array (
-            "firstname" => "Fred",
-            "lastname"    => "Bloggs",
-            etc... using the same keys as the object variable names.
-        )
-        */
-
-        // The BOOL variables (eg, optin) will be true or false and will need to be
-        // converted to 1/0 for MySQL.
-
-            $registrationtime = gmdate("Y-m-d H:i:s");
-
-        // Hash password for storage using bcrypt (PASSWORD_DEFAULT).
-        // This is different to legacy md5-crypt hashes from the PHP 5.x era which has `$1$` prefix.
-        $passwordforDB = UserModel::hashPassword($details["password"]);
-
-        if (!isset($details["status"])) {
-            $details["status"] = "User";
-        }
-
-        $optin = !empty($details["optin"]) ? 1 : 0;
-
-        try {
-            $user = UserModel::create([
-                'firstname' => $details["firstname"],
-                'lastname' => $details["lastname"],
-                'email' => $details["email"],
-                'constituency' => $details["constituency"],
-                'password' => $passwordforDB,
-                'optin' => $optin,
-                'status' => $details["status"],
-                'registrationtime' => $registrationtime,
-                'registrationip' => ip_address(),
-                'deleted' => 0,
-                'confirmed' => 0,
-            ]);
-
-            // Set these so we can log in.
-            // Except we no longer automatically log new users in, we
-            // send them an email. So this may not be required.
-            $this->user_id = $user->user_id;
-            $this->password = $passwordforDB;
-
-            // We have to generate the user's unique registration token.
-            // This will be sent to them via email, so we can confirm they exist.
-            // The token will be 22 characters of a random base63 string.
-
-            // This gives a code for their email address to provide a unique ID for each email confirmation.
-
-            // We upgraded from 16 to 22 chars in the 2026 move to php 8.0 (still fits in varchar(34) DB field)
-            // and use cryptographically secure random bytes;
-            // both +/ are changed to '_' as we use '-' elsewhere as a separator so it's technically base63.
-            $token = rtrim(strtr(base64_encode(random_bytes(16)), '+/', '__'), '=');
-
-            // We won't be doing anything clever with the crypt stuff, just need to match this token.
-            $this->registrationtoken = $token;
-
-            // Add that to the DB.
-            $user->update(['registrationtoken' => $this->registrationtoken]);
-
-            DomainChecks::checkSignUp($details['email']);
-
-            if ($details['mp_alert'] && $details['constituency']) {
-                $MEMBER = new MEMBER(['constituency' => $details['constituency']]);
-                $pid = $MEMBER->person_id();
-                // No confirmation email, but don't automatically confirm.
-                $ALERT = new ALERT();
-                $ALERT->add([
-                    'email' => $details['email'],
-                    'pid' => $pid
-                ], false, false);
-            }
-
-            if ($confirmation_required) {
-                // Right, send the email...
-                $success = $this->send_confirmation_email($details);
-
-                if ($success) {
-                    // All is good in the world!
-                    return true;
-                } else {
-                    // Couldn't send the email.
-                    return false;
-                }
-            } else {
-                // No confirmation email needed.
-                return true;
-            }
-        } catch (\Exception $e) {
-            // Couldn't add the user's data to the DB.
-            return false;
-        }
-    }
-
-    /**
-     *
-     */
-    public function send_confirmation_email($details) {
-        // After we've add()ed a user we'll probably be sending them
-        // a confirmation email with a link to confirm their address.
-
-        // $details is the array we just sent to add(), and which it's
-        // passed on to us here.
-
-        // A brief check of the facts...
-        if (
-            !is_numeric($this->user_id) ||
-            !isset($details['email']) ||
-            $details['email'] == ''
-        ) {
-            return false;
-        }
-
-        // We prefix the registration token with the user's id and '-'.
-        // Not for any particularly good reason, but we do.
-
-        $urltoken = $this->user_id . '-' . $this->registrationtoken;
-
-        $confirmurl = 'https://' . DOMAIN . WEBPATH . 'U/' . $urltoken;
-
-        // Arrays we need to send a templated email.
-        $data = [
-            'to' => $details['email'],
-            'template' => 'join_confirmation'
-        ];
-
-        $merge = [
-            // The greeting uses the first name, or the last name for someone who gave only that.
-            'FIRSTNAME' => $details['firstname'] !== '' ? $details['firstname'] : $details['lastname'],
-            'LASTNAME' => $details['lastname'],
-            'CONFIRMURL' => $confirmurl
-        ];
-
-        $success = send_template_email($data, $merge);
-
-        if ($success) {
-            return true;
-        } else {
-            return false;
-        }
     }
 
     /**
@@ -693,111 +532,6 @@ class THEUSER extends USER {
     }
 
     /**
-     * Signs the user in, then redirects them. Only the confirmation page calls this, as the login page is Fortify's.
-     *
-     * You should already have set $this->user_id and checked $this->confirmed and $this->deleted.
-     *
-     * $returl is the URL to redirect the user to after log in, generally the
-     * page they were on before. But if it doesn't exist, they'll just go to
-     * the front page.
-     */
-    public function login(string $returl = ""): void {
-
-        global $PAGE;
-
-        if ($returl == "" || !LoginResponse::isSafeRedirectUrl($returl)) {
-            $URL = new URL("home");
-            $returl = $URL->generate();
-        }
-
-        // Various checks about the user - if they fail, we exit.
-        if ($this->user_id() == "") {
-            $PAGE->error_message("We don't have the user_id to sign in.", true);
-            return;
-        } elseif ($this->deleted) {
-            $PAGE->error_message("This user has been deleted.", true);
-            return;
-        } elseif (!$this->confirmed) {
-            $PAGE->error_message("this user has not been confirmed yet.", true);
-            return;
-        }
-
-        // Unset any existing constituency cookie.
-        // This will be the constituency the user set for themselves as a non-logged-in
-        // user. We don't want it hanging around as it causes confusion.
-        $this->unset_constituency_cookie();
-
-        twfy_laravel_with_session(fn () => twfy_laravel_guard()->loginUsingId((int) $this->user_id()));
-
-        header("Location: $returl");
-    }
-
-    /**
-     * The user has clicked the link in their confirmation email
-     * and the confirm page has passed the token from the URL to here.
-     * If all goes well they'll be confirmed and then logged in.
-     */
-    public function confirm(string $token) {
-
-        // Split the token into its parts.
-        $arg = '';
-        if (strstr($token, '::')) {
-            $arg = '::';
-        }
-        if (strstr($token, '-')) {
-            $arg = '-';
-        }
-        [$user_id, $registrationtoken] = explode($arg, $token);
-
-        if (!is_numeric($user_id) || $registrationtoken == '') {
-            return false;
-        }
-
-        $user = UserModel::where('user_id', $user_id)->where('registrationtoken', $registrationtoken)->first(['user_id', 'email', 'password', 'constituency', 'deleted']);
-
-        if (!$user || $user->deleted) {
-                // Couldn't find this user in the DB. Maybe the token was
-                // wrong or incomplete? Or the account was deleted, so the
-                // link must not confirm it or sign anyone in.
-                return false;
-        }
-
-        // We'll need these to be set before logging the user in.
-        $this->user_id = $user_id;
-        $this->email = $user->email;
-        $this->password = $user->password;
-
-        // Set that they're confirmed in the DB.
-        if ($user->update(['confirmed' => 1]) === false) {
-            // Couldn't set them as confirmed in the DB.
-            twfy_debug('THEUSER confirm FAILED', "Could not set confirmed for user_id $user_id");
-
-            return false;
-        }
-
-        if ($user->constituency) {
-            $MEMBER = new MEMBER(['constituency' => $user->constituency]);
-            $pid = $MEMBER->person_id();
-            // This should probably be in the ALERT class.
-            DB::table('alerts')
-              ->where('email', $this->email)
-              ->where('criteria', 'speaker:' . $pid)
-              ->update(['confirmed' => 1]);
-        }
-
-        $this->confirmed = true;
-
-        // Log the user in, redirecting them to the confirm page
-        // where they should get a nice welcome message.
-        $URL = new URL('userconfirmed');
-        $URL->insert(['welcome' => 't']);
-        $redirecturl = $URL->generate();
-
-        $this->login($redirecturl);
-
-    }
-
-    /**
      *
      */
     public function set_constituency_cookie($constituency) {
@@ -807,16 +541,6 @@ class THEUSER extends USER {
             setcookie(CONSTITUENCY_COOKIE, $constituency, time() + 7 * 86400, "/", COOKIEDOMAIN);
         }
         twfy_debug('USER', "Set the cookie named '" . CONSTITUENCY_COOKIE . " to '$constituency' for " . COOKIEDOMAIN . " domain");
-    }
-
-    /**
-     *
-     */
-    public function unset_constituency_cookie() {
-        // If in debug mode.
-        if (!headers_sent()) {
-            setcookie(CONSTITUENCY_COOKIE, '', time() - 3600, '/', COOKIEDOMAIN);
-        }
     }
 
 }
