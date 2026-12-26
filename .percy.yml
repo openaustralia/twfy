@@ -1,0 +1,6 @@
+version: 2
+snapshot:
+  widths: [390, 1440]
+  # The recess notice comes and goes with the date
+  percyCSS: |
+    #warning { display: none; }
