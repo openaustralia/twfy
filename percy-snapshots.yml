@@ -15,6 +15,11 @@
   url: /debates/?id=2023-06-01.100.1
 - name: Email alerts
   url: /alert/
+# PHP's built-in server gives /user/login to user/index.php, so name Laravel's front controller
+- name: Log in
+  url: /laravel.php/user/login
+- name: Join
+  url: /user/?pg=join
 - name: Help
   url: /help/
 - name: Contact
