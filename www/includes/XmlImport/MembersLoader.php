@@ -124,13 +124,14 @@ class MembersLoader {
             'left_house' => $member->getAttribute('todate'),
             'entered_reason' => $member->getAttribute('fromwhy'),
             'left_reason' => $member->getAttribute('towhy'),
+            'dob' => $member->getAttribute('dob') ?: null,
         ]);
     }
 
     /**
      * Adds a member, or replaces one whose details changed.
      *
-     * @param array<string, string|int> $values
+     * @param array<string, string|int|null> $values
      *   The member columns.
      */
     private function saveMember(array $values): void {

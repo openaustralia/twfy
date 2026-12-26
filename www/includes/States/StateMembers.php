@@ -136,6 +136,7 @@ class StateMembers {
             'left_house' => $stint->left ?? self::STILL_IN_OFFICE,
             'entered_reason' => $stint->enteredReason,
             'left_reason' => $stint->leftReason,
+            'dob' => $stint->dob,
         ])->save();
 
         return $member;

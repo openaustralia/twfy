@@ -11,10 +11,11 @@ XAPIANDB ?= /app/shared/search/searchdb
 XAPIANDB_LASTUPDATED ?= $(XAPIANDB)/../searchdb-lastupdated
 PERLLIB_PATH ?= ../perllib
 PARSER_PATH ?= ../openaustralia-parser
+PINT_BASE ?= origin/main
 DEV_DATA_FROM ?= $(shell expr $$(date +%Y) - 1)-01-01
 DEV_DATA_TO ?= $(shell date +%Y-%m-%d)
 
-.PHONY: help up services-up down clean clobber status logs shell docker-build load-dev-data xapian-index-docker docker-member-numbers docker-load-nsw-members docker-load-nsw docker-load-vic-members docker-load-vic docker-load-sa-members docker-load-sa docker-load-tas-members docker-load-wa-members docker-load-wa docker-load-nt-members docker-load-nt lint lint-perl lint-perl-ci lint-perl-critic lint-php lint-php-ci phpcs phpcs-ci phpcs-verbose dependencies tailwind-build tailwind-watch playwright-update install setup test test-all install-xdebug test-coverage test-coverage-docker docker-test-db-create docker-test-db-migrate docker-test docker-db-shell docker-test-db-shell
+.PHONY: help up services-up down clean clobber status logs shell docker-build load-dev-data xapian-index-docker docker-member-numbers docker-load-nsw-members docker-load-nsw docker-load-vic-members docker-load-vic docker-load-sa-members docker-load-sa docker-load-tas-members docker-load-wa-members docker-load-wa docker-load-nt-members docker-load-nt lint lint-perl lint-perl-ci lint-perl-critic lint-php lint-php-ci pint pint-fix qlty dependencies tailwind-build tailwind-watch playwright-update install setup test test-all install-xdebug test-coverage test-coverage-docker docker-test-db-create docker-test-db-migrate docker-test docker-db-shell docker-test-db-shell
 
 help:
 	@echo "Available targets:"
@@ -63,8 +64,9 @@ help:
 	@echo "  test-coverage [TEST_ARGS=...]       Run all tests with code coverage reports"
 	@echo "  test-coverage-docker [TEST_ARGS=...] Run all tests with coverage in Docker (simplest method)"
 	@echo "  docker-test [TEST_ARGS=...]         Run all tests in the webhost container, against a migrated $(TEST_DB_NAME), with Elasticsearch"
-	@echo "  phpcs [PHPCS_ARGS=...]              Run coding standards check (summary)"
-	@echo "  phpcs-verbose [PHPCS_ARGS=...]      Run coding standards check (verbose)"
+	@echo "  pint [PINT_ARGS=...]                Check the style of PHP files changed since PINT_BASE"
+	@echo "  pint-fix [PINT_ARGS=...]            Fix the style of PHP files changed since PINT_BASE"
+	@echo "  qlty                                Run the Qlty checks a pull request gets"
 	@echo "  scripts/run-with-lockfile           Compile lockfile utility (dev only)"
 	@echo ""
 	@echo "Extra args:"
@@ -74,9 +76,8 @@ help:
 	@echo "                   --debug                show each test as it runs"
 	@echo "                   --filter ClassName     run a single test class"
 	@echo "                   --filter testMethod    run a single test method"
-	@echo "  PHPCS_ARGS     Extra args for phpcs targets e.g."
-	@echo "                   --report=full          show each violation in context"
-	@echo "                   www/path/to/file.php   check a specific file"
+	@echo "  PINT_BASE      The branch pint and qlty compare against (default origin/main)"
+	@echo "  PINT_ARGS      Extra args for pint targets e.g. -v to show each fix"
 	@echo "  TWFY_HTTP_PORT, TWFY_MYSQL_PORT, TWFY_ELASTICSEARCH_PORT, TWFY_MAILPIT_PORT, PHPLIB_PATH, PERLLIB_PATH, PARSER_PATH - see \"Port clashes\" in docs/development.md"
 	@echo "  XAPIANDB, XAPIANDB_LASTUPDATED - override index and timestamp paths for xapian-index-docker"
 
@@ -361,11 +362,15 @@ lint-perl-critic:
 	# change ever makes -iregex match nothing again.
 	find -L scripts search -iregex '.*\.\(pl\|pm\)$$' ! -path '*/archived/*' -print0 | xargs -0 -r -n 1 perlcritic --profile .perlcriticrc
 
-phpcs:
-	./vendor/bin/phpcs --standard=phpcs.xml --tab-width=4 --report=summary www scripts $(PHPCS_ARGS)
+# Pint checks only the PHP files changed since branching from PINT_BASE, so old code is reformatted as it is touched.
+pint:
+	./vendor/bin/pint --test --diff=$(PINT_BASE) $(PINT_ARGS)
 
-phpcs-ci phpcs-verbose:
-	./vendor/bin/phpcs --standard=phpcs.xml --tab-width=4 www scripts $(PHPCS_ARGS)
+pint-fix:
+	./vendor/bin/pint --diff=$(PINT_BASE) $(PINT_ARGS)
+
+qlty:
+	qlty check --upstream $(PINT_BASE)
 
 # Install PHP (Composer) dependencies into ./vendor. Required before running
 # migrations, tests, lint, etc. Re-run after pulling changes to composer.json/lock.
