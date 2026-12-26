@@ -5,7 +5,7 @@
  * Keeping what the debates pages work out from the hansard table until it changes. The debates are made up.
  */
 
-require_once __DIR__ . '/../../bootstrap.php';
+require_once __DIR__.'/../../bootstrap.php';
 
 use Illuminate\Support\Carbon;
 use OpenAustralia\TWFY\Debates\HansardCache;
@@ -17,11 +17,13 @@ uses(TransactionalTestCase::class);
 /**
  * Saves an item on a made-up day.
  */
-function hansard_cache_spec_item(string $gid): Hansard {
+function hansard_cache_spec_item(string $gid): Hansard
+{
     $text = Epobject::create(['title' => '', 'body' => 'Made-up words', 'type' => 1]);
+
     return Hansard::create([
         'epobject_id' => $text->epobject_id,
-        'gid' => 'uk.org.publicwhip/debate/' . $gid,
+        'gid' => 'uk.org.publicwhip/debate/'.$gid,
         'htype' => 12,
         'speaker_id' => 0,
         'major' => 1,
@@ -41,6 +43,7 @@ describe('HansardCache', function () {
         $this->builds = 0;
         $this->remember = fn (): mixed => HansardCache::remember('hansard.spec', function (): string {
             $this->builds++;
+
             return 'built';
         });
     });
