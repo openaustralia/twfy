@@ -47,56 +47,69 @@
  * isloggedin()        Check if the user is logged in or not.
  */
 
-require_once __DIR__ . '/../request.php';
+require_once __DIR__.'/../request.php';
 
 use OpenAustralia\TWFY\Models\User as UserModel;
 
-/**
- *
- */
-class USER {
-
-
+class USER
+{
     /**
      * So we have an ID for non-logged in users reporting comments etc.
      */
-    public $user_id = "0";
-    public $firstname = "Guest";    /**
-                                     * So we have something to print for non-logged in users.
-                                     */
-    public $lastname = "";
+    public $user_id = '0';
+
+    public $firstname = 'Guest';
+
+    /**
+     * So we have something to print for non-logged in users.
+     */
+    public $lastname = '';
+
     /**
      * This will be a crypt()ed version of a plaintext pw.
      */
-    public $password = "";
-    public $email = "";
-    public $constituency = "";
+    public $password = '';
+
+    public $email = '';
+
+    public $constituency = '';
+
     /**
      * Last time the logged-in user loaded a page (GMT).
      */
-    public $lastvisit = "";
-    public $registrationtime = "";    /**
-                                       * When they registered (GMT).
-                                       */
-    public $registrationip = "";    /**
-                                     * Where they registered from.
-                                     */
+    public $lastvisit = '';
+
+    public $registrationtime = '';
+
+    /**
+     * When they registered (GMT).
+     */
+    public $registrationip = '';
+
+    /**
+     * Where they registered from.
+     */
     /**
      * Boolean - Do they want emails from us?
      */
-    public $optin = "";
-    public $deleted = "";            /**
-                                      * User can't log in or have their info displayed.
-                                      */
+    public $optin = '';
+
+    public $deleted = '';
+
+    /**
+     * User can't log in or have their info displayed.
+     */
     /**
      * Boolean - Has the user confirmed via email?
      */
     public $confirmed = '';
+
     /**
      * Don't use the status to check access privileges - use the is_able_to() function.
      */
-    public $status = "Viewer";
-    public $registrationtoken = "";
+    public $status = 'Viewer';
+
+    public $registrationtoken = '';
 
     // If you add more user variables above you should also:
     // * Add accessor functions way down below...
@@ -104,13 +117,10 @@ class USER {
     /**
      * Change things in the add/edit/view user page.
      */
-    public function __construct() {
-    }
+    public function __construct() {}
 
-    /**
-     *
-     */
-    public function init(int $user_id): bool {
+    public function init(int $user_id): bool
+    {
         // Pass it a user id and it will fetch the user's data from the db
         // and put it all in the appropriate variables.
         // Returns true if we've found user_id in the DB, false otherwise.
@@ -142,20 +152,16 @@ class USER {
 
     }
 
-    /**
-     *
-     */
-    public function id_exists(int $user_id): bool {
+    public function id_exists(int $user_id): bool
+    {
         // Returns true if there's a user with this user_id.
 
         return UserModel::where('user_id', $user_id)->exists();
 
     }
 
-    /**
-     *
-     */
-    public function is_able_to($action) {
+    public function is_able_to($action)
+    {
         // Call this function to find out if a user is allowed to do something.
         // It uses the user's status to return true or false.
         // Possible actions:
@@ -172,136 +178,143 @@ class USER {
             // But keep them in alphabetical order!
 
             // Post comments.
-            case "addcomment":
+            case 'addcomment':
 
                 switch ($status) {
-                    case "User":
-                      return true;
+                    case 'User':
+                        return true;
 
-                    case "Moderator":
-                      return true;
+                    case 'Moderator':
+                        return true;
 
-                    case "Administrator":
-                      return true;
+                    case 'Administrator':
+                        return true;
 
-                    case "Superuser":
-                      return true;
+                    case 'Superuser':
+                        return true;
 
-                    case "Viewer":
-                      return false;
+                    case 'Viewer':
+                        return false;
                 }
-              return false;
 
-            // Add Glossary terms.
-            case "addterm":
+                return false;
+
+                // Add Glossary terms.
+            case 'addterm':
                 switch ($status) {
-                    case "User":
-                      return true;
+                    case 'User':
+                        return true;
 
-                    case "Moderator":
-                      return true;
+                    case 'Moderator':
+                        return true;
 
-                    case "Administrator":
-                      return true;
+                    case 'Administrator':
+                        return true;
 
-                    case "Superuser":
-                      return true;
+                    case 'Superuser':
+                        return true;
 
-                    case "Viewer":
-                      return false;
+                    case 'Viewer':
+                        return false;
                 }
-              return false;
 
-            // Delete comments.
-            case "deletecomment":
+                return false;
 
-                switch ($status) {
-                    case "User":
-                      return false;
-
-                    case "Moderator":
-                      return true;
-
-                    case "Administrator":
-                      return true;
-
-                    case "Superuser":
-                      return true;
-
-                    case "Viewer":
-                      return false;
-                }
-              return false;
-
-            case "edituser":
+                // Delete comments.
+            case 'deletecomment':
 
                 switch ($status) {
-                    case "User":
-                      return false;
+                    case 'User':
+                        return false;
 
-                    case "Moderator":
-                      return false;
+                    case 'Moderator':
+                        return true;
 
-                    case "Administrator":
-                      return false;
+                    case 'Administrator':
+                        return true;
 
-                    case "Superuser":
-                      return true;
+                    case 'Superuser':
+                        return true;
 
-                    case "Viewer":
-                      return false;
+                    case 'Viewer':
+                        return false;
                 }
-              return false;
 
-            // Report a comment for moderation.
-            case "reportcomment":
-                switch ($status) {
-                    case "User":
-                      return true;
+                return false;
 
-                    case "Moderator":
-                      return true;
-
-                    case "Administrator":
-                      return true;
-
-                    case "Superuser":
-                      return true;
-
-                    case "Viewer":
-                      return true;
-                }
-              return true;
-
-            // Access pages in the Admin section.
-            case "viewadminsection":
+            case 'edituser':
 
                 switch ($status) {
-                    case "User":
-                      return false;
+                    case 'User':
+                        return false;
 
-                    case "Moderator":
-                      return false;
+                    case 'Moderator':
+                        return false;
 
-                    case "Administrator":
-                      return true;
+                    case 'Administrator':
+                        return false;
 
-                    case "Superuser":
-                      return true;
+                    case 'Superuser':
+                        return true;
 
-                    case "Viewer":
-                      return false;
+                    case 'Viewer':
+                        return false;
                 }
-              return false;
 
-            // Rate hansard things interesting/not.
-            case "voteonhansard":
+                return false;
+
+                // Report a comment for moderation.
+            case 'reportcomment':
+                switch ($status) {
+                    case 'User':
+                        return true;
+
+                    case 'Moderator':
+                        return true;
+
+                    case 'Administrator':
+                        return true;
+
+                    case 'Superuser':
+                        return true;
+
+                    case 'Viewer':
+                        return true;
+                }
+
+                return true;
+
+                // Access pages in the Admin section.
+            case 'viewadminsection':
+
+                switch ($status) {
+                    case 'User':
+                        return false;
+
+                    case 'Moderator':
+                        return false;
+
+                    case 'Administrator':
+                        return true;
+
+                    case 'Superuser':
+                        return true;
+
+                    case 'Viewer':
+                        return false;
+                }
+
+                return false;
+
+                // Rate hansard things interesting/not.
+            case 'voteonhansard':
                 /* Everyone */
-              return true;
+                return true;
 
             default:
                 $PAGE->error_message("You need to set permissions for '$action'!");
-              return false;
+
+                return false;
 
         }
 
@@ -313,77 +326,61 @@ class USER {
     /**
      * Handy for forms where you edit/view users etc.
      */
-    public function possible_statuses() {
+    public function possible_statuses()
+    {
         return UserModel::ROLES;
     }
 
     /**
      * Functions for accessing the user's variables.
      */
-    public function user_id() {
+    public function user_id()
+    {
         return $this->user_id;
     }
 
-    /**
-     *
-     */
-    public function firstname() {
+    public function firstname()
+    {
         return $this->firstname;
     }
 
-    /**
-     *
-     */
-    public function lastname() {
+    public function lastname()
+    {
         return $this->lastname;
     }
 
-    /**
-     *
-     */
-    public function password() {
+    public function password()
+    {
         return $this->password;
     }
 
-    /**
-     *
-     */
-    public function email() {
+    public function email()
+    {
         return $this->email;
     }
 
-    /**
-     *
-     */
-    public function constituency() {
+    public function constituency()
+    {
         return $this->constituency;
     }
 
-    /**
-     *
-     */
-    public function lastvisit() {
+    public function lastvisit()
+    {
         return $this->lastvisit;
     }
 
-    /**
-     *
-     */
-    public function registrationtime() {
+    public function registrationtime()
+    {
         return $this->registrationtime;
     }
 
-    /**
-     *
-     */
-    public function registrationip() {
+    public function registrationip()
+    {
         return $this->registrationip;
     }
 
-    /**
-     *
-     */
-    public function optin() {
+    public function optin()
+    {
         return $this->optin;
     }
 
@@ -394,35 +391,29 @@ class USER {
     /**
      * Changes.
      */
-    public function status() {
+    public function status()
+    {
         return $this->status;
     }
 
-    /**
-     *
-     */
-    public function deleted() {
+    public function deleted()
+    {
         return $this->deleted;
     }
 
-    /**
-     *
-     */
-    public function confirmed() {
+    public function confirmed()
+    {
         return $this->confirmed;
     }
 
-    /**
-     *
-     */
-    public function constituency_is_set() {
+    public function constituency_is_set()
+    {
         if ($this->constituency != '') {
             return true;
         } else {
             return false;
         }
     }
-
 }
 /**
  * End USER class.
@@ -432,17 +423,15 @@ class USER {
  * Handles all the login/out functionality and checking for the user
  * who is using the site right NOW. Yes, them, over there.
  */
-class THEUSER extends USER {
-
+class THEUSER extends USER
+{
     /**
      * This will become true if all goes well...
      */
     public $loggedin = false;
 
-    /**
-     *
-     */
-    public function __construct() {
+    public function __construct()
+    {
         // This function is run automatically when a THEUSER
         // object is instantiated.
 
@@ -452,15 +441,15 @@ class THEUSER extends USER {
         // Laravel keeps who is signed in, in its session or its "remember me" cookie (docs/adr/0002).
         $user = twfy_laravel_user();
 
-        if ($user && !$user->deleted && $this->init((int) $user->user_id)) {
-            twfy_debug("THEUSER init SUCCEEDED", "setting as logged in");
+        if ($user && ! $user->deleted && $this->init((int) $user->user_id)) {
+            twfy_debug('THEUSER init SUCCEEDED', 'setting as logged in');
             $this->loggedin = true;
         } else {
-            twfy_debug("THEUSER init FAILED", "no signed-in user");
+            twfy_debug('THEUSER init FAILED', 'no signed-in user');
             $this->loggedin = false;
         }
 
-        if (!$this->loggedin) {
+        if (! $this->loggedin) {
             $this->forget();
         }
 
@@ -485,20 +474,19 @@ class THEUSER extends USER {
      * init() loads a user's role and password hash even when they turn out to be deleted, and status() and
      * is_able_to() don't look at $loggedin, so nothing from a failed sign-in may be kept.
      */
-    private function forget(): void {
+    private function forget(): void
+    {
         foreach (get_class_vars(USER::class) as $name => $default) {
             $this->$name = $default;
         }
     }
 
-    /**
-     *
-     */
-    public function update_lastvisit() {
+    public function update_lastvisit()
+    {
 
         if ($this->isloggedin()) {
             // Set last_visit to now.
-            $date_now = gmdate("Y-m-d H:i:s");
+            $date_now = gmdate('Y-m-d H:i:s');
             UserModel::where('user_id', $this->user_id())->update([
                 'lastvisit' => $date_now,
             ]);
@@ -512,38 +500,36 @@ class THEUSER extends USER {
     /**
      * If you want to check the log in status.
      */
-    public function loggedin() {
+    public function loggedin()
+    {
         return $this->loggedin;
     }
 
-    /**
-     *
-     */
-    public function isloggedin() {
+    public function isloggedin()
+    {
         // Call this function to check if the user is successfully logged in.
 
         if ($this->loggedin()) {
-            twfy_debug("THEUSER", "isloggedin: true");
+            twfy_debug('THEUSER', 'isloggedin: true');
+
             return true;
         } else {
-            twfy_debug("THEUSER", "isloggedin: false");
+            twfy_debug('THEUSER', 'isloggedin: false');
+
             return false;
         }
     }
 
-    /**
-     *
-     */
-    public function set_constituency_cookie($constituency) {
+    public function set_constituency_cookie($constituency)
+    {
         $this->constituency = $constituency;
         // If in debug mode.
-        if (!headers_sent()) {
-            setcookie(CONSTITUENCY_COOKIE, $constituency, time() + 7 * 86400, "/", COOKIEDOMAIN);
+        if (! headers_sent()) {
+            setcookie(CONSTITUENCY_COOKIE, $constituency, time() + 7 * 86400, '/', COOKIEDOMAIN);
         }
-        twfy_debug('USER', "Set the cookie named '" . CONSTITUENCY_COOKIE . " to '$constituency' for " . COOKIEDOMAIN . " domain");
+        twfy_debug('USER', "Set the cookie named '".CONSTITUENCY_COOKIE." to '$constituency' for ".COOKIEDOMAIN.' domain');
     }
-
 }
 
 // Yes, we instantiate a new global $THEUSER object when every page loads.
-$THEUSER = new THEUSER();
+$THEUSER = new THEUSER;
