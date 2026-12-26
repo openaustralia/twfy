@@ -68,11 +68,9 @@
  *
  * If a page has no parent it is either in the top menu or no menu items should be hilited.
  * The actual contents of each menu is determined in $PAGE->menu().
- *
- *
  */
-class Metadata {
-
+class Metadata
+{
     private $page = [
 
         // Things used on EVERY page, unless overridden for a page:
@@ -89,7 +87,7 @@ class Metadata {
 
         'about' => [
             'title' => 'About us',
-            'url' => 'about/'
+            'url' => 'about/',
         ],
 
         'admin_alerts' => [
@@ -132,74 +130,74 @@ class Metadata {
             'title' => 'Home',
             'icon' => 'home',
             'parent' => 'admin',
-            'url' => 'admin/'
+            'url' => 'admin/',
         ],
         'admin_failedsearches' => [
             'title' => 'Failed searches',
             'icon' => 'failed',
             'parent' => 'admin',
-            'url' => 'admin/failedsearches.php'
+            'url' => 'admin/failedsearches.php',
         ],
         'admin_glossary' => [
             'title' => 'Manage glossary entries',
             'icon' => 'book',
             'parent' => 'admin',
-            'url' => 'admin/glossary.php'
+            'url' => 'admin/glossary.php',
         ],
         'admin_glossary_pending' => [
             'title' => 'Review pending glossary entries',
             'icon' => 'clock',
             'parent' => 'admin',
-            'url' => 'admin/glossary_pending.php'
+            'url' => 'admin/glossary_pending.php',
         ],
         'admin_searchlogs' => [
             'title' => 'Recent searches',
             'icon' => 'search',
             'parent' => 'admin',
-            'url' => 'admin/searchlogs.php'
+            'url' => 'admin/searchlogs.php',
         ],
         'admin_popularsearches' => [
             'title' => 'Popular searches in last 30 days (first 1000)',
             'icon' => 'popular',
             'parent' => 'admin',
-            'url' => 'admin/popularsearches.php'
+            'url' => 'admin/popularsearches.php',
         ],
         'admin_statistics' => [
             'title' => 'General statistics',
             'icon' => 'statistics',
             'parent' => 'admin',
-            'url' => 'admin/statistics.php'
+            'url' => 'admin/statistics.php',
         ],
         'admin_api_keys' => [
             'title' => 'Busiest API keys',
             'icon' => 'key',
             'parent' => 'admin',
-            'url' => 'admin/api_keys.php'
+            'url' => 'admin/api_keys.php',
         ],
         'admin_downloads' => [
             'title' => 'Data site downloads',
             'icon' => 'download',
             'parent' => 'admin',
-            'url' => 'admin/downloads.php'
+            'url' => 'admin/downloads.php',
         ],
         'admin_users' => [
             'title' => 'Users',
             'icon' => 'users',
             'parent' => 'admin',
-            'url' => 'admin/users.php'
+            'url' => 'admin/users.php',
         ],
         'admin_user' => [
             'title' => 'User',
             'icon' => 'users',
             'parent' => 'admin',
             'session_vars' => ['u'],
-            'url' => 'admin/user.php'
+            'url' => 'admin/user.php',
         ],
         'admin_features' => [
             'title' => 'Features',
             'icon' => 'flag',
             'parent' => 'admin',
-            'url' => 'admin/features.php'
+            'url' => 'admin/features.php',
         ],
 
         // Added by Richard Allan for email alert functions.
@@ -207,54 +205,66 @@ class Metadata {
         'alert' => [
             'menu' => [
                 'text' => 'Email Alerts',
-                'title' => "Set up alerts for updates on a Representative by email",
-                'sidebar' => 'alert'
+                'title' => 'Set up alerts for updates on a Representative by email',
+                'sidebar' => 'alert',
 
             ],
             'title' => 'OpenAustralia.org Email Alerts',
             'url' => 'alert/',
         ],
+        'alertconfirm' => [
+            'title' => 'Confirm your alert',
+            'url' => 'alert/confirm/',
+        ],
         'alertconfirmfailed' => [
             'title' => 'Oops!',
             'track' => true,
-            'url' => 'alert/confirm/'
+            'url' => 'alert/confirm/',
         ],
         'alertconfirmsucceeded' => [
             'title' => 'Alert Confirmed!',
             'track' => true,
-            'url' => 'alert/confirm/'
+            'url' => 'alert/confirm/',
+        ],
+        'alertdelete' => [
+            'title' => 'Stop this alert?',
+            'url' => 'alert/delete/',
         ],
         'alertdeletefailed' => [
             'title' => 'Oops!',
             'track' => true,
-            'url' => 'alert/delete/'
+            'url' => 'alert/delete/',
         ],
         'alertdeletesucceeded' => [
             'title' => 'Alert Unsubscribed!',
             'track' => true,
-            'url' => 'alert/delete/'
+            'url' => 'alert/delete/',
         ],
         'alertunsubscribeconfirm' => [
             'title' => 'Unsubscribe from all alerts?',
-            'url' => 'alert/unsubscribe/'
+            'url' => 'alert/unsubscribe/',
         ],
         'alertunsubscribesucceeded' => [
             'title' => 'Alerts Unsubscribed!',
-            'url' => 'alert/unsubscribe/'
+            'url' => 'alert/unsubscribe/',
         ],
         'alertunsubscribefailed' => [
             'title' => 'Oops!',
-            'url' => 'alert/unsubscribe/'
+            'url' => 'alert/unsubscribe/',
+        ],
+        'alertundelete' => [
+            'title' => 'Start this alert again?',
+            'url' => 'alert/undelete/',
         ],
         'alertundeletesucceeded' => [
             'title' => 'Alert Resubscribed!',
             'track' => true,
-            'url' => 'alert/undelete/'
+            'url' => 'alert/undelete/',
         ],
         'alertundeletefailed' => [
             'title' => 'Oops!',
             'track' => true,
-            'url' => 'alert/undelete/'
+            'url' => 'alert/undelete/',
         ],
         'alertwelcome' => [
             'title' => 'Email Alerts',
@@ -274,20 +284,20 @@ class Metadata {
         'api_doc_front' => [
             'menu' => [
                 'text' => 'API',
-                'title' => 'Access our data'
+                'title' => 'Access our data',
             ],
             'parent' => 'api_front',
-            'url' => 'api/'
+            'url' => 'api/',
         ],
         'api_key' => [
             'title' => 'API Key',
             'parent' => 'api_front',
-            'url' => 'api/'
+            'url' => 'api/',
         ],
 
         'contact' => [
             'title' => 'Contact OpenAustralia.org',
-            'url' => 'contact/'
+            'url' => 'contact/',
         ],
 
         'debate' => [
@@ -311,18 +321,18 @@ class Metadata {
         'debatesfront' => [
             'menu' => [
                 'text' => 'House Debates',
-                'title' => "House debates"
+                'title' => 'House debates',
             ],
             'parent' => 'hansard',
             'title' => 'House debates',
             'track' => true,
             'rss' => 'debates/debates.rss',
-            'url' => 'debates/'
+            'url' => 'debates/',
         ],
         'debatesyear' => [
             'parent' => 'debatesfront',
             'title' => 'Debates for ',
-            'url' => 'debates/'
+            'url' => 'debates/',
         ],
         'gadget' => [
             'url' => 'gadget/',
@@ -333,72 +343,72 @@ class Metadata {
             'heading' => 'Glossary',
             'parent' => 'help_us_out',
             'track' => true,
-            'url' => 'glossary/'
+            'url' => 'glossary/',
         ],
         'glossary_addterm' => [
             'menu' => [
                 'text' => 'Add a term',
-                'title' => "Add a definition for a term to the glossary"
+                'title' => 'Add a definition for a term to the glossary',
             ],
             'parent' => 'help_us_out',
             'title' => 'Add a glossary item',
             'url' => 'addterm/',
-            'session_vars' => ['g']
+            'session_vars' => ['g'],
         ],
         'hansard' => [
             'menu' => [
                 'text' => 'Debates',
-                'title' => "House of Representatives and Senate debates"
+                'title' => 'House of Representatives and Senate debates',
             ],
             'title' => 'House of Representatives and Senate debates',
             'track' => true,
-            'url' => 'hansard/'
+            'url' => 'hansard/',
         ],
         'hansard_date' => [
             'parent' => 'hansard',
             'title' => 'House of Representatives',
             'track' => true,
-            'url' => 'hansard/'
+            'url' => 'hansard/',
         ],
         'help' => [
             'menu' => [
                 'text' => 'Help',
-                'title' => "Answers to your questions"
+                'title' => 'Answers to your questions',
             ],
             'title' => 'Help',
             'track' => true,
-            'url' => 'help/'
+            'url' => 'help/',
         ],
         'help_us_out' => [
             'menu' => [
                 'text' => 'Glossary',
-                'title' => "Parliament's jargon explained"
+                'title' => "Parliament's jargon explained",
             ],
             'title' => 'Glossary',
             'heading' => 'Add a glossary item',
             'url' => 'addterm/',
-            'sidebar' => 'glossary_add'
+            'sidebar' => 'glossary_add',
         ],
         'home' => [
             'menu' => [
                 'text' => 'Home',
-                'title' => "The front page of the site"
+                'title' => 'The front page of the site',
             ],
             'title' => "Are your Representatives and Senators working for you in Australia's Parliament?",
             'track' => true,
             'rss' => 'news/index.rdf',
             'responsive' => true,
-            'url' => ''
+            'url' => '',
         ],
         'houserules' => [
             'title' => 'House rules',
-            'url' => 'houserules/'
+            'url' => 'houserules/',
         ],
 
         'linktous' => [
             'title' => 'Link to us',
             'heading' => 'How to link to us',
-            'url' => 'help/linktous/'
+            'url' => 'help/linktous/',
         ],
 
         'lordsdebate' => [
@@ -422,72 +432,72 @@ class Metadata {
         'lordsdebatesfront' => [
             'menu' => [
                 'text' => 'Senate Debates',
-                'title' => "Senate debates"
+                'title' => 'Senate debates',
             ],
             'parent' => 'hansard',
             'title' => 'Senate debates',
             'track' => true,
             'rss' => 'senate/senate.rss',
-            'url' => 'senate/'
+            'url' => 'senate/',
         ],
         'lordsdebatesyear' => [
             'parent' => 'lordsdebatesfront',
             'title' => 'Debates for ',
-            'url' => 'senate/'
+            'url' => 'senate/',
         ],
 
         'peer' => [
             'title' => 'Senator',
             'track' => true,
-            'url' => 'senator/'
+            'url' => 'senator/',
         ],
         'peers' => [
             'menu' => [
                 'text' => 'Senators',
-                'title' => "List of all Senators"
+                'title' => 'List of all Senators',
             ],
             'title' => 'All Senators',
             'track' => true,
-            'url' => 'senators/'
+            'url' => 'senators/',
         ],
 
         'states' => [
             'menu' => [
                 'text' => 'State parliaments',
-                'title' => "Debates from state and territory parliaments"
+                'title' => 'Debates from state and territory parliaments',
             ],
             'title' => 'State parliaments',
             'track' => true,
-            'url' => 'states/'
+            'url' => 'states/',
         ],
 
         'mla' => [
             'title' => 'MLA',
             'track' => true,
-            'url' => 'mla/'
+            'url' => 'mla/',
         ],
 
         'msp' => [
             'title' => 'MSP',
             'track' => true,
-            'url' => 'msp/'
+            'url' => 'msp/',
         ],
 
         /* Not 'Your MP', whose name is 'yourmp'... */
         'mp' => [
             'title' => 'MP',
             'track' => true,
-            'url' => 'mp/'
+            'url' => 'mp/',
         ],
         // The directory MPs' RSS feeds are stored in.
         'mps' => [
             'menu' => [
                 'text' => 'Representatives',
-                'title' => "Your Representative and list of all Members of the House of Representatives"
+                'title' => 'Your Representative and list of all Members of the House of Representatives',
             ],
             'title' => 'All Members of the House of Representatives',
             'track' => true,
-            'url' => 'mps/'
+            'url' => 'mps/',
         ],
 
         'nidebate' => [
@@ -505,35 +515,35 @@ class Metadata {
         'nidebatesfront' => [
             'menu' => [
                 'text' => 'NIA Debates',
-                'title' => "Northern Ireland Assembly debates"
+                'title' => 'Northern Ireland Assembly debates',
             ],
             'parent' => 'hansard',
             'title' => 'Northern Ireland Assembly debates',
             'track' => true,
             'rss' => 'ni/ni.rss',
-            'url' => 'ni/'
+            'url' => 'ni/',
         ],
         'nidebatesyear' => [
             'parent' => 'nidebatesfront',
             'title' => 'Debates for ',
-            'url' => 'ni/'
+            'url' => 'ni/',
         ],
 
         'privacy' => [
             'title' => 'Privacy Policy',
-            'url' => 'privacy/'
+            'url' => 'privacy/',
         ],
 
         /* Public bill committees */
         'pbc_front' => [
             'menu' => [
                 'text' => 'Public Bill Committees',
-                'title' => "Public Bill Committees (formerly Standing Committees) debates"
+                'title' => 'Public Bill Committees (formerly Standing Committees) debates',
             ],
             'parent' => 'hansard',
             'title' => 'Public Bill Committees',
             'rss' => 'pbc/pbc.rss',
-            'url' => 'pbc/'
+            'url' => 'pbc/',
         ],
         'pbc_session' => [
             'title' => 'Session',
@@ -553,31 +563,31 @@ class Metadata {
 
         'royal' => [
             'title' => 'Royal',
-            'url' => 'royal/'
+            'url' => 'royal/',
         ],
 
         'search' => [
             'sidebar' => 'search',
             'track' => true,
             'url' => 'search/',
-            'session_vars' => ['s', 'pid', 'o', 'pop']
+            'session_vars' => ['s', 'pid', 'o', 'pop'],
         ],
         'search_help' => [
             'sidebar' => 'search',
             'title' => 'Help with searching',
-            'url' => 'search/'
+            'url' => 'search/',
         ],
 
         'sitenews' => [
             'menu' => [
                 'text' => 'News',
-                'title' => "News about changes to this website"
+                'title' => 'News about changes to this website',
             ],
             'rss' => 'news/index.rdf',
             'sidebar' => 'sitenews',
             'title' => 'OpenAustralia news',
             'track' => true,
-            'url' => 'news/'
+            'url' => 'news/',
         ],
         'sitenews_archive' => [
             'parent' => 'sitenews',
@@ -585,12 +595,12 @@ class Metadata {
             'sidebar' => 'sitenews',
             'title' => 'Archive',
             'track' => true,
-            'url' => 'news/archives/'
+            'url' => 'news/archives/',
         ],
         'sitenews_date' => [
             'parent' => 'sitenews',
             'rss' => 'news/index.rdf',
-            'sidebar' => 'sitenews'
+            'sidebar' => 'sitenews',
         ],
         'sitenews_individual' => [
             'parent' => 'sitenews',
@@ -599,7 +609,7 @@ class Metadata {
             // Deprecated         'track'            => true.
         ],
         'sitenews_rss1' => [
-            'url' => 'news/index.rdf'
+            'url' => 'news/index.rdf',
         ],
 
         /* Scottish Parliament */
@@ -618,120 +628,120 @@ class Metadata {
         'spdebatesfront' => [
             'menu' => [
                 'text' => 'Scottish Parliament Debates',
-                'title' => "Scottish Parliament debates"
+                'title' => 'Scottish Parliament debates',
             ],
             'parent' => 'hansard',
             'title' => 'Scottish Parliament debates',
             'track' => true,
             'rss' => 'sp/sp.rss',
-            'url' => 'sp/'
+            'url' => 'sp/',
         ],
         'spdebatesyear' => [
             'parent' => 'spdebatesfront',
             'title' => 'Debates for ',
-            'url' => 'sp/'
+            'url' => 'sp/',
         ],
         'spwrans' => [
             'parent' => 'spwransfront',
             'url' => 'spwrans/',
-            'session_vars' => ['id']
+            'session_vars' => ['id'],
         ],
         'spwransfront' => [
             'menu' => [
                 'text' => 'SP written answers',
-                'title' => "Written Answers"
+                'title' => 'Written Answers',
             ],
             'parent' => 'hansard',
             'title' => 'Scottish Parliament Written answers',
-            'url' => 'spwrans/'
+            'url' => 'spwrans/',
         ],
         'spwransyear' => [
             'parent' => 'spwransfront',
             'title' => 'Scottish Parliament Written answers for ',
-            'url' => 'spwrans/'
+            'url' => 'spwrans/',
         ],
 
         'userchangepc' => [
             'title' => 'Change your Representative',
-            'url' => 'user/changepc/'
+            'url' => 'user/changepc/',
         ],
         'userconfirmed' => [
             'sidebar' => 'userconfirmed',
             'title' => 'Welcome to OpenAustralia.org!',
             // Deprecated     'track'            => true,.
-            'url' => 'user/confirm/'
+            'url' => 'user/confirm/',
         ],
         'userconfirmfailed' => [
             'title' => 'Oops!',
             // Deprecated     'track'            => true,.
-            'url' => 'user/confirm/'
+            'url' => 'user/confirm/',
         ],
         'useredit' => [
             'title' => 'Edit your details',
-            'url' => 'account/edit/'
+            'url' => 'account/edit/',
         ],
         'accountapikeys' => [
             'title' => 'Your API keys',
-            'url' => 'account/api-keys'
+            'url' => 'account/api-keys',
         ],
         'userjoin' => [
             'menu' => [
                 'text' => 'Join',
-                'title' => "Joining is free"
+                'title' => 'Joining is free',
             ],
             'pg' => 'join',
             'sidebar' => 'userjoin',
             'title' => 'Join OpenAustralia.org',
             // Deprecated    'track'                 => true,.
-            'url' => 'user/'
+            'url' => 'user/',
         ],
         'getinvolved' => [
             'menu' => [
                 'text' => 'Get involved',
-                'title' => "Contribute to OpenAustralia.org"
+                'title' => 'Contribute to OpenAustralia.org',
             ],
             'pg' => 'getinvolved',
             'sidebar' => 'userjoin',
             'title' => 'Contribute to OpenAustralia.org',
             // Deprecated     'track'            => true,.
-            'url' => 'getinvolved/'
+            'url' => 'getinvolved/',
         ],
         'userlogin' => [
             'menu' => [
                 'text' => 'Log in',
-                'title' => "If you've already joined, log in"
+                'title' => "If you've already joined, log in",
             ],
             'sidebar' => 'userlogin',
             'title' => 'Log in',
             // Deprecated     'track'            => true,.
-            'url' => 'user/login/'
+            'url' => 'user/login/',
         ],
 
         'userlogout' => [
             'menu' => [
                 'text' => 'Log out',
-                'title' => "Log out"
+                'title' => 'Log out',
             ],
-            'url' => 'user/logout/'
+            'url' => 'user/logout/',
         ],
         'userpassword' => [
             'title' => 'Change password',
-            'url' => 'user/password/'
+            'url' => 'user/password/',
         ],
         'userprompt' => [
             'title' => 'Please log in',
-            'url' => 'user/prompt/'
+            'url' => 'user/prompt/',
         ],
         'userviewself' => [
             'menu' => [
                 'text' => 'Your details',
-                'title' => "View and edit your details"
+                'title' => 'View and edit your details',
             ],
-            'url' => 'account/'
+            'url' => 'account/',
         ],
         'userwelcome' => [
             'title' => 'Welcome!',
-            'url' => 'user/'
+            'url' => 'user/',
         ],
         'whall' => [
             'parent' => 'whallfront',
@@ -746,80 +756,79 @@ class Metadata {
         'whallfront' => [
             'menu' => [
                 'text' => 'Westminster Hall',
-                'title' => "Westminster Hall debates"
+                'title' => 'Westminster Hall debates',
             ],
             'parent' => 'hansard',
             'title' => 'Westminster Hall debates',
             'rss' => 'whall/whall.rss',
-            'url' => 'whall/'
+            'url' => 'whall/',
         ],
         'whallyear' => [
             'parent' => 'whallfront',
             'title' => 'Westminster Hall debates for ',
-            'url' => 'whall/'
+            'url' => 'whall/',
         ],
 
         'wms' => [
             'parent' => 'wmsfront',
             'url' => 'wms/',
-            'session_vars' => ['id']
+            'session_vars' => ['id'],
         ],
         'wmsfront' => [
             'menu' => [
                 'text' => 'Written Ministerial Statements',
-                'title' => 'Written Ministerial Statements'
+                'title' => 'Written Ministerial Statements',
             ],
             'parent' => 'hansard',
             'title' => 'Written Ministerial Statements',
             'rss' => 'wms/wms.rss',
-            'url' => 'wms/'
+            'url' => 'wms/',
         ],
         'wmsyear' => [
             'parent' => 'wmsfront',
             'title' => 'Written Ministerial Statements for ',
-            'url' => 'wms/'
+            'url' => 'wms/',
         ],
 
         'wrans' => [
             'parent' => 'wransfront',
             'url' => 'wrans/',
-            'session_vars' => ['id']
+            'session_vars' => ['id'],
         ],
         'wransfront' => [
             'menu' => [
                 'text' => 'Written Answers',
-                'title' => "Written Answers"
+                'title' => 'Written Answers',
             ],
             'parent' => 'hansard',
             'title' => 'Written answers',
-            'url' => 'wrans/'
+            'url' => 'wrans/',
         ],
         'wransyear' => [
             'parent' => 'wransfront',
             'title' => 'Written answers for ',
-            'url' => 'wrans/'
+            'url' => 'wrans/',
         ],
 
         'yourmp' => [
             'menu' => [
                 'text' => '<em>Your</em> Representative',
-                'title' => "Find out about your Member of the House of Representatives"
+                'title' => 'Find out about your Member of the House of Representatives',
             ],
             'sidebar' => 'yourmp',
             'title' => 'Your MP',
-            'url' => 'mp/'
+            'url' => 'mp/',
         ],
         'yourmp_recent' => [
             'menu' => [
                 'text' => 'Recent appearances',
-                'title' => "Recent speeches and written answers by this MP"
+                'title' => 'Recent speeches and written answers by this MP',
             ],
             'parent' => 'yourmp',
             'title' => "Your MP's recent appearances in parliament",
-            'url' => 'mp/?recent=1'
+            'url' => 'mp/?recent=1',
         ],
     ];
-
 
     // We just use the sections for creating page headings/titles.
     // The 'title' is always used for the <title> tag of the page.
@@ -827,81 +836,75 @@ class Metadata {
     /**
      * UNLESS the section has a 'heading', in which case that's used instead.
      */
-
     private $section = [
 
-
         'about' => [
-            'title' => 'About Us'
+            'title' => 'About Us',
         ],
         'admin' => [
-            'title' => 'Admin'
+            'title' => 'Admin',
         ],
         'debates' => [
             'title' => 'Debates',
-            'heading' => 'House of Commons Debates'
+            'heading' => 'House of Commons Debates',
         ],
         'help_us_out' => [
-            'title' => 'Help Us Out'
+            'title' => 'Help Us Out',
         ],
         'hansard' => [
-            'title' => 'Hansard'
+            'title' => 'Hansard',
         ],
         'home' => [
-            'title' => 'Home'
+            'title' => 'Home',
         ],
         'mp' => [
-            'title' => 'Your MP'
+            'title' => 'Your MP',
         ],
         'search' => [
-            'title' => 'Search'
+            'title' => 'Search',
         ],
         'sitenews' => [
-            'title' => 'OpenAustralia news'
+            'title' => 'OpenAustralia news',
         ],
         'wrans' => [
-            'title' => 'Written Answers'
-        ]
+            'title' => 'Written Answers',
+        ],
 
     ];
 
-    /**
-     *
-     */
-    public function set_metadata($args) {
+    public function set_metadata($args)
+    {
 
-        if (isset($args["section"])) {
-            $type = "section";
-            $item = $args["section"];
+        if (isset($args['section'])) {
+            $type = 'section';
+            $item = $args['section'];
         } else {
-            $type = "page";
-            $item = $args["page"];
+            $type = 'page';
+            $item = $args['page'];
         }
 
-        $key = $args["key"];
-        $value = $args["value"];
+        $key = $args['key'];
+        $value = $args['value'];
 
-        twfy_debug("DATA", "Setting: " . $type . "[" . $item . "][" . $key . "] = '" . print_r($value, true) . "'");
+        twfy_debug('DATA', 'Setting: '.$type.'['.$item.']['.$key."] = '".print_r($value, true)."'");
 
         $this->$type[$item][$key] = $value;
     }
 
-    /**
-     *
-     */
-    public function get_metadata($args, $type) {
+    public function get_metadata($args, $type)
+    {
 
         if (is_array($args)) {
             $item = $args[$type];
             $key = $args['key'];
         } else {
-            $var = "this_" . $type;
+            $var = 'this_'.$type;
             // $this_page or $this_section.
             $item = $$var;
             $key = $args;
         }
 
-        twfy_debug("DATA", "$type: $item, $key");
+        twfy_debug('DATA', "$type: $item, $key");
 
         // If the item requested exists, return it.
         if (isset($this->$type[$item][$key])) {
@@ -913,5 +916,4 @@ class Metadata {
         // We got nothin'.
         return false;
     }
-
 }
