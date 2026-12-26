@@ -27,18 +27,18 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * What the pages about Representatives and Senators share.
  */
-abstract class MemberController {
-
+abstract class MemberController
+{
     /**
      * Takes what it needs to know about the visitor.
      */
-    public function __construct(protected readonly Visitor $visitor) {
-    }
+    public function __construct(protected readonly Visitor $visitor) {}
 
     /**
      * The sitting members of one house, as a page or, with ?f=csv, as a spreadsheet.
      */
-    public function index(MemberListRequest $request): View|StreamedResponse {
+    public function index(MemberListRequest $request): View|StreamedResponse
+    {
         $order = $request->order();
         $members = Member::sittingList($this->house(), $order, $request->search(), $request->party());
 
@@ -62,7 +62,8 @@ abstract class MemberController {
     /**
      * One person's profile. An address without a constituency, or spelt with "+", redirects to the full one.
      */
-    public function show(RecentSpeeches $speeches, string $name, ?string $constituency = null): View|RedirectResponse {
+    public function show(RecentSpeeches $speeches, string $name, ?string $constituency = null): View|RedirectResponse
+    {
         $matches = $this->matches($name, $constituency);
         abort_if($matches->isEmpty(), 404);
 
@@ -97,7 +98,7 @@ abstract class MemberController {
      * The spreadsheet's column headings.
      *
      * @return list<string>
-     *   Headings.
+     *                      Headings.
      */
     abstract protected function csvHeadings(): array;
 
@@ -105,7 +106,7 @@ abstract class MemberController {
      * One member's spreadsheet cells, matching csvHeadings().
      *
      * @return list<int|string>
-     *   Cells.
+     *                          Cells.
      */
     abstract protected function csvRow(Member $member): array;
 
@@ -113,31 +114,33 @@ abstract class MemberController {
      * Anything more the list view shows.
      *
      * @return array<string, mixed>
-     *   View data.
+     *                              View data.
      */
-    protected function indexData(): array {
+    protected function indexData(): array
+    {
         return [];
     }
 
     /**
      * Whether an address is an old one that spells spaces as "+".
      */
-    protected function usesPlus(string $name, ?string $constituency): bool {
-        return str_contains($name . $constituency, '+');
+    protected function usesPlus(string $name, ?string $constituency): bool
+    {
+        return str_contains($name.$constituency, '+');
     }
 
     /**
      * The people an address names, each as their latest matching term.
      *
-     * @param string $name
-     *   The name from the address.
-     * @param string|null $constituency
-     *   The electorate or state from the address, if it has one.
-     *
-     * @return \Illuminate\Support\Collection<int, Member>
-     *   One term for each person.
+     * @param  string  $name
+     *                        The name from the address.
+     * @param  string|null  $constituency
+     *                                     The electorate or state from the address, if it has one.
+     * @return SupportCollection<int, Member>
+     *                                        One term for each person.
      */
-    protected function matches(string $name, ?string $constituency): SupportCollection {
+    protected function matches(string $name, ?string $constituency): SupportCollection
+    {
         return Person::termsNamed(
             $this->house(),
             MemberUrls::words($name),
@@ -148,7 +151,8 @@ abstract class MemberController {
     /**
      * The page about one person.
      */
-    protected function profile(Person $person, RecentSpeeches $speeches): View {
+    protected function profile(Person $person, RecentSpeeches $speeches): View
+    {
         $profile = new MemberProfile($person);
         $facts = MemberFacts::for($person);
         $feed = $this->feedPath($person);
@@ -165,7 +169,7 @@ abstract class MemberController {
             'house' => $house,
             'theme' => HouseTheme::for($house),
             'memberTitle' => $house->memberTitle(),
-            'back' => ['url' => route($house === House::Senate ? 'senators.index' : 'representatives.index', [], false), 'label' => 'All ' . $house->memberTitle() . 's'],
+            'back' => ['url' => route($house === House::Senate ? 'senators.index' : 'representatives.index', [], false), 'label' => 'All '.$house->memberTitle().'s'],
             'facts' => $facts,
             'links' => [...OtherParliaments::for($person, null), ...MemberLinks::for($profile, $facts)],
             'statistics' => new MemberStatistics($person, $facts),
@@ -181,26 +185,29 @@ abstract class MemberController {
     /**
      * The address of a member's profile, with the scheme and domain.
      */
-    protected function absoluteProfileUrl(Member $member): string {
-        return 'https://' . DOMAIN . $member->profile_url;
+    protected function absoluteProfileUrl(Member $member): string
+    {
+        return 'https://'.DOMAIN.$member->profile_url;
     }
 
     /**
      * The RSS feed of a person's speeches, if scripts/mprss.php has written one.
      */
-    private function feedPath(Person $person): ?string {
-        $path = 'rss/mp/' . $person->id . '.rdf';
-        return file_exists(BASEDIR . '/' . $path) ? $path : null;
+    private function feedPath(Person $person): ?string
+    {
+        $path = 'rss/mp/'.$person->id.'.rdf';
+
+        return file_exists(BASEDIR.'/'.$path) ? $path : null;
     }
 
     /**
      * The list as a CSV download.
      *
-     * @param \Illuminate\Database\Eloquent\Collection<int, Member> $members
-     *   The members, in order.
+     * @param  Collection<int, Member>  $members
+     *                                            The members, in order.
      */
-    private function csv(Collection $members): StreamedResponse {
+    private function csv(Collection $members): StreamedResponse
+    {
         return CsvDownload::response($this->csvName(), $this->csvHeadings(), $members->map(fn (Member $member): array => $this->csvRow($member)));
     }
-
 }

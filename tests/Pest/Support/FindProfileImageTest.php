@@ -4,21 +4,21 @@
  * @file
  * Specs for find_profile_image().
  */
-
 const PROFILE_IMAGE_PID = 99999990;
 
-function profile_image_fixture(string $size, string $ext = 'jpg'): void {
-    $dir = FILEIMAGEPATH . $size;
-    if (!is_dir($dir)) {
+function profile_image_fixture(string $size, string $ext = 'jpg'): void
+{
+    $dir = FILEIMAGEPATH.$size;
+    if (! is_dir($dir)) {
         mkdir($dir, 0777, true);
     }
-    file_put_contents($dir . '/' . PROFILE_IMAGE_PID . '.' . $ext, 'not a real photo');
+    file_put_contents($dir.'/'.PROFILE_IMAGE_PID.'.'.$ext, 'not a real photo');
 }
 
 describe('find_profile_image()', function () {
     afterEach(function () {
         foreach (['mps', 'mpsL', 'mpsXL'] as $size) {
-            foreach (glob(FILEIMAGEPATH . $size . '/' . PROFILE_IMAGE_PID . '.*') as $file) {
+            foreach (glob(FILEIMAGEPATH.$size.'/'.PROFILE_IMAGE_PID.'.*') as $file) {
                 unlink($file);
             }
         }
@@ -31,7 +31,7 @@ describe('find_profile_image()', function () {
         });
 
         it('gives the XL photo', function () {
-            expect(find_profile_image(PROFILE_IMAGE_PID))->toBe([IMAGEPATH . 'mpsXL/' . PROFILE_IMAGE_PID . '.jpg', 'XL']);
+            expect(find_profile_image(PROFILE_IMAGE_PID))->toBe([IMAGEPATH.'mpsXL/'.PROFILE_IMAGE_PID.'.jpg', 'XL']);
         });
     });
 
@@ -39,7 +39,7 @@ describe('find_profile_image()', function () {
         beforeEach(fn () => profile_image_fixture('mpsXL', 'png'));
 
         it('gives the png', function () {
-            expect(find_profile_image(PROFILE_IMAGE_PID))->toBe([IMAGEPATH . 'mpsXL/' . PROFILE_IMAGE_PID . '.png', 'XL']);
+            expect(find_profile_image(PROFILE_IMAGE_PID))->toBe([IMAGEPATH.'mpsXL/'.PROFILE_IMAGE_PID.'.png', 'XL']);
         });
     });
 
@@ -47,7 +47,7 @@ describe('find_profile_image()', function () {
         beforeEach(fn () => profile_image_fixture('mpsL'));
 
         it('falls back to the L photo', function () {
-            expect(find_profile_image(PROFILE_IMAGE_PID))->toBe([IMAGEPATH . 'mpsL/' . PROFILE_IMAGE_PID . '.jpg', 'L']);
+            expect(find_profile_image(PROFILE_IMAGE_PID))->toBe([IMAGEPATH.'mpsL/'.PROFILE_IMAGE_PID.'.jpg', 'L']);
         });
     });
 
