@@ -3,8 +3,8 @@
 /**
  * Prints the site's stylesheets: the default skin, or the mobile pages' skin.
  */
-class SKIN {
-
+class SKIN
+{
     public $skin = 'default';
 
     public $skins = [
@@ -13,37 +13,33 @@ class SKIN {
             'screen' => '',
             'mobile' => '',
             'print' => 'default',
-            'extra' => ''
+            'extra' => '',
         ],
         'mobile' => [
             'global' => '',
             'screen' => '',
             'mobile' => 'default',
             'print' => 'default',
-            'extra' => ''
-        ]
+            'extra' => '',
+        ],
     ];
 
-    /**
-     *
-     */
-    public function set_skin($skin) {
+    public function set_skin($skin)
+    {
 
         if (isset($skin) && isset($this->skins[$skin])) {
             $this->skin = $skin;
         } else {
-            $this->skin = "default";
+            $this->skin = 'default';
         }
 
-        twfy_debug("SKIN", "Skin set to '" . $this->skin . "'");
+        twfy_debug('SKIN', "Skin set to '".$this->skin."'");
     }
 
-    /**
-     *
-     */
-    public function output_stylesheets() {
+    public function output_stylesheets()
+    {
 
-        print "\t<!-- skin: " . $this->skin . " -->\n";
+        echo "\t<!-- skin: ".$this->skin." -->\n";
 
         // Utility classes for new/updated page layouts; built by `make tailwind-build`.
         ?>
@@ -53,7 +49,7 @@ class SKIN {
         // The array of stylesheets to use for this skin.
         $skinstyles = $this->skins[$this->skin];
 
-        if (isset($skinstyles["global"]) && $skinstyles["global"] != "") {
+        if (isset($skinstyles['global']) && $skinstyles['global'] != '') {
             ?>
             <link rel="stylesheet" href="<?php echo WEBPATH; ?>style/<?php echo $skinstyles['global']; ?>/global.css?v=7"
                 type="text/css">
@@ -73,13 +69,13 @@ class SKIN {
         ?>
         <link rel="stylesheet" href="<?php echo WEBPATH; ?>style/default/oaf-footer.css?v=1" type="text/css">
         <?php
-        if (isset($skinstyles["screen"]) && $skinstyles["screen"] != "") {
+        if (isset($skinstyles['screen']) && $skinstyles['screen'] != '') {
             ?>
             <link rel="stylesheet" href="<?php echo WEBPATH; ?>style/<?php echo $skinstyles['screen']; ?>/screen.css"
                 type="text/css" media="screen">
             <?php
         }
-        if (isset($skinstyles["mobile"]) && $skinstyles["mobile"] != "") {
+        if (isset($skinstyles['mobile']) && $skinstyles['mobile'] != '') {
             ?>
             <link rel="stylesheet" href="<?php echo WEBPATH; ?>style/<?php echo $skinstyles['mobile']; ?>/layout_mobile.css?v=3"
                 type="text/css">
@@ -88,15 +84,15 @@ class SKIN {
             <?php
             // Link tag should end in media="handheld"> but mobile's don't always obey that - I'm looking at you Windows Mobile 8/.
         }
-        if (isset($skinstyles["extra"]) && $skinstyles["extra"] != "") {
+        if (isset($skinstyles['extra']) && $skinstyles['extra'] != '') {
             ?>
             <link rel="stylesheet" href="<?php echo WEBPATH; ?>style/<?php echo $skinstyles['extra']; ?>/extra.css" type="text/css"
                 media="screen">
             <?php
         }
         if (
-            isset($skinstyles["print"]) &&
-            $skinstyles["print"] != ""
+            isset($skinstyles['print']) &&
+            $skinstyles['print'] != ''
         ) {
             ?>
             <link rel="stylesheet" href="<?php echo WEBPATH; ?>style/<?php echo $skinstyles['print']; ?>/print.css" type="text/css"
@@ -104,5 +100,4 @@ class SKIN {
             <?php
         }
     }
-
 }
