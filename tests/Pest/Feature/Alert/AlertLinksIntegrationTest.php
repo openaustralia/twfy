@@ -12,6 +12,7 @@ require_once __DIR__.'/../../Support/AlertFixtures.php';
 require_once __DIR__.'/../../Support/MemberFixtures.php';
 require_once __DIR__.'/../../Support/MemberPageStubs.php';
 
+use OpenAustralia\TWFY\EmailSuppressions;
 use OpenAustralia\TWFY\Models\Alert;
 
 uses(TransactionalTestCase::class);
@@ -103,6 +104,35 @@ describe('POST /alert/confirm/', function () {
         it('confirms nothing', function () {
             ($this->post)('/alert/confirm/', ['t' => $this->pending->alert_id.'-wrongtoken']);
             expect($this->pending->fresh()->confirmed)->toBeFalse();
+        });
+    });
+
+    // Tokens are reused in other links and survive email changes, so following one is not fresh proof that the
+    // address receives mail. Suppressions are lifted by hand.
+    describe('for a suppressed address', function () {
+        beforeEach(function () {
+            EmailSuppressions::suppress('sam.alertlinks@example.org', 'hard_bounce');
+        });
+
+        it('confirms the alert', function () {
+            ($this->post)('/alert/confirm/', ['t' => $this->pending->token]);
+            expect($this->pending->fresh()->confirmed)->toBeTrue();
+        });
+
+        it('leaves the suppression in place', function () {
+            ($this->post)('/alert/confirm/', ['t' => $this->pending->token]);
+            expect(EmailSuppressions::isSuppressed('sam.alertlinks@example.org'))->toBeTrue();
+        });
+
+        describe('when the alert was already confirmed', function () {
+            it('still succeeds', function () {
+                expect(($this->post)('/alert/confirm/', ['t' => $this->live->token])->getStatusCode())->toBe(200);
+            });
+
+            it('leaves the suppression in place', function () {
+                ($this->post)('/alert/confirm/', ['t' => $this->live->token]);
+                expect(EmailSuppressions::isSuppressed('sam.alertlinks@example.org'))->toBeTrue();
+            });
         });
     });
 });
