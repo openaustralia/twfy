@@ -7,7 +7,7 @@
 <p id="news-error" class="!m-0 mb-1 text-[15px] font-semibold text-rose-700"><span class="sr-only">Error: </span>{{ $message }}</p>
 @enderror
 <div class="flex flex-wrap gap-x-6 gap-y-2">
-<label class="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-base text-slate-900"><input type="radio" name="news" value="1" @checked(old('news', $value) === '1') class="m-0 h-[22px] w-[22px] accent-teal-700">Yes, email me</label>
+<label class="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-base text-slate-900"><input id="news" type="radio" name="news" value="1" @checked(old('news', $value) === '1') class="m-0 h-[22px] w-[22px] accent-teal-700">Yes, email me</label>
 <label class="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-base text-slate-900"><input type="radio" name="news" value="0" @checked(old('news', $value) === '0') class="m-0 h-[22px] w-[22px] accent-teal-700">No thanks</label>
 </div>
 </fieldset>
