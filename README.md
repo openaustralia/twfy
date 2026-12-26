@@ -154,10 +154,12 @@ make playwright-update
 
 This regenerates both the desktop and mobile homepage screenshots.
 
-GitHub Actions runs the same tests against its own fresh database. Because homepage
-content is data-dependent, CI checks that the page and search hero render, captures
-the desktop/mobile screenshots, and uploads them as the `homepage-screenshots`
-artifact rather than comparing them with local data baselines.
+### Percy screenshots
+
+On each pull request, GitHub Actions loads the sample data from `db/seeds/` and sends the pages
+listed in `percy-snapshots.js` to [Percy](https://percy.io), which shows how they differ from
+`main`. To cover another page, add it to that file. Pull requests from forks and Dependabot
+skip this job, because they can't read the `PERCY_TOKEN` secret.
 
 ### MySQL version
 
