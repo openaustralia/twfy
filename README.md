@@ -157,7 +157,7 @@ This regenerates both the desktop and mobile homepage screenshots.
 ### Percy screenshots
 
 On each pull request, GitHub Actions loads the sample data from `db/seeds/` and sends the pages
-listed in `percy-snapshots.yml` to [Percy](https://percy.io), which shows how they differ from
+listed in `percy-snapshots.js` to [Percy](https://percy.io), which shows how they differ from
 `main`. To cover another page, add it to that file. Pull requests from forks and Dependabot
 skip this job, because they can't read the `PERCY_TOKEN` secret.
 
