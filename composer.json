@@ -7,7 +7,7 @@
     "require": {
         "php": "^8.3.0",
         "robmorgan/phinx": "^0.16.11",
-        "sentry/sentry": "^4.31",
+        "sentry/sentry": "^5.0",
         "guzzlehttp/guzzle": "^7.15",
         "php-http/guzzle7-adapter": "^1.1",
         "laravel/framework": "^13.0",
