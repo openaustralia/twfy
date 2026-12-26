@@ -13,6 +13,8 @@
   url: /debates/?d=2023-06-01
 - name: Debate
   url: /debates/?id=2023-06-01.100.1
+- name: State parliaments
+  url: /states
 - name: Email alerts
   url: /alert/
 # PHP's built-in server gives /user/login to user/index.php, so name Laravel's front controller
