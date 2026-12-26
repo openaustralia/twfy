@@ -159,6 +159,13 @@ content is data-dependent, CI checks that the page and search hero render, captu
 the desktop/mobile screenshots, and uploads them as the `homepage-screenshots`
 artifact rather than comparing them with local data baselines.
 
+### Percy screenshots
+
+On each pull request, GitHub Actions loads the sample data from `db/seeds/` and sends the pages
+listed in `percy-snapshots.yml` to [Percy](https://percy.io), which shows how they differ from
+`main`. To cover another page, add it to that file. Pull requests from forks and Dependabot
+skip this job, because they can't read the `PERCY_TOKEN` secret.
+
 ### MySQL version
 
 We run **MySQL 8.4** in production. The `mysql:8.4`
