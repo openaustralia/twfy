@@ -131,13 +131,16 @@ class User extends Model implements AuthenticatableContract, CanResetPasswordCon
      *   What to fill the template's other {TOKENS} with.
      * @param string|null $to
      *   An address to send to instead of the user's own, such as one waiting to be confirmed.
+     *
+     * @return bool
+     *   Whether it was sent.
      */
-    public function sendTemplate(string $template, array $merge = [], ?string $to = null): void {
+    public function sendTemplate(string $template, array $merge = [], ?string $to = null): bool {
         if ($this->deleted) {
-            return;
+            return false;
         }
 
-        send_template_email(
+        return (bool) send_template_email(
             ['to' => $to ?? $this->email, 'template' => $template],
             // The greeting uses the first name, or the last name for someone who gave only that.
             $merge + ['FIRSTNAME' => trim((string) $this->firstname) !== '' ? $this->firstname : $this->lastname, 'EMAIL' => $this->email, 'CONTACTEMAIL' => CONTACTEMAIL]
@@ -147,16 +150,29 @@ class User extends Model implements AuthenticatableContract, CanResetPasswordCon
     /**
      * Emails the link that confirms the user's address, making a registration token first if they have none.
      */
-    public function sendConfirmationEmail(): void {
+    public function sendConfirmationEmail(): bool {
         if ($this->registrationtoken === null || $this->registrationtoken === '') {
-            // Same format as User::add(): base64 with + and / swapped for _, as - separates the id from the token.
+            // base64 with + and / swapped for _, as - separates the id from the token.
             $this->update(['registrationtoken' => rtrim(strtr(base64_encode(random_bytes(16)), '+/', '__'), '=')]);
         }
 
-        $this->sendTemplate('join_confirmation', [
+        return $this->sendTemplate('join_confirmation', [
             'LASTNAME' => (string) $this->lastname,
             'CONFIRMURL' => 'https://' . DOMAIN . WEBPATH . 'U/' . $this->user_id . '-' . $this->registrationtoken,
         ]);
+    }
+
+    /**
+     * The user a confirmation link names, by a token such as "123-abc" or the older "123::abc", or null for none.
+     */
+    public static function forConfirmationToken(mixed $token): ?self {
+        if (!is_string($token) || !preg_match('/^(\d+)(?:::|-)([^-:]+)/', $token, $matches)) {
+            return null;
+        }
+        $user = static::query()->whereKey($matches[1])->where('deleted', false)->first();
+
+        // Compared here, as MySQL would ignore case.
+        return $user !== null && hash_equals((string) $user->registrationtoken, $matches[2]) ? $user : null;
     }
 
     /**

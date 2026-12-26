@@ -8,17 +8,7 @@ Back to your details
 </x-account.link>
 <x-page-title class="!mb-2 !mt-2">Edit your details</x-page-title>
 <x-page-lede>Change your name, email address, password and email settings. Fields marked optional can be left blank.</x-page-lede>
-@if ($errors->any())
-@php $fields = $errors->keys(); @endphp
-<div role="alert" aria-labelledby="error-summary-title" class="mb-6 box-border max-w-[720px] rounded-xl border-2 border-solid border-rose-700 bg-rose-50 px-5 py-4">
-<h2 id="error-summary-title" class="!m-0 !mb-2 !block !p-0 text-lg font-bold text-slate-900">Please fix {{ count($fields) === 1 ? 'this problem' : 'these ' . count($fields) . ' problems' }}</h2>
-<ul class="!m-0 !pl-5 text-[15px] leading-loose">
-@foreach ($fields as $name)
-<li><a href="#{{ $name }}" class="font-semibold !text-rose-800">{{ $errors->first($name) }}</a></li>
-@endforeach
-</ul>
-</div>
-@endif
+<x-account.errors />
 <x-account.status />
 <form method="post" action="{{ route('account.update', [], false) }}" novalidate aria-label="Edit your details" class="flex max-w-[800px] flex-col gap-8 rounded-2xl bg-white p-5 shadow-lg md:p-8">
 @csrf
@@ -65,17 +55,7 @@ Cancel this change
 </div>
 </fieldset>
 
-<fieldset class="m-0 min-w-0 border-0 border-t border-solid border-slate-200 p-0 pt-6">
-<legend class="float-left mb-1 w-full p-0 text-xl font-bold text-slate-900">News from us</legend>
-<p class="clear-both !m-0 !mb-2 text-[15px] leading-relaxed text-slate-700">Do you want occasional emails about what's new on OpenAustralia.org.au? These are separate from your alerts.</p>
-@error('news')
-<p id="news-error" class="!m-0 mb-1 text-[15px] font-semibold text-rose-700"><span class="sr-only">Error: </span>{{ $message }}</p>
-@enderror
-<div class="flex flex-wrap gap-x-6 gap-y-2">
-<label class="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-base text-slate-900"><input type="radio" name="news" value="1" @checked(old('news', $user->optin ? '1' : '0') === '1') class="m-0 h-[22px] w-[22px] accent-teal-700">Yes, email me</label>
-<label class="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-base text-slate-900"><input type="radio" name="news" value="0" @checked(old('news', $user->optin ? '1' : '0') === '0') class="m-0 h-[22px] w-[22px] accent-teal-700">No thanks</label>
-</div>
-</fieldset>
+<x-account.news :value="$user->optin ? '1' : '0'" />
 
 <div class="border-0 border-t border-solid border-slate-200 pt-6">
 <p class="!m-0 !mb-4 text-[15px] text-slate-700">By saving, you agree to our <x-account.link href="{{ WEBPATH }}houserules/">house rules</x-account.link>.</p>

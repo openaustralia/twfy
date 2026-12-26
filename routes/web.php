@@ -14,10 +14,12 @@ use OpenAustralia\TWFY\Http\Controllers\AccountApiKeyController;
 use OpenAustralia\TWFY\Http\Controllers\AccountController;
 use OpenAustralia\TWFY\Http\Controllers\AlertController;
 use OpenAustralia\TWFY\Http\Controllers\AlertLinkController;
+use OpenAustralia\TWFY\Http\Controllers\ConfirmAccountController;
 use OpenAustralia\TWFY\Http\Controllers\EmailChangeController;
 use OpenAustralia\TWFY\Http\Controllers\FederalDebatesController;
 use OpenAustralia\TWFY\Http\Controllers\FrontPageController;
 use OpenAustralia\TWFY\Http\Controllers\HansardController;
+use OpenAustralia\TWFY\Http\Controllers\JoinController;
 use OpenAustralia\TWFY\Http\Controllers\MemberLookupController;
 use OpenAustralia\TWFY\Http\Controllers\MpRssController;
 use OpenAustralia\TWFY\Http\Controllers\OldSpeechLinkController;
@@ -126,6 +128,15 @@ Route::withoutMiddleware('web')->group(function (): void {
 // laravel.php, so these need no Apache rule. Posting sends a confirmation email, so it is rate limited.
 Route::get('/alert/{file?}', [AlertController::class, 'create'])->where('file', 'index\.php')->name('alert.create');
 Route::post('/alert/{file?}', [AlertController::class, 'store'])->where('file', 'index\.php')->middleware('throttle:10,1')->name('alert.store');
+
+// Joining, and the link that confirms a new account. The forms need the session for their CSRF token. Each
+// user/<page>/index.php includes laravel.php, and Apache's /U/ short link keeps its own address.
+Route::get('/user/{file?}', [JoinController::class, 'create'])->where('file', 'index\.php')->name('join');
+Route::post('/user/{file?}', [JoinController::class, 'store'])->where('file', 'index\.php')->middleware('throttle:10,1,join')->name('join.store');
+Route::get('/user/confirm/{file?}', [ConfirmAccountController::class, 'ask'])->where('file', 'index\.php')->name('user.confirm');
+Route::post('/user/confirm/{file?}', [ConfirmAccountController::class, 'act'])->where('file', 'index\.php')->middleware('throttle:10,1,confirm')->name('user.confirm.act');
+// Tokens from before 2026 can hold a slash.
+Route::get('/U/{token}', [ConfirmAccountController::class, 'ask'])->where('token', '.+')->name('user.confirm.short');
 
 // Someone's own details and alerts. Only they can see them, and nobody's details are public.
 // Signing out needs the session. The legacy menu's link is a GET, so this stays one until that menu is Blade.
