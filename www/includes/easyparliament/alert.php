@@ -168,7 +168,15 @@ class ALERT
         $existing = AlertModel::where('email', $details['email'])
             ->where('criteria', $criteria)
             ->where('confirmed', true);
-        $first = (clone $existing)->first();
+        $first = (clone $existing)->orderBy('deleted')->first();
+        if ($first !== null && $confirmation_email) {
+            // Whoever asked may not own the address, so only an email to it says what it already has, or restarts it.
+            $this->alert_id = $first->alert_id;
+            $this->criteria = $criteria;
+            $this->registrationtoken = $first->registrationtoken;
+
+            return $this->send_confirmation_email($details, $first->deleted ? 'alert_confirmation' : 'alert_existing') ? 1 : -1;
+        }
         if ($first !== null) {
             if ($first->deleted) {
                 $existing->update(['deleted' => false]);
@@ -233,7 +241,7 @@ class ALERT
     /**
      * FUNCTION:  send_confirmation_email.
      */
-    public function send_confirmation_email($details)
+    public function send_confirmation_email($details, string $template = 'alert_confirmation')
     {
 
         // After we've add()ed an alert we'll be sending them
@@ -259,7 +267,7 @@ class ALERT
         // Arrays we need to send a templated email.
         $data = [
             'to' => $details['email'],
-            'template' => 'alert_confirmation',
+            'template' => $template,
         ];
 
         $merge = [

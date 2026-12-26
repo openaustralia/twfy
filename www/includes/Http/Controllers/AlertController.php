@@ -72,7 +72,7 @@ class AlertController
             },
             'criteria' => $this->criteria($person, $keyword),
             'advert' => $person !== null ? 'word' : 'person',
-            'suggestions' => $person !== null ? Suggestions::for($email, $personId)->map(fn (Member $member): array => [
+            'suggestions' => $person !== null ? Suggestions::for($confirm ? null : $email, $personId)->map(fn (Member $member): array => [
                 'name' => $member->full_name,
                 'pid' => $member->person_id,
             ])->all() : [],

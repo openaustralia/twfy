@@ -253,6 +253,7 @@ class SendEmailTest extends TestCase {
     public static function templateKinds() {
         yield ['alert_mailout', 'alert'];
         yield ['alert_confirmation', 'confirmation'];
+        yield ['alert_existing', 'notice'];
         yield ['join_confirmation', 'confirmation'];
         yield ['email_change_confirm', 'confirmation'];
         yield ['email_change_notice', 'notice'];
