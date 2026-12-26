@@ -14,6 +14,7 @@ require_once __DIR__.'/../../Support/MemberPageStubs.php';
 
 use OpenAustralia\TWFY\Alerts\Suggestions;
 use OpenAustralia\TWFY\Models\Alert;
+use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Models\User;
 
 uses(TransactionalTestCase::class);
@@ -278,6 +279,11 @@ describe('Suggestions::for()', function () {
 
     it('suggests who followers also follow', function () {
         expect(Suggestions::for('sam.alertsignup@example.org', 97301)->pluck('person_id')->all())->toBe([97302]);
+    });
+
+    it('leaves out who has left Parliament', function () {
+        Member::query()->where('person_id', 97302)->update(['left_house' => '2025-05-03']);
+        expect(Suggestions::for('sam.alertsignup@example.org', 97301)->all())->toBe([]);
     });
 
     it('leaves out who they already follow', function () {
