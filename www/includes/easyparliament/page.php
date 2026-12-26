@@ -848,7 +848,7 @@ class PAGE {
         // We may want to send the user back to this current page after they've
         // joined, logged out or logged in. So we put the URL in $returl.
         $returl = '';
-        if (isset($_SERVER['REQUEST_URI'])) {
+        if (isset($_SERVER['REQUEST_URI']) && !$DATA->page_metadata($this_page, 'no_return')) {
             $returl = $_SERVER['REQUEST_URI'];
         }
 
