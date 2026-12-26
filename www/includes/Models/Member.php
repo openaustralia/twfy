@@ -81,6 +81,7 @@ class Member extends Model {
         'left_reason',
         'person_id',
         'title',
+        'dob',
     ];
 
     /**
@@ -91,6 +92,7 @@ class Member extends Model {
         'person_id'     => 'int',
         'entered_house' => 'date',
         'left_house'    => 'date',
+        'dob'           => 'date',
         'lastupdate'    => 'datetime',
         'created_at'    => 'datetime',
         'updated_at'    => 'datetime',

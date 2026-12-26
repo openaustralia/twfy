@@ -90,6 +90,7 @@ class StateMembersCsv {
               $this->reason($row['type of election'], self::ENTERED_REASONS, 'unknown', $where),
               $left,
               $this->reason($row['reason'], self::LEFT_REASONS, $left === null ? 'still_in_office' : 'unknown', $where),
+              $this->dob($person['dob'] ?? '', $id),
             );
         }
         $this->checkOverlaps($stints);
@@ -250,6 +251,19 @@ class StateMembersCsv {
             throw new StateImportException("$where: '$text' is not a date written d.m.yyyy");
         }
         return sprintf('%04d-%02d-%02d', $match[3], $match[2], $match[1]);
+    }
+
+    /**
+     * A date of birth written YYYY-MM-DD, as the parser's fetchers write it, or null when it is blank.
+     */
+    private function dob(string $text, int $id): ?string {
+        if ($text === '') {
+            return null;
+        }
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $text, $match) || !checkdate((int) $match[2], (int) $match[3], (int) $match[1])) {
+            throw new StateImportException("people.csv: '$text' is not a date of birth written YYYY-MM-DD, for {$this->idColumn} $id");
+        }
+        return $text;
     }
 
     /**
