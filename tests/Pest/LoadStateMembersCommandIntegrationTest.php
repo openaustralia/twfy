@@ -177,6 +177,21 @@ describe('hansard:load-state-members --prune', function () {
         });
     });
 
+    describe('when members.csv has only its header', function () {
+        beforeEach(function () {
+            ($this->files)("7,Ms,Ada,Example\n", '');
+            $this->exit = ($this->prune)();
+        });
+
+        it('fails', function () {
+            expect($this->exit)->toBe(1);
+        });
+
+        it('deletes nothing', function () {
+            expect(Member::find(3000073))->not->toBeNull();
+        });
+    });
+
     describe('with --dry-run', function () {
         beforeEach(function () {
             $this->exit = ($this->prune)(['--dry-run' => true]);
