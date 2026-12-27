@@ -29,10 +29,12 @@ $extract = $searchengine->highlight($extract);
 
  */
 
+use Illuminate\Database\Eloquent\Builder;
+use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Search\SearchableHouses;
 
-include_once __DIR__ . '/../dbtypes.php';
+include_once __DIR__.'/../dbtypes.php';
 if (defined('XAPIANDB') && XAPIANDB) {
     if (file_exists('/usr/local/share/php5/xapian.php')) {
         include_once '/usr/local/share/php5/xapian.php';
@@ -50,22 +52,30 @@ if (defined('XAPIANDB') && XAPIANDB) {
 
 global $xapiandb;
 
-/**
- *
- */
-class SEARCHENGINE {
-
+class SEARCHENGINE
+{
     public $query = null;
+
     public $stemerr = null;
+
     public $enquire = null;
+
     public $stemmer = null;
+
     public $wordchars = '';
+
     public $words = [];
+
     public $phrases = [];
+
     public $prefixed = [];
+
     public $excluded = [];
+
     public $gids = [];
+
     public $created = [];
+
     public $relevances = [];
 
     /**
@@ -82,11 +92,9 @@ class SEARCHENGINE {
      */
     public $xapian_query = null;
 
-    /**
-     *
-     */
-    public function __construct($query) {
-        if (!defined('XAPIANDB') || !XAPIANDB) {
+    public function __construct($query)
+    {
+        if (! defined('XAPIANDB') || ! XAPIANDB) {
             return;
         }
 
@@ -97,7 +105,7 @@ class SEARCHENGINE {
         // Any characters other than this are treated as, basically, white space
         // (apart from quotes and minuses, special case below)
         // The colon is in here for prefixes speaker:10043 and so on.
-        $this->wordchars = "A-Za-z0-9:";
+        $this->wordchars = 'A-Za-z0-9:';
 
         // An array of normal words.
         $this->words = [];
@@ -111,15 +119,15 @@ class SEARCHENGINE {
         // $this->rough = array();
 
         // Split words up into individual words, and quoted phrases.
-        preg_match_all('/(' .
+        preg_match_all('/('.
             // Match either a quote, or...
-            '"|' .
+            '"|'.
             // Optionally a - (exclude)
-            '(?:(?<![' . $this->wordchars . '])-)?' .
+            '(?:(?<!['.$this->wordchars.'])-)?'.
             // If at start of word (i.e. not preceded by a word character, in
             // which case it is probably a hyphenated-word)
             // followed by a string of word-characters.
-            '[' . $this->wordchars . ']+' .
+            '['.$this->wordchars.']+'.
             ')/', $query, $all_words);
         if ($all_words) {
             $all_words = $all_words[0];
@@ -129,10 +137,11 @@ class SEARCHENGINE {
         $in_quote = false;
         foreach ($all_words as $word) {
             if ($word == '"') {
-                $in_quote = !$in_quote;
+                $in_quote = ! $in_quote;
                 if ($in_quote) {
                     array_push($this->phrases, []);
                 }
+
                 continue;
             }
             if ($word == '') {
@@ -140,16 +149,16 @@ class SEARCHENGINE {
             }
 
             if (strpos($word, ':') !== false) {
-                $items = explode(":", strtolower($word));
+                $items = explode(':', strtolower($word));
                 $type = $items[0];
-                $value = implode(":", array_slice($items, 1));
-                if ($type == "section") {
+                $value = implode(':', array_slice($items, 1));
+                if ($type == 'section') {
                     // Adding section:representatives but not removing debates & debate in case they are used anywhere.
-                    if ($value == "debates" || $value == "debate" || $value == "representatives") {
+                    if ($value == 'debates' || $value == 'debate' || $value == 'representatives') {
                         $value = 1;
                     } elseif ($value == 'whall' || $value == 'westminster' || $value == 'westminhall') {
                         $value = 2;
-                    } elseif ($value == "wrans" || $value == "wran") {
+                    } elseif ($value == 'wrans' || $value == 'wran') {
                         $value = 3;
                     } elseif ($value == 'wms' || $value == 'statements' || $value == 'statement') {
                         $value = 4;
@@ -161,22 +170,22 @@ class SEARCHENGINE {
                     } elseif ($value == 'pbc' || $value == 'standing') {
                         $value = 6;
                     }
-                    $type = "major";
+                    $type = 'major';
                 }
-                if ($type == "groupby") {
-                    if ($value == "date" || $value == "day") {
-                        $value = "day";
+                if ($type == 'groupby') {
+                    if ($value == 'date' || $value == 'day') {
+                        $value = 'day';
                     }
-                    if ($value == "debates" || $value == "debate" || $value == "department" || $value == "departments" || $value == "dept") {
-                        $value = "debate";
+                    if ($value == 'debates' || $value == 'debate' || $value == 'department' || $value == 'departments' || $value == 'dept') {
+                        $value = 'debate';
                     }
-                    if ($value == "speech" || $value == "speeches") {
-                        $value = "speech";
+                    if ($value == 'speech' || $value == 'speeches') {
+                        $value = 'speech';
                     }
                 }
                 array_push($this->prefixed, [$type, $value]);
             } elseif (strpos($word, '-') !== false) {
-                array_push($this->excluded, str_replace("-", "", strtolower($word)));
+                array_push($this->excluded, str_replace('-', '', strtolower($word)));
             } elseif ($in_quote) {
                 array_push($this->phrases[count($this->phrases) - 1], strtolower($word));
             } else {
@@ -184,44 +193,40 @@ class SEARCHENGINE {
             }
         }
 
-        twfy_debug("SEARCH", "words: " . var_export($this->words, true));
-        twfy_debug("SEARCH", "phrases: " . var_export($this->phrases, true));
-        twfy_debug("SEARCH", "prefixed: " . var_export($this->prefixed, true));
-        twfy_debug("SEARCH", "excluded: " . var_export($this->excluded, true));
+        twfy_debug('SEARCH', 'words: '.var_export($this->words, true));
+        twfy_debug('SEARCH', 'phrases: '.var_export($this->phrases, true));
+        twfy_debug('SEARCH', 'prefixed: '.var_export($this->prefixed, true));
+        twfy_debug('SEARCH', 'excluded: '.var_export($this->excluded, true));
         // twfy_debug("SEARCH", "rough: " . var_export($this->rough, true));.
     }
 
-    /**
-     *
-     */
-    public function make_phrase($phrasearray) {
-        return '"' . implode(' ', $phrasearray) . '"';
+    public function make_phrase($phrasearray)
+    {
+        return '"'.implode(' ', $phrasearray).'"';
     }
 
-    /**
-     *
-     */
-    public function query_description_internal($long) {
+    public function query_description_internal($long)
+    {
         global $PAGE, $hansardmajors;
 
-        if (!defined('XAPIANDB') || !XAPIANDB) {
+        if (! defined('XAPIANDB') || ! XAPIANDB) {
             return '';
         }
 
-        $description = "";
+        $description = '';
 
         if (count($this->words) > 0) {
-            if ($long and $description == "") {
-                $description .= " containing";
+            if ($long and $description == '') {
+                $description .= ' containing';
             }
-            $description .= " the " . make_plural("word", count($this->words));
+            $description .= ' the '.make_plural('word', count($this->words));
             $description .= " '";
             if (count($this->words) > 2) {
                 $description .= implode("', '", array_slice($this->words, 0, -2));
                 $description .= "', '";
-                $description .= $this->words[count($this->words) - 2] . "', and '" . $this->words[count($this->words) - 1];
+                $description .= $this->words[count($this->words) - 2]."', and '".$this->words[count($this->words) - 1];
             } elseif (count($this->words) == 2) {
-                $description .= $this->words[0] . "' and '" . $this->words[1];
+                $description .= $this->words[0]."' and '".$this->words[1];
             } else {
                 $description .= $this->words[0];
             }
@@ -229,25 +234,25 @@ class SEARCHENGINE {
         }
 
         if (count($this->phrases) > 0) {
-            if ($description == "") {
+            if ($description == '') {
                 if ($long) {
-                    $description .= " containing";
+                    $description .= ' containing';
                 }
             } else {
-                $description .= " and";
+                $description .= ' and';
             }
-            $description .= " the " . make_plural("phrase", count($this->phrases)) . " ";
-            $description .= implode(', ', array_map([$this, "make_phrase"], $this->phrases));
+            $description .= ' the '.make_plural('phrase', count($this->phrases)).' ';
+            $description .= implode(', ', array_map([$this, 'make_phrase'], $this->phrases));
         }
 
         if (count($this->excluded) > 0) {
             if (count($this->words) > 0 or count($this->phrases) > 0) {
-                $description .= " but not";
+                $description .= ' but not';
             } else {
-                $description .= " excluding";
+                $description .= ' excluding';
             }
-            $description .= " the " . make_plural("word", count($this->excluded));
-            $description .= " '" . implode(' ', $this->excluded) . "'";
+            $description .= ' the '.make_plural('word', count($this->excluded));
+            $description .= " '".implode(' ', $this->excluded)."'";
         }
 
         $major = [];
@@ -271,11 +276,11 @@ class SEARCHENGINE {
                 } else {
                     $PAGE->error_message("Unknown group by '$items[1]' ignored");
                 }
-            } elseif ($items[0] == "bias") {
-                [$weight, $halflife] = explode(":", $items[1]);
+            } elseif ($items[0] == 'bias') {
+                [$weight, $halflife] = explode(':', $items[1]);
                 $description .= " bias by $weight halflife $halflife seconds";
             } elseif ($items[0] == 'date') {
-                $description .= ' spoken on ' . $items[1];
+                $description .= ' spoken on '.$items[1];
             } elseif ($items[0] == 'batch') {
                 // Silently ignore, as description goes in email alerts
                 // $description .= ' in search batch ' . $items[1];.
@@ -284,10 +289,10 @@ class SEARCHENGINE {
             }
         }
         if (count($speaker)) {
-            $description .= ' by ' . implode(' or ', $speaker);
+            $description .= ' by '.implode(' or ', $speaker);
         }
         if (count($major)) {
-            $description .= ' in ' . implode(' or ', $major);
+            $description .= ' in '.implode(' or ', $major);
         }
 
         return trim($description);
@@ -296,21 +301,24 @@ class SEARCHENGINE {
     /**
      * Return textual description of search.
      */
-    public function query_description_short() {
+    public function query_description_short()
+    {
         return $this->query_description_internal(false);
     }
 
     /**
      * Return textual description of search.
      */
-    public function query_description_long() {
+    public function query_description_long()
+    {
         return $this->query_description_internal(true);
     }
 
     /**
      * Return stem of a word.
      */
-    public function stem($word) {
+    public function stem($word)
+    {
         return $this->stemmer->stem_word(strtolower($word));
     }
 
@@ -320,10 +328,11 @@ class SEARCHENGINE {
     /**
      * Feeding to Xapian's queryparser).
      */
-    public function query_remade() {
+    public function query_remade()
+    {
         $remade = [];
         foreach ($this->phrases as $phrase) {
-            $remade[] = '"' . implode(' ', $phrase) . '"';
+            $remade[] = '"'.implode(' ', $phrase).'"';
         }
         if ($this->words) {
             $remade = [...$remade, ...$this->words];
@@ -331,58 +340,60 @@ class SEARCHENGINE {
 
         $prefixes = [];
         foreach ($this->prefixed as $items) {
-            if (!isset($prefixes[$items[0]])) {
+            if (! isset($prefixes[$items[0]])) {
                 $prefixes[$items[0]] = [];
             }
             if ($items[0] != 'groupby' && $items[0] != 'bias') {
-                $prefixes[$items[0]][] = $items[0] . ':' . $items[1];
+                $prefixes[$items[0]][] = $items[0].':'.$items[1];
             }
         }
         foreach ($prefixes as $prefix) {
             if (count($prefix)) {
-                $remade[] = '(' . implode(' OR ', $prefix) . ')';
+                $remade[] = '('.implode(' OR ', $prefix).')';
             }
         }
 
         $query = trim(implode(' AND ', $remade));
         if ($this->excluded) {
-            $query .= ' NOT (' . implode(' AND ', $this->excluded) . ')';
+            $query .= ' NOT ('.implode(' AND ', $this->excluded).')';
         }
+
         return $query;
     }
 
     /**
      * Perform partial query to get a count of number of matches.
      */
-    public function run_count() {
-        if (!defined('XAPIANDB') || !XAPIANDB) {
+    public function run_count()
+    {
+        if (! defined('XAPIANDB') || ! XAPIANDB) {
             return null;
         }
 
         $start = getmicrotime();
         global $xapiandb;
-        if (!$xapiandb) {
+        if (! $xapiandb) {
             $xapiandb = new XapianDatabase(XAPIANDB);
         }
-        if (!$this->enquire) {
+        if (! $this->enquire) {
             $this->enquire = new XapianEnquire($xapiandb);
         }
 
-        $queryparser = new XapianQueryParser();
-        $stemmer = new XapianStem("english");
+        $queryparser = new XapianQueryParser;
+        $stemmer = new XapianStem('english');
         $queryparser->set_stemmer($stemmer);
         $queryparser->set_stemming_strategy(XapianQueryParser::STEM_NONE);
-        $queryparser->add_prefix("speaker", "speaker:");
-        $queryparser->add_prefix("major", "major:");
+        $queryparser->add_prefix('speaker', 'speaker:');
+        $queryparser->add_prefix('major', 'major:');
         $queryparser->add_prefix('date', 'date:');
         $queryparser->add_prefix('batch', 'batch:');
-        twfy_debug("SEARCH", "query remade -- " . $this->query_remade());
+        twfy_debug('SEARCH', 'query remade -- '.$this->query_remade());
         // We rebuild (with query_remade) our query and feed that text string to
         // the query parser.  This is because the error handling in the query parser
         // is a bit knackered, and we want to be sure our highlighting etc. exactly
         // matches. XXX don't need to do this for more recent Xapians.
         $query = $this->within_houses($queryparser->parse_query($this->query_remade()));
-        twfy_debug("SEARCH", "queryparser description -- " . $query->get_description());
+        twfy_debug('SEARCH', 'queryparser description -- '.$query->get_description());
 
         $this->enquire->set_query($query);
         $this->xapian_query = $query;
@@ -404,7 +415,7 @@ class SEARCHENGINE {
                     $PAGE->error_message("Unknown group by '$items[1]' ignored");
                 }
             } elseif ($items[0] == 'bias') {
-                [$weight, $halflife] = explode(":", $items[1]);
+                [$weight, $halflife] = explode(':', $items[1]);
                 $this->enquire->set_bias($weight, intval($halflife));
             } elseif ($items[0] == 'speaker') {
                 // Don't do any collapsing if we're searching for a person's speeches.
@@ -412,7 +423,7 @@ class SEARCHENGINE {
             }
         }
         // Default to grouping by subdebate, i.e. by page.
-        if (!$collapsed) {
+        if (! $collapsed) {
             $this->enquire->set_collapse_key(7);
         }
 
@@ -427,7 +438,8 @@ class SEARCHENGINE {
             $count = $matches->get_matches_estimated();
         }
         $duration = getmicrotime() - $start;
-        twfy_debug("SEARCH", "Search count took $duration seconds.");
+        twfy_debug('SEARCH', "Search count took $duration seconds.");
+
         return $count;
     }
 
@@ -436,34 +448,37 @@ class SEARCHENGINE {
      *
      * The state houses are left out by their "major:" terms, which every document in the index has.
      */
-    private function within_houses(XapianQuery $query): XapianQuery {
-        $terms = fn (array $majors): XapianQuery => new XapianQuery(XapianQuery::OP_OR, array_map(fn (int $major): XapianQuery => new XapianQuery('major:' . $major), $majors));
+    private function within_houses(XapianQuery $query): XapianQuery
+    {
+        $terms = fn (array $majors): XapianQuery => new XapianQuery(XapianQuery::OP_OR, array_map(fn (int $major): XapianQuery => new XapianQuery('major:'.$major), $majors));
         if ($this->majors !== null) {
             return new XapianQuery(XapianQuery::OP_FILTER, $query, $terms($this->majors ?: [0]));
         }
         $states = SearchableHouses::stateMajors();
+
         return $states === [] ? $query : new XapianQuery(XapianQuery::OP_AND_NOT, $query, $terms($states));
     }
 
     /**
      * Perform the full search...
      */
-    public function run_search($first_result, $results_per_page, $sort_order = 'relevance') {
+    public function run_search($first_result, $results_per_page, $sort_order = 'relevance')
+    {
         $start = getmicrotime();
 
         // NOTE: this is to do sort by date.
         switch ($sort_order) {
             case 'date':
                 $this->enquire->set_sort_by_value_then_relevance(0, true);
-              break;
+                break;
 
             case 'created':
                 $this->enquire->set_sort_by_value_then_relevance(6, true);
-              break;
+                break;
 
             default:
                 // Do nothing, default ordering is by relevance.
-              break;
+                break;
         }
         $matches = $this->enquire->get_mset($first_result, $results_per_page);
         $this->gids = [];
@@ -471,7 +486,7 @@ class SEARCHENGINE {
         $this->relevances = [];
         $iter = $matches->begin();
         $end = $matches->end();
-        while (!$iter->equals($end)) {
+        while (! $iter->equals($end)) {
             $relevancy = $iter->get_percent();
             $weight = $iter->get_weight();
             $doc = $iter->get_document();
@@ -479,68 +494,66 @@ class SEARCHENGINE {
             if ($sort_order == 'created') {
                 array_push($this->created, $doc->get_value(6));
             }
-            twfy_debug("SEARCH", "gid: $gid relevancy: $relevancy% weight: $weight");
-            array_push($this->gids, "uk.org.publicwhip/" . $gid);
+            twfy_debug('SEARCH', "gid: $gid relevancy: $relevancy% weight: $weight");
+            array_push($this->gids, 'uk.org.publicwhip/'.$gid);
             array_push($this->relevances, $relevancy);
             $iter->next();
         }
         $duration = getmicrotime() - $start;
-        twfy_debug("SEARCH", "Run search took $duration seconds.");
+        twfy_debug('SEARCH', "Run search took $duration seconds.");
     }
 
     /**
      * ... use these to get the results.
      */
-    public function get_gids() {
+    public function get_gids()
+    {
         return $this->gids;
     }
 
-    /**
-     *
-     */
-    public function get_relevances() {
+    public function get_relevances()
+    {
         return $this->relevances;
     }
 
-    /**
-     *
-     */
-    public function get_createds() {
+    public function get_createds()
+    {
         return $this->created;
     }
 
     /**
      * Puts HTML highlighting round all the matching words in the text.
      */
-    public function highlight($body) {
+    public function highlight($body)
+    {
         // Contents will be used in preg_replace() to highlight the search terms.
         $findwords = [];
         $replacewords = [];
 
         foreach ($this->words as $word) {
             if (ctype_digit($word)) {
-                array_push($findwords, "/\b($word|" . number_format($word) . ")\b/");
+                array_push($findwords, "/\b($word|".number_format($word).")\b/");
             } else {
                 array_push($findwords, "/\b($word)\b/i");
             }
-            array_push($replacewords, "<span class=\"hi\">\\1</span>");
+            array_push($replacewords, '<span class="hi">\\1</span>');
             // array_push($findwords, "/([^>\.\'])\b(" . $word . ")\b([^<\'])/i");
             // array_push($replacewords, "\\1<span class=\"hi\">\\2</span>\\3");.
         }
         foreach ($this->phrases as $phrase) {
-            $phrasematch = implode('[^' . $this->wordchars . ']+', $phrase);
+            $phrasematch = implode('[^'.$this->wordchars.']+', $phrase);
             array_push($findwords, "/\b($phrasematch)\b/i");
-            $replacewords[] = "<span class=\"hi\">\\1</span>";
+            $replacewords[] = '<span class="hi">\\1</span>';
         }
 
         // Highlight search words.
         $hlbody = preg_replace($findwords, $replacewords, $body);
         // Remove any highlighting within HTML.
-        $hlbody = preg_replace('#<(a|phrase)\s([^>]*?)<span class="hi">(.*?)</span>([^>]*?)">#', "<\\1 \\2\\3\\4\">", $hlbody);
+        $hlbody = preg_replace('#<(a|phrase)\s([^>]*?)<span class="hi">(.*?)</span>([^>]*?)">#', '<\\1 \\2\\3\\4">', $hlbody);
         // XXX Horrible hack.
-        $hlbody = preg_replace('#<(/?)<span class="hi">a</span>([^>]*?)>#', "<\\1a\\2>", $hlbody);
+        $hlbody = preg_replace('#<(/?)<span class="hi">a</span>([^>]*?)>#', '<\\1a\\2>', $hlbody);
         // Collapse duplicates.
-        $hlbody = preg_replace("#</span>(\W+)<span class=\"hi\">#", "\\1", $hlbody);
+        $hlbody = preg_replace("#</span>(\W+)<span class=\"hi\">#", '\\1', $hlbody);
 
         return $hlbody;
     }
@@ -548,15 +561,16 @@ class SEARCHENGINE {
     /**
      * Find the position of the first of the search words/phrases in $body.
      */
-    public function position_of_first_word($body) {
+    public function position_of_first_word($body)
+    {
         // Spaces to make regexp mapping easier.
-        $lcbody = ' ' . strtolower($body) . ' ';
+        $lcbody = ' '.strtolower($body).' ';
         $pos = -1;
 
         // Look for phrases.
         foreach ($this->phrases as $phrase) {
-            $phrasematch = implode('[^' . $this->wordchars . ']+', $phrase);
-            if (preg_match('/([^' . $this->wordchars . ']' . $phrasematch . '[^' . $this->wordchars . '])/', $lcbody, $matches)) {
+            $phrasematch = implode('[^'.$this->wordchars.']+', $phrase);
+            if (preg_match('/([^'.$this->wordchars.']'.$phrasematch.'[^'.$this->wordchars.'])/', $lcbody, $matches)) {
                 $wordpos = strpos($lcbody, $matches[0]);
                 if ($wordpos) {
                     if (($wordpos < $pos) || ($pos == -1)) {
@@ -570,9 +584,9 @@ class SEARCHENGINE {
         if ($pos == -1) {
             foreach ($this->words as $word) {
                 if (ctype_digit($word)) {
-                    $word = '(?:' . $word . '|' . number_format($word) . ')';
+                    $word = '(?:'.$word.'|'.number_format($word).')';
                 }
-                if (preg_match('/([^' . $this->wordchars . ']' . $word . '[^' . $this->wordchars . '])/', $lcbody, $matches)) {
+                if (preg_match('/([^'.$this->wordchars.']'.$word.'[^'.$this->wordchars.'])/', $lcbody, $matches)) {
                     $wordpos = strpos($lcbody, $matches[0]);
                     if ($wordpos) {
                         if (($wordpos < $pos) || ($pos == -1)) {
@@ -589,29 +603,33 @@ class SEARCHENGINE {
 
         return $pos;
     }
-
 }
 
 global $SEARCHENGINE;
 $SEARCHENGINE = null;
 
-/**
- *
- */
-function search_by_usage($search, $house = 0) {
+function search_by_usage($search, $house = 0)
+{
     $data = [];
     $SEARCHENGINE = new SEARCHENGINE($search);
     $data['pagetitle'] = $SEARCHENGINE->query_description_short();
-    $SEARCHENGINE = new SEARCHENGINE($search . ' groupby:speech');
+    $SEARCHENGINE = new SEARCHENGINE($search.' groupby:speech');
     $count = $SEARCHENGINE->run_count();
+    if ($count === null) {
+        $data['error'] = 'Hansard search is unavailable';
+
+        return $data;
+    }
     if ($count <= 0) {
         $data['error'] = 'No results';
+
         return $data;
     }
     $SEARCHENGINE->run_search(0, 10000, 'date');
     $gids = $SEARCHENGINE->get_gids();
     if (count($gids) <= 0) {
         $data['error'] = 'No results';
+
         return $data;
     }
     if (count($gids) == 10000) {
@@ -621,13 +639,13 @@ function search_by_usage($search, $house = 0) {
     // Fetch all the speakers of the results, count them up and get min/max date usage.
     $speaker_count = [];
 
-    $q = parlDBQuery('SELECT gid, speaker_id, hdate FROM hansard WHERE gid IN ?', $gids);
-    for ($n = 0; $n < $q->rows(); $n++) {
-        $gid = $q->field($n, 'gid');
+    // Up to 10,000 rows, so read them without building a model for each.
+    $matches = Hansard::query()->whereIn('gid', $gids)->toBase()->get(['speaker_id', 'hdate']);
+    foreach ($matches as $match) {
         // This is member ID.
-        $speaker_id = $q->field($n, 'speaker_id');
-        $hdate = $q->field($n, 'hdate');
-        if (!isset($speaker_count[$speaker_id])) {
+        $speaker_id = $match->speaker_id;
+        $hdate = $match->hdate;
+        if (! isset($speaker_count[$speaker_id])) {
             $speaker_count[$speaker_id] = 0;
             $maxdate[$speaker_id] = '1001-01-01';
             $mindate[$speaker_id] = '9999-12-31';
@@ -644,38 +662,37 @@ function search_by_usage($search, $house = 0) {
     // Fetch details of all the speakers.
     if (count($speaker_count)) {
         $speaker_ids = array_keys($speaker_count);
-        $sql = 'SELECT member_id, person_id, title, first_name, last_name, constituency, house, party,
-                                moffice_id, dept, position, from_date, to_date, left_house
-                            FROM member LEFT JOIN moffice ON member.person_id = moffice.person
-                            WHERE member_id IN ?'
-                            . ($house ? " AND house=?" : '') .
-                            ' ORDER BY left_house DESC';
-        $q = $house
-            ? parlDBQuery($sql, $speaker_ids, (int) $house)
-            : parlDBQuery($sql, $speaker_ids);
-        for ($n = 0; $n < $q->rows(); $n++) {
-            $mid = $q->field($n, 'member_id');
-            if (!isset($pids[$mid])) {
-                $title = $q->field($n, 'title');
-                $first = $q->field($n, 'first_name');
-                $last = $q->field($n, 'last_name');
-                $cons = $q->field($n, 'constituency');
-                $house = $q->field($n, 'house');
-                $party = $q->field($n, 'party');
+        $terms = Member::query()
+            ->leftJoin('moffice', 'member.person_id', '=', 'moffice.person')
+            ->whereIn('member_id', $speaker_ids)
+            ->when($house, fn (Builder $query): Builder => $query->where('house', (int) $house))
+            ->orderByDesc('left_house')
+            ->toBase()
+            ->get(['member_id', 'person_id', 'title', 'first_name', 'last_name', 'constituency', 'house', 'party', 'moffice_id', 'dept', 'position', 'to_date', 'left_house']);
+        foreach ($terms as $term) {
+            $mid = $term->member_id;
+            if (! isset($pids[$mid])) {
+                $title = $term->title;
+                $first = $term->first_name;
+                $last = $term->last_name;
+                $cons = $term->constituency;
+                // The API gives the house as a string.
+                $house = (string) $term->house;
+                $party = $term->party;
                 $full_name = ucfirst(member_full_name($house, $title, $first, $last, $cons));
-                $pid = $q->field($n, 'person_id');
+                $pid = $term->person_id;
                 $pids[$mid] = $pid;
                 $speakers[$pid]['house'] = $house;
-                $speakers[$pid]['left'] = $q->field($n, 'left_house');
+                $speakers[$pid]['left'] = $term->left_house;
             }
-            $dept = $q->field($n, 'dept');
-            $posn = $q->field($n, 'position');
-            $moffice_id = $q->field($n, 'moffice_id');
-            if ($dept && $q->field($n, 'to_date') == '9999-12-31') {
+            $dept = $term->dept;
+            $posn = $term->position;
+            $moffice_id = $term->moffice_id;
+            if ($dept && $term->to_date == '9999-12-31') {
                 $speakers[$pid]['office'][$moffice_id] = prettify_office($posn, $dept);
             }
-            if (!isset($speakers[$pid]['name'])) {
-                $speakers[$pid]['name'] = ($house == 2 ? 'Senator ' : '') . $full_name . ($house == 1 ? ' MP' : '');
+            if (! isset($speakers[$pid]['name'])) {
+                $speakers[$pid]['name'] = ($house == 2 ? 'Senator ' : '').$full_name.($house == 1 ? ' MP' : '');
                 $speakers[$pid]['party'] = $party;
             }
         }
@@ -685,17 +702,17 @@ function search_by_usage($search, $house = 0) {
     $party_count = [];
     $ok = 0;
     foreach ($speaker_count as $speaker_id => $count) {
-        if (!isset($pids[$speaker_id])) {
+        if (! isset($pids[$speaker_id])) {
             continue;
         }
         $pid = $pids[$speaker_id];
-        if (!isset($speakers[$pid]['pmindate'])) {
+        if (! isset($speakers[$pid]['pmindate'])) {
             $speakers[$pid]['count'] = 0;
             $speakers[$pid]['pmaxdate'] = '1001-01-01';
             $speakers[$pid]['pmindate'] = '9999-12-31';
             $ok = 1;
         }
-        if (!isset($party_count[$speakers[$pid]['party']])) {
+        if (! isset($party_count[$speakers[$pid]['party']])) {
             $party_count[$speakers[$pid]['party']] = 0;
         }
         $speakers[$pid]['count'] += $count;
@@ -708,16 +725,15 @@ function search_by_usage($search, $house = 0) {
         }
     }
 
-    /**
-     *
-     */
-    function sort_by_count($a, $b) {
+    function sort_by_count($a, $b)
+    {
         if ($a['count'] > $b['count']) {
             return -1;
         }
         if ($a['count'] < $b['count']) {
             return 1;
         }
+
         return 0;
     }
 
@@ -726,12 +742,14 @@ function search_by_usage($search, $house = 0) {
     }
     uasort($speakers, 'sort_by_count');
     arsort($party_count);
-    if (!$ok) {
+    if (! $ok) {
         $data['error'] = 'No results';
+
         return $data;
     }
 
     $data['party_count'] = $party_count;
     $data['speakers'] = $speakers;
+
     return $data;
 }

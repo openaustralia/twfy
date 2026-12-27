@@ -67,7 +67,7 @@ class StateMemberController
         $stateId = StateMembers::stateIdOfMember($parliament, $stateMember->latest()->member_id);
         $feed = $parliament->hasDebates() ? route('states.member.feed', [$parliament->value, $stateId], false) : null;
         // Photos are filed by person id, so someone who was in the Australian Parliament too has theirs here.
-        [$photo] = find_rep_image($stateMember->id);
+        [$photo] = find_profile_image($stateMember->id);
         $speeches = $feed === null ? collect() : MemberSpeeches::for($stateMember);
         // With nothing said, the house's first loaded day may explain why.
         $earliest = $feed !== null && $speeches->isEmpty() ? Hansard::where('major', $house->major())->min('hdate') : null;

@@ -12,6 +12,7 @@ use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Http\Controllers\AccountAlertController;
 use OpenAustralia\TWFY\Http\Controllers\AccountApiKeyController;
 use OpenAustralia\TWFY\Http\Controllers\AccountController;
+use OpenAustralia\TWFY\Http\Controllers\AlertController;
 use OpenAustralia\TWFY\Http\Controllers\EmailChangeController;
 use OpenAustralia\TWFY\Http\Controllers\FederalDebatesController;
 use OpenAustralia\TWFY\Http\Controllers\FrontPageController;
@@ -21,12 +22,12 @@ use OpenAustralia\TWFY\Http\Controllers\MpRssController;
 use OpenAustralia\TWFY\Http\Controllers\OldSpeechLinkController;
 use OpenAustralia\TWFY\Http\Controllers\PostalWebhookController;
 use OpenAustralia\TWFY\Http\Controllers\RepresentativeController;
+use OpenAustralia\TWFY\Http\Controllers\SearchController;
 use OpenAustralia\TWFY\Http\Controllers\SenatorController;
 use OpenAustralia\TWFY\Http\Controllers\StateDebatesController;
 use OpenAustralia\TWFY\Http\Controllers\StateMemberController;
 use OpenAustralia\TWFY\Http\Controllers\StatesController;
 use OpenAustralia\TWFY\Http\Controllers\UserPagesController;
-use OpenAustralia\TWFY\Http\Controllers\SearchController;
 use OpenAustralia\TWFY\Http\Middleware\BindRouteParameters;
 use OpenAustralia\TWFY\Http\Middleware\EnsureFeatureEnabled;
 use OpenAustralia\TWFY\Parliament\Person;
@@ -38,9 +39,10 @@ use OpenAustralia\TWFY\States\StateMembers;
 Route::bind('parliament', function (string $slug, $route): State {
     $state = State::tryFrom($slug);
     abort_unless($state?->isLoaded(), 404);
-    if (!$state->hasDebates()) {
+    if (! $state->hasDebates()) {
         abort_unless($route->named('states.members', 'states.member'), 404);
     }
+
     return $state;
 });
 Route::bind('chamber', fn (string $slug, $route): StateChamber => State::tryFrom((string) $route->originalParameter('parliament'))?->chamber($slug) ?? abort(404));
@@ -85,7 +87,7 @@ Route::withoutMiddleware('web')->group(function (): void {
     Route::get('/mp/{name}/{electorate?}', [RepresentativeController::class, 'show'])->name('representatives.show');
     Route::get('/senator/{name}/{state?}', [SenatorController::class, 'show'])->name('senators.show');
     // Not ready for everyone yet: only people with the feature turned on can see these.
-    Route::middleware([EnsureFeatureEnabled::class . ':' . UserFeatures::STATE_PARLIAMENTS, BindRouteParameters::class])->group(function (): void {
+    Route::middleware([EnsureFeatureEnabled::class.':'.UserFeatures::STATE_PARLIAMENTS, BindRouteParameters::class])->group(function (): void {
         Route::get('/states', [StatesController::class, 'index'])->name('states.index');
         Route::get('/states/{parliament}/members/{stateMember}', [StateMemberController::class, 'show'])->name('states.member');
         Route::get('/states/{parliament}/members/{stateMember}/feed', [StateMemberController::class, 'feed'])->name('states.member.feed');
@@ -93,12 +95,12 @@ Route::withoutMiddleware('web')->group(function (): void {
         Route::get('/states/{parliament}/{chamber}', [StateDebatesController::class, 'index'])->name('states.debates');
         Route::get('/states/{parliament}/{chamber}/members', [StateMemberController::class, 'index'])->name('states.members');
         Route::get('/states/{parliament}/{chamber}/{date}', [StateDebatesController::class, 'show'])
-          ->where('date', '\d{4}-\d{2}-\d{2}')
-          ->name('states.show');
+            ->where('date', '\d{4}-\d{2}-\d{2}')
+            ->name('states.show');
         Route::get('/states/{parliament}/{chamber}/{date}/{topic}', [StateDebatesController::class, 'topic'])
-          ->where('date', '\d{4}-\d{2}-\d{2}')
-          ->whereNumber('topic')
-          ->name('states.topic');
+            ->where('date', '\d{4}-\d{2}-\d{2}')
+            ->whereNumber('topic')
+            ->name('states.topic');
     });
     // The help pages. They are static words, so a route and a view each, with the legacy page key that sets the title
     // and menu. Old bookmarks and production's phone rewrite name the file that once answered, so those load too.
@@ -111,6 +113,11 @@ Route::withoutMiddleware('web')->group(function (): void {
     Route::view('/privacy/{file?}', 'help.privacy', ['page' => 'privacy'])->where('file', 'index\.php')->name('privacy');
 });
 
+// Asking for an email alert. The form needs the web group's session for its CSRF token. alert/index.php includes
+// laravel.php, so these need no Apache rule. Posting sends a confirmation email, so it is rate limited.
+Route::get('/alert/{file?}', [AlertController::class, 'create'])->where('file', 'index\.php')->name('alert.create');
+Route::post('/alert/{file?}', [AlertController::class, 'store'])->where('file', 'index\.php')->middleware('throttle:10,1')->name('alert.store');
+
 // Someone's own details and alerts. Only they can see them, and nobody's details are public.
 // Signing out needs the session. The legacy menu's link is a GET, so this stays one until that menu is Blade.
 Route::get('/user/logout/{file?}', [UserPagesController::class, 'logout'])->where('file', 'index\.php')->name('user.logout');
@@ -121,9 +128,9 @@ Route::middleware('auth')->prefix('account')->name('account.')->group(function (
     Route::put('/', [AccountController::class, 'update'])->name('update');
     // The link in the email to the new address, which signed-out people sign in to follow.
     Route::get('/email/confirm/{user}/{hash}', [EmailChangeController::class, 'confirm'])
-      ->middleware(['signed', 'throttle:6,1'])
-      ->whereNumber('user')
-      ->name('email.confirm');
+        ->middleware(['signed', 'throttle:6,1'])
+        ->whereNumber('user')
+        ->name('email.confirm');
     Route::post('/email/resend', [EmailChangeController::class, 'resend'])->name('email.resend');
     Route::delete('/email', [EmailChangeController::class, 'cancel'])->name('email.cancel');
     Route::delete('/alerts/{alert}', [AccountAlertController::class, 'destroy'])->whereNumber('alert')->name('alerts.destroy');
