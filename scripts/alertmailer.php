@@ -113,7 +113,7 @@ $skip_current = false;
 $LIVEALERTS = new ALERT;
 
 $current_email = '';
-$current_unsubscribe_url = null;
+$current_unsubscribe_url = '';
 $found_alerts = [];
 $globalsuccess = 1;
 
@@ -147,7 +147,7 @@ foreach ($alertdata as $alertitem) {
 
     if ($email != $current_email) {
         if ($found_alerts) {
-            write_and_send_email($current_email, $user_id, $found_alerts, $current_unsubscribe_url);
+            write_and_send_email($current_email, $user, $found_alerts, $current_unsubscribe_url);
         }
         $current_email = $email;
         // The one-click unsubscribe link in the headers removes every alert
@@ -163,14 +163,9 @@ foreach ($alertdata as $alertitem) {
 
             continue;
         }
-        $user_id = User::where('email', $email)->value('user_id');
-        if ($user_id !== null) {
-            $registered++;
-        } else {
-            $user_id = 0;
-            $unregistered++;
-        }
-        mlog("\nEMAIL: $email, uid $user_id; memory usage : ".memory_get_usage()."\n");
+        $user = User::firstWhere('email', $email);
+        $user ? $registered++ : $unregistered++;
+        mlog("\nEMAIL: $email, uid ".($user->user_id ?? 0).'; memory usage : '.memory_get_usage()."\n");
     }
     if ($skip_current) {
         continue;
@@ -215,7 +210,7 @@ foreach ($alertdata as $alertitem) {
     }
 }
 if ($found_alerts) {
-    write_and_send_email($current_email, $user_id, $found_alerts, $current_unsubscribe_url);
+    write_and_send_email($current_email, $user, $found_alerts, $current_unsubscribe_url);
 }
 
 mlog("\n");
@@ -240,12 +235,12 @@ mlog(date('r')."\n");
 /**
  * @param  list<AlertResults>  $found_alerts
  */
-function write_and_send_email(string $email, int $user_id, array $found_alerts, ?string $unsubscribe_url = null): void
+function write_and_send_email(string $email, ?User $user, array $found_alerts, string $unsubscribe_url): void
 {
     global $globalsuccess, $sentemails, $nomail, $start_time, $savedir;
 
-    $new = new_design_email($user_id, $found_alerts, $unsubscribe_url);
-    $data = $new['text'] ?? TextAlertEmail::write($found_alerts, (bool) $user_id);
+    $new = new_design_email($user, $found_alerts, $unsubscribe_url);
+    $data = $new['text'] ?? TextAlertEmail::write($found_alerts, $user !== null);
     $sentemails++;
     mlog("SEND $sentemails : Sending email to $email ... ");
     $d = ['to' => $email, 'template' => 'alert_mailout', 'unsubscribe_url' => $unsubscribe_url];
@@ -282,11 +277,10 @@ function write_and_send_email(string $email, int $user_id, array $found_alerts, 
  * @param  list<AlertResults>  $found_alerts
  * @return array{subject: string, text: string, html: string}|null
  */
-function new_design_email(int $user_id, array $found_alerts, ?string $unsubscribe_url): ?array
+function new_design_email(?User $user, array $found_alerts, string $unsubscribe_url): ?array
 {
     global $newdesign, $today;
 
-    $user = $user_id ? User::find($user_id) : null;
     if (! $newdesign && ! UserFeatures::enabledFor($user, UserFeatures::ALERT_EMAILS)) {
         return null;
     }
