@@ -90,7 +90,7 @@ class ImportErrors
      */
     public static function pattern(string $message): string
     {
-        return preg_replace(["/'[^']*'/", '/"[^"]*"/', '/\([^)]*\)/', '/\d+/'], ['?', '?', '(?)', '0'], $message);
+        return preg_replace(["/'[^']*'/", '/"[^"]*"/', '/\((?:[^()]++|(?R))*\)/', '/\d+/'], ['?', '?', '(?)', '0'], $message);
     }
 
     /**

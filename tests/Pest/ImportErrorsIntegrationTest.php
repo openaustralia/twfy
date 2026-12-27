@@ -181,6 +181,10 @@ describe('ImportErrors::pattern()', function () {
     it('takes out numbers and bracketed names', function () {
         expect(ImportErrors::pattern('2026-02-03 senate: Found person (Stuart Robert) at line 718'))->toBe('0-0-0 senate: Found person (?) at line 0');
     });
+
+    it('takes out names with brackets in them', function () {
+        expect(ImportErrors::pattern('Speakers not in the members files: 2 (9 Ms SAMPLE (Northpoint), 10 Mr EXAMPLE)'))->toBe('Speakers not in the members files: 0 (?)');
+    });
 });
 
 describe('ImportErrors::houses()', function () {
