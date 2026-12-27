@@ -25,62 +25,35 @@ beforeEach(function () {
     $this->boss = user_roles_spec_user('Bea', 'Superuser');
     $this->admin = user_roles_spec_user('Ari', 'Administrator');
     $this->member = user_roles_spec_user('Max', 'User');
-    $this->change = fn (User $actor, int $user_id, string $role): string => UserRoles::change($actor->user_id, $actor->status, $user_id, $role);
+    $this->change = fn (User $user, string $role) => UserRoles::change($user, $role, $this->boss->user_id);
 });
 
 describe('UserRoles::change()', function () {
-    describe('by a Superuser', function () {
-        it('says the role changed', function () {
-            expect(($this->change)($this->boss, $this->member->user_id, 'Administrator'))->toBe(UserRoles::CHANGED);
-        });
+    it('changes the role', function () {
+        ($this->change)($this->member, 'Administrator');
 
-        it('changes the role', function () {
-            ($this->change)($this->boss, $this->member->user_id, 'Administrator');
+        expect(User::find($this->member->user_id)->status)->toBe('Administrator');
+    });
 
-            expect(User::find($this->member->user_id)->status)->toBe('Administrator');
-        });
+    it('records who changed what', function () {
+        ($this->change)($this->member, 'Moderator');
 
-        it('records who changed what', function () {
-            ($this->change)($this->boss, $this->member->user_id, 'Moderator');
+        expect(UserRoleChange::where('user_id', $this->member->user_id)->first()->only(['changed_by', 'from_role', 'to_role']))
+            ->toBe(['changed_by' => $this->boss->user_id, 'from_role' => 'User', 'to_role' => 'Moderator']);
+    });
 
-            expect(UserRoleChange::where('user_id', $this->member->user_id)->first()->only(['changed_by', 'from_role', 'to_role']))
-                ->toBe(['changed_by' => $this->boss->user_id, 'from_role' => 'User', 'to_role' => 'Moderator']);
-        });
+    it('can revoke a role', function () {
+        ($this->change)($this->admin, 'User');
 
-        it('can revoke a role', function () {
-            ($this->change)($this->boss, $this->admin->user_id, 'User');
-
-            expect(User::find($this->admin->user_id)->status)->toBe('User');
-        });
+        expect(User::find($this->admin->user_id)->status)->toBe('User');
     });
 
     describe('with the role it already has', function () {
         it('records nothing', function () {
-            ($this->change)($this->boss, $this->member->user_id, 'User');
+            ($this->change)($this->member, 'User');
 
             expect(UserRoleChange::where('user_id', $this->member->user_id)->count())->toBe(0);
         });
-    });
-
-    describe('by an Administrator', function () {
-        it('is refused', function () {
-            expect(($this->change)($this->admin, $this->member->user_id, 'Superuser'))->toBe(UserRoles::FORBIDDEN);
-        });
-    });
-
-    describe('of your own role', function () {
-        it('is refused', function () {
-            expect(($this->change)($this->boss, $this->boss->user_id, 'User'))->toBe(UserRoles::OWN_ROLE);
-        });
-    });
-
-    describe('with an unknown role or user', function () {
-        it('is refused', function (string $role, bool $known_user) {
-            expect(($this->change)($this->boss, $known_user ? $this->member->user_id : 0, $role))->toBe(UserRoles::INVALID);
-        })->with([
-            'a made-up role' => ['Overlord', true],
-            'no such user' => ['Moderator', false],
-        ]);
     });
 });
 
@@ -130,8 +103,8 @@ describe('UserRoles::pages()', function () {
 
 describe('UserRoles::recentChanges()', function () {
     beforeEach(function () {
-        ($this->change)($this->boss, $this->member->user_id, 'Moderator');
-        ($this->change)($this->boss, $this->member->user_id, 'Administrator');
+        ($this->change)($this->member, 'Moderator');
+        ($this->change)($this->member, 'Administrator');
         $this->latest = UserRoles::recentChanges()->first();
     });
 

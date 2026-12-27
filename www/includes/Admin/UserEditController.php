@@ -103,14 +103,14 @@ class UserEditController extends AdminController
 
         $changes = $this->posted;
         try {
-            $user->getConnection()->transaction(function () use ($user, $changes, $role): void {
+            $user->getConnection()->transaction(function () use ($user, $changes, $role, $THEUSER): void {
                 if ($changes['email'] !== $user->email) {
                     $user->alerts()->update(['email' => $changes['email']]);
                     $changes['pending_email'] = null;
                 }
                 $user->fill($changes)->save();
                 if ($role !== null) {
-                    UserRoles::change((int) $GLOBALS['THEUSER']->user_id(), 'Superuser', $user->user_id, $role);
+                    UserRoles::change($user, $role, (int) $THEUSER->user_id());
                 }
             });
         } catch (UniqueConstraintViolationException) {

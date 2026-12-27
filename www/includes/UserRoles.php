@@ -2,7 +2,6 @@
 
 namespace OpenAustralia\TWFY;
 
-use Illuminate\Database\Capsule\Manager as DB;
 use Illuminate\Database\Eloquent\Collection;
 use OpenAustralia\TWFY\EmailDomains\DomainFilter;
 use OpenAustralia\TWFY\Models\User;
@@ -14,16 +13,6 @@ use OpenAustralia\TWFY\Models\UserRoleChange;
 class UserRoles
 {
     public const PER_PAGE = 100;
-
-    public const CHANGED = 'changed';
-
-    public const UNCHANGED = 'unchanged';
-
-    public const FORBIDDEN = 'forbidden';
-
-    public const OWN_ROLE = 'own';
-
-    public const INVALID = 'invalid';
 
     /**
      * One page of users, ordered by name.
@@ -86,34 +75,19 @@ class UserRoles
     }
 
     /**
-     * Changes a user's role, and records the change. The form that asks for it checks its own token.
+     * Changes a user's role and records who changed it, unless they already have it.
      *
-     * @param  string  $actorRole  The role of the signed-in user making the change. Only a Superuser can.
-     * @param  string  $role  The new role, one of User::ROLES.
-     * @return string One of the result constants.
+     * The caller checks that a Superuser is asking, that it isn't for themselves, and that the role is one of User::ROLES.
      */
-    public static function change(int $actorId, string $actorRole, int $userId, string $role): string
+    public static function change(User $user, string $role, int $changedBy): void
     {
-        if ($actorRole !== 'Superuser') {
-            return self::FORBIDDEN;
-        }
-        if ($userId === $actorId) {
-            return self::OWN_ROLE;
-        }
-        $user = User::find($userId);
-        if ($user === null || ! in_array($role, User::ROLES, true)) {
-            return self::INVALID;
-        }
         $from = (string) $user->status;
         if ($from === $role) {
-            return self::UNCHANGED;
+            return;
         }
-        DB::connection()->transaction(function () use ($user, $actorId, $from, $role) {
-            $user->status = $role;
-            $user->save();
-            UserRoleChange::create(['user_id' => $user->user_id, 'changed_by' => $actorId, 'from_role' => $from, 'to_role' => $role]);
+        $user->getConnection()->transaction(function () use ($user, $changedBy, $from, $role): void {
+            $user->update(['status' => $role]);
+            UserRoleChange::create(['user_id' => $user->user_id, 'changed_by' => $changedBy, 'from_role' => $from, 'to_role' => $role]);
         });
-
-        return self::CHANGED;
     }
 }
