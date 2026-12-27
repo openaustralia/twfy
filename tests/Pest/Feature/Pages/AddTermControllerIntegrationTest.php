@@ -7,7 +7,6 @@
 
 require_once __DIR__.'/../../../bootstrap.php';
 require_once __DIR__.'/../../Support/AdminControllerTestCase.php';
-require_once __DIR__.'/../../Support/UrlStandIn.php';
 require_once __DIR__.'/../../../../www/includes/data.php';
 require_once __DIR__.'/../../../../www/includes/utility.php';
 require_once __DIR__.'/../../../../www/includes/lib_filter.php';

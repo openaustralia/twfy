@@ -6,6 +6,7 @@
 
 require_once __DIR__.'/../../bootstrap.php';
 require_once __DIR__.'/../../../www/includes/data.php';
+require_once __DIR__.'/UrlStandIn.php';
 
 /**
  * Runs an admin controller as its page file does, inside the test's transaction.

@@ -70,7 +70,7 @@ describe('find_members()', function () {
         });
 
         it('heads them with their federal profile', function () {
-            expect(search_members_html('Quill Searchable'))->toContain('href="/mp/"');
+            expect(search_members_html('Quill Searchable'))->toContain('href="/mp/');
         });
 
         it('links to their state profile', function () {

@@ -16,28 +16,6 @@ use OpenAustralia\TWFY\Models\Editqueue;
 use OpenAustralia\TWFY\Models\Glossary;
 use OpenAustralia\TWFY\Models\User;
 
-// The legacy glossary builds each term's link with the URL class, which other specs also stand in for.
-if (! class_exists('URL')) {
-    /**
-     * Minimal URL stand-in.
-     */
-    class URL
-    {
-        public function __construct(private string $page) {}
-
-        /**
-         * @param  array<string, string>  $params
-         *                                         Query values.
-         */
-        public function insert(array $params): void {}
-
-        public function generate(string $type = ''): string
-        {
-            return '/'.$this->page.'/';
-        }
-    }
-}
-
 uses(AdminControllerTestCase::class);
 
 beforeEach(function () {
