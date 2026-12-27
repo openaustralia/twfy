@@ -112,6 +112,10 @@ describe('ImportErrors::execute()', function () {
         expect(ImportErrors::execute('clear', ['date' => '2026-02-03', 'house' => 'lords', 'source' => 'parser'])[1])->toContain('representatives, senate');
     });
 
+    it('refuses a state without debates', function () {
+        expect(ImportErrors::execute('clear', ['date' => '2026-02-03', 'house' => 'tas-assembly', 'source' => 'parser'])[0])->toBe(2);
+    });
+
     it('refuses an unknown source', function () {
         expect(ImportErrors::execute('clear', ['date' => '2026-02-03', 'house' => 'senate', 'source' => 'cron'])[1])->toContain('parser, loader');
     });
@@ -186,5 +190,9 @@ describe('ImportErrors::houses()', function () {
 
     it('names each state chamber', function () {
         expect(ImportErrors::houses())->toMatchArray(['nsw-assembly' => 201, 'nsw-council' => 202]);
+    });
+
+    it('leaves out a state without debates', function () {
+        expect(ImportErrors::houses())->not->toHaveKey('tas-assembly');
     });
 });

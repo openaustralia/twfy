@@ -26,7 +26,8 @@ class ImportErrors
     private const MAX_MESSAGE = 5000;
 
     /**
-     * Every house an import can name, by its hansard.major value: the federal ones, and each state's as "nsw-assembly".
+     * Every house an import can name, by its hansard.major value: the federal ones, and those of each state whose debates
+     * we load, as "nsw-assembly".
      *
      * @return array<string, int>
      */
@@ -34,6 +35,9 @@ class ImportErrors
     {
         $houses = self::HOUSES;
         foreach (State::cases() as $state) {
+            if (! $state->hasDebates()) {
+                continue;
+            }
             foreach ($state->chambers() as $chamber) {
                 $houses[$state->value.'-'.$chamber->slug()] = $chamber->major();
             }
