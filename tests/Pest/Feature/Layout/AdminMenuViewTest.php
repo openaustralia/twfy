@@ -5,19 +5,19 @@
  * The admin hamburger menu in the site menu.
  */
 
-require_once __DIR__ . '/../../../bootstrap.php';
-require_once __DIR__ . '/../../Support/ViewTestCase.php';
+require_once __DIR__.'/../../../bootstrap.php';
+require_once __DIR__.'/../../Support/ViewTestCase.php';
 
 uses(ViewTestCase::class);
 
 beforeEach(function () {
     $this->view = $this->view('layout.admin-menu', [
-'sections' => [
-        ['heading' => null, 'links' => [['title' => 'Home', 'url' => '/admin/', 'icon' => 'home', 'current' => true]]],
-        ['heading' => 'Reports', 'links' => [['title' => 'Searches <b>', 'url' => '/admin/searches.php?a=1&b=2', 'icon' => 'search', 'current' => false]]],
-        ['heading' => 'Admin', 'links' => [['title' => 'Users', 'url' => '/admin/users.php', 'icon' => 'users', 'current' => false]]],
-    ]
-]);
+        'sections' => [
+            ['heading' => null, 'links' => [['title' => 'Home', 'url' => '/admin/', 'icon' => 'home', 'current' => true]]],
+            ['heading' => 'Reports', 'links' => [['title' => 'Searches <b>', 'url' => '/admin/searches.php?a=1&b=2', 'icon' => 'search', 'current' => false]]],
+            ['heading' => 'Admin', 'links' => [['title' => 'Users', 'url' => '/admin/users.php', 'icon' => 'users', 'current' => false]]],
+        ],
+    ]);
 });
 
 describe('layout.admin-menu', function () {
