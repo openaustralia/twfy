@@ -8,7 +8,9 @@
 require_once __DIR__.'/../../../bootstrap.php';
 require_once __DIR__.'/../../Support/AlertFixtures.php';
 
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
+use OpenAustralia\TWFY\Models\Alert as AlertModel;
 use OpenAustralia\TWFY\Models\AlertDailyCount;
 
 uses(TransactionalTestCase::class);
@@ -115,5 +117,35 @@ describe('AlertDailyCount::alertStopped()', function () {
         $this->first->update(['criteria' => 'health']);
 
         expect(alert_counts_on('2026-03-11'))->toBe([]);
+    });
+});
+
+describe('when the subscriber lookup fails', function () {
+    beforeEach(function () {
+        $this->alert = AlertFixtures::alert('alice@example.invalid', 'budget', false);
+        $this->failing = true;
+        $connection = AlertModel::query()->getConnection();
+        $connection->beforeExecuting(function (string $query) use ($connection) {
+            if ($this->failing && str_contains($query, 'exists')) {
+                throw new QueryException($connection->getName() ?? '', $query, [], new RuntimeException('Lost connection'));
+            }
+        });
+    });
+
+    afterEach(function () {
+        $this->failing = false;
+    });
+
+    it('still confirms the alert', function () {
+        $this->alert->update(['confirmed' => true]);
+
+        expect(AlertModel::find($this->alert->alert_id)->confirmed)->toBeTrue();
+    });
+
+    it('still stops the alert', function () {
+        $this->alert->update(['confirmed' => true]);
+        $this->alert->update(['deleted' => true]);
+
+        expect(AlertModel::find($this->alert->alert_id)->deleted)->toBeTrue();
     });
 });

@@ -2,10 +2,9 @@
 
 namespace OpenAustralia\TWFY\Models;
 
-use Illuminate\Database\Capsule\Manager as DB;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\QueryException;
+use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Carbon;
 
 /**
@@ -58,7 +57,7 @@ class AlertDailyCount extends Model
      */
     public static function alertStarted(Alert $alert): void
     {
-        self::addOne('alerts_added', self::isOnlyActiveAlert($alert) ? 'subscribers_added' : null);
+        self::attempt(fn () => self::addOne('alerts_added', self::isOnlyActiveAlert($alert) ? 'subscribers_added' : null));
     }
 
     /**
@@ -66,7 +65,7 @@ class AlertDailyCount extends Model
      */
     public static function alertStopped(Alert $alert): void
     {
-        self::addOne('alerts_deleted', self::isOnlyActiveAlert($alert) ? 'subscribers_lost' : null);
+        self::attempt(fn () => self::addOne('alerts_deleted', self::isOnlyActiveAlert($alert) ? 'subscribers_lost' : null));
     }
 
     /**
@@ -74,7 +73,7 @@ class AlertDailyCount extends Model
      */
     public static function emailSent(): void
     {
-        self::addOne('emails_sent');
+        self::attempt(fn () => self::addOne('emails_sent'));
     }
 
     /**
@@ -94,19 +93,29 @@ class AlertDailyCount extends Model
     }
 
     /**
-     * Adds one to each of today's named counts. A failure is reported, not thrown, so it never stops an alert or email.
+     * Runs a count. A failure is reported, not thrown, so it never stops an alert or email.
+     *
+     * @param  \Closure(): void  $count
+     */
+    private static function attempt(\Closure $count): void
+    {
+        try {
+            $count();
+        } catch (\Throwable $e) {
+            \Sentry\captureException($e);
+        }
+    }
+
+    /**
+     * Adds one to each of today's named counts.
      */
     private static function addOne(?string ...$columns): void
     {
         $columns = array_filter($columns);
-        try {
-            self::query()->upsert(
-                [['date' => Carbon::now(self::TIMEZONE)->toDateString()] + array_fill_keys($columns, 1)],
-                ['date'],
-                array_combine($columns, array_map(fn (string $column) => DB::raw("$column + 1"), $columns))
-            );
-        } catch (QueryException $e) {
-            \Sentry\captureException($e);
-        }
+        self::query()->upsert(
+            [['date' => Carbon::now(self::TIMEZONE)->toDateString()] + array_fill_keys($columns, 1)],
+            ['date'],
+            array_combine($columns, array_map(fn (string $column) => new Expression("$column + 1"), $columns))
+        );
     }
 }
