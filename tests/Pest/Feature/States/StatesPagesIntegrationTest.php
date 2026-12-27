@@ -324,6 +324,16 @@ describe('GET /states/nsw/members/{nswId}', function () {
             expect(($this->page)())->toContain('Example Bill 2026', 'I thank the House.', 'href="/states/nsw/assembly/2026-03-05/1#2026-03-05.1.3"');
         });
 
+        it('links to all their speeches', function () {
+            expect(($this->page)())->toMatch('~href="/search/\?pid=3004000&amp;pop=1"[^>]*>All speeches by Sam Sample\s~');
+        });
+
+        it('has no such link with no speeches', function () {
+            Hansard::where('speaker_id', 3040001)->update(['speaker_id' => 0]);
+
+            expect(($this->page)())->not->toContain('All speeches by');
+        });
+
         it('says so with no speeches loaded', function () {
             Hansard::where('speaker_id', 3040001)->update(['speaker_id' => 0]);
 
