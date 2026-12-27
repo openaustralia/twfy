@@ -2,13 +2,16 @@
 
 namespace OpenAustralia\TWFY\Admin;
 
+use Illuminate\Support\Carbon;
+use OpenAustralia\TWFY\Alerts\DailyCountReport;
+use OpenAustralia\TWFY\Models\AlertDailyCount;
 use OpenAustralia\TWFY\UsageStats\ApiUsageReport;
 use OpenAustralia\TWFY\UsageStats\DownloadReport;
 use OpenAustralia\TWFY\UsageStats\ReasonText;
 use OpenAustralia\TWFY\UsageStats\Settings;
 
 /**
- * The admin reports of the busiest API keys and data.openaustralia.org.au downloads.
+ * The admin reports of the busiest API keys, data.openaustralia.org.au downloads and email alerts per day.
  */
 class UsageController extends AdminController
 {
@@ -55,16 +58,35 @@ class UsageController extends AdminController
     }
 
     /**
+     * The alert emails sent, and alerts and subscribers gained and lost, each day over a period ending today.
+     */
+    public function alertsPerDay(): void
+    {
+        $this->page('admin_alerts_per_day', function () {
+            [$period, $from, $to] = self::periodAndRange(AlertDailyCount::TIMEZONE);
+            $days = DailyCountReport::days($from, $to);
+
+            return $this->view('admin.alerts_per_day', [
+                'filters' => $this->periodFilters('alerts_per_day.php', $period),
+                'from' => $from,
+                'to' => $to,
+                'days' => $days,
+                'totals' => DailyCountReport::totals($days),
+            ]);
+        });
+    }
+
+    /**
      * The period asked for, and the first and last day of it.
      *
      * @return array{int, string, string}
      *                                    The period in days, then its first and last day as Y-m-d.
      */
-    private static function periodAndRange(): array
+    private static function periodAndRange(string $timezone = 'UTC'): array
     {
         $period = self::period((string) ($_GET['period'] ?? ''));
 
-        return [$period, ...self::range($period, new \DateTimeImmutable('today', new \DateTimeZone('UTC')))];
+        return [$period, ...self::range($period, Carbon::today($timezone)->toDateTimeImmutable())];
     }
 
     /**
@@ -96,7 +118,7 @@ class UsageController extends AdminController
     /**
      * The first and last day of a period ending today, as Y-m-d.
      *
-     * Pass today in UTC, as PHP's own zone (Sydney) shifts relative days across daylight saving.
+     * Pass midnight today in the zone the days are counted in.
      *
      * @return string[]
      *                  The first day, then the last.

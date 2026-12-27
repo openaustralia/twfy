@@ -9,7 +9,9 @@
 require_once __DIR__.'/../../../bootstrap.php';
 require_once __DIR__.'/../../Support/AdminControllerTestCase.php';
 
+use Illuminate\Support\Carbon;
 use OpenAustralia\TWFY\Admin\UsageController;
+use OpenAustralia\TWFY\Models\AlertDailyCount;
 use OpenAustralia\TWFY\Models\ApiDailyUsage;
 use OpenAustralia\TWFY\Models\ApiKey;
 use OpenAustralia\TWFY\Models\DataDownload;
@@ -89,5 +91,58 @@ describe('UsageController::downloads()', function () {
 
     it('sets the page key for the menu', function () {
         expect($GLOBALS['this_page'])->toBe('admin_downloads');
+    });
+});
+
+describe('UsageController::alertsPerDay()', function () {
+    beforeEach(function () {
+        // 11.30pm UTC on 9 March 2026 is 10.30am on 10 March in Sydney.
+        Carbon::setTestNow('2026-03-09 23:30:00 UTC');
+        AlertDailyCount::query()->delete();
+    });
+
+    afterEach(function () {
+        Carbon::setTestNow();
+    });
+
+    /**
+     * The table's rows, as the text of their cells.
+     */
+    function alerts_per_day_rows(string $html): array
+    {
+        preg_match_all('#<tr.*?</tr>#s', substr($html, strpos($html, '<tbody>')), $rows);
+
+        return array_map(fn (string $row): string => trim(preg_replace('/\s+/', ' ', strip_tags($row))), $rows[0]);
+    }
+
+    it('says when nothing has been counted', function () {
+        expect($this->render(fn () => (new UsageController)->alertsPerDay()))->toContain('Nothing counted for this period.');
+    });
+
+    it('lists each day, then the total', function () {
+        AlertDailyCount::insert([
+            ['date' => '2026-03-08', 'emails_sent' => 1200, 'alerts_added' => 3, 'alerts_deleted' => 1, 'subscribers_added' => 2, 'subscribers_lost' => 1],
+            ['date' => '2026-03-10', 'emails_sent' => 34, 'alerts_added' => 0, 'alerts_deleted' => 0, 'subscribers_added' => 0, 'subscribers_lost' => 0],
+        ]);
+
+        expect(alerts_per_day_rows($this->render(fn () => (new UsageController)->alertsPerDay())))->toBe([
+            '2026-03-10 34 0 0 0 0',
+            '2026-03-09 0 0 0 0 0',
+            '2026-03-08 1,200 3 1 2 1',
+            'Total 1,234 3 1 2 1',
+        ]);
+    });
+
+    it('starts at the first day of the period', function () {
+        AlertDailyCount::insert([['date' => '2026-01-01', 'emails_sent' => 5]]);
+        $_GET['period'] = '7';
+
+        expect(alerts_per_day_rows($this->render(fn () => (new UsageController)->alertsPerDay())))->toHaveCount(8);
+    });
+
+    it('sets the page key for the menu', function () {
+        $this->render(fn () => (new UsageController)->alertsPerDay());
+
+        expect($GLOBALS['this_page'])->toBe('admin_alerts_per_day');
     });
 });

@@ -182,5 +182,5 @@ describe('the admin pages in the menu', function () {
         $url = (new DATA)->page_metadata($page, 'url');
 
         expect(file_exists(__DIR__.'/../../../../www/docs/'.$url))->toBeTrue();
-    })->with(['admin_home', 'admin_searchlogs', 'admin_popularsearches', 'admin_failedsearches', 'admin_statistics', 'admin_api_keys', 'admin_downloads', 'admin_proof', 'admin_users', 'admin_alerts', 'admin_glossary', 'admin_glossary_pending']);
+    })->with(['admin_home', 'admin_searchlogs', 'admin_popularsearches', 'admin_failedsearches', 'admin_statistics', 'admin_api_keys', 'admin_downloads', 'admin_alerts_per_day', 'admin_proof', 'admin_users', 'admin_alerts', 'admin_glossary', 'admin_glossary_pending']);
 });

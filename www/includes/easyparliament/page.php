@@ -2790,7 +2790,7 @@ class PAGE
         $sections = [];
         foreach ([
             null => ['admin_home'],
-            'Reports' => ['admin_searchlogs', 'admin_popularsearches', 'admin_failedsearches', 'admin_statistics', 'admin_api_keys', 'admin_downloads', 'admin_proof', 'admin_photo_status'],
+            'Reports' => ['admin_searchlogs', 'admin_popularsearches', 'admin_failedsearches', 'admin_statistics', 'admin_api_keys', 'admin_downloads', 'admin_alerts_per_day', 'admin_proof', 'admin_photo_status'],
             'Admin' => ['admin_users', 'admin_features', 'admin_alerts', 'admin_glossary', 'admin_glossary_pending'],
         ] as $heading => $pages) {
             $sections[] = [
