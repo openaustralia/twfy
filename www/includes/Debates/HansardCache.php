@@ -41,8 +41,6 @@ final class HansardCache
      */
     public static function version(): string
     {
-        $latest = Hansard::query()->toBase()->selectRaw('max(epobject_id) as id, max(modified) as modified')->first();
-
-        return Carbon::today()->toDateString().'|'.$latest->id.'|'.$latest->modified;
+        return implode('|', [Carbon::today()->toDateString(), Hansard::max('epobject_id'), Hansard::max('modified')]);
     }
 }
