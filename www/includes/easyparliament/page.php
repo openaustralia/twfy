@@ -503,8 +503,6 @@ class PAGE
 
         $this->title_bar_mobile();
 
-        // $this->menu_mobile();
-
     }
 
     public function title_bar()
@@ -704,119 +702,11 @@ class PAGE
                         <?php
     }
 
-    public function menu_mobile()
-    {
-        global $this_page, $DATA, $THEUSER;
-
-        // Page names mapping to those in metadata.php.
-        // Links in the top menu, and the sublinks we see if
-        // we're within that section.
-        $items = [
-            'home' => [],
-            'sitenews' => [],
-            'hansard' => [],
-            'mps' => [],
-            'peers' => [],
-            // 'help_us_out'   => array (),
-            // 'help_us_out'   => array ('glossary_addterm'),
-            'help' => [],
-        ];
-
-        // If the user's postcode is set, then we allow them to view the bottom menu link to this page.
-        /*
-         * if ($THEUSER->constituency_is_set()) {
-         * $items['yourmp'] = array ('yourmp_recent');
-         * }
-         */
-
-        $top_links = [];
-        $bottom_links = [];
-
-        // We work out which of the items in the top and bottom menus are highlighted - $top_hilite and $bottom_hilite respectively.
-
-        $this_parent = $DATA->page_metadata($this_page, 'parent');
-
-        if ($this_parent == '') {
-            // This page is probably one of the ones in the top men.
-            // So hilite it and no bottom menu hilites.
-            $top_hilite = $this_page;
-            $bottom_hilite = '';
-
-        } else {
-            // Does this page's parent have a parent?
-            $parents_parent = $DATA->page_metadata($this_parent, 'parent');
-
-            if ($parents_parent == '') {
-                // No grandparent - this page's parent is in the top menu.
-                // We're on one of the pages linked to by the bottom menu.
-                // So hilite it and its parent.
-                $top_hilite = $this_parent;
-                $bottom_hilite = $this_page;
-            } else {
-                // This page is not in either menu. So hilite its parent
-                // (in the bottom menu) and its grandparent (in the top).
-                $top_hilite = $parents_parent;
-                $bottom_hilite = $this_parent;
-            }
-        }
-
-        foreach ($items as $toppage => $bottompages) {
-            // Generate the links for the top menu.
-            // What gets displayed for this page.
-            $menudata = $DATA->page_metadata($toppage, 'menu');
-            $text = $menudata['text'];
-            $title = $menudata['title'];
-
-            // Where we're linking to.
-            $URL = new URL($toppage);
-
-            $class = $toppage == $top_hilite ? ' class="on"' : '';
-
-            $top_links[] = '<a href="'.$URL->generate().'" title="'.$title.'"'.$class.'>'.$text.'</a>';
-
-            if ($toppage == $top_hilite) {
-                // This top menu link is highlighted, so generate its bottom menu.
-
-                foreach ($bottompages as $bottompage) {
-                    $menudata = $DATA->page_metadata($bottompage, 'menu');
-                    $text = $menudata['text'];
-                    $title = $menudata['title'];
-                    // Where we're linking to.
-                    $URL = new URL($bottompage);
-                    $class = $bottompage == $bottom_hilite ? ' class="on"' : '';
-                    $bottom_links[] = '<a href="'.$URL->generate().'" title="'.$title.'"'.$class.'>'.$text.'</a>';
-                }
-            }
-
-        }
-        ?>
-                        <div id="menu">
-                            <div id="topmenu">
-                                <?php
-                                $user_bottom_links = $this->user_bar($top_hilite, $bottom_hilite);
-        if ($user_bottom_links) {
-            $bottom_links = $user_bottom_links;
-        }
-        ?>
-                                <br>
-                            </div>
-                            <div id="bottommenu">
-                                <ul>
-                                    <li><?php echo implode("</li>\n\t\t\t<li>", $top_links); ?></li>
-                                </ul>
-                            </div>
-                        </div> <!-- end #menu -->
-
-                        <?php
-    }
-
-    public function user_bar($top_hilite = '', $bottom_hilite = '')
+    public function user_bar(): void
     {
         // Called from menu(), but separated out here for clarity.
         // Does just the bit of the menu related to login/join/etc.
         global $this_page, $DATA, $THEUSER;
-
-        $bottom_links = [];
 
         // We may want to send the user back to this current page after they've
         // joined, logged out or logged in. So we put the URL in $returl.
@@ -825,18 +715,6 @@ class PAGE
             $returl = $_SERVER['REQUEST_URI'];
         }
 
-        // The 'get involved' link.
-        $menudata = $DATA->page_metadata('getinvolved', 'menu');
-        $getinvolvedtitle = $menudata['title'];
-        $getinvolvedtext = $menudata['text'];
-
-        $GETINVURL = new URL('getinvolved');
-        if ($this_page != 'getinvolved') {
-
-            $getinvolvedclass = '';
-        } else {
-            $getinvolvedclass = ' class="on"';
-        }
         if ($THEUSER->isloggedin()) {
             $LOGOUTURL = new URL('userlogout');
             if ($this_page != 'userlogout') {
@@ -898,7 +776,6 @@ class PAGE
         ?>
                             <?php include __DIR__.'/templates/html/user_bar.php'; ?>
                             <?php
-        return $bottom_links;
     }
 
     public function content_start()

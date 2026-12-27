@@ -696,10 +696,6 @@ class Metadata
             'url' => 'user/',
         ],
         'getinvolved' => [
-            'menu' => [
-                'text' => 'Get involved',
-                'title' => 'Contribute to OpenAustralia.org',
-            ],
             'pg' => 'getinvolved',
             'sidebar' => 'userjoin',
             'title' => 'Contribute to OpenAustralia.org',
@@ -718,10 +714,6 @@ class Metadata
         ],
 
         'userlogout' => [
-            'menu' => [
-                'text' => 'Log out',
-                'title' => 'Log out',
-            ],
             'url' => 'user/logout/',
         ],
         'userpassword' => [
@@ -733,10 +725,6 @@ class Metadata
             'url' => 'user/prompt/',
         ],
         'userviewself' => [
-            'menu' => [
-                'text' => 'Your details',
-                'title' => 'View and edit your details',
-            ],
             'url' => 'account/',
         ],
         'userwelcome' => [
