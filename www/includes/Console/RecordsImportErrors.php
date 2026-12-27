@@ -38,7 +38,7 @@ trait RecordsImportErrors
      */
     private function recordUnreadable(string $directory, \Throwable $error): void
     {
-        if (preg_match('{/([a-z]+)_([a-z]+)_debates/(\d{4}-\d{2}-\d{2})$}', $directory, $parts) !== 1) {
+        if (preg_match('{/([a-z]+)_(?:[a-z]+_)*([a-z]+)_debates/(\d{4}-\d{2}-\d{2})$}', $directory, $parts) !== 1) {
             return;
         }
         $major = ImportErrors::houses()[$parts[1].'-'.$parts[2]] ?? null;

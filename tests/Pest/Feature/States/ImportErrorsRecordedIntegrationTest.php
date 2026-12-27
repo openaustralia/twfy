@@ -29,7 +29,7 @@ function import_errors_spec_member(): void
 beforeEach(function () {
     twfy_laravel();
     $this->root = sys_get_temp_dir().'/import-errors-spec-'.uniqid();
-    $this->day = $this->root.'/nt_assembly_debates/2026-11-24';
+    $this->day = $this->root.'/nt_legislative_assembly_debates/2026-11-24';
     File::ensureDirectoryExists($this->day);
     $this->save = function (string $speech = '<speech name="Ms SAMPLE" ntid="9"><p>Hello.</p></speech>'): void {
         File::put($this->day.'/event.json', json_encode(['date' => '2026-11-24', 'draft' => false, 'pdf' => 'https://example.org/sample-day.pdf']));
