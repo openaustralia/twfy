@@ -13,8 +13,8 @@ use Symfony\Component\Finder\Finder;
 /**
  * Loads NSW Hansard saved by the parser's fetch-nsw.rb into the database.
  */
-class LoadNswCommand extends Command {
-
+class LoadNswCommand extends Command
+{
     use HoldsHansardLoadLock;
 
     protected $signature = 'hansard:load-nsw
@@ -27,12 +27,14 @@ class LoadNswCommand extends Command {
     /**
      * Loads each day, oldest first. A day that fails is rolled back and reported, and the rest still load.
      */
-    public function load(): int {
-        $loader = new NswDayLoader(new HansardRowWriter(new Messages(false), !$this->output->isVerbose()));
+    public function load(): int
+    {
+        $loader = new NswDayLoader(new HansardRowWriter(new Messages(false), ! $this->output->isVerbose()));
         $failed = 0;
         $days = $this->days($this->argument('paths'), $failed);
         if ($days === [] && $failed === 0) {
             $this->components->error('No saved days found.');
+
             return self::FAILURE;
         }
 
@@ -44,25 +46,28 @@ class LoadNswCommand extends Command {
                 $result = $connection->transaction(fn (): array => $loader->load($directory));
             } catch (\Throwable $e) {
                 $failed++;
-                $this->components->error($label . ': ' . $e->getMessage());
+                $this->components->error($label.': '.$e->getMessage());
+
                 continue;
             }
             $this->components->twoColumnDetail($label, $this->summary($result));
         }
+
         return $failed > 0 ? self::FAILURE : self::SUCCESS;
     }
 
     /**
      * What a load did, in a line.
      *
-     * @param array{items: int, members: int, missing: int, removed: int, unlisted: array<int, string>} $result
-     *   What the loader returned.
+     * @param  array{items: int, members: int, missing: int, removed: int, unlisted: array<int, string>}  $result
+     *                                                                                                             What the loader returned.
      */
-    private function summary(array $result): string {
+    private function summary(array $result): string
+    {
         return implode(', ', array_filter([
             "{$result['items']} items",
             "{$result['members']} members",
-            $result['unlisted'] !== [] ? count($result['unlisted']) . ' not in the members files (' . $this->listUnlisted($result['unlisted']) . ')' : '',
+            $result['unlisted'] !== [] ? count($result['unlisted']).' not in the members files ('.$this->listUnlisted($result['unlisted']).')' : '',
             $result['missing'] > 0 ? "{$result['missing']} topics were not saved" : '',
             $result['removed'] > 0 ? "{$result['removed']} old items removed" : '',
         ]));
@@ -71,25 +76,26 @@ class LoadNswCommand extends Command {
     /**
      * The speakers missing from the members files, each as the NSW ID with the name the Hansard printed.
      *
-     * @param array<int, string> $unlisted
-     *   The names, by NSW ID.
+     * @param  array<int, string>  $unlisted
+     *                                        The names, by NSW ID.
      */
-    private function listUnlisted(array $unlisted): string {
+    private function listUnlisted(array $unlisted): string
+    {
         return implode(', ', array_map(fn (int $id, string $name): string => "$id $name", array_keys($unlisted), $unlisted));
     }
 
     /**
      * The saved days under the given paths in the date range, oldest first.
      *
-     * @param list<string> $paths
-     *   Day folders, or folders holding them.
-     * @param int $failed
-     *   Counts the folders whose details could not be read, which are reported and left out.
-     *
-     * @return array<string, \OpenAustralia\TWFY\NswImport\NswDay>
-     *   Each day's folder and its details.
+     * @param  list<string>  $paths
+     *                               Day folders, or folders holding them.
+     * @param  int  $failed
+     *                       Counts the folders whose details could not be read, which are reported and left out.
+     * @return array<string, NswDay>
+     *                               Each day's folder and its details.
      */
-    private function days(array $paths, int &$failed): array {
+    private function days(array $paths, int &$failed): array
+    {
         $days = [];
         foreach (array_filter($paths, 'is_dir') as $path) {
             foreach (Finder::create()->files()->name('event.json')->in($path) as $file) {
@@ -100,7 +106,8 @@ class LoadNswCommand extends Command {
                     $day = NswDay::fromDirectory($file->getPath());
                 } catch (\Throwable $e) {
                     $failed++;
-                    $this->components->error($file->getPath() . ': ' . $e->getMessage());
+                    $this->components->error($file->getPath().': '.$e->getMessage());
+
                     continue;
                 }
                 if ($this->inRange($day->date)) {
@@ -109,6 +116,7 @@ class LoadNswCommand extends Command {
             }
         }
         uasort($days, fn (NswDay $a, NswDay $b): int => [$a->date, $a->chamber->value] <=> [$b->date, $b->chamber->value]);
+
         return $days;
     }
 
@@ -116,17 +124,19 @@ class LoadNswCommand extends Command {
      * Whether a saved file is another state's, as other states' days can sit in the same orig folder, under their own
      * house folders.
      */
-    private function isOtherState(string $path): bool {
+    private function isOtherState(string $path): bool
+    {
         return preg_match('{/([a-z]+)_\w+_debates/}', $path, $house) === 1 && $house[1] !== 'nsw';
     }
 
     /**
      * Whether a date is within the --from and --to options, each of which can be left out.
      */
-    private function inRange(string $date): bool {
+    private function inRange(string $date): bool
+    {
         $from = (string) $this->option('from');
         $to = (string) $this->option('to');
+
         return ($from === '' || $date >= $from) && ($to === '' || $date <= $to);
     }
-
 }
