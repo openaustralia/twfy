@@ -13,6 +13,7 @@ function mlog($message): void
 
 use OpenAustralia\TWFY\AlertMaxAge;
 use OpenAustralia\TWFY\EmailSuppressions;
+use OpenAustralia\TWFY\Models\AlertDailyCount;
 use OpenAustralia\TWFY\Models\Gidredirect;
 use OpenAustralia\TWFY\Models\Indexbatch;
 use OpenAustralia\TWFY\Models\User;
@@ -316,6 +317,9 @@ function write_and_send_email($email, $user_id, $data, $unsubscribe_url = null)
         // True = "Precedence: bulk".
         $success = send_template_email($d, $m, true);
         mlog('sent ... ');
+        if ($success) {
+            AlertDailyCount::emailSent();
+        }
         // Sleep if time between sending mails is less than a certain number of seconds on average.
         // Number of seconds per mail not to be quicker than.
         if (((time() - $start_time) / $sentemails) < 0.5) {

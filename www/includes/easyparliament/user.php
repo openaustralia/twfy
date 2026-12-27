@@ -54,9 +54,9 @@
 
 require_once __DIR__.'/../request.php';
 
-use Illuminate\Database\Capsule\Manager as DB;
 use OpenAustralia\TWFY\Auth\LoginResponse;
 use OpenAustralia\TWFY\EmailDomains\DomainChecks;
+use OpenAustralia\TWFY\Models\Alert as AlertModel;
 use OpenAustralia\TWFY\Models\User as UserModel;
 
 class USER
@@ -769,10 +769,10 @@ class THEUSER extends USER
             $MEMBER = new MEMBER(['constituency' => $user->constituency]);
             $pid = $MEMBER->person_id();
             // This should probably be in the ALERT class.
-            DB::table('alerts')
-                ->where('email', $this->email)
+            AlertModel::where('email', $this->email)
                 ->where('criteria', 'speaker:'.$pid)
-                ->update(['confirmed' => 1]);
+                ->get()
+                ->each(fn (AlertModel $alert) => $alert->update(['confirmed' => true]));
         }
 
         $this->confirmed = true;

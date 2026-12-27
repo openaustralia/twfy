@@ -179,7 +179,8 @@ class ALERT
         }
         if ($first !== null) {
             if ($first->deleted) {
-                $existing->update(['deleted' => false]);
+                // One at a time, as an update to them all would skip Alert::save(), which counts them.
+                $existing->get()->each(fn (AlertModel $alert) => $alert->update(['deleted' => false]));
 
                 return 1;
             } else {
