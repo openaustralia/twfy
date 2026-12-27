@@ -36,7 +36,10 @@ const alertEmails = [
   { name: 'Alert email, both chambers', address: 'both-chambers' },
   { name: 'Alert email, a speech with no speaker', address: 'no-speaker' },
   { name: 'Alert email, many alerts', address: 'many-alerts' },
-].map(({ name, address }) => ({ name, url: `/percy/${address}@example.test.html` }));
+].flatMap(({ name, address }) => [
+  { name, url: `/percy/${address}@example.test.html` },
+  { name: `New design: ${name}`, url: `/percy/new-${address}@example.test.html` },
+]).concat({ name: 'New design: Alert email, plain text', url: '/percy/new-text-user@example.test.html' });
 
 // Signs in as someone from db/seeds/data/users.csv, and returns Percy options that open a page as them
 async function signedInAs(email) {
