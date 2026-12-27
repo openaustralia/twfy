@@ -5,11 +5,11 @@
  * The admin glossary pages, from the database to the HTML. Uses fictional people and terms.
  */
 
-require_once __DIR__ . '/../../../bootstrap.php';
-require_once __DIR__ . '/../../Support/AdminControllerTestCase.php';
-require_once __DIR__ . '/../../../../www/includes/utility.php';
-require_once __DIR__ . '/../../../../www/includes/lib_filter.php';
-require_once __DIR__ . '/../../../../www/includes/easyparliament/glossary.php';
+require_once __DIR__.'/../../../bootstrap.php';
+require_once __DIR__.'/../../Support/AdminControllerTestCase.php';
+require_once __DIR__.'/../../../../www/includes/utility.php';
+require_once __DIR__.'/../../../../www/includes/lib_filter.php';
+require_once __DIR__.'/../../../../www/includes/easyparliament/glossary.php';
 
 use OpenAustralia\TWFY\Admin\GlossaryController;
 use OpenAustralia\TWFY\Models\Editqueue;
@@ -17,26 +17,24 @@ use OpenAustralia\TWFY\Models\Glossary;
 use OpenAustralia\TWFY\Models\User;
 
 // The legacy glossary builds each term's link with the URL class, which other specs also stand in for.
-if (!class_exists('URL')) {
+if (! class_exists('URL')) {
     /**
      * Minimal URL stand-in.
      */
-    class URL {
-
-        public function __construct(private string $page) {
-        }
+    class URL
+    {
+        public function __construct(private string $page) {}
 
         /**
-         * @param array<string, string> $params
-         *   Query values.
+         * @param  array<string, string>  $params
+         *                                         Query values.
          */
-        public function insert(array $params): void {
-        }
+        public function insert(array $params): void {}
 
-        public function generate(string $type = ''): string {
-            return '/' . $this->page . '/';
+        public function generate(string $type = ''): string
+        {
+            return '/'.$this->page.'/';
         }
-
     }
 }
 
@@ -44,18 +42,20 @@ uses(AdminControllerTestCase::class);
 
 beforeEach(function () {
     // lib_filter.php makes this at the top of the file, which is not the global scope when a spec loads it.
-    $GLOBALS['filter'] = new lib_filter();
+    $GLOBALS['filter'] = new lib_filter;
 });
 
 /**
  * A submission by a fictional person, approved or waiting.
  *
- * @param bool|null $approved
- *   true for an approved term, null for one waiting for a moderator.
+ * @param  bool|null  $approved
+ *                               true for an approved term, null for one waiting for a moderator.
  */
-function glossary_page_submission(string $title, string $body, ?bool $approved): Editqueue {
-    $user = User::create(['firstname' => 'Ada', 'lastname' => '<Example>', 'email' => 'ada' . random_int(1000, 9999) . '@example.test']);
+function glossary_page_submission(string $title, string $body, ?bool $approved): Editqueue
+{
+    $user = User::create(['firstname' => 'Ada', 'lastname' => '<Example>', 'email' => 'ada'.random_int(1000, 9999).'@example.test']);
     $term = $approved ? Glossary::create(['title' => $title, 'body' => $body, 'contributor_name' => $user->fullName(), 'type' => 2, 'visible' => true]) : null;
+
     return Editqueue::create(['user_id' => $user->user_id, 'contributor_name' => $user->fullName(), 'edit_type' => 2, 'glossary_id' => $term?->glossary_id, 'title' => $title, 'body' => $body, 'submitted' => '2026-11-01 10:00:00', 'approved' => $approved]);
 }
 
@@ -63,7 +63,7 @@ describe('GlossaryController::index()', function () {
     beforeEach(function () {
         $this->signInAs('Superuser', 1);
         $this->submission = glossary_page_submission('Quorum', '<strong>Enough</strong> members <script>alert(1)</script>', true);
-        $this->html = $this->render(fn () => (new GlossaryController())->index());
+        $this->html = $this->render(fn () => (new GlossaryController)->index());
     });
 
     it('draws the page around the terms', function () {
@@ -87,7 +87,7 @@ describe('GlossaryController::index()', function () {
     });
 
     it('links to delete it', function () {
-        expect($this->html)->toContain('href="/admin/glossary.php?delete_confirm=' . $this->submission->glossary_id . '"');
+        expect($this->html)->toContain('href="/admin/glossary.php?delete_confirm='.$this->submission->glossary_id.'"');
     });
 
     it('sets the page key for the menu', function () {
@@ -101,7 +101,7 @@ describe('GlossaryController::index() with a term to delete', function () {
         $submission = glossary_page_submission('Quorum', 'Enough members', true);
         $_GET['delete_confirm'] = (string) $submission->glossary_id;
 
-        $this->render(fn () => (new GlossaryController())->index());
+        $this->render(fn () => (new GlossaryController)->index());
 
         expect(Glossary::find($submission->glossary_id))->toBeNull();
     });
@@ -110,23 +110,23 @@ describe('GlossaryController::index() with a term to delete', function () {
         $this->signInAs('Superuser', 1);
         $submission = glossary_page_submission('Quorum', 'Enough members', true);
         $_GET['delete_confirm'] = (string) $submission->glossary_id;
-        $GLOBALS['PAGE'] = new class($submission->glossary_id) {
-
+        $GLOBALS['PAGE'] = new class($submission->glossary_id)
+        {
             public bool $still_there = false;
 
-            public function __construct(private int $id) {
-            }
+            public function __construct(private int $id) {}
 
-            public function __call(string $name, array $args): string {
+            public function __call(string $name, array $args): string
+            {
                 if ($name === 'page_start') {
                     $this->still_there = Glossary::find($this->id) !== null;
                 }
+
                 return '';
             }
-
         };
 
-        $this->render(fn () => (new GlossaryController())->index());
+        $this->render(fn () => (new GlossaryController)->index());
 
         expect($GLOBALS['PAGE']->still_there)->toBeTrue();
     });
@@ -140,7 +140,7 @@ describe('GlossaryController::pending()', function () {
 
     describe('with a submission waiting', function () {
         beforeEach(function () {
-            $this->html = $this->render(fn () => (new GlossaryController())->pending());
+            $this->html = $this->render(fn () => (new GlossaryController)->pending());
         });
 
         it('lists it with its title escaped', function () {
@@ -152,11 +152,11 @@ describe('GlossaryController::pending()', function () {
         });
 
         it('offers a checkbox to approve it', function () {
-            expect($this->html)->toContain('name="approve[]" value="' . $this->submission->edit_id . '"');
+            expect($this->html)->toContain('name="approve[]" value="'.$this->submission->edit_id.'"');
         });
 
         it('links to approve it', function () {
-            expect($this->html)->toContain('href="/admin/glossary_pending.php?approve=' . $this->submission->edit_id . '"');
+            expect($this->html)->toContain('href="/admin/glossary_pending.php?approve='.$this->submission->edit_id.'"');
         });
 
         it('sets the page key for the menu', function () {
@@ -168,7 +168,7 @@ describe('GlossaryController::pending()', function () {
         it('says so', function () {
             Editqueue::query()->delete();
 
-            $html = $this->render(fn () => (new GlossaryController())->pending());
+            $html = $this->render(fn () => (new GlossaryController)->pending());
 
             expect($html)->toContain('Nothing pending');
         });
@@ -179,7 +179,7 @@ describe('GlossaryController::pending()', function () {
             // The submitter renames their account after submitting and before a moderator approves.
             User::whereKey($this->submission->user_id)->update(['firstname' => 'Renamed', 'lastname' => 'Account']);
             $_GET['approve'] = (string) $this->submission->edit_id;
-            $this->render(fn () => (new GlossaryController())->pending());
+            $this->render(fn () => (new GlossaryController)->pending());
         });
 
         it('makes it a visible term', function () {
@@ -202,7 +202,7 @@ describe('GlossaryController::pending()', function () {
             $second = glossary_page_submission('Gag', 'Ends debate', null);
             $_POST['approve'] = [(string) $this->submission->edit_id, (string) $second->edit_id];
 
-            $this->render(fn () => (new GlossaryController())->pending());
+            $this->render(fn () => (new GlossaryController)->pending());
 
             expect(Glossary::approved()->count())->toBe(2);
         });
@@ -212,7 +212,7 @@ describe('GlossaryController::pending()', function () {
         it('turns it down without making a term', function () {
             $_GET['decline'] = (string) $this->submission->edit_id;
 
-            $this->render(fn () => (new GlossaryController())->pending());
+            $this->render(fn () => (new GlossaryController)->pending());
 
             expect([Editqueue::find($this->submission->edit_id)->approved, Glossary::count()])->toBe([false, 0]);
         });
@@ -221,7 +221,7 @@ describe('GlossaryController::pending()', function () {
     describe('to modify one', function () {
         beforeEach(function () {
             $_GET['modify'] = (string) $this->submission->edit_id;
-            $this->html = $this->render(fn () => (new GlossaryController())->pending());
+            $this->html = $this->render(fn () => (new GlossaryController)->pending());
         });
 
         it('shows the title in a form', function () {
@@ -241,7 +241,7 @@ describe('GlossaryController::pending()', function () {
         it('shows the posted text', function () {
             $_POST = ['modify' => (string) $this->submission->edit_id, 'previewterm' => 'Preview', 'g' => 'Gag', 'definition' => 'Ends debate', 'wikiguess' => 'on'];
 
-            $html = $this->render(fn () => (new GlossaryController())->pending());
+            $html = $this->render(fn () => (new GlossaryController)->pending());
 
             expect($html)->toContain('name="g" value="Gag"');
         });
@@ -249,7 +249,7 @@ describe('GlossaryController::pending()', function () {
         it('remembers the Wikipedia tick', function () {
             $_POST = ['modify' => (string) $this->submission->edit_id, 'previewterm' => 'Preview', 'g' => 'Gag', 'definition' => 'Ends debate', 'wikiguess' => 'on'];
 
-            $html = $this->render(fn () => (new GlossaryController())->pending());
+            $html = $this->render(fn () => (new GlossaryController)->pending());
 
             expect($html)->toContain('name="wikiguess" checked');
         });
@@ -259,7 +259,7 @@ describe('GlossaryController::pending()', function () {
         it('shows the list', function () {
             $_GET['modify'] = '999999999';
 
-            $html = $this->render(fn () => (new GlossaryController())->pending());
+            $html = $this->render(fn () => (new GlossaryController)->pending());
 
             expect($html)->toContain('Approve checked items');
         });
