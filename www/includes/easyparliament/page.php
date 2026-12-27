@@ -838,41 +838,17 @@ class PAGE
             $getinvolvedclass = ' class="on"';
         }
         if ($THEUSER->isloggedin()) {
-            // The 'Edit details' link.
-            $menudata = $DATA->page_metadata('userviewself', 'menu');
-            $edittext = $menudata['text'];
-            $edittitle = $menudata['title'];
-            $EDITURL = new URL('userviewself');
-            if ($this_page == 'userviewself' || $this_page == 'useredit' || $top_hilite == 'userviewself') {
-                $editclass = ' class="on inline-block rounded px-2 py-1 text-sm font-semibold !no-underline !text-white border-0 border-b-2 border-solid border-teal-400" aria-current="page"';
-                $bottompages = [];
-                foreach ($bottompages as $bottompage) {
-                    $menudata = $DATA->page_metadata($bottompage, 'menu');
-                    $text = $menudata['text'];
-                    $title = $menudata['title'];
-                    // Where we're linking to.
-                    $URL = new URL($bottompage);
-                    $class = $bottompage == $bottom_hilite ? ' class="on"' : '';
-                    $bottom_links[] = '<a href="'.$URL->generate().'" title="'.$title.'"'.$class.'>'.$text.'</a>';
-                }
-            } else {
-                $editclass = ' class="inline-block rounded px-2 py-1 text-sm font-semibold !no-underline border-0 border-b-2 border-solid border-transparent !text-slate-200 hover:!text-white"';
-            }
-
-            // The 'Log out' link.
-            $menudata = $DATA->page_metadata('userlogout', 'menu');
-            $logouttext = $menudata['text'];
-            $logouttitle = $menudata['title'];
-
             $LOGOUTURL = new URL('userlogout');
             if ($this_page != 'userlogout') {
                 $LOGOUTURL->insert(['ret' => $returl]);
-                $logoutclass = ' class="inline-block rounded px-2 py-1 text-sm font-semibold !no-underline border-0 border-b-2 border-solid border-transparent !text-slate-200 hover:!text-white"';
-            } else {
-                $logoutclass = ' class="on inline-block rounded px-2 py-1 text-sm font-semibold !no-underline !text-white border-0 border-b-2 border-solid border-teal-400" aria-current="page"';
             }
 
-            $username = trim($THEUSER->firstname().' '.$THEUSER->lastname());
+            $user_menu_html = twfy_laravel()->make('view')->make('layout.user-menu', [
+                'name' => trim($THEUSER->firstname().' '.$THEUSER->lastname()) ?: 'My account',
+                'detailsUrl' => (new URL('userviewself'))->generate('none'),
+                'logoutUrl' => $LOGOUTURL->generate('none'),
+                'current' => in_array($this_page, ['userviewself', 'useredit'], true),
+            ])->render();
 
         } else {
             // User logged out.
