@@ -2,8 +2,9 @@
 
 namespace OpenAustralia\TWFY\Console;
 
+use Illuminate\Support\Facades\DB;
+use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\ImportErrors;
-use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Parliament\StateChamber;
 
 /**
@@ -21,7 +22,7 @@ trait RecordsImportErrors
     private function loadDay(StateChamber $chamber, string $date, string $label, \Closure $load): ?array
     {
         try {
-            $result = Hansard::query()->getConnection()->transaction($load);
+            $result = DB::transaction($load);
         } catch (\Throwable $e) {
             $this->components->error($label.': '.$e->getMessage());
             $this->recordErrors($chamber->major(), $date, [$e->getMessage()]);
@@ -41,9 +42,9 @@ trait RecordsImportErrors
         if (preg_match('{/([a-z]+)_(?:[a-z]+_)*([a-z]+)_debates/(\d{4}-\d{2}-\d{2})$}', $directory, $parts) !== 1) {
             return;
         }
-        $major = ImportErrors::houses()[$parts[1].'-'.$parts[2]] ?? null;
-        if ($major !== null) {
-            $this->recordErrors($major, $parts[3], [$error->getMessage()]);
+        $chamber = State::tryFrom($parts[1])?->chamber($parts[2]);
+        if ($chamber !== null) {
+            $this->recordErrors($chamber->major(), $parts[3], [$error->getMessage()]);
         }
     }
 
