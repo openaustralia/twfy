@@ -869,7 +869,7 @@ function html_email_content(string $text, string $html): array
 /**
  * Sends an email as ISO-8859-1 text, or with $html, as UTF-8 text and HTML for the mail app to choose from.
  */
-function send_email($to, $subject, $message, $bulk = false, $kind = 'notice', $unsubscribe_url = null, ?string $html = null)
+function send_email(string $to, string $subject, string $message, bool $bulk = false, string $kind = 'notice', ?string $unsubscribe_url = null, ?string $html = null): bool
 {
     // Use this rather than PHP's mail() direct, so we can make alterations
     // easily to all the emails we send out from the site.

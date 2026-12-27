@@ -237,7 +237,10 @@ if (! $nomail && ! $onlyemail && ! $savedir) {
 }
 mlog(date('r')."\n");
 
-function write_and_send_email($email, $user_id, $found_alerts, $unsubscribe_url = null)
+/**
+ * @param  list<AlertResults>  $found_alerts
+ */
+function write_and_send_email(string $email, int $user_id, array $found_alerts, ?string $unsubscribe_url = null): void
 {
     global $globalsuccess, $sentemails, $nomail, $start_time, $savedir;
 
@@ -275,8 +278,11 @@ function write_and_send_email($email, $user_id, $found_alerts, $unsubscribe_url 
 
 /**
  * The redesigned email, or null when the person still gets the old one.
+ *
+ * @param  list<AlertResults>  $found_alerts
+ * @return array{subject: string, text: string, html: string}|null
  */
-function new_design_email($user_id, $found_alerts, $unsubscribe_url)
+function new_design_email(int $user_id, array $found_alerts, ?string $unsubscribe_url): ?array
 {
     global $newdesign, $today;
 
