@@ -8,7 +8,7 @@
 <span class="w-24 text-right text-sm tabular-nums text-slate-700">{{ $year_share }}</span>
 </div>
 <x-admin.proof-legend :segments="$segments" />
-<x-admin.note class="max-w-3xl">Each row is a month. A sitting day is one house's sitting, so a date when both houses sat counts twice. Choose a month to see its days. "Last changed" is when a row last changed in our database, not when we last read it from Parliament House.</x-admin.note>
+<x-admin.note class="max-w-3xl">Each row is a month. @if ($houses > 1) A sitting day is one house's sitting, so a date when both houses sat counts twice. @endif Choose a month to see its days. "Last changed" is when a row last changed in our database, not when we last read it from the parliament.</x-admin.note>
 
 <x-admin.table :headings="array_merge(['Month', 'Share of sitting days'], array_column($columns, 'label'), ['Sitting days', 'Days with errors', 'Last changed'])" :numeric="range(2, count($columns) + 3)">
 @foreach ($months as $row)

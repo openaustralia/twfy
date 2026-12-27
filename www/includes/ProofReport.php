@@ -2,8 +2,10 @@
 
 namespace OpenAustralia\TWFY;
 
+use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\ImportError;
+use OpenAustralia\TWFY\Parliament\StateChamber;
 
 /**
  * The figures behind the admin report on the proof status of each day.
@@ -16,7 +18,7 @@ class ProofReport
     public const FIRST_YEAR = 2007;
 
     /**
-     * The houses we hold, by the hansard.major value of their debates.
+     * The federal houses, by the hansard.major value of their debates.
      */
     public const HOUSES = [
         1 => 'Representatives',
@@ -29,6 +31,21 @@ class ProofReport
     private const NO_DAYS = ['proof' => 0, 'final' => 0, 'unknown' => 0, 'mixed' => 0, 'total' => 0, 'errors' => 0, 'last_changed' => null];
 
     /**
+     * The houses of a parliament, by the hansard.major value of their debates.
+     *
+     * @param  State|null  $state  The state, or null for the federal Parliament, as in this class's other methods.
+     * @return array<int, string>
+     */
+    public static function houses(?State $state = null): array
+    {
+        if ($state === null) {
+            return self::HOUSES;
+        }
+
+        return collect($state->chambers())->mapWithKeys(fn (StateChamber $chamber): array => [$chamber->major() => $chamber->apiName()])->all();
+    }
+
+    /**
      * One row for each day and house we hold, newest first.
      *
      * @param  int|null  $year
@@ -39,14 +56,15 @@ class ProofReport
      *                                                                                                                         The date, house, the number of rows that are proof, final and unknown, how many import errors the day has, and
      *                                                                                                                         when a row last changed.
      */
-    public static function days(?int $year = null, ?int $month = null): array
+    public static function days(?int $year = null, ?int $month = null, ?State $state = null): array
     {
+        $majors = array_keys(self::houses($state));
         $range = $year === null ? null : self::dateRange($year, $month);
 
         // Eloquent can't count rows by condition within a group, so the counts are raw SQL.
         $rows = [];
         $query = Hansard::query()
-            ->whereIn('major', array_keys(self::HOUSES))
+            ->whereIn('major', $majors)
             ->when($range !== null, fn ($query) => $query->whereBetween('hdate', $range))
             ->selectRaw('hdate, major, SUM(proof = 1) AS proof_rows, SUM(proof = 0) AS final_rows, SUM(proof IS NULL) AS unknown_rows, MAX(modified) AS last_changed')
             ->groupBy('hdate', 'major');
@@ -64,6 +82,7 @@ class ProofReport
 
         // A day that failed before any of it loaded has errors and no rows, and still gets a row of its own.
         $errors = ImportError::query()
+            ->whereIn('major', $majors)
             ->when($range !== null, fn ($query) => $query->whereBetween('hdate', $range))
             ->selectRaw('hdate, major, COUNT(*) AS error_count')
             ->groupBy('hdate', 'major');
@@ -76,6 +95,14 @@ class ProofReport
         usort($rows, fn (array $a, array $b): int => [$b['date'], $a['major']] <=> [$a['date'], $b['major']]);
 
         return $rows;
+    }
+
+    /**
+     * The latest day we hold for a parliament, as Y-m-d, or null when we hold none.
+     */
+    public static function latestDay(?State $state = null): ?string
+    {
+        return Hansard::query()->whereIn('major', array_keys(self::houses($state)))->toBase()->max('hdate');
     }
 
     /**
@@ -109,7 +136,7 @@ class ProofReport
     }
 
     /**
-     * How many days we hold in each state, for each year from the current year back to FIRST_YEAR, newest first.
+     * How many days we hold in each state, for each year from the current year back to FIRST_YEAR, or a state's first year, newest first.
      *
      * A year with no days has zeros, and a year before FIRST_YEAR is listed only when we hold days in it.
      * A day is one house's sitting, so a date with both houses counts twice.
@@ -117,10 +144,11 @@ class ProofReport
      * @return list<array{year: int, proof: int, final: int, unknown: int, mixed: int, total: int, errors: int}>
      *                                                                                                           The year, the number of days that are proof, final, unknown and mixed, and how many days had import errors.
      */
-    public static function years(): array
+    public static function years(?State $state = null): array
     {
-        $held = array_column(self::summaries('YEAR(hdate)'), null, 'period');
-        $listed = array_unique(array_merge(range(max((int) date('Y'), self::FIRST_YEAR), self::FIRST_YEAR), array_keys($held)));
+        $held = array_column(self::summaries('YEAR(hdate)', null, $state), null, 'period');
+        $first = $state === null ? self::FIRST_YEAR : min([(int) date('Y'), ...array_keys($held)]);
+        $listed = array_unique(array_merge(range(max((int) date('Y'), $first), $first), array_keys($held)));
         rsort($listed);
 
         return array_map(function (int $year) use ($held): array {
@@ -145,9 +173,9 @@ class ProofReport
      *                                                                                                                                   The month, the number of days that are proof, final, unknown and mixed, how many days had import errors, and
      *                                                                                                                                   when a row last changed.
      */
-    public static function months(int $year): array
+    public static function months(int $year, ?State $state = null): array
     {
-        $held = array_column(self::summaries('MONTH(hdate)', $year), null, 'period');
+        $held = array_column(self::summaries('MONTH(hdate)', $year, $state), null, 'period');
         $months = [];
         for ($month = 12; $month >= 1; $month--) {
             $row = $held[$month] ?? self::NO_DAYS;
@@ -193,16 +221,17 @@ class ProofReport
      *                                                                                                                                    The period, the number of days that are proof, final, unknown and mixed, how many days had import errors, and
      *                                                                                                                                    the total of all of them. A day with errors counts as an error day, whatever its rows say.
      */
-    private static function summaries(string $period, ?int $year = null): array
+    private static function summaries(string $period, ?int $year, ?State $state): array
     {
+        $majors = array_keys(self::houses($state));
         // Eloquent can't count rows by condition within a group, so the counts are raw SQL. The null-safe <=>
         // keeps a day of only unknown rows at 0 proof and 0 final, not NULL.
         $days = Hansard::query()
-            ->whereIn('major', array_keys(self::HOUSES))
+            ->whereIn('major', $majors)
             ->when($year !== null, fn ($query) => $query->whereBetween('hdate', self::dateRange($year, null)))
             ->selectRaw('hdate, major, SUM(proof <=> 1) AS p, SUM(proof <=> 0) AS f, SUM(proof IS NULL) AS u, MAX(modified) AS changed')
             ->groupBy('hdate', 'major');
-        $failed = ImportError::query()->selectRaw('DISTINCT hdate AS error_date, major AS error_major');
+        $failed = ImportError::query()->whereIn('major', $majors)->selectRaw('DISTINCT hdate AS error_date, major AS error_major');
         $rows = $days->getConnection()->query()
             ->fromSub($days->toBase(), 'days')
             ->leftJoinSub($failed->toBase(), 'failed', fn ($join) => $join->on('failed.error_date', '=', 'days.hdate')->on('failed.error_major', '=', 'days.major'))
@@ -218,6 +247,7 @@ class ProofReport
 
         // A day with several errors, or errors from both stages, counts once.
         $errors = ImportError::query()
+            ->whereIn('major', $majors)
             ->when($year !== null, fn ($query) => $query->whereBetween('hdate', self::dateRange($year, null)))
             ->selectRaw("$period AS period, COUNT(DISTINCT hdate, major) AS error_days")
             ->groupBy('period')

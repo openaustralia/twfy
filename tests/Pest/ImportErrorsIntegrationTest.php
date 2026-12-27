@@ -178,3 +178,13 @@ describe('ImportErrors::pattern()', function () {
         expect(ImportErrors::pattern('2026-02-03 senate: Found person (Stuart Robert) at line 718'))->toBe('0-0-0 senate: Found person (?) at line 0');
     });
 });
+
+describe('ImportErrors::houses()', function () {
+    it('names the federal houses', function () {
+        expect(ImportErrors::houses())->toMatchArray(['representatives' => 1, 'senate' => 101]);
+    });
+
+    it('names each state chamber', function () {
+        expect(ImportErrors::houses())->toMatchArray(['nsw-assembly' => 201, 'nsw-council' => 202]);
+    });
+});

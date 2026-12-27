@@ -34,8 +34,8 @@ function proof_page_row(int $id, string $date, int $major, ?bool $proof): void
  *
  * @param  string  $page
  *                        The controller action: overview, year or errors.
- * @param  array<string, string>  $query
- *                                        The query string.
+ * @param  array<string, mixed>  $query
+ *                                       The query string.
  */
 function proof_page(object $test, string $page, array $query = []): string
 {
@@ -263,5 +263,81 @@ describe('ProofController::errors()', function () {
 
     it('draws nothing from text in place of a date', function () {
         expect(proof_page($this, 'errors', ['date' => '<script>', 'house' => 'senate']))->not->toContain('<script>');
+    });
+});
+
+describe('ProofController::overview() filter', function () {
+    beforeEach(function () {
+        proof_page_row(980001, '2026-03-01', 1, true);
+        proof_page_row(980002, '2026-03-02', 201, false);
+    });
+
+    it('starts at Federal', function () {
+        expect(proof_page($this, 'overview'))->toContain('aria-current="page">Federal</li>');
+    });
+
+    it('shows no state to begin with', function () {
+        expect(proof_page($this, 'overview'))->not->toContain('proof_year.php?parliament=nsw');
+    });
+
+    it('links to each state', function () {
+        expect(proof_page($this, 'overview'))->toContain('href="/admin/proof.php?parliament=nsw">NSW</a>');
+    });
+
+    it('shows the chosen state', function () {
+        expect(proof_page($this, 'overview', ['parliament' => 'nsw']))->toContain('href="/admin/proof_year.php?parliament=nsw&amp;year=2026"');
+    });
+
+    it('hides Federal when a state is chosen', function () {
+        expect(proof_page($this, 'overview', ['parliament' => 'nsw']))->not->toContain('href="/admin/proof_year.php?year=2026"');
+    });
+
+    it('falls back to Federal', function (mixed $parliament) {
+        expect(proof_page($this, 'overview', ['parliament' => $parliament]))->toContain('href="/admin/proof_year.php?year=2026"');
+    })->with(['an unknown name' => ['narnia'], 'a state without debates' => ['tas'], 'a list' => [['nsw']]]);
+
+    it('says when a state has no days', function () {
+        expect(proof_page($this, 'overview', ['parliament' => 'wa']))->toContain('We hold no sitting days yet.');
+    });
+
+    it('offers no state without debates', function () {
+        expect(proof_page($this, 'overview'))->not->toContain('parliament=tas');
+    });
+});
+
+describe('the pages for a state', function () {
+    beforeEach(function () {
+        proof_page_row(981001, '2026-03-02', 201, false);
+        ImportErrors::record('2026-03-02', 201, 'loader', 'Bad day');
+        $this->year = fn (): string => proof_page($this, 'year', ['parliament' => 'nsw', 'year' => '2026', 'month' => '3']);
+        $this->errors = fn (): string => proof_page($this, 'errors', ['date' => '2026-03-02', 'house' => 'nsw-assembly']);
+    });
+
+    it('link a day to its debates', function () {
+        expect(($this->year)())->toContain('href="/states/nsw/assembly/2026-03-02"');
+    });
+
+    it('name the chamber', function () {
+        expect(($this->year)())->toContain('Legislative Assembly');
+    });
+
+    it('link a day to its errors', function () {
+        expect(($this->year)())->toContain('proof_errors.php?date=2026-03-02&amp;house=nsw-assembly');
+    });
+
+    it('link back to the state', function () {
+        expect(($this->year)())->toContain('href="/admin/proof.php?parliament=nsw"');
+    });
+
+    it('show a day\'s errors', function () {
+        expect(($this->errors)())->toContain('New South Wales Legislative Assembly', 'Bad day');
+    });
+
+    it('link to no federal source', function () {
+        expect(($this->errors)())->not->toContain('aph.gov.au');
+    });
+
+    it('go back to the state\'s month', function () {
+        expect(($this->errors)())->toContain('proof_year.php?parliament=nsw&amp;year=2026&amp;month=3#days');
     });
 });

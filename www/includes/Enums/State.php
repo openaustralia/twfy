@@ -194,6 +194,17 @@ enum State: string
     }
 
     /**
+     * What people call it for short, such as "NSW" or "Vic".
+     */
+    public function shortName(): string
+    {
+        return match ($this) {
+            self::Victoria, self::Queensland, self::Tasmania => ucfirst($this->value),
+            default => $this->abbreviation(),
+        };
+    }
+
+    /**
      * The time zone its Hansard times are in.
      */
     public function timeZone(): string

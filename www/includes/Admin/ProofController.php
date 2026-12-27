@@ -2,6 +2,7 @@
 
 namespace OpenAustralia\TWFY\Admin;
 
+use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\ImportErrors;
 use OpenAustralia\TWFY\ProofReport;
 
@@ -28,27 +29,109 @@ class ProofController extends AdminController
     ];
 
     /**
-     * The overview page: a bar for each year.
+     * The overview page: a bar for each year of the federal Parliament, or of the state chosen in the filter.
      */
     public function overview(): void
     {
         $this->page('admin_proof', function () {
-            $years = ProofReport::years();
+            $state = self::state();
+            $years = ProofReport::years($state);
             $segments = self::segments($years);
 
             return $this->view('admin.proof', [
+                'filters' => $this->filters($state),
+                'not_loaded' => implode(' or ', array_map(fn (State $each): string => $each->shortName(), array_filter(State::cases(), fn (State $each): bool => ! $each->hasDebates()))),
                 'segments' => $segments,
-                'years' => array_map(fn (array $row): array => [
-                    'year' => $row['year'],
-                    'url' => $row['total'] === 0 ? null : $this->adminUrl('proof_year.php', ['year' => $row['year']]),
-                    'bar' => self::bar($row, $segments, (string) $row['year']),
-                    'share' => self::finalShare($row),
-                    'days' => self::days($row['total']),
-                    'error_days' => self::errorDays($row['errors']),
-                    'has_errors' => $row['errors'] > 0,
-                ], $years),
+                'latest_day' => ProofReport::latestDay($state),
+                'by_hand' => $state?->manualReason() !== null,
+                'years' => array_map(fn (array $row): array => $this->yearRow($row, $segments, $state), $years),
             ]);
         });
+    }
+
+    /**
+     * One year's bar on the overview page.
+     *
+     * @param  array<string, int>  $row  A row from ProofReport::years().
+     * @param  array<string, array{label: string, bar: string, pill: string}>  $segments
+     * @return array<string, mixed>
+     */
+    private function yearRow(array $row, array $segments, ?State $state): array
+    {
+        return [
+            'year' => $row['year'],
+            'url' => $row['total'] === 0 ? null : $this->yearUrl($state, $row['year']),
+            'bar' => self::bar($row, $segments, self::parliamentName($state).' '.$row['year']),
+            'share' => self::finalShare($row),
+            'days' => self::days($row['total']),
+            'error_days' => self::errorDays($row['errors']),
+            'has_errors' => $row['errors'] > 0,
+        ];
+    }
+
+    /**
+     * Links to show the federal Parliament, or one state whose debates we load.
+     *
+     * @return list<array{string, string, bool}>
+     *                                           Each choice's label, address and whether it is the current one.
+     */
+    private function filters(?State $chosen): array
+    {
+        $choices = [[self::parliamentName(null), $this->overviewUrl(null), $chosen === null]];
+        foreach (State::cases() as $state) {
+            if ($state->hasDebates()) {
+                $choices[] = [$state->shortName(), $this->overviewUrl($state), $state === $chosen];
+            }
+        }
+
+        return $choices;
+    }
+
+    /**
+     * The state named by ?parliament=, or null for the federal Parliament.
+     */
+    private static function state(): ?State
+    {
+        $asked = $_GET['parliament'] ?? '';
+        $state = is_string($asked) ? State::tryFrom($asked) : null;
+
+        return $state?->hasDebates() ? $state : null;
+    }
+
+    private static function parliamentName(?State $state): string
+    {
+        return $state?->title() ?? 'Federal';
+    }
+
+    /**
+     * The address of the overview showing one parliament.
+     */
+    private function overviewUrl(?State $state): string
+    {
+        return $this->adminUrl('proof.php', ['parliament' => $state?->value]);
+    }
+
+    /**
+     * The address of a parliament's year, or of the days of one of its months.
+     */
+    private function yearUrl(?State $state, int $year, ?int $month = null): string
+    {
+        return $this->adminUrl('proof_year.php', ['parliament' => $state?->value, 'year' => $year, 'month' => $month]).($month === null ? '' : '#days');
+    }
+
+    /**
+     * The start of the breadcrumbs, down to a parliament's year.
+     *
+     * @return list<array{string, string|null}>
+     */
+    private function yearTrail(?State $state, int $year): array
+    {
+        return [
+            ['Admin', '/admin/'],
+            ['Import status', $this->adminUrl('proof.php')],
+            [self::parliamentName($state), $this->overviewUrl($state)],
+            [(string) $year, $this->yearUrl($state, $year)],
+        ];
     }
 
     /**
@@ -57,17 +140,18 @@ class ProofController extends AdminController
     public function year(): void
     {
         $this->page('admin_proof_year', function () {
-            $years = ProofReport::years();
+            $state = self::state();
+            $years = ProofReport::years($state);
             $held = array_column($years, 'year');
             $requested_year = (int) ($_GET['year'] ?? 0);
             $year = in_array($requested_year, $held, true) ? $requested_year : $held[0];
             $year_row = $years[array_search($year, $held, true)];
-            $months = ProofReport::months($year);
+            $months = ProofReport::months($year, $state);
             $requested_month = (int) ($_GET['month'] ?? 0);
             $month = in_array($requested_month, array_column($months, 'month'), true) ? $requested_month : null;
             $segments = self::segments($months);
 
-            $trail = [['Admin', '/admin/'], ['Import status', $this->adminUrl('proof.php')], [(string) $year, $this->adminUrl('proof_year.php', ['year' => $year])]];
+            $trail = $this->yearTrail($state, $year);
             if ($month !== null) {
                 $trail[] = [self::monthName($month), null];
             }
@@ -77,8 +161,8 @@ class ProofController extends AdminController
 
             return $this->view('admin.proof_year', [
                 'trail' => $trail,
-                'newer' => $index > 0 ? ['year' => $held[$index - 1], 'url' => $this->adminUrl('proof_year.php', ['year' => $held[$index - 1]])] : null,
-                'older' => $index < count($held) - 1 ? ['year' => $held[$index + 1], 'url' => $this->adminUrl('proof_year.php', ['year' => $held[$index + 1]])] : null,
+                'newer' => $index > 0 ? ['year' => $held[$index - 1], 'url' => $this->yearUrl($state, $held[$index - 1])] : null,
+                'older' => $index < count($held) - 1 ? ['year' => $held[$index + 1], 'url' => $this->yearUrl($state, $held[$index + 1])] : null,
                 'year' => $year,
                 'year_bar' => self::bar($year_row, self::segments([$year_row]), (string) $year),
                 'year_share' => self::finalShare($year_row),
@@ -86,7 +170,7 @@ class ProofController extends AdminController
                 'columns' => $columns,
                 'months' => array_map(fn (array $row): array => [
                     'name' => self::monthName($row['month']),
-                    'url' => $row['total'] === 0 ? null : $this->adminUrl('proof_year.php', ['year' => $year, 'month' => $row['month']]).'#days',
+                    'url' => $row['total'] === 0 ? null : $this->yearUrl($state, $year, $row['month']),
                     'selected' => $row['month'] === $month,
                     'bar' => self::bar($row, $segments, self::monthName($row['month']).' '.$year),
                     'counts' => array_map(fn (string $key): int => $row[$key], array_keys($columns)),
@@ -94,8 +178,9 @@ class ProofController extends AdminController
                     'errors' => $row['errors'],
                     'last_changed' => $row['last_changed'] ?? '',
                 ], $months),
+                'houses' => count(ProofReport::houses($state)),
                 'month' => $month === null ? null : self::monthName($month).' '.$year,
-                'days' => $month === null ? [] : array_map(fn (array $day): array => $this->dayRow($day), ProofReport::days($year, $month)),
+                'days' => $month === null ? [] : array_map(fn (array $day): array => $this->dayRow($day), ProofReport::days($year, $month, $state)),
             ]);
         });
     }
@@ -108,28 +193,28 @@ class ProofController extends AdminController
         $this->page('admin_proof_errors', function () {
             $date = (string) ($_GET['date'] ?? '');
             $house = (string) ($_GET['house'] ?? '');
-            $valid = preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $parts) && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]) && isset(ImportErrors::HOUSES[$house]);
+            $valid = preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $parts) && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]) && isset(ImportErrors::houses()[$house]);
             if (! $valid) {
                 return $this->view('admin.proof_errors', ['trail' => [['Admin', '/admin/'], ['Import status', $this->adminUrl('proof.php')], ['Import errors', null]], 'valid' => false]);
             }
 
             $year = (int) $parts[1];
             $month = (int) $parts[2];
-            $major = ImportErrors::HOUSES[$house];
-            $month_url = $this->adminUrl('proof_year.php', ['year' => $year, 'month' => $month]).'#days';
+            $major = ImportErrors::houses()[$house];
+            $chamber = State::chamberForMajor($major);
+            $state = $chamber?->state();
+            $month_url = $this->yearUrl($state, $year, $month);
 
             return $this->view('admin.proof_errors', [
                 'valid' => true,
                 'trail' => [
-                    ['Admin', '/admin/'],
-                    ['Import status', $this->adminUrl('proof.php')],
-                    [(string) $year, $this->adminUrl('proof_year.php', ['year' => $year])],
+                    ...$this->yearTrail($state, $year),
                     [self::monthName($month), $month_url],
                     [$date, null],
                 ],
                 'date' => $date,
-                'house' => ProofReport::HOUSES[$major],
-                'links' => self::sourceLinks($date, $house),
+                'house' => $chamber?->title() ?? ProofReport::HOUSES[$major],
+                'links' => $chamber === null ? self::sourceLinks($date, $house) : [],
                 'errors' => ProofReport::errorsForDay($date, $major),
                 'month_url' => $month_url,
                 'month' => self::monthName($month).' '.$year,
@@ -233,12 +318,17 @@ class ProofController extends AdminController
     {
         $status = ProofReport::status($day['proof'], $day['final'], $day['unknown'], $day['errors']);
         $key = strtolower($status);
-        $house = (string) array_search($day['major'], ImportErrors::HOUSES, true);
+        $house = (string) array_search($day['major'], ImportErrors::houses(), true);
+        $chamber = State::chamberForMajor($day['major']);
 
         return [
             'date' => $day['date'],
-            'url' => ($day['major'] === 1 ? '/debates/' : '/senate/').'?d='.$day['date'],
-            'house' => ProofReport::HOUSES[$day['major']],
+            'url' => match (true) {
+                $chamber !== null => route('states.show', [$chamber->state()->value, $chamber->slug(), $day['date']], false),
+                $day['major'] === 1 => '/debates/?d='.$day['date'],
+                default => '/senate/?d='.$day['date'],
+            },
+            'house' => $chamber?->apiName() ?? ProofReport::HOUSES[$day['major']],
             'status' => $status,
             'status_key' => isset(self::SEGMENTS[$key]) ? $key : null,
             'status_colours' => self::SEGMENTS[$key]['pill'] ?? 'bg-slate-100 text-slate-700',

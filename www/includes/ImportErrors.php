@@ -2,6 +2,7 @@
 
 namespace OpenAustralia\TWFY;
 
+use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Models\ImportError;
 use Sentry\SentrySdk;
 use Sentry\Severity;
@@ -18,11 +19,28 @@ class ImportErrors
     public const SOURCES = ['parser', 'loader'];
 
     /**
-     * The houses the importers name, by their hansard.major value.
+     * The federal houses the importers name, by their hansard.major value.
      */
     public const HOUSES = ['representatives' => 1, 'senate' => 101];
 
     private const MAX_MESSAGE = 5000;
+
+    /**
+     * Every house an import can name, by its hansard.major value: the federal ones, and each state's as "nsw-assembly".
+     *
+     * @return array<string, int>
+     */
+    public static function houses(): array
+    {
+        $houses = self::HOUSES;
+        foreach (State::cases() as $state) {
+            foreach ($state->chambers() as $chamber) {
+                $houses[$state->value.'-'.$chamber->slug()] = $chamber->major();
+            }
+        }
+
+        return $houses;
+    }
 
     /**
      * Records an error for a day and house, and reports it to Sentry when that is configured.
@@ -71,7 +89,7 @@ class ImportErrors
             return [2, $problem];
         }
 
-        $major = self::HOUSES[$options['house']];
+        $major = self::houses()[$options['house']];
         try {
             if ($command === 'record') {
                 self::record($options['date'], $major, $options['source'], $options['message']);
@@ -105,8 +123,8 @@ class ImportErrors
         if (! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $options['date'], $parts) || ! checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
             return 'The --date must be a real date as YYYY-MM-DD';
         }
-        if (! isset(self::HOUSES[$options['house']])) {
-            return '--house must be one of '.implode(', ', array_keys(self::HOUSES));
+        if (! isset(self::houses()[$options['house']])) {
+            return '--house must be one of '.implode(', ', array_keys(self::houses()));
         }
         if (! in_array($options['source'], self::SOURCES, true)) {
             return '--source must be one of '.implode(', ', self::SOURCES);

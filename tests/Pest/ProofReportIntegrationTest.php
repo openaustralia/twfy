@@ -7,6 +7,7 @@
 
 require_once __DIR__.'/../bootstrap.php';
 
+use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\ImportErrors;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\ImportError;
@@ -288,4 +289,48 @@ describe('ProofReport::status()', function () {
         'not loaded' => [0, 0, 0, 'Not loaded'],
 
     ]);
+});
+
+describe('ProofReport for a state', function () {
+    beforeEach(function () {
+        proof_report_row(995001, '2026-03-01', 201, true);
+        proof_report_row(995002, '2026-03-01', 202, false);
+        proof_report_row(995003, '2024-05-07', 201, false);
+        proof_report_row(995004, '2026-03-02', 301, false);
+        proof_report_row(995005, '2026-03-03', 1, false);
+        ImportErrors::record('2026-03-04', 201, 'loader', 'State error');
+        $this->nsw = State::NewSouthWales;
+    });
+
+    it('lists only its own days', function () {
+        expect(array_column(ProofReport::days(2026, 3, $this->nsw), 'major'))->toBe([201, 201, 202]);
+    });
+
+    it('starts at its first year', function () {
+        expect(min(array_column(ProofReport::years($this->nsw), 'year')))->toBe(2024);
+    });
+
+    it('counts its days and errors', function () {
+        expect(array_column(ProofReport::years($this->nsw), null, 'year')[2026])->toMatchArray(['proof' => 1, 'final' => 1, 'errors' => 1, 'total' => 3]);
+    });
+
+    it('counts its months', function () {
+        expect(array_column(ProofReport::months(2026, $this->nsw), null, 'month')[3])->toMatchArray(['errors' => 1, 'total' => 3]);
+    });
+
+    it('finds its latest day', function () {
+        expect(ProofReport::latestDay($this->nsw))->toBe('2026-03-01');
+    });
+
+    it('has no latest day without any days', function () {
+        expect(ProofReport::latestDay(State::WesternAustralia))->toBeNull();
+    });
+
+    it('leaves its errors out of the federal years', function () {
+        expect(array_column(ProofReport::years(), null, 'year')[2026])->toMatchArray(['errors' => 0, 'total' => 1]);
+    });
+
+    it('leaves its errors out of the federal days', function () {
+        expect(array_column(ProofReport::days(2026, 3), 'date'))->toBe(['2026-03-03']);
+    });
 });
