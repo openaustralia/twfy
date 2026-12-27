@@ -51,6 +51,7 @@
     var form = event.target;
     var save = form.querySelector('button[type=submit]');
     var request = asked;
+    var title = dialog.querySelector('h2').textContent;
     event.preventDefault();
     save.disabled = true;
     fetch(form.action, { method: 'POST', body: new FormData(form) }).then(function (response) {
@@ -61,7 +62,11 @@
         location.href = list;
         return;
       }
-      return response.text().then(function (html) { if (request === asked) { show(html, form.action); } });
+      return response.text().then(function (html) {
+        if (request === asked) { show(html, form.action); return; }
+        // The dialog has moved on to a newer form, which this reply must not replace.
+        alert('Sorry, an earlier change was not saved: ' + title + '. Please try again.');
+      });
     }).catch(function () {
       save.disabled = false;
       alert('Sorry, that did not work. Please try again.');
