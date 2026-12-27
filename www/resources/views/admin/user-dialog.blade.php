@@ -2,9 +2,7 @@
 <dialog id="user-dialog" aria-labelledby="user-dialog-title" class="box-border max-h-[90vh] w-[calc(100vw-2rem)] max-w-xl overflow-y-auto overscroll-contain rounded-xl border-0 bg-white p-0 shadow-xl backdrop:bg-slate-900/50">
 <div class="sticky top-0 z-10 flex items-center justify-between gap-4 border-0 border-b border-solid border-slate-200 bg-white py-3 pl-6 pr-3">
 <h2 id="user-dialog-title" class="!m-0 min-w-0 truncate !text-lg !font-semibold !text-slate-900"></h2>
-<button type="button" aria-label="Close" class="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-slate-600 hover:bg-slate-100 hover:text-slate-900">
-<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>
-</button>
+<x-admin.close />
 </div>
 <div data-body class="p-6"></div>
 </dialog>

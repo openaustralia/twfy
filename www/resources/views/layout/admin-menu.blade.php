@@ -7,9 +7,7 @@
 <div class="min-h-full pb-6">
 <div class="sticky top-0 flex items-center justify-between border-0 border-b border-solid border-slate-200 bg-white py-3 pl-5 pr-3">
 <img src="{{ IMAGEPATH }}openaustraliaorg2026.png" width="180" height="22" alt="OpenAustralia.org">
-<button type="button" data-close aria-label="Close admin menu" class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-slate-600 hover:bg-slate-100 hover:text-slate-900">
-<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>
-</button>
+<x-admin.close data-close aria-label="Close admin menu" />
 </div>
 <nav aria-label="Admin" class="px-4 pt-3">
 <ul class="!m-0 list-none !p-0">
