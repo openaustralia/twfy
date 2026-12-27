@@ -2,6 +2,7 @@
 
 namespace OpenAustralia\TWFY\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
@@ -38,4 +39,12 @@ class ImportError extends Model
         'hdate' => 'date',
         'major' => 'integer',
     ];
+
+    /**
+     * The errors for one house's sitting day.
+     */
+    public function scopeOnDay(Builder $query, int $major, string $date): Builder
+    {
+        return $query->where('major', $major)->where('hdate', $date);
+    }
 }

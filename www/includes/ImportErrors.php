@@ -64,7 +64,7 @@ class ImportErrors
     public static function replace(string $date, int $major, string $source, array $messages): void
     {
         $messages = array_map(fn (string $message): string => mb_substr($message, 0, self::MAX_MESSAGE), $messages);
-        $held = ImportError::where('hdate', $date)->where('major', $major)->where('source', $source)->orderBy('id')->pluck('message')->all();
+        $held = ImportError::onDay($major, $date)->where('source', $source)->orderBy('id')->pluck('message')->all();
         if ($held === $messages) {
             return;
         }
@@ -82,7 +82,7 @@ class ImportErrors
      */
     public static function clear(string $date, int $major, string $source): int
     {
-        return ImportError::where('hdate', $date)->where('major', $major)->where('source', $source)->delete();
+        return ImportError::onDay($major, $date)->where('source', $source)->delete();
     }
 
     /**
