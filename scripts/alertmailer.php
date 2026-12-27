@@ -11,9 +11,9 @@ function mlog($message): void
     echo $message;
 }
 
-use OpenAustralia\TWFY\AlertMaxAge;
+use OpenAustralia\TWFY\Alerts\AlertResults;
+use OpenAustralia\TWFY\Alerts\TextAlertEmail;
 use OpenAustralia\TWFY\EmailSuppressions;
-use OpenAustralia\TWFY\Models\Gidredirect;
 use OpenAustralia\TWFY\Models\Indexbatch;
 use OpenAustralia\TWFY\Models\User;
 
@@ -106,7 +106,7 @@ $LIVEALERTS = new ALERT;
 
 $current_email = '';
 $current_unsubscribe_url = null;
-$email_text = '';
+$found_alerts = [];
 $globalsuccess = 1;
 
 // Fetch all confirmed, non-deleted alerts.
@@ -118,10 +118,6 @@ $alertdata = $alertdata['data'];
 // Nothing debate specific, but has to be one of them.
 $DEBATELIST = new DEBATELIST;
 
-$sects = ['', 'House of Representatives debate', 'Westminster Hall debate', 'Written Answer', 'Written Ministerial Statement', 'Northern Ireland Assembly debate'];
-$sects[101] = 'Senate debate';
-$sects_short = ['', 'debate', 'westminhall', 'wrans', 'wms', 'ni'];
-$sects_short[101] = 'senate';
 $results = [];
 
 $outof = count($alertdata);
@@ -142,14 +138,14 @@ foreach ($alertdata as $alertitem) {
     $criteria_batch = $criteria_raw.' '.$batch_query_fragment;
 
     if ($email != $current_email) {
-        if ($email_text) {
-            write_and_send_email($current_email, $user_id, $email_text, $current_unsubscribe_url);
+        if ($found_alerts) {
+            write_and_send_email($current_email, $user_id, $found_alerts, $current_unsubscribe_url);
         }
         $current_email = $email;
         // The one-click unsubscribe link in the headers removes every alert
         // at this address, authorised by any one of their tokens.
         $current_unsubscribe_url = ALERT::unsubscribe_url($alertitem['alert_id'], $alertitem['registrationtoken']);
-        $email_text = '';
+        $found_alerts = [];
         // Skip an address that has hard-bounced before doing any search work.
         // Its alerts stay confirmed, so lifting the suppression resumes them.
         $skip_current = EmailSuppressions::isSuppressed($email);
@@ -205,71 +201,13 @@ foreach ($alertdata as $alertitem) {
         $data = $results[$criteria_batch];
     }
 
-    if (isset($data['rows']) && count($data['rows']) > 0) {
-        // Sort results into order, by major, then date, then hpos.
-        usort($data['rows'], 'sort_by_stuff');
-        $o = [];
-        $major = 0;
-        $count = [];
-        $total = 0;
-        $any_content = false;
-        foreach ($data['rows'] as $row) {
-            if ($major != $row['major']) {
-                $count[$major] = $total;
-                $total = 0;
-                $major = $row['major'];
-                $o[$major] = '';
-                $k = 3;
-            }
-            // mlog($row['major'] . " " . $row['gid'] ."\n");.
-            if ($row['hdate'] < '2008-01-14') {
-                continue;
-            }
-            // Skip items too old to be news, such as a day that was re-fetched weeks later.
-            if (! AlertMaxAge::isWithinMaxAge($row['hdate'], $today)) {
-                continue;
-            }
-            $gid_to = "uk.org.publicwhip/{$sects_short[$major]}/{$row['gid']}";
-            if (Gidredirect::where('gid_to', $gid_to)->exists()) {
-                continue;
-            }
-            $k--;
-            if ($k >= 0) {
-                $any_content = true;
-                $parentbody = str_replace(['&#8212;', '<span class="hi">', '</span>'], ['-', '*', '*'], $row['parent']['body']);
-                $body = str_replace(['&#163;', '&#8212;', '<span class="hi">', '</span>'], ["\xa3", '-', '*', '*'], $row['body']);
-                if (isset($row['speaker']) && count($row['speaker'])) {
-                    $body = html_entity_decode(member_full_name($row['speaker']['house'], $row['speaker']['title'], $row['speaker']['first_name'], $row['speaker']['last_name'], $row['speaker']['constituency'])).': '.$body;
-                }
-
-                $body = wordwrap($body, 72);
-                $o[$major] .= $parentbody.' ('.format_date($row['hdate'], SHORTDATEFORMAT).")\nhttp://www.openaustralia.org".$row['listurl']."\n";
-                $o[$major] .= $body."\n\n";
-            }
-            $total++;
-        }
-        $count[$major] = $total;
-
-        if ($any_content) {
-            // Add data to email_text.
-            $desc = trim(html_entity_decode($data['searchdescription']));
-            $deschead = ucfirst(str_replace('containing ', '', $desc));
-            foreach ($o as $major => $body) {
-                if ($body) {
-                    $heading = $deschead.' : '.$count[$major].' '.$sects[$major].($count[$major] != 1 ? 's' : '');
-                    $email_text .= "$heading\n".str_repeat('=', strlen($heading))."\n\n";
-                    if ($count[$major] > 3) {
-                        $email_text .= "There are more results than we have shown here. See more:\nhttp://www.openaustralia.org/search/?s=".urlencode($criteria_raw).'+section:'.$sects_short[$major]."&o=d\n\n";
-                    }
-                    $email_text .= $body;
-                }
-            }
-            $email_text .= 'To unsubscribe from your alert for items '.$desc.", please use:\nhttp://www.openaustralia.org/D/".$alertitem['alert_id'].'-'.$alertitem['registrationtoken']."\n\n";
-        }
+    $found = AlertResults::fromSearch($alertitem['alert_id'], $alertitem['registrationtoken'], $criteria_raw, $data, $today);
+    if ($found) {
+        $found_alerts[] = $found;
     }
 }
-if ($email_text) {
-    write_and_send_email($current_email, $user_id, $email_text, $current_unsubscribe_url);
+if ($found_alerts) {
+    write_and_send_email($current_email, $user_id, $found_alerts, $current_unsubscribe_url);
 }
 
 mlog("\n");
@@ -291,39 +229,11 @@ if (! $nomail && ! $onlyemail && ! $savedir) {
 }
 mlog(date('r')."\n");
 
-function sort_by_stuff($a, $b)
-{
-    if ($a['major'] > $b['major']) {
-        return 1;
-    }
-    if ($a['major'] < $b['major']) {
-        return -1;
-    }
-
-    if ($a['hdate'] < $b['hdate']) {
-        return 1;
-    }
-    if ($a['hdate'] > $b['hdate']) {
-        return -1;
-    }
-
-    if ($a['hpos'] == $b['hpos']) {
-        return 0;
-    }
-
-    return ($a['hpos'] > $b['hpos']) ? 1 : -1;
-}
-
-function write_and_send_email($email, $user_id, $data, $unsubscribe_url = null)
+function write_and_send_email($email, $user_id, $found_alerts, $unsubscribe_url = null)
 {
     global $globalsuccess, $sentemails, $nomail, $start_time;
 
-    $data .= '===================='."\n\n";
-    if ($user_id) {
-        $data .= "As a registered user, visit http://www.openaustralia.org/user/\nto unsubscribe from, or manage, your alerts.\n";
-    } else {
-        $data .= "If you register on the site, you will be able to manage your\nalerts there as well as post comments. :)\n";
-    }
+    $data = TextAlertEmail::write($found_alerts, (bool) $user_id);
     $sentemails++;
     mlog("SEND $sentemails : Sending email to $email ... ");
     $d = ['to' => $email, 'template' => 'alert_mailout', 'unsubscribe_url' => $unsubscribe_url];
