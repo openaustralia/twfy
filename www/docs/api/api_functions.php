@@ -4,10 +4,10 @@
  * @file
  */
 
-include_once __DIR__ . '/../../includes/request.php';
+include_once __DIR__.'/../../includes/request.php';
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Capsule\Manager as DB;
+use Illuminate\Database\Eloquent\Model;
 use OpenAustralia\TWFY\Models\ApiDailyUsage;
 use OpenAustralia\TWFY\Models\ApiKey;
 use OpenAustralia\TWFY\Models\ApiStat;
@@ -16,7 +16,8 @@ use OpenAustralia\TWFY\Support\Rabx;
 /**
  * The METHODS.
  */
-function api_get_methods() {
+function api_get_methods()
+{
     return [
         'getDivisions' => [
             // 'parameters' => array('date', 'search', 'latitude', 'longitude', 'distance'),
@@ -28,7 +29,7 @@ function api_get_methods() {
             'parameters' => ['id', 'division', 'always_return'],
             'options' => ['always_return'],
             'required' => true,
-            'help' => 'Returns main details for a member of the House of Representatives'
+            'help' => 'Returns main details for a member of the House of Representatives',
         ],
         'getRepresentatives' => [
             'parameters' => ['postcode', 'party', 'date', 'search'],
@@ -38,7 +39,7 @@ function api_get_methods() {
         'getSenator' => [
             'parameters' => ['id'],
             'required' => true,
-            'help' => 'Returns details for a Senator'
+            'help' => 'Returns details for a Senator',
         ],
         'getSenators' => [
             'parameters' => ['date', 'party', 'state', 'search'],
@@ -65,16 +66,18 @@ function api_get_methods() {
  * rather than the model's casts and native types.
  *
  * @return array<string, string|null>
- *   The columns by name, with null for NULL.
+ *                                    The columns by name, with null for NULL.
  */
-function api_row_columns(Model $row): array {
+function api_row_columns(Model $row): array
+{
     return array_map(fn ($value): ?string => $value === null ? null : (string) $value, $row->getAttributes());
 }
 
 /**
  * Key-related functions.
  */
-function api_log_call(string $key): void {
+function api_log_call(string $key): void
+{
     if ($key == 'DOCS') {
         return;
     }
@@ -104,34 +107,39 @@ function api_log_call(string $key): void {
 /**
  * The key a request sent, in an Authorization: Bearer header or the key parameter, or null if it sent none.
  *
- * @throws \UnexpectedValueException
- *   When the header and the parameter give different keys.
+ * @throws UnexpectedValueException
+ *                                  When the header and the parameter give different keys.
  */
-function api_request_key(): ?string {
+function api_request_key(): ?string
+{
     $fromHeader = api_bearer_token();
     $fromParameter = trim((string) get_http_var('key'));
     $fromParameter = $fromParameter === '' ? null : $fromParameter;
-    if ($fromHeader !== null && $fromParameter !== null && !hash_equals($fromHeader, $fromParameter)) {
-        throw new \UnexpectedValueException('The Authorization header and the key parameter give different API keys.');
+    if ($fromHeader !== null && $fromParameter !== null && ! hash_equals($fromHeader, $fromParameter)) {
+        throw new UnexpectedValueException('The Authorization header and the key parameter give different API keys.');
     }
+
     return $fromHeader ?? $fromParameter;
 }
 
 /**
  * The token in the request's Authorization: Bearer header, or null if it has none.
  */
-function api_bearer_token(): ?string {
+function api_bearer_token(): ?string
+{
     $header = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
     if ($header === '' && function_exists('getallheaders')) {
         $header = array_change_key_case(getallheaders())['authorization'] ?? '';
     }
+
     return preg_match('/^Bearer\s+(\S+)$/i', trim($header), $matches) ? $matches[1] : null;
 }
 
 /**
  * Why a key can't be used, as the error the API answers with, or null if it can.
  */
-function api_key_problem(string $key): ?string {
+function api_key_problem(string $key): ?string
+{
     $apiKey = ApiKey::where('api_key', $key)->first();
     if ($apiKey === null || $apiKey->disabled !== null) {
         return 'Invalid API key.';
@@ -142,26 +150,25 @@ function api_key_problem(string $key): ?string {
     if ($apiKey->isExpired()) {
         return 'API key expired.';
     }
+
     return null;
 }
 
 /**
  * Whether a key can be used.
  */
-function api_check_key($key): bool {
+function api_check_key($key): bool
+{
     return api_key_problem((string) $key) === null;
 }
 
-/**
- *
- */
-function api_key_current_message() {
-}
+function api_key_current_message() {}
 
 /**
  * Front-end sidebar of all methods.
  */
-function api_sidebar() {
+function api_sidebar()
+{
     $methods = api_get_methods();
     $sidebar = '<div class="block"><h4>API Functions</h4> <div class="blockbody"><ul>';
     foreach ($methods as $method => $data) {
@@ -170,40 +177,42 @@ function api_sidebar() {
             $sidebar .= ' style="border-top: solid 1px #999999;"';
         }
         $sidebar .= '>';
-        if (!isset($data['working']) || $data['working']) {
-            $sidebar .= '<a href="' . WEBPATH . 'api/docs/' . $method . '">';
+        if (! isset($data['working']) || $data['working']) {
+            $sidebar .= '<a href="'.WEBPATH.'api/docs/'.$method.'">';
         }
         $sidebar .= $method;
-        if (!isset($data['working']) || $data['working']) {
+        if (! isset($data['working']) || $data['working']) {
             $sidebar .= '</a>';
         } else {
             $sidebar .= ' - <em>not written yet</em>';
         }
-        $sidebar .= '<br>' . $data['help'];
+        $sidebar .= '<br>'.$data['help'];
         $sidebar .= '</li>';
     }
     $sidebar .= '</ul></div></div>';
     $sidebar = [
         'type' => 'html',
-        'content' => $sidebar
+        'content' => $sidebar,
     ];
+
     return $sidebar;
 }
 
 /**
  * Output functions.
  */
-function api_output($arr, $last_mod = null) {
+function api_output($arr, $last_mod = null)
+{
     $output = get_http_var('output');
-    if (!get_http_var('docs')) {
+    if (! get_http_var('docs')) {
         $cond = api_header($output, $last_mod);
         if ($cond) {
             return;
         }
     }
     if ($output == 'xml') {
-        $out = '<?xml version="1.0" encoding="iso-8859-1"?>' . "\n";
-        $out .= '<result>' . api_output_xml($arr) . '</result>';
+        $out = '<?xml version="1.0" encoding="iso-8859-1"?>'."\n";
+        $out .= '<result>'.api_output_xml($arr).'</result>';
     } elseif ($output == 'php') {
         $out = api_output_php($arr);
     } elseif ($output == 'rabx') {
@@ -216,18 +225,17 @@ function api_output($arr, $last_mod = null) {
             $out = "$callback($out)";
         }
     }
-    print $out;
+    echo $out;
 }
 
-/**
- *
- */
-function api_header($o, $last_mod = null) {
+function api_header($o, $last_mod = null)
+{
     if ($last_mod && array_key_exists('HTTP_IF_MODIFIED_SINCE', $_SERVER)) {
         $t = cond_parse_http_date($_SERVER['HTTP_IF_MODIFIED_SINCE']);
         if (isset($t) && $t >= $last_mod) {
             header('HTTP/1.0 304 Not Modified');
-            header('Last-Modified: ' . date('r', $last_mod));
+            header('Last-Modified: '.date('r', $last_mod));
+
             return true;
         }
     }
@@ -243,8 +251,9 @@ function api_header($o, $last_mod = null) {
     // $type = 'text/plain';
     header("Content-Type: $type; charset=iso-8859-1");
     if ($last_mod > 0) {
-        header('Last-Modified: ' . date('r', $last_mod));
+        header('Last-Modified: '.date('r', $last_mod));
     }
+
     return false;
 }
 
@@ -255,46 +264,43 @@ function api_header($o, $last_mod = null) {
  * 400 unless the caller names another. A documentation page captures the
  * body, so it keeps its own status.
  *
- * @param string $e
- *   The error message.
- * @param int $status
- *   The HTTP status to send with a real API response.
+ * @param  string  $e
+ *                     The error message.
+ * @param  int  $status
+ *                       The HTTP status to send with a real API response.
  */
-function api_error(string $e, int $status = 400): void {
-    if (!get_http_var('docs')) {
+function api_error(string $e, int $status = 400): void
+{
+    if (! get_http_var('docs')) {
         http_response_code($status);
     }
     api_output(['error' => $e]);
 }
 
-/**
- *
- */
-function api_output_php($arr) {
+function api_output_php($arr)
+{
     $out = serialize($arr);
     if (get_http_var('verbose')) {
         $out = str_replace(';', ";\n", $out);
     }
+
     return $out;
 }
 
-/**
- *
- */
-function api_output_rabx($arr) {
+function api_output_rabx($arr)
+{
     $out = Rabx::encode($arr);
     if (get_http_var('verbose')) {
         $out = str_replace(',', ",\n", $out);
     }
+
     return $out;
 }
 
 $api_xml_arr = 0;
 
-/**
- *
- */
-function api_output_xml($v, $k = null) {
+function api_output_xml($v, $k = null)
+{
     global $api_xml_arr;
     $verbose = get_http_var('verbose') ? "\n" : '';
     if (is_array($v)) {
@@ -304,6 +310,7 @@ function api_output_xml($v, $k = null) {
             $out = "<$elt>";
             $out .= implode("</$elt>$verbose<$elt>", array_map('api_output_xml', $v));
             $out .= "</$elt>$verbose";
+
             return $out;
         }
         $out = '';
@@ -312,6 +319,7 @@ function api_output_xml($v, $k = null) {
             $out .= api_output_xml($vv, $k);
             $out .= "</$k>$verbose";
         }
+
         return $out;
     } elseif (is_bool($v)) {
         return $v ? 'true' : 'false';
@@ -322,17 +330,15 @@ function api_output_xml($v, $k = null) {
     }
 }
 
-/**
- *
- */
-function api_output_js($v, $level = 0) {
+function api_output_js($v, $level = 0)
+{
     $verbose = get_http_var('verbose') ? "\n" : '';
     if (is_array($v)) {
         // PHP arrays are both JS arrays and objects.
         if (count($v) && array_keys($v) === range(0, count($v) - 1)) {
-            return '[' . implode(",$verbose", array_map('api_output_js', $v)) . ']';
+            return '['.implode(",$verbose", array_map('api_output_js', $v)).']';
         }
-        $out = '{' . $verbose;
+        $out = '{'.$verbose;
         $b = false;
         foreach ($v as $k => $vv) {
             if ($b) {
@@ -340,26 +346,27 @@ function api_output_js($v, $level = 0) {
             }
             if ($verbose) {
                 $out .= str_repeat(' ', ($level + 1) * 2);
-                $out .= '"' . $k . '" : ';
+                $out .= '"'.$k.'" : ';
             } else {
-                $out .= '"' . $k . '":';
+                $out .= '"'.$k.'":';
             }
             $out .= api_output_js($vv, $level + 1);
             $b = true;
         }
         if ($verbose) {
-            $out .= "\n" . str_repeat(' ', $level * 2);
+            $out .= "\n".str_repeat(' ', $level * 2);
         }
         $out .= '}';
+
         return $out;
     } elseif (is_null($v)) {
-        return "null";
+        return 'null';
     } elseif (is_string($v)) {
-        return '"' . str_replace(
-            search: ["\\", '"', "\n", "\t", "\r"],
-            replace: ["\\\\", '\\"', '\\n', '\\t', '\\r'],
+        return '"'.str_replace(
+            search: ['\\', '"', "\n", "\t", "\r"],
+            replace: ['\\\\', '\\"', '\\n', '\\t', '\\r'],
             subject: $v
-        ) . '"';
+        ).'"';
     } elseif (is_bool($v)) {
         return $v ? 'true' : 'false';
     } elseif (is_int($v) || is_float($v)) {
@@ -370,13 +377,14 @@ function api_output_js($v, $level = 0) {
 /**
  * Call an API function.
  */
-function api_call_user_func_or_error($function, $params, $error, $type) {
+function api_call_user_func_or_error($function, $params, $error, $type)
+{
     if (function_exists($function)) {
         call_user_func_array($function, $params);
     } elseif ($type == 'api') {
         api_error($error, 500);
     } else {
-        print "<p style='color:#cc0000'>$error</p>";
+        echo "<p style='color:#cc0000'>$error</p>";
     }
 }
 
@@ -397,19 +405,17 @@ $cond_month_map = [
     'Sep' => 9,
     'Oct' => 10,
     'Nov' => 11,
-    'Dec' => 12
+    'Dec' => 12,
 ];
 
-$cond_date1_re = '(\d\d) ' . $cond_month_re . ' (\d\d\d\d)';
-$cond_date2_re = '(\d\d)-' . $cond_month_re . '-(\d\d)';
-$cond_date3_re = $cond_month_re . ' (\d\d| \d)';
+$cond_date1_re = '(\d\d) '.$cond_month_re.' (\d\d\d\d)';
+$cond_date2_re = '(\d\d)-'.$cond_month_re.'-(\d\d)';
+$cond_date3_re = $cond_month_re.' (\d\d| \d)';
 
 $cond_time_re = '([01][0-9]|2[0-3]):([0-5][0-9]):([0-5][0-9]|6[012])';
 
-/**
- *
- */
-function cond_parse_http_date($date) {
+function cond_parse_http_date($date)
+{
     $H = $M = $S = 0;
     $Y = $m = $d = 0;
 

@@ -19,29 +19,32 @@ use InvalidArgumentException;
 /**
  * Writes PHP values in RABX's wire format, for the API's output=rabx.
  */
-final class Rabx {
-
+final class Rabx
+{
     /**
      * The wire representation of a value.
      */
-    public static function encode(mixed $x): string {
+    public static function encode(mixed $x): string
+    {
         $buffer = '';
         self::write($x, $buffer);
+
         return $buffer;
     }
 
     /**
      * Appends the wire representation of a value to the buffer.
      */
-    private static function write(mixed $x, string &$buffer): void {
+    private static function write(mixed $x, string &$buffer): void
+    {
         if (is_object($x)) {
             throw new InvalidArgumentException("can't pass objects over RABX");
         }
         if (is_array($x)) {
             $n = count($x);
             $isList = true;
-            for ($i = 0; $i < $n; ++$i) {
-                if (!array_key_exists($i, $x)) {
+            for ($i = 0; $i < $n; $i++) {
+                if (! array_key_exists($i, $x)) {
                     $isList = false;
                     break;
                 }
@@ -49,11 +52,10 @@ final class Rabx {
             if ($isList) {
                 $buffer .= 'L';
                 self::netstring($n, $buffer);
-                for ($i = 0; $i < $n; ++$i) {
+                for ($i = 0; $i < $n; $i++) {
                     self::write($x[$i], $buffer);
                 }
-            }
-            else {
+            } else {
                 $buffer .= 'A';
                 self::netstring($n, $buffer);
                 foreach ($x as $k => $v) {
@@ -61,23 +63,24 @@ final class Rabx {
                     self::write($v, $buffer);
                 }
             }
+
             return;
         }
         if (is_null($x)) {
             $buffer .= 'N';
+
             return;
         }
         if (is_bool($x)) {
-            $buffer .= 'I1:' . ($x ? '1' : '0') . ',';
+            $buffer .= 'I1:'.($x ? '1' : '0').',';
+
             return;
         }
         if (is_int($x)) {
             $buffer .= 'I';
-        }
-        elseif (is_float($x)) {
+        } elseif (is_float($x)) {
             $buffer .= 'R';
-        }
-        elseif (is_string($x)) {
+        } elseif (is_string($x)) {
             $buffer .= 'T';
         }
         self::netstring($x, $buffer);
@@ -86,9 +89,9 @@ final class Rabx {
     /**
      * Appends a value to the buffer as a netstring.
      */
-    private static function netstring(mixed $x, string &$buffer): void {
+    private static function netstring(mixed $x, string &$buffer): void
+    {
         $string = (string) $x;
-        $buffer .= strlen($string) . ':' . $string . ',';
+        $buffer .= strlen($string).':'.$string.',';
     }
-
 }

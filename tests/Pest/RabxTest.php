@@ -5,7 +5,7 @@
  * Rabx::encode() writes the same bytes as phplib's rabx_wire_wr(), which it replaces.
  */
 
-require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__.'/../bootstrap.php';
 
 use OpenAustralia\TWFY\Support\Rabx;
 
@@ -35,6 +35,6 @@ describe('Rabx::encode()', function () {
     });
 
     it('refuses an object', function () {
-        Rabx::encode(new stdClass());
+        Rabx::encode(new stdClass);
     })->throws(InvalidArgumentException::class);
 });
