@@ -1,9 +1,9 @@
 <?php
 
-require_once __DIR__.'/../bootstrap.php';
-require_once __DIR__.'/../../www/includes/utility.php';
-require_once __DIR__.'/../../www/includes/laravel.php';
-require_once __DIR__.'/../../www/includes/easyparliament/member.php';
+require_once __DIR__.'/../../../bootstrap.php';
+require_once __DIR__.'/../../../../www/includes/utility.php';
+require_once __DIR__.'/../../../../www/includes/laravel.php';
+require_once __DIR__.'/../../../../www/includes/easyparliament/member.php';
 
 use Illuminate\Support\Carbon;
 use OpenAustralia\TWFY\Alerts\AlertEmail;
@@ -84,7 +84,7 @@ describe('AlertEmail::subject()', function () {
 });
 
 describe('AlertEmail::text()', function () {
-    it('shows a speech with its heading, date, house, speaker and link', function () {
+    it('shows a speech and where it was said', function () {
         $site = DOMAIN;
 
         expect(alert_email([alert_email_results('speaker:90001')])->text())->toContain(<<<TEXT
@@ -108,8 +108,14 @@ describe('AlertEmail::text()', function () {
         $rows = [...array_fill(0, 4, alert_email_row()), alert_email_senate_row()];
 
         expect(alert_email([alert_email_results('climate', $rows)])->text())
-            ->toContain('Mentioned 5 times since your last alert: 4 in the House, once in the Senate', 'See more in the House of Representatives:')
-            ->not->toContain('in the Senate:');
+            ->toContain('Mentioned 5 times since your last alert: 4 in the House, once in the Senate');
+    });
+
+    it('links to more for a house with more', function () {
+        $rows = [...array_fill(0, 4, alert_email_row()), alert_email_senate_row()];
+        preg_match_all('/^See more .*:$/m', alert_email([alert_email_results('climate', $rows)])->text(), $links);
+
+        expect($links[0])->toBe(['See more in the House of Representatives:']);
     });
 
     it('links to more of what a person said', function () {
@@ -120,7 +126,7 @@ describe('AlertEmail::text()', function () {
         expect(alert_email([alert_email_results('speaker:90002', [alert_email_senate_row($state)])])->text())->toContain("Senator for $expected\n");
     })->with([['SA', 'South Australia'], ['ACT', 'the Australian Capital Territory'], ['Victoria', 'Victoria']]);
 
-    it('invites someone without an account to join', function () {
+    it('invites people with no account to join', function () {
         expect(alert_email([alert_email_results('climate')], false)->text())->toContain('Join OpenAustralia.org.au', 'https://'.DOMAIN.'/user/?pg=join');
     });
 
@@ -130,21 +136,21 @@ describe('AlertEmail::text()', function () {
 });
 
 describe('AlertEmail::html()', function () {
-    it('marks the word that was found, and escapes the rest once', function () {
+    it('marks the word it found', function () {
         expect(alert_email([alert_email_results('climate')])->html())->toMatch('~\$3 billion plan for <strong[^>]*>climate</strong> &amp; cafés…~');
     });
 
     it('escapes tags in a speech', function () {
         $html = alert_email([alert_email_results('climate', [alert_email_row(['body' => '&lt;script&gt;alert(1)&lt;/script&gt;'])])])->html();
 
-        expect($html)->toContain('&lt;script&gt;')->not->toContain('<script>');
+        expect($html)->toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
     });
 
-    it('leaves out the name when nobody is named as speaking', function () {
+    it('leaves out a name it does not have', function () {
         expect(alert_email([alert_email_results('climate', [alert_email_row(['speaker' => []])])])->html())->not->toContain('Example</strong>');
     });
 
-    it('titles an item with no headings by what it is part of', function () {
+    it('falls back to the parent\'s title', function () {
         $row = alert_email_row(['section_id' => 0, 'subsection_id' => 0, 'parent' => ['body' => 'Business of the House']]);
 
         expect(alert_email([alert_email_results('climate', [$row])])->html())->toContain('>Business of the House</a>');
@@ -159,7 +165,7 @@ describe('AlertEmail::html()', function () {
             expect(substr_count($this->html, ' id="alert-'))->toBe(10);
         });
 
-        it('links to the others and how to stop them', function () {
+        it('links to the others and to stop them', function () {
             expect($this->html)->toContain('https://'.DOMAIN.'/search/?s=word12&amp;o=d', 'https://'.DOMAIN.'/D/12-tokenexample');
         });
     });

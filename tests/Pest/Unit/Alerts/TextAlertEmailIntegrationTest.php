@@ -1,7 +1,7 @@
 <?php
 
-require_once __DIR__.'/../bootstrap.php';
-require_once __DIR__.'/../../www/includes/utility.php';
+require_once __DIR__.'/../../../bootstrap.php';
+require_once __DIR__.'/../../../../www/includes/utility.php';
 
 use OpenAustralia\TWFY\Alerts\AlertResults;
 use OpenAustralia\TWFY\Alerts\TextAlertEmail;
@@ -53,19 +53,19 @@ describe('TextAlertEmail::write()', function () {
             TEXT);
     });
 
-    it('links to the rest when there are more than three', function () {
+    it('links to the rest of over three', function () {
         expect(text_alert_email(4))->toContain("The word budget : 4 House of Representatives debates\n", "See more:\nhttp://www.openaustralia.org/search/?s=budget+section:debate&o=d\n");
     });
 
-    it('has no link to more when there are three', function () {
+    it('has no link to more for three', function () {
         expect(text_alert_email(3))->not->toContain('See more');
     });
 
-    it('starts with the words when nobody is named as speaking', function () {
+    it('starts with the words when no name', function () {
         expect(text_alert_email(1, overrides: ['speaker' => []]))->toContain("\nThe *budget* is here\n");
     });
 
-    it('links to the account of someone who has one', function () {
+    it('links people to their account', function () {
         expect(text_alert_email(1, registered: true))->toContain('As a registered user, visit http://www.openaustralia.org/user/');
     });
 });

@@ -1,6 +1,6 @@
 <?php
 
-require_once __DIR__.'/../bootstrap.php';
+require_once __DIR__.'/../../../bootstrap.php';
 
 use OpenAustralia\TWFY\Alerts\AlertResults;
 use OpenAustralia\TWFY\Alerts\ChamberResults;
@@ -39,13 +39,13 @@ describe('AlertResults::fromSearch()', function () {
         expect(alert_results_for([alert_results_row('a')])->description)->toBe('containing the word "budget"');
     });
 
-    it('puts the House of Representatives before the Senate', function () {
+    it('puts the House before the Senate', function () {
         $results = alert_results_for([alert_results_row('a', ['major' => 101]), alert_results_row('b')]);
 
         expect(array_map(fn (ChamberResults $chamber): House => $chamber->house, $results->chambers))->toBe([House::Representatives, House::Senate]);
     });
 
-    it('shows the newest day first, then the order things were said', function () {
+    it('sorts by newest day, then as said', function () {
         $results = alert_results_for([
             alert_results_row('older', ['hdate' => '2026-10-13']),
             alert_results_row('second', ['hpos' => 20]),

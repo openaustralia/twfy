@@ -1,7 +1,7 @@
 <?php
 
-require_once __DIR__.'/../bootstrap.php';
-require_once __DIR__.'/../../www/includes/utility.php';
+require_once __DIR__.'/../../bootstrap.php';
+require_once __DIR__.'/../../../www/includes/utility.php';
 
 /**
  * Sends an HTML email, and gives what reaches the mail system.
@@ -58,20 +58,21 @@ describe('send_email() with HTML', function () {
         ]);
     });
 
-    it('keeps letters and symbols in both versions', function () {
+    it('keeps symbols in both versions', function () {
         $versions = html_email_versions(send_html_email(text: 'Renée’s $18.7 million…', html: '<p>Renée’s $18.7 million…</p>'));
 
         expect(array_values($versions))->toBe(['Renée’s $18.7 million…', '<p>Renée’s $18.7 million…</p>']);
     });
 
-    it('declares its content type once, as one of two versions', function () {
-        $headers = send_html_email()['headers'];
-
-        expect(substr_count($headers, 'Content-Type:'))->toBe(1)
-            ->and($headers)->toContain("MIME-Version: 1.0\nContent-Type: multipart/alternative; boundary=");
+    it('declares its content type once', function () {
+        expect(substr_count(send_html_email()['headers'], 'Content-Type:'))->toBe(1);
     });
 
-    it('keeps every line within the limit for email', function () {
+    it('says it has two versions', function () {
+        expect(send_html_email()['headers'])->toContain("MIME-Version: 1.0\nContent-Type: multipart/alternative; boundary=");
+    });
+
+    it('keeps lines within the email limit', function () {
         $longest = max(array_map(strlen(...), explode("\n", send_html_email(html: '<p>'.str_repeat('word ', 1000).'</p>')['message'])));
 
         expect($longest)->toBeLessThanOrEqual(76);
@@ -81,10 +82,15 @@ describe('send_email() with HTML', function () {
         expect(send_html_email('New in Parliament: Alex Example')['subject'])->toBe('New in Parliament: Alex Example');
     });
 
-    it('encodes a subject with accents', function () {
-        $subject = send_html_email('New in Parliament: Renée Exampleton')['subject'];
-
-        expect($subject)->toMatch('/^[\x20-\x7e\r\n]+$/')
-            ->and(iconv_mime_decode($subject, 0, 'UTF-8'))->toBe('New in Parliament: Renée Exampleton');
+    it('sends a subject with accents as ASCII', function () {
+        expect(send_html_email('New in Parliament: Renée Exampleton')['subject'])->toMatch('/^[\x20-\x7e\r\n]+$/');
     });
+
+    it('keeps the accents in a subject', function () {
+        expect(iconv_mime_decode(send_html_email('New in Parliament: Renée Exampleton')['subject'], 0, 'UTF-8'))->toBe('New in Parliament: Renée Exampleton');
+    });
+
+    it('starts no new header from a subject', function (string $break) {
+        expect(send_html_email("climate{$break}Bcc: bob@example.invalid")['subject'])->not->toMatch('/\n(?![ \t])|\r(?!\n)/');
+    })->with(["\n", "\r\n", "\r", "\r\n\r\n"]);
 });
