@@ -117,23 +117,21 @@ final class AlertSection
      */
     public function speeches(): array
     {
-        $rows = array_merge(...array_map(
-            fn (ChamberResults $chamber): array => array_map(fn (array $row): array => [$chamber->house, $row], $chamber->shown),
-            $this->results->chambers,
-        ));
-        $ids = array_merge(array_column(array_column($rows, 1), 'section_id'), array_column(array_column($rows, 1), 'subsection_id'));
+        $rows = collect($this->results->chambers)->flatMap(
+            fn (ChamberResults $chamber): array => array_map(fn (array $row): array => $row + ['house' => $chamber->house], $chamber->shown),
+        );
+        $ids = $rows->pluck('section_id')->merge($rows->pluck('subsection_id'));
         $headings = Epobject::whereIn('epobject_id', $ids)->pluck('body', 'epobject_id')->map(fn (?string $heading): string => StoredText::plain((string) $heading));
         $showHouse = ! $this->isPerson() || count($this->results->chambers) > 1;
 
-        return array_map(function (array $item) use ($headings, $showHouse): array {
-            [$house, $row] = $item;
+        return $rows->map(function (array $row) use ($headings, $showHouse): array {
             $debate = $headings[$row['section_id']] ?? '';
             $topic = $row['subsection_id'] == $row['section_id'] ? '' : $headings[$row['subsection_id']] ?? '';
             // A heading found by itself is its own title.
             $title = $topic ?: $debate ?: StoredText::plain((string) $row['parent']['body']);
 
             return [
-                'house' => $house,
+                'house' => $row['house'],
                 'showHouse' => $showHouse,
                 'date' => Carbon::parse($row['hdate']),
                 'debate' => $topic === '' ? '' : $debate,
@@ -144,7 +142,7 @@ final class AlertSection
                 'html' => self::highlighted($row['body'], '<strong style="background-color:#ccfbf1;color:#0f172a">', '</strong>', e(...)),
                 'text' => (string) self::highlighted($row['body'], '*', '*', fn (string $text): string => $text),
             ];
-        }, $rows);
+        })->all();
     }
 
     /**
@@ -156,19 +154,21 @@ final class AlertSection
     {
         $chambers = $this->results->chambers;
 
-        return array_values(array_map(fn (ChamberResults $chamber): array => [
+        return collect($chambers)->filter->hasMore()->map(fn (ChamberResults $chamber): array => [
             'house' => $chamber->house,
             'label' => $this->isPerson() && count($chambers) === 1 ? 'See more speeches' : 'See more in the '.$chamber->house->title(),
-            'url' => AlertEmail::url('/search/?'.http_build_query(['s' => $this->results->criteria.' section:'.ChamberResults::section($chamber->house), 'o' => 'd'])),
-        ], array_filter($chambers, fn (ChamberResults $chamber): bool => $chamber->hasMore())));
+            'url' => $this->searchUrl($chamber->house),
+        ])->values()->all();
     }
 
     /**
-     * Everything this alert can find, newest first.
+     * Everything this alert can find, newest first, in one house if given.
      */
-    public function searchUrl(): string
+    public function searchUrl(?House $house = null): string
     {
-        return AlertEmail::url('/search/?'.http_build_query(['s' => $this->results->criteria, 'o' => 'd']));
+        $section = $house ? ' section:'.ChamberResults::section($house) : '';
+
+        return AlertEmail::url('/search/?'.http_build_query(['s' => $this->results->criteria.$section, 'o' => 'd']));
     }
 
     public function stopUrl(): string
@@ -181,10 +181,11 @@ final class AlertSection
      */
     private static function latestSpeaker(AlertResults $results): ?array
     {
-        $rows = array_filter(array_merge(...array_map(fn (ChamberResults $chamber): array => $chamber->shown, $results->chambers)), fn (array $row): bool => ! empty($row['speaker']));
-        usort($rows, fn (array $a, array $b): int => $b['hdate'] <=> $a['hdate']);
-
-        return $rows[0]['speaker'] ?? null;
+        return collect($results->chambers)
+            ->flatMap(fn (ChamberResults $chamber): array => $chamber->shown)
+            ->filter(fn (array $row): bool => ! empty($row['speaker']))
+            ->sortByDesc('hdate')
+            ->first()['speaker'] ?? null;
     }
 
     /**

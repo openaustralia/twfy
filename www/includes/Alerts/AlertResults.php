@@ -43,11 +43,12 @@ final class AlertResults
     {
         $chambers = [];
         foreach (House::cases() as $house) {
-            $rows = array_filter($data['rows'] ?? [], fn (array $row): bool => $row['major'] == $house->debatesMajor() && self::isNew($row, $house, $today));
-            // Newest day first, then in the order they were said.
-            usort($rows, fn (array $a, array $b): int => [$b['hdate'], $a['hpos']] <=> [$a['hdate'], $b['hpos']]);
-            if ($rows !== []) {
-                $chambers[] = new ChamberResults($house, count($rows), array_slice($rows, 0, self::SHOWN));
+            $rows = collect($data['rows'] ?? [])
+                ->filter(fn (array $row): bool => $row['major'] == $house->debatesMajor() && self::isNew($row, $house, $today))
+                // Newest day first, then in the order they were said.
+                ->sortBy([['hdate', 'desc'], ['hpos', 'asc']]);
+            if ($rows->isNotEmpty()) {
+                $chambers[] = new ChamberResults($house, $rows->count(), $rows->take(self::SHOWN)->values()->all());
             }
         }
 

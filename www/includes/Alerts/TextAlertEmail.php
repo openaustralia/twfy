@@ -2,7 +2,7 @@
 
 namespace OpenAustralia\TWFY\Alerts;
 
-use OpenAustralia\TWFY\Enums\House;
+use Illuminate\Support\Str;
 
 /**
  * Writes the plain text alert email, to go in the alert_mailout template.
@@ -36,11 +36,7 @@ final class TextAlertEmail
 
     private static function chamber(AlertResults $alert, ChamberResults $chamber): string
     {
-        $debates = match ($chamber->house) {
-            House::Representatives => 'House of Representatives debate',
-            House::Senate => 'Senate debate',
-        }.($chamber->total === 1 ? '' : 's');
-        $heading = ucfirst(str_replace('containing ', '', $alert->description))." : {$chamber->total} $debates";
+        $heading = ucfirst(str_replace('containing ', '', $alert->description))." : {$chamber->total} {$chamber->house->title()} ".Str::plural('debate', $chamber->total);
 
         $text = "$heading\n".str_repeat('=', strlen($heading))."\n\n";
         if ($chamber->hasMore()) {
