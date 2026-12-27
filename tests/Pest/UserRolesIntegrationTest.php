@@ -16,23 +16,16 @@ uses(TransactionalTestCase::class);
 /**
  * Creates a fictional user with a role.
  */
-function user_roles_spec_user(string $first, string $role, string $hash = 'hash-of-a-password'): User
+function user_roles_spec_user(string $first, string $role): User
 {
-    return User::create(['firstname' => $first, 'lastname' => 'Aaa-rolespec', 'email' => strtolower($first).'@example.test', 'status' => $role, 'password' => $hash]);
+    return User::create(['firstname' => $first, 'lastname' => 'Aaa-rolespec', 'email' => strtolower($first).'@example.test', 'status' => $role, 'password' => 'hash-of-a-password']);
 }
 
 beforeEach(function () {
     $this->boss = user_roles_spec_user('Bea', 'Superuser');
     $this->admin = user_roles_spec_user('Ari', 'Administrator');
     $this->member = user_roles_spec_user('Max', 'User');
-    $this->change = fn (User $actor, int $user_id, string $role, ?string $token = null): string => UserRoles::change(
-        $actor->user_id,
-        $actor->status,
-        $actor->password,
-        $token ?? UserRoles::token($actor->user_id, $actor->password),
-        $user_id,
-        $role
-    );
+    $this->change = fn (User $actor, int $user_id, string $role): string => UserRoles::change($actor->user_id, $actor->status, $user_id, $role);
 });
 
 describe('UserRoles::change()', function () {
@@ -81,26 +74,6 @@ describe('UserRoles::change()', function () {
         });
     });
 
-    describe('with a wrong token', function () {
-        it('is refused', function () {
-            expect(($this->change)($this->boss, $this->member->user_id, 'Superuser', 'forged'))->toBe(UserRoles::BAD_TOKEN);
-        });
-
-        it('leaves the role alone', function () {
-            ($this->change)($this->boss, $this->member->user_id, 'Superuser', 'forged');
-
-            expect(User::find($this->member->user_id)->status)->toBe('User');
-        });
-    });
-
-    describe('by a user with no password hash', function () {
-        it('is refused', function () {
-            $blank = user_roles_spec_user('Nia', 'Superuser', '');
-
-            expect(($this->change)($blank, $this->member->user_id, 'Superuser'))->toBe(UserRoles::BAD_TOKEN);
-        });
-    });
-
     describe('with an unknown role or user', function () {
         it('is refused', function (string $role, bool $known_user) {
             expect(($this->change)($this->boss, $known_user ? $this->member->user_id : 0, $role))->toBe(UserRoles::INVALID);
@@ -113,19 +86,15 @@ describe('UserRoles::change()', function () {
 
 describe('UserRoles::token()', function () {
     it('differs between users', function () {
-        expect(UserRoles::token(1, 'same-hash'))->not->toBe(UserRoles::token(2, 'same-hash'));
+        expect(UserRoles::token(1, 'same-hash', 'one-form'))->not->toBe(UserRoles::token(2, 'same-hash', 'one-form'));
     });
 
     it('changes with the password', function () {
-        expect(UserRoles::token(1, 'old-hash'))->not->toBe(UserRoles::token(1, 'new-hash'));
+        expect(UserRoles::token(1, 'old-hash', 'one-form'))->not->toBe(UserRoles::token(1, 'new-hash', 'one-form'));
     });
 
     it('differs between purposes', function () {
-        expect(UserRoles::token(1, 'same-hash', 'user-edit'))->not->toBe(UserRoles::token(1, 'same-hash'));
-    });
-
-    it('is the role change token by default', function () {
-        expect(UserRoles::token(1, 'same-hash'))->toBe(hash_hmac('sha256', 'user-roles:1', 'same-hash'));
+        expect(UserRoles::token(1, 'same-hash', 'user-edit'))->not->toBe(UserRoles::token(1, 'same-hash', 'one-form'));
     });
 });
 

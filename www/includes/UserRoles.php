@@ -23,8 +23,6 @@ class UserRoles
 
     public const OWN_ROLE = 'own';
 
-    public const BAD_TOKEN = 'token';
-
     public const INVALID = 'invalid';
 
     /**
@@ -80,45 +78,29 @@ class UserRoles
      * It is keyed by the user's stored password hash, so it needs no new secret and changes with their password.
      * The login cookie holds an md5 of that hash, not the hash, so the cookie can't be used to make one.
      *
-     * The purpose names the form the token is for, so a token from one form is no good for another. The role change
-     * form uses the default.
+     * The purpose names the form the token is for, so a token from one form is no good for another.
      */
-    public static function token(int $user_id, string $password_hash, string $purpose = 'user-roles'): string
+    public static function token(int $user_id, string $password_hash, string $purpose): string
     {
         return hash_hmac('sha256', $purpose.':'.$user_id, $password_hash);
     }
 
     /**
-     * Changes a user's role, and records the change.
+     * Changes a user's role, and records the change. The form that asks for it checks its own token.
      *
-     * @param  int  $actor_id
-     *                         The signed-in user making the change.
-     * @param  string  $actor_role
-     *                              Their role. Only a Superuser can change roles.
-     * @param  string  $actor_password_hash
-     *                                       Their stored password hash, to check the token against.
-     * @param  string  $token
-     *                         The token from the form.
-     * @param  int  $user_id
-     *                        The user whose role changes.
-     * @param  string  $role
-     *                        The new role, one of User::ROLES.
-     * @return string
-     *                One of the result constants.
+     * @param  string  $actorRole  The role of the signed-in user making the change. Only a Superuser can.
+     * @param  string  $role  The new role, one of User::ROLES.
+     * @return string One of the result constants.
      */
-    public static function change(int $actor_id, string $actor_role, string $actor_password_hash, string $token, int $user_id, string $role): string
+    public static function change(int $actorId, string $actorRole, int $userId, string $role): string
     {
-        // With no hash to key it, anyone could make the token.
-        if ($actor_password_hash === '' || ! hash_equals(self::token($actor_id, $actor_password_hash), $token)) {
-            return self::BAD_TOKEN;
-        }
-        if ($actor_role !== 'Superuser') {
+        if ($actorRole !== 'Superuser') {
             return self::FORBIDDEN;
         }
-        if ($user_id === $actor_id) {
+        if ($userId === $actorId) {
             return self::OWN_ROLE;
         }
-        $user = User::find($user_id);
+        $user = User::find($userId);
         if ($user === null || ! in_array($role, User::ROLES, true)) {
             return self::INVALID;
         }
@@ -126,10 +108,10 @@ class UserRoles
         if ($from === $role) {
             return self::UNCHANGED;
         }
-        DB::connection()->transaction(function () use ($user, $actor_id, $from, $role) {
+        DB::connection()->transaction(function () use ($user, $actorId, $from, $role) {
             $user->status = $role;
             $user->save();
-            UserRoleChange::create(['user_id' => $user->user_id, 'changed_by' => $actor_id, 'from_role' => $from, 'to_role' => $role]);
+            UserRoleChange::create(['user_id' => $user->user_id, 'changed_by' => $actorId, 'from_role' => $from, 'to_role' => $role]);
         });
 
         return self::CHANGED;

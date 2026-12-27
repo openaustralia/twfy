@@ -2,17 +2,18 @@
 
 /**
  * @file
- * The admin users page and role changes, from the controller to the HTML. Uses fictional people.
+ * The admin users page, from the controller to the HTML. Uses fictional people.
  */
 
 require_once __DIR__.'/../../../bootstrap.php';
 require_once __DIR__.'/../../Support/AdminControllerTestCase.php';
+require_once __DIR__.'/../../Support/UrlStandIn.php';
+require_once __DIR__.'/../../../../www/includes/utility.php';
 require_once __DIR__.'/../../Support/UserCheckFixtures.php';
 
 use OpenAustralia\TWFY\Admin\UsersController;
 use OpenAustralia\TWFY\Models\User;
 use OpenAustralia\TWFY\Models\UserRoleChange;
-use OpenAustralia\TWFY\UserRoles;
 
 uses(AdminControllerTestCase::class);
 
@@ -40,12 +41,16 @@ describe('UsersController::index()', function () {
             expect($this->html)->toStartWith('[page_start]');
         });
 
-        it('gives another user a form', function () {
-            expect($this->html)->toContain('<input type="hidden" name="user_id" value="'.$this->member->user_id.'">');
+        it('links to each user\'s form', function () {
+            expect($this->html)->toContain('href="/admin/user.php?u='.$this->member->user_id.'" data-dialog=');
         });
 
-        it('gives no form for their own row', function () {
-            expect($this->html)->not->toContain('name="user_id" value="'.$this->boss->user_id.'"');
+        it('offers to delete another user', function () {
+            expect($this->html)->toContain('u='.$this->member->user_id.'&amp;do=delete"');
+        });
+
+        it('never offers to delete themselves', function () {
+            expect($this->html)->not->toContain('u='.$this->boss->user_id.'&amp;do=delete"');
         });
 
         it('escapes names', function () {
@@ -54,6 +59,21 @@ describe('UsersController::index()', function () {
 
         it('sets the page key for the menu', function () {
             expect($GLOBALS['this_page'])->toBe('admin_users');
+        });
+    });
+
+    describe('with a deleted user', function () {
+        beforeEach(function () {
+            $this->member->update(['deleted' => true]);
+            $this->html = $this->render(fn () => (new UsersController)->index());
+        });
+
+        it('offers no password reset', function () {
+            expect($this->html)->not->toContain('u='.$this->member->user_id.'&amp;do=reset-password"');
+        });
+
+        it('still offers editing', function () {
+            expect($this->html)->toContain('u='.$this->member->user_id.'" data-dialog=');
         });
     });
 
@@ -69,11 +89,11 @@ describe('UsersController::index()', function () {
 
     describe('after a change', function () {
         it('says so', function () {
-            $_GET['result'] = UserRoles::CHANGED;
+            $_GET['result'] = 'saved';
 
             $html = $this->render(fn () => (new UsersController)->index());
 
-            expect($html)->toContain('The role was changed.');
+            expect($html)->toContain('The details were saved.');
         });
     });
 
@@ -84,43 +104,6 @@ describe('UsersController::index()', function () {
             $html = $this->render(fn () => (new UsersController)->index());
 
             expect($html)->toContain('Moderator');
-        });
-    });
-});
-
-describe('UsersController::update()', function () {
-    beforeEach(function () {
-        $this->boss = users_page_user('Bea', 'Superuser');
-        $this->member = users_page_user('Max', 'User');
-        $this->signInAs('Superuser', $this->boss->user_id);
-    });
-
-    describe('without a posted form', function () {
-        it('does nothing', function () {
-            expect((new UsersController)->update())->toBeNull();
-        });
-    });
-
-    describe('with a posted form', function () {
-        beforeEach(function () {
-            $_SERVER['REQUEST_METHOD'] = 'POST';
-            $_POST = ['token' => UserRoles::token($this->boss->user_id, 'password-hash'), 'user_id' => (string) $this->member->user_id, 'new_role' => 'Moderator'];
-        });
-
-        it('changes the role', function () {
-            (new UsersController)->update();
-
-            expect(User::find($this->member->user_id)->status)->toBe('Moderator');
-        });
-
-        it('goes back to the list with the result', function () {
-            expect((new UsersController)->update())->toBe('/admin/users.php?result=changed');
-        });
-
-        it('keeps the role filter and page', function () {
-            $_GET = ['role' => 'User', 'page' => '2'];
-
-            expect((new UsersController)->update())->toBe('/admin/users.php?role=User&page=2&result=changed');
         });
     });
 });
@@ -173,15 +156,6 @@ describe('UsersController::index() with email domain checks', function () {
             $_GET['domain'] = 'bogus';
             $html = $this->render(fn () => (new UsersController)->index());
             expect($html)->toContain('max@example.test');
-        });
-    });
-
-    describe('after a role change with a domain filter', function () {
-        it('keeps the domain filter', function () {
-            $_SERVER['REQUEST_METHOD'] = 'POST';
-            $_POST = ['token' => UserRoles::token($this->boss->user_id, 'password-hash'), 'user_id' => (string) $this->member->user_id, 'new_role' => 'Moderator'];
-            $_GET = ['role' => 'User', 'domain' => 'disposable'];
-            expect((new UsersController)->update())->toBe('/admin/users.php?role=User&domain=disposable&result=changed');
         });
     });
 });

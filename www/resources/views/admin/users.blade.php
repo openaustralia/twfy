@@ -5,31 +5,21 @@
 <span class="font-semibold text-slate-500">Email domain</span>
 <x-admin.filters :choices="$domain_filters" />
 </div>
-<x-admin.note class="max-w-3xl">Administrators and Superusers can open the admin pages, and Moderators can moderate comments. {{ $can_edit ? 'Nobody can change their own role, so there is always a Superuser.' : 'Only a Superuser can change roles.' }}</x-admin.note>
+<x-admin.note class="max-w-3xl">Administrators and Superusers can open the admin pages, and Moderators can moderate comments. {{ $can_edit ? '' : 'Only a Superuser can change roles.' }}</x-admin.note>
 <x-admin.status :result="$result" />
-<x-admin.table :headings="['Name', 'Email', 'Email domain', 'Role', 'Account']" :empty="$role === '' ? 'There are no users.' : 'No users have this role.'">
+<x-admin.table :headings="['Name', 'Email', 'Email domain', 'Role', 'Account', ...($can_edit ? [''] : [])]" :empty="$role === '' ? 'There are no users.' : 'No users have this role.'">
 @foreach ($users as $user)
-<x-admin.row>
+<x-admin.row class="odd:bg-white">
 <x-admin.cell><x-admin.link :href="$user['url']">{{ $user['name'] }}</x-admin.link></x-admin.cell>
 <x-admin.cell>{{ $user['email'] }}</x-admin.cell>
 <x-admin.cell>{{ $user['domain'] }}</x-admin.cell>
 <x-admin.cell>
-@if ($user['editable'])
-<form method="post" action="{{ $form_url }}" class="flex items-center gap-2 !m-0">
-<input type="hidden" name="user_id" value="{{ $user['id'] }}">
-<input type="hidden" name="token" value="{{ $token }}">
-<select name="new_role" aria-label="Role for {{ $user['name'] }}" class="rounded border border-solid border-slate-300 bg-white px-2 py-1 text-sm">
-@foreach ($roles as $each)
-<option @selected($each === $user['role'])>{{ $each }}</option>
-@endforeach
-</select>
-<x-admin.button>Save</x-admin.button>
-</form>
-@else
 <x-admin.role :role="$user['role']" />@if ($user['is_you']) <span class="text-xs text-slate-500">(you)</span>@endif
-@endif
 </x-admin.cell>
 <x-admin.cell>{{ $user['account'] }}</x-admin.cell>
+@if ($can_edit)
+<x-admin.cell class="sticky right-0 bg-inherit text-right">@include('admin.user-actions')</x-admin.cell>
+@endif
 </x-admin.row>
 @endforeach
 </x-admin.table>
@@ -52,3 +42,6 @@
 </x-admin.row>
 @endforeach
 </x-admin.table>
+@if ($can_edit)
+@include('admin.user-dialog')
+@endif

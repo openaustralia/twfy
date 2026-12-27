@@ -8,8 +8,6 @@
 require_once __DIR__.'/../../../../bootstrap.php';
 require_once __DIR__.'/../../../Support/ViewTestCase.php';
 
-use OpenAustralia\TWFY\Models\User;
-
 uses(ViewTestCase::class);
 
 /**
@@ -24,16 +22,13 @@ function users_view_data(array $overrides = []): array
 
     return $overrides + [
         'role' => '',
-        'roles' => User::ROLES,
         'filters' => [['All', '/admin/users.php', true], ['Moderator', '/admin/users.php?role=Moderator', false]],
         'domain_filters' => [['All', '/admin/users.php', true], ['Disposable', '/admin/users.php?domain=disposable', false]],
         'result' => null,
         'can_edit' => $can_edit,
-        'token' => 'tok&en',
-        'form_url' => '/admin/users.php?role=User&page=2',
         'users' => [
-            ['id' => 1, 'name' => 'Bea <Spec>', 'url' => '/user/?u=1', 'email' => 'bea@example.test', 'domain' => '', 'role' => 'Superuser', 'is_you' => $can_edit, 'editable' => false, 'account' => ''],
-            ['id' => 2, 'name' => 'Max <Spec>', 'url' => '/user/?u=2', 'email' => 'max@example.test', 'domain' => 'Disposable, flagged as spam', 'role' => 'User', 'is_you' => false, 'editable' => $can_edit, 'account' => 'Unconfirmed'],
+            ['id' => 1, 'name' => 'Bea <Spec>', 'url' => '/user/?u=1', 'email' => 'bea@example.test', 'domain' => '', 'role' => 'Superuser', 'is_you' => $can_edit, 'account' => '', 'actions' => []],
+            ['id' => 2, 'name' => 'Max <Spec>', 'url' => '/user/?u=2', 'email' => 'max@example.test', 'domain' => 'Disposable, flagged as spam', 'role' => 'User', 'is_you' => false, 'account' => 'Unconfirmed', 'actions' => [['label' => 'Edit', 'icon' => 'pencil', 'title' => 'Edit Max <Spec>', 'url' => '/user/?u=2', 'danger' => false]]],
         ],
         'page' => 1,
         'pages' => 1,
@@ -56,28 +51,20 @@ describe('admin.users for a Superuser', function () {
         $this->view->assertSee('href="/admin/users.php?domain=disposable"', false);
     });
 
-    it('gives other users a form', function () {
-        $this->view->assertSee('<input type="hidden" name="user_id" value="2">', false);
+    it('links to a form for each user', function () {
+        $this->view->assertSee('href="/user/?u=2" data-dialog="Edit Max &lt;Spec&gt;"', false);
     });
 
-    it('gives no form for their own row', function () {
-        $this->view->assertDontSee('name="user_id" value="1"', false);
+    it('names each row menu', function () {
+        $this->view->assertSee('aria-label="Actions for Max &lt;Spec&gt;"', false);
+    });
+
+    it('has no forms in the rows', function () {
+        $this->view->assertDontSee('<form', false);
     });
 
     it('marks their own row', function () {
         $this->view->assertSee('(you)');
-    });
-
-    it('selects the current role', function () {
-        $this->view->assertSee('<option selected>User</option>', false);
-    });
-
-    it('escapes the token', function () {
-        $this->view->assertSee('value="tok&amp;en"', false);
-    });
-
-    it('posts back to the same list', function () {
-        $this->view->assertSee('action="/admin/users.php?role=User&amp;page=2"', false);
     });
 
     it('escapes names', function () {
@@ -94,8 +81,8 @@ describe('admin.users when read-only', function () {
         $this->view = $this->view('admin.users', users_view_data(['can_edit' => false]));
     });
 
-    it('shows no forms', function () {
-        $this->view->assertDontSee('<form', false);
+    it('offers no editing', function () {
+        $this->view->assertDontSee('data-dialog', false);
     });
 
     it('shows a staff role as a pill', function () {
@@ -113,8 +100,8 @@ describe('admin.users when read-only', function () {
 
 describe('admin.users with a result', function () {
     it('confirms a change in teal', function () {
-        $this->view('admin.users', users_view_data(['result' => ['text' => 'The role was changed.', 'good' => true]]))
-            ->assertSee('bg-teal-100 text-teal-800">The role was changed.</output>', false);
+        $this->view('admin.users', users_view_data(['result' => ['text' => 'The details were saved.', 'good' => true]]))
+            ->assertSee('bg-teal-100 text-teal-800">The details were saved.</output>', false);
     });
 
     it('warns of a refusal in rose', function () {
