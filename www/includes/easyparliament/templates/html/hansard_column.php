@@ -5,7 +5,7 @@
 // in the render() function.
 
 // The array $data will be packed full of luverly stuff about hansard objects.
-// See the bottom of hansard_gid for information about its structure and contents...
+// See the bottom of hansard_column.php for information about its structure and contents...
 
 global $PAGE, $DATA, $this_page, $hansardmajors;
 
@@ -138,5 +138,64 @@ $PAGE->stripe_end(array(
     )
 ));
 
+/*
 
+Structure of the $data array.
+
+(Notes for the diagram below...)
+The 'info' section is metadata about the results set as a whole.
+
+'rows' is an array of items to display, each of which has a set of Hansard object data and more. The item could be a section heading, subsection, speech, written question, procedural, etc, etc.
+
+
+In the diagram below, 'HansardObjectData' indicates a standard set of key/value
+pairs along the lines of:
+    'epobject_id'	=> '31502',
+    'gid'			=> '2003-12-31.475.3',
+    'hdate'			=> '2003-12-31',
+    'htype'			=> '12',
+    'body'			=> 'A lot of text here...',
+    'listurl'		=> '/debates/?id=2003-12-31.475.0#g2003-12-31.475.3',
+    'commentsurl'	=> '/debate/?id=2003-12-31.475.3',
+    'speaker_id'	=> '931',
+    'speaker'		=> array (
+        'member_id'		=> '931',
+        'first_name'	=> 'Peter',
+        'last_name'		=> 'Hain',
+        'constituency'	=> 'Neath',
+        'party'			=> 'Lab',
+        'url'			=> '/member/?id=931'
+    ),
+    'totalcomments'	=> 5,
+    'comment'		=> array (
+        'user_id'		=> '45',
+        'body'			=> 'Comment text here...',
+        'posted'		=> '2003-12-31 23:00:00',
+        'username'		=> 'William Thornton',
+    ),
+    etc.
+
+Note: There are two URLs.
+    'listurl' is a link to the item in context, in the list view.
+    'commentsurl' is the page where we can see this item and all its comments.
+
+Note: Speaker's only there if there is a speaker for this item.
+
+
+$data = array (
+
+    'info' => array (
+        'date'	=> '2003-12-31',
+        'text'	=> 'A brief bit of text for a title...',
+        'searchwords' => array ('fox', 'hunting')
+    ),
+
+    'rows' => array (
+        0 => array ( HansardObjectData ),
+        1 => array ( HansardObjectData ), etc...
+    )
+);
+
+
+*/
 ?>

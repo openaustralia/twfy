@@ -3,10 +3,7 @@
 /**
  * @file
  * SKIN::output_stylesheets() - no DB, no $PAGE, just the stylesheet <link> tags for
- * whichever skin is selected. `new SKIN()` itself is harmless (its constructor's
- * $this_page/cookie branches just resolve to the default skin here) - $skin is
- * overwritten directly afterwards, bypassing set_skin()'s validation, so the test
- * controls the skin outright.
+ * whichever skin is selected. The test sets $skin directly, so it controls the skin outright.
  */
 
 use PHPUnit\Framework\TestCase;

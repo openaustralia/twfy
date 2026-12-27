@@ -84,6 +84,12 @@ class PdfDayLoader {
         if ($root->tagName !== 'day' || $root->getAttribute('date') !== $day->date) {
             throw new \RuntimeException('day.xml does not match the sitting date in event.json');
         }
+        if ($root->getAttribute('draft') !== ($day->draft ? 'true' : 'false')) {
+            throw new \RuntimeException('day.xml does not match the proof status in event.json');
+        }
+        if ($day->draft && Hansard::onDay($this->chamber->major(), $day->date)->where('proof', false)->exists()) {
+            throw new \RuntimeException('Refusing to replace published Hansard with a proof');
+        }
 
         $this->section = $this->subsection = $this->hpos = $this->major = $this->place = 0;
         $this->gids = [];
@@ -94,7 +100,8 @@ class PdfDayLoader {
             }
         }
 
-        if ($this->gids === []) {
+        $xpath = new \DOMXPath($document);
+        if (!$xpath->evaluate('boolean(/day/speech/p[normalize-space()] | /day/procedural/p[normalize-space()] | /day/division[normalize-space()])')) {
             throw new \RuntimeException('Empty sitting day');
         }
         $removed = $this->removeStale($day);
@@ -189,10 +196,18 @@ class PdfDayLoader {
     }
 
     /**
-     * The label to print for a speaker with no member: their name, or the label Hansard printed.
+     * The label to print for a speaker with no member: their name, or what a nameless answer answers for, or the label
+     * Hansard printed.
      */
     private function unknownName(\DOMElement $node): string {
-        return $node->getAttribute('name') !== '' ? $node->getAttribute('name') : rtrim($node->getAttribute('label'), ': ');
+        if ($node->getAttribute('name') !== '') {
+            return $node->getAttribute('name');
+        }
+        if ($node->getAttribute('kind') === 'answer') {
+            $portfolio = $node->getAttribute('portfolio');
+            return $portfolio === '' ? 'Answer' : "Answer ($portfolio)";
+        }
+        return rtrim($node->getAttribute('label'), ': ');
     }
 
     /**

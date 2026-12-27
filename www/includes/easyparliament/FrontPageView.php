@@ -19,7 +19,7 @@ class FrontPageView {
      * (no constituency set, or the resolved MEMBER wasn't valid) - the caller
      * (FrontPageController) does the Representative lookup, a real DB access; this only
      * decides what to display once that's already resolved, same division of labour
-     * as HansardSpeechView::forSpeech() taking an already-fetched $row['speaker'].
+     * as HansardSpeechView::speakerEntry() taking an already-fetched speaker.
      *
      * $member, when not null, is ['first_name' => ..., 'last_name' => ...,
      * 'still_in_house' => bool] - still_in_house false is what the old index.php's

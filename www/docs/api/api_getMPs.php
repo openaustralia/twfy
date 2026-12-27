@@ -11,7 +11,7 @@ include_once 'api_getMembers.php';
  */
 function api_getMPs_front() {
     ?>
-    <p><big>Fetch a list of members of the House of Representatives.</big></p>
+    <p class="!text-lg !text-slate-900">Fetch a list of members of the House of Representatives.</p>
 
     <h4>Arguments</h4>
     <dl>

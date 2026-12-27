@@ -19,6 +19,8 @@ final class ServiceHistory {
      */
     private const UNREMARKED_DAYS = 7;
 
+    private const FEDERAL_FLAG = '/images/flags/au.svg';
+
     private const JOINED = [
         'general_election' => 'Entered at a federal election',
         'by_election' => 'Entered at a by-election',
@@ -43,7 +45,7 @@ final class ServiceHistory {
     /**
      * The parties they have belonged to, the earliest first. A presiding officer's term counts to the party before it.
      *
-     * @return list<array{name: string, dates: string, detail: string|null, current: bool, gap: bool, house: \OpenAustralia\TWFY\Enums\House|null}>
+     * @return list<array{name: string, dates: string, detail: string|null, current: bool, gap: bool, house: \OpenAustralia\TWFY\Parliament\MemberHouse|null, parliament: string|null, flag: string|null, url: string|null}>
      *   Timeline entries. Time outside parliament shows only between two different parties.
      */
     public function parties(): array {
@@ -63,7 +65,7 @@ final class ServiceHistory {
     /**
      * The seats they have held, the earliest first, with any time outside parliament between them.
      *
-     * @return list<array{name: string, dates: string, detail: string|null, current: bool, gap: bool, house: \OpenAustralia\TWFY\Enums\House|null}>
+     * @return list<array{name: string, dates: string, detail: string|null, current: bool, gap: bool, house: \OpenAustralia\TWFY\Parliament\MemberHouse|null, parliament: string|null, flag: string|null, url: string|null}>
      *   Timeline entries.
      */
     public function seats(): array {
@@ -79,12 +81,28 @@ final class ServiceHistory {
             $runs[] = ['seat' => $seat, 'start' => $term->entered_house, 'end' => $term->left_house, 'first' => $term, 'last' => $term];
         }
 
-        return $this->timeline($runs, function (array $run): array {
+        $entries = $this->timeline($runs, function (array $run): array {
             // A seat with no electorate, such as the NSW Legislative Council, is named for its house.
             $name = $run['first']->display_constituency ?: $run['first']->memberHouse()->title();
+            if ($run['first']->memberHouse() === House::Senate && $run['first']->display_constituency) {
+                $name = 'Senator for ' . $name;
+            }
 
-            return [$name, $this->seatDetail($run['first'], $run['last'], $name), $run['first']->memberHouse()];
+            // Each seat links to the person's profile in its house.
+            return [$name, $this->seatDetail($run['first'], $run['last'], $name), $run['first']->memberHouse(), $run['last']->profile_url];
         });
+
+        // Someone who has sat in more than one parliament gets each seat labelled with its parliament and flag.
+        $parliament = fn (array $entry): string => $entry['house']->state()?->title() ?? 'Federal';
+        $seats = array_filter($entries, fn (array $entry): bool => !$entry['gap']);
+        if (count(array_unique(array_map($parliament, $seats))) > 1) {
+            foreach ($seats as $index => $entry) {
+                $entries[$index]['parliament'] = $parliament($entry);
+                $entries[$index]['flag'] = $entry['house']->state()?->flagUrl() ?? self::FEDERAL_FLAG;
+            }
+        }
+
+        return $entries;
     }
 
     /**
@@ -139,9 +157,9 @@ final class ServiceHistory {
      * @param list<array<string, mixed>> $runs
      *   Each with a start and end date.
      * @param \Closure $describe
-     *   Gives a run's name, detail and house.
+     *   Gives a run's name, detail, house and, optionally, the profile it links to.
      *
-     * @return list<array{name: string, dates: string, detail: string|null, current: bool, gap: bool, house: \OpenAustralia\TWFY\Enums\House|null}>
+     * @return list<array{name: string, dates: string, detail: string|null, current: bool, gap: bool, house: \OpenAustralia\TWFY\Parliament\MemberHouse|null, parliament: string|null, flag: string|null, url: string|null}>
      *   Timeline entries.
      */
     private function timeline(array $runs, \Closure $describe): array {
@@ -149,9 +167,9 @@ final class ServiceHistory {
         $previousEnd = null;
         foreach ($runs as $run) {
             if ($previousEnd && $this->isGap($previousEnd, $run['start'])) {
-                $entries[] = ['name' => 'Not in Parliament', 'dates' => $this->span($previousEnd, $run['start']), 'detail' => null, 'current' => false, 'gap' => true, 'house' => null];
+                $entries[] = ['name' => 'Not in Parliament', 'dates' => $this->span($previousEnd, $run['start']), 'detail' => null, 'current' => false, 'gap' => true, 'house' => null, 'parliament' => null, 'flag' => null, 'url' => null];
             }
-            [$name, $detail, $house] = $describe($run);
+            [$name, $detail, $house, $url] = $describe($run) + [3 => null];
             $current = $run['end']->toDateString() === Member::NO_END_DATE;
             $start = match (true) {
                 $run['first']->enteredDateUnknown() => 'Unconfirmed',
@@ -165,6 +183,9 @@ final class ServiceHistory {
                 'current' => $current,
                 'gap' => false,
                 'house' => $house,
+                'parliament' => null,
+                'flag' => null,
+                'url' => $url,
             ];
             $previousEnd = $run['end'];
         }

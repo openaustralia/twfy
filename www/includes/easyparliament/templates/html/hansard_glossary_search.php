@@ -5,7 +5,7 @@
 // in the render() function.
 
 // The array $data will be packed full of luverly stuff about hansard objects.
-// See the bottom of hansard_gid.php for general information about its structure and contents...
+// See the bottom of hansard_column.php for general information about its structure and contents...
 
 /*
 

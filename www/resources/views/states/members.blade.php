@@ -23,3 +23,9 @@ Debates</a>
 <a href="{{ route('states.index') }}" class="!text-white !underline">State parliaments</a>
 </nav>
 @endsection
+
+@section('sidebar')
+@if ($house->state()->value === 'nt')
+<x-states.ask-for-profiles />
+@endif
+@endsection

@@ -40,7 +40,7 @@ describe('HomeController::index()', function () {
     });
 
     it('links a user to their edit page', function () {
-        expect($this->html)->toContain('href="' . WEBPATH . 'user/?pg=editother&amp;u=');
+        expect($this->html)->toContain('href="/admin/user.php?u=');
     });
 
     it('sets the page key for the menu', function () {

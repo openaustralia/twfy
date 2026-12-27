@@ -2,7 +2,7 @@
 
 /**
  * @file
- * Signing in at /user/login through Fortify, and out through THEUSER. Uses fictional users.
+ * Signing in at /user/login through Fortify. Uses fictional users.
  */
 
 require_once __DIR__ . '/../bootstrap.php';
@@ -148,30 +148,6 @@ describe('POST /user/login', function () {
             }
 
             expect(login_spec_post($this->form)->getStatusCode())->toBe(429);
-        });
-    });
-});
-
-describe('THEUSER::logout()', function () {
-    describe('for a signed-in user', function () {
-        it('signs them out', function () {
-            $guard = twfy_laravel()->make('auth')->guard();
-            $guard->setUser($this->user);
-
-            (new THEUSER())->logout('/safe-path');
-
-            expect($guard->check())->toBeFalse();
-        });
-    });
-
-    describe('for nobody', function () {
-        it('does nothing', function () {
-            $guard = twfy_laravel()->make('auth')->guard();
-            $guard->forgetUser();
-
-            (new THEUSER())->logout('/safe-path');
-
-            expect($guard->check())->toBeFalse();
         });
     });
 });

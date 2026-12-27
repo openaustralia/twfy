@@ -9,6 +9,8 @@ services:
       dockerfile: .devcontainer/Dockerfile
     image: twfy-app
     platform: linux/amd64 # matches `make docker-build`
+    # PID 1 ignores Ctrl-C, so an init process runs first and passes it on to `docker compose run` commands.
+    init: true
     networks:
       - twfy
     # Host ports are overridable to avoid clashes, see "Port clashes" in docs/development.md.

@@ -14,6 +14,9 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # Pint compares against an earlier commit
+          persist-credentials: false
       - name: Setup PHP 8.3
         uses: shivammathur/setup-php@v2
         with:
@@ -37,8 +40,11 @@ jobs:
         run: composer install
       - name: Lint
         run: make lint-php-ci
-      - name: phpcs
-        run: make phpcs-ci
+      - name: Pint
+        run: make pint
+        env:
+          # On a push to main, origin/main is the pushed commit, so compare with the commit before the push
+          PINT_BASE: ${{ github.event_name == 'push' && github.event.before || format('origin/{0}', github.base_ref) }}
 
   audit:
     name: Audit dependencies
@@ -67,9 +73,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Suites are defined in phpunit.xml. Pest's launcher rewrites the JUnit file paths of
-        # PHPUnit classes, which Sonar needs to match tests to files, so that suite runs under
-        # phpunit. Remove this leg once every test is a Pest spec.
+        # Suites are defined in phpunit.xml. Remove the PHPUnit leg once every test is a Pest spec.
         include:
           - suite: PHPUnit
             runner: phpunit
@@ -176,8 +180,7 @@ jobs:
           XDEBUG_MODE=coverage ./vendor/bin/${{ matrix.runner }} \
             --testsuite=${{ matrix.suite }} \
             --coverage-text \
-            --coverage-php=coverage/${{ matrix.suite }}.cov \
-            --log-junit=coverage/junit-${{ matrix.suite }}.xml
+            --coverage-php=coverage/${{ matrix.suite }}.cov
         env:
           DB_HOST: 127.0.0.1
           DB_USER: root
@@ -193,21 +196,17 @@ jobs:
           path: |
             coverage/${{ matrix.suite }}.cov
             coverage/subprocess-*.cov
-            coverage/junit-${{ matrix.suite }}.xml
           if-no-files-found: error
 
   coverage:
-    name: Merge coverage and scan with Sonar
+    name: Merge coverage and upload to Qlty
     runs-on: ubuntu-latest
     needs: test
     permissions:
       contents: read
-      pull-requests: write
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 0  # Needed for SonarCloud analysis
       - name: Setup PHP 8.3
         uses: shivammathur/setup-php@v2
         with:
@@ -223,31 +222,33 @@ jobs:
           pattern: coverage-*
           path: coverage
           merge-multiple: true
-      # Sonar reads one JUnit file, and it merges nothing for us, so combine both here.
-      - name: Merge coverage and test reports
-        run: |
-          ./vendor/bin/phpcov merge --clover=coverage/clover.xml --text=php://stdout coverage
-          php .github/scripts/merge-junit.php coverage/junit.xml coverage/junit-*.xml
-      - name: SonarQube Scan
-        # Dependabot and fork runs get no repository secrets, so the scan can't sign in
+      - name: Merge coverage
+        run: ./vendor/bin/phpcov merge --clover=coverage/clover.xml --text=php://stdout coverage
+      - name: Upload coverage to Qlty
+        # Dependabot and fork runs get no repository secrets, so the upload can't sign in
         if: github.actor != 'dependabot[bot]' && !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
-        uses: SonarSource/sonarqube-scan-action@v8.5.1
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      - name: Keep the reports for sonar-fork.yml
+        uses: qltysh/qlty-action/coverage@56bee2d751c94b7bd8de22f64c9b5f398048e13f # v2.8.1
+        with:
+          token: ${{ secrets.QLTY_COVERAGE_TOKEN }}
+          files: coverage/clover.xml
+      - name: Keep the coverage for qlty-fork.yml
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
         uses: actions/upload-artifact@v7
         with:
-          name: sonar-reports
-          path: |
-            coverage/clover.xml
-            coverage/junit.xml
+          name: qlty-coverage
+          path: coverage/clover.xml
           if-no-files-found: error
 
-  visual:
-    name: Homepage screenshots
+  percy:
+    name: Percy screenshots
     runs-on: ubuntu-latest
     needs: lint
+    # Dependabot and fork runs get no repository secrets, so they have no PERCY_TOKEN
+    if: github.actor != 'dependabot[bot]' && !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
+    # A newer push to a pull request cancels this run, to save Percy screenshots
+    concurrency:
+      group: percy-${{ github.event.pull_request.number || github.sha }}
+      cancel-in-progress: true
     permissions:
       contents: read
     services:
@@ -274,15 +275,32 @@ jobs:
           repository: openaustralia/phplib
           path: phplib-checkout
           ref: main
+      - name: Switch phplib to PR branch if it exists
+        run: git fetch origin "$BRANCH" && git checkout "$BRANCH" || echo "No PR branch found, using main"
+        working-directory: phplib-checkout
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
       - name: Link phplib as sibling
         run: ln -s ${{ github.workspace }}/phplib-checkout ../phplib
       - name: Setup PHP 8.3
+        id: setup-php
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
           extensions: mbstring, mysqli
           coverage: none
           tools: composer
+      # The search pages need Xapian. This shares the Pest job's cached build
+      - name: Cache the Xapian PHP extension
+        uses: actions/cache@v6
+        with:
+          path: xapian-php
+          key: xapian-php-1.4.22-${{ runner.os }}-php${{ steps.setup-php.outputs.php-version }}
+      - name: Install the Xapian PHP extension
+        run: .github/scripts/install-php-xapian.sh xapian-php
+        env:
+          XAPIAN_VERSION: 1.4.22
+          XAPIAN_BINDINGS_SHA256: 6b5454833ac52a3e32c0bb3a7290a5a2b50488d8918f2a45269557e4de9a31e5
       - name: Install PHP dependencies
         run: composer install --no-interaction --prefer-dist
       - name: Load database schema
@@ -292,18 +310,24 @@ jobs:
           DB_USER: twfyuser
           DB_PASSWORD: twfypass
           DB_NAME: twfy
-      - name: Start PHP application
-        run: |
-          cp conf/general-example.local-dev conf/general
-          sed -i \
-            -e 's/DB_USER", "openaustralia"/DB_USER", "twfyuser"/' \
-            -e 's/DB_PASSWORD", "openaustralia"/DB_PASSWORD", "twfypass"/' \
-            -e 's/DB_NAME", "openaustralia"/DB_NAME", "twfy"/' \
-            conf/general
-          php -S 127.0.0.1:8080 -t www/docs > /tmp/twfy-server.log 2>&1 &
-          for attempt in {1..30}; do curl --fail http://127.0.0.1:8080/ && exit 0; sleep 1; done
-          cat /tmp/twfy-server.log
-          exit 1
+      # Every seeder except PostcodeLookupSeeder, which needs an openaustralia-parser checkout
+      - name: Load sample data
+        run: >-
+          ./vendor/bin/phinx seed:run -c phinx.php
+          -s EpobjectSeeder -s HansardSeeder -s MemberSeeder -s MemberinfoSeeder -s MofficeSeeder
+          -s UsersSeeder -s AlertsSeeder -s ApiKeySeeder
+        env:
+          DB_HOST: 127.0.0.1
+          DB_USER: twfyuser
+          DB_PASSWORD: twfypass
+          DB_NAME: twfy
+      # Off by default, so without this /states is a 404 and the menu has no State parliaments link
+      - name: Turn on the State parliaments feature
+        run: >-
+          mysql -h 127.0.0.1 -u twfyuser twfy
+          -e "INSERT INTO features (name, scope, value) VALUES ('state-parliaments', 'site', 'true')"
+        env:
+          MYSQL_PWD: twfypass
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
@@ -311,19 +335,33 @@ jobs:
           cache: npm
       - name: Install npm dependencies
         run: npm ci
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-      - name: Capture homepage screenshots
-        run: npx playwright test
+      - name: Build Tailwind CSS
+        run: npm run build:css
+      # Hide PHP deprecation messages, as production does, index the sample Hansard for search, and set QUERY_STRING, as
+      # Apache does
+      - name: Start PHP application
+        run: |
+          cp conf/general-example.local-dev conf/general
+          sed -i \
+            -e 's/DB_USER", "openaustralia"/DB_USER", "twfyuser"/' \
+            -e 's/DB_PASSWORD", "openaustralia"/DB_PASSWORD", "twfypass"/' \
+            -e 's/DB_NAME", "openaustralia"/DB_NAME", "twfy"/' \
+            -e 's/"DEVSITE", true/"DEVSITE", false/' \
+            -e "s#\"XAPIANDB\", ''#\"XAPIANDB\", '/tmp/searchdb'#" \
+            conf/general
+          php artisan search:index
+          echo '<?php $_SERVER["QUERY_STRING"] ??= "";' > /tmp/query-string.php
+          php -d auto_prepend_file=/tmp/query-string.php -S 127.0.0.1:8080 -t www/docs > /tmp/twfy-server.log 2>&1 &
+          for attempt in {1..30}; do curl --fail http://127.0.0.1:8080/ && exit 0; sleep 1; done
+          cat /tmp/twfy-server.log
+          exit 1
+      # Installed here, not in package.json, because production deploys run npm ci
+      - name: Install the Percy CLI
+        run: npm install --no-save @percy/cli@1.33.2
+      - name: Send screenshots to Percy
+        run: npx percy snapshot percy-snapshots.js
         env:
-          PLAYWRIGHT_BASE_URL: http://127.0.0.1:8080
-      - name: Upload homepage screenshots
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: homepage-screenshots
-          path: test-results/
-          if-no-files-found: error
+          PERCY_TOKEN: ${{ secrets.PERCY_TOKEN }}
 
   schema-check:
     name: Schema in git matches migrations

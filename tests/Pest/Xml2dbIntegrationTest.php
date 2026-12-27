@@ -617,6 +617,38 @@ foreach (['perl', 'php'] as $implementation) {
             });
         });
 
+        // The Perl loader saves a row at a time and has no day to roll back.
+        if ($implementation === 'php') {
+            describe('importxml.php with a day that fails after saving rows', function () {
+                beforeEach(function () {
+                    $this->bad = '2024-03-19';
+                    // The redirect comes last in the file, and its 61-character gid is too long for gidredirect.gid_to,
+                    // so the day fails once its headings are already saved.
+                    $redirect = '<gidredirect oldgid="' . Xml2dbFixtures::gid('representatives', $this->bad, 9, 9) . '" newgid="' . str_repeat('x', 61) . '" matchtype="oneforone"/>' . "\n";
+                    $items = Xml2dbFixtures::majorHeading('representatives', $this->bad, 'TREASURY') . $redirect;
+                    $this->xml->writeDay('representatives', $this->bad, Xml2dbFixtures::wrap($items));
+                    $this->xml->writeDay('representatives', '2024-03-20', Xml2dbFixtures::day('representatives', '2024-03-20'));
+                    $this->result = $this->xml->run(['--debates', '--from=2024-03-19', '--to=2024-03-20', '--cronquiet']);
+                });
+
+                it('exits with an error status', function () {
+                    expect($this->result['status'])->toBe(1);
+                });
+
+                it('keeps none of the failed day\'s rows', function () {
+                    expect(Hansard::query()->where('hdate', $this->bad)->count())->toBe(0);
+                });
+
+                it('keeps none of the failed day\'s texts', function () {
+                    expect(Epobject::query()->count())->toBe(Hansard::query()->count());
+                });
+
+                it('still loads the next day', function () {
+                    expect(Hansard::query()->where('hdate', '2024-03-20')->count())->toBe(3);
+                });
+            });
+        }
+
         // The PHP loader has no --recent, which #1029 removes.
         if ($implementation === 'perl') {
             describe('xml2db.pl --recent' . xml2dbLabel(), function () {
@@ -784,6 +816,38 @@ foreach (['perl', 'php'] as $implementation) {
                 });
             });
 
+            describe('with a date of birth' . xml2dbLabel(), function () use ($person, $representative) {
+                beforeEach(function () use ($person, $representative) {
+                    $this->files = ['people' => $person, 'representatives' => str_replace(' title=""', ' dob="1960-05-04" title=""', $representative())];
+                    $this->xml->writeMembers($this->files);
+                    $this->xml->run(['--members', '--all']);
+                });
+
+                it('saves it', function () {
+                    expect(xml2dbMember(1)->dob)->toBe('1960-05-04');
+                });
+
+                it('does not announce it again', function () {
+                    $result = $this->xml->run(['--members', '--all']);
+                    expect($result['output'])->not->toContain('Replacing existing member');
+                });
+
+                it('clears it when the XML drops it', function () use ($representative) {
+                    $this->xml->writeMembers(['representatives' => $representative()] + $this->files);
+                    $this->xml->run(['--members', '--all']);
+                    expect(xml2dbMember(1)->dob)->toBeNull();
+                });
+            });
+
+            describe('without a date of birth' . xml2dbLabel(), function () use ($person, $representative) {
+                it('does not announce the member again', function () use ($person, $representative) {
+                    $this->xml->writeMembers(['people' => $person, 'representatives' => $representative()]);
+                    $this->xml->run(['--members', '--all']);
+                    $result = $this->xml->run(['--members', '--all']);
+                    expect($result['output'])->not->toContain('Replacing existing member');
+                });
+            });
+
             describe('with a member of an unknown house' . xml2dbLabel(), function () use ($person, $representative) {
                 it('stops with an error', function () use ($person, $representative) {
                     $this->xml->writeMembers(['people' => $person, 'representatives' => str_replace('house="representatives"', 'house="elsewhere"', $representative())]);
@@ -859,7 +923,7 @@ function xml2dbScenarios(): array {
         '<person id="uk.org.publicwhip/person/10002"><office id="uk.org.publicwhip/lord/100001"/></person></people>';
     $members = static fn (string $party): array => [
         'people' => $people,
-        'representatives' => '<members><member division="O\'Brien &amp; Sons Division" firstname="Zo&#235;" lastname="M&#252;ller" fromdate="2010-01-01" todate="9999-12-31" fromwhy="general_election" towhy="still_in_office" house="representatives" id="uk.org.publicwhip/member/1" party="' . $party . '" title="Dr"/></members>',
+        'representatives' => '<members><member division="O\'Brien &amp; Sons Division" firstname="Zo&#235;" lastname="M&#252;ller" fromdate="2010-01-01" todate="9999-12-31" fromwhy="general_election" towhy="still_in_office" house="representatives" id="uk.org.publicwhip/member/1" party="' . $party . '" dob="1970-02-03" title="Dr"/></members>',
         'senators' => '<members><member division="Tasmania" firstname="Sam" lastname="Sample" fromdate="2011-07-01" todate="9999-12-31" fromwhy="general_election" towhy="still_in_office" house="senate" id="uk.org.publicwhip/lord/100001" party="Sample Party" title=""/></members>',
         'ministers' => '<ministers><ministerofficegroup><moffice dept="Treasury &amp; Finance" fromdate="2015-01-01" id="uk.org.publicwhip/moffice/1" matchid="uk.org.publicwhip/member/1" name="Zo&#235; M&#252;ller" position="Minister for Examples" responsibility="Fictional Affairs" source="" todate="2016-01-01"/></ministerofficegroup><ministerofficegroup><moffice dept="Treasury &amp; Finance" fromdate="2016-01-01" id="uk.org.publicwhip/moffice/2" matchid="uk.org.publicwhip/member/1" name="Zo&#235; M&#252;ller" position="Minister for Examples" responsibility="Fictional Affairs" source="" todate="2017-01-01"/></ministerofficegroup></ministers>',
     ];

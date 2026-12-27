@@ -1,3 +1,4 @@
+@use('Illuminate\Support\Str')
 @extends('layout.legacy')
 
 @section('content')
@@ -28,6 +29,23 @@ $arrow = fn (string $path): string => '<svg aria-hidden="true" focusable="false"
 </nav>
 
 <h2 class="!m-0 text-2xl font-extrabold leading-tight text-slate-900 md:text-3xl">{{ $title }}</h2>
+
+@isset($busiest)
+<section aria-labelledby="busiest" class="flex flex-col gap-3">
+<h3 id="busiest" class="!m-0 text-lg font-bold text-slate-900">Busiest debates in the last week of sittings</h3>
+@if ($busiest)
+<ol class="!m-0 flex list-none flex-col gap-2 !p-0">
+@foreach ($busiest as $debate)
+<li class="!m-0"><a href="{{ $debate['url'] }}" class="font-semibold">{{ $debate['title'] }}</a>
+<span class="text-sm text-slate-600">@if ($debate['proceeding']){{ $debate['proceeding'] }}, @endif{{ $debate['date']->format('j F Y') }}, {{ $debate['speeches'] }} {{ Str::plural('speech', $debate['speeches']) }}</span></li>
+@endforeach
+</ol>
+@else
+<p class="!m-0 text-slate-600">No debates yet.</p>
+@endif
+<p class="!m-0 text-sm"><a href="{{ $rss }}">RSS feed of the most recent debates</a></p>
+</section>
+@endisset
 
 <nav aria-label="Years" class="flex flex-wrap items-center justify-between gap-3 border-0 border-b-2 border-solid border-slate-200 pb-3">
 @if ($year->previous())

@@ -57,4 +57,12 @@ class Visitor {
         return $response;
     }
 
+    /**
+     * Forgets the electorate kept in the cookie. One kept in their account stays.
+     */
+    public function forgetElectorate(Response $response): Response {
+        $response->headers->setCookie(Cookie::forget(CONSTITUENCY_COOKIE, '/', COOKIEDOMAIN));
+        return $response;
+    }
+
 }

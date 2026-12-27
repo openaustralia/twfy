@@ -34,6 +34,13 @@ class DebatesLoader {
      */
     private array $handled = [];
 
+    /**
+     * The gids of the rows the first pass found, which the second pass saves.
+     *
+     * @var list<string>
+     */
+    private array $rows = [];
+
     private bool $tally = false;
 
     private int $dummyId = 10;
@@ -68,7 +75,7 @@ class DebatesLoader {
       private readonly Options $options,
       private readonly Messages $messages,
       private readonly string $directory,
-      private readonly int $major,
+      public readonly int $major,
     ) {
         $this->writer = new HansardRowWriter($messages, $options->quiet);
     }
@@ -104,10 +111,12 @@ class DebatesLoader {
 
         $this->startPass(true);
         $this->redirects = [];
+        $this->rows = [];
         $this->parseFiles($files);
         $this->checkExtraGids(array_keys($this->gids));
 
         $this->startPass(false);
+        $this->writer->fetch($this->rows);
         $this->parseFiles($files);
         $this->deleteRedirectedGids();
     }
@@ -300,6 +309,7 @@ class DebatesLoader {
                 throw new \RuntimeException("Got gid $gid twice in XML file");
             }
             $this->gids[$gid] = true;
+            $this->rows[] = $gid;
             return ++$this->dummyId;
         }
 

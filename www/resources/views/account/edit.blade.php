@@ -6,8 +6,8 @@
 <x-icon path="M15 18l-6-6 6-6" size="16" />
 Back to your details
 </x-account.link>
-<h1 class="!m-0 !mb-2 !mt-2 !block !p-0 text-[clamp(28px,4vw,36px)] font-bold !leading-tight text-slate-900">Edit your details</h1>
-<p class="!m-0 !mb-6 max-w-[640px] text-lg leading-relaxed text-slate-600">Change your name, email address, password and email settings. Fields marked optional can be left blank.</p>
+<x-page-title class="!mb-2 !mt-2">Edit your details</x-page-title>
+<x-page-lede>Change your name, email address, password and email settings. Fields marked optional can be left blank.</x-page-lede>
 @if ($errors->any())
 @php $fields = $errors->keys(); @endphp
 <div role="alert" aria-labelledby="error-summary-title" class="mb-6 box-border max-w-[720px] rounded-xl border-2 border-solid border-rose-700 bg-rose-50 px-5 py-4">

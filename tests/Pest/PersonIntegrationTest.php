@@ -192,6 +192,17 @@ describe('Person::inParliament()', function () {
     it('is null for a parliament they never sat in', function () {
         expect($this->person->inParliament(State::Victoria))->toBeNull();
     });
+
+    describe('with a term in an unknown house', function () {
+        beforeEach(function () {
+            person_term(97303, ['person_id' => 97300, 'house' => 99, 'constituency' => 'Nowhere', 'entered_house' => '2020-01-01']);
+            $this->person = Person::find(97300);
+        });
+
+        it('leaves that term out', function () {
+            expect($this->person->inParliament(null)->latest()->member_id)->toBe(97301);
+        });
+    });
 });
 
 describe('Person::findVisible()', function () {

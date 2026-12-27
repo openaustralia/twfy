@@ -1,0 +1,64 @@
+name: "Qlty coverage for fork PRs"
+# Uploads a fork PR's coverage, which php.yml can't, once a qlty-fork-upload reviewer approves. Never runs the fork's code.
+on: # zizmor: ignore[dangerous-triggers] runs none of the fork's code, and only after approval
+  workflow_run:
+    workflows: ["PHP checks"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  upload:
+    name: Upload a fork's coverage to Qlty
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name != github.repository
+    runs-on: ubuntu-latest
+    environment: qlty-fork-upload
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    steps:
+      # The fork wrote the run's artifacts, so the PR's number and branch come from the API instead
+      - name: Find the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.workflow_run.head_repository.owner.login }}:${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f head="$HEAD" > pulls.json
+          jq -r --arg sha "$HEAD_SHA" '[.[] | select(.head.sha == $sha)]
+            | if length == 1 then .[0] | "number=\(.number)\nhead=\(.head.ref)"
+              else error("expected one open PR for \($sha), found \(length)") end' pulls.json > pr.txt
+          grep -Eqx 'head=[A-Za-z0-9._/-]+' pr.txt || { echo "Unexpected characters in the branch name"; exit 1; }
+          cat pr.txt >> "$GITHUB_OUTPUT"
+          rm pulls.json pr.txt
+      # Our own code, not the fork's, so nothing the fork wrote is read as config
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Download the coverage
+        uses: actions/download-artifact@v8
+        with:
+          name: qlty-coverage
+          path: coverage
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Install the Qlty CLI
+        uses: qltysh/qlty-action/install@56bee2d751c94b7bd8de22f64c9b5f398048e13f # v2.8.1
+      - name: Upload the coverage to Qlty
+        env:
+          QLTY_COVERAGE_TOKEN: ${{ secrets.QLTY_COVERAGE_TOKEN }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          BRANCH: ${{ steps.pr.outputs.head }}
+        run: >-
+          qlty coverage publish
+          --override-commit-sha "$HEAD_SHA"
+          --override-pr-number "$PR_NUMBER"
+          --override-branch "$BRANCH"
+          coverage/clover.xml

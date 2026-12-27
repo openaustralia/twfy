@@ -7,8 +7,8 @@ route list and the Docker bind-mount gotcha are in [`AGENTS.md`](../AGENTS.md). 
 ## Sign-in and password reset
 
 Sign-in and password reset are Laravel's (Fortify). `www/docs/laravel.php` loads the legacy bootstrap first so
-`LoginPage`, `PasswordPages` and `ErrorPage` (in `www/includes/Auth/`) can draw their pages with the legacy `$PAGE`. Laravel's own error pages are Blade views and
-need a writable compiled-views folder, so `bootstrap/app.php` draws errors with `ErrorPage` instead. A reset link is
+`LoginPage` and `PasswordPages` (in `www/includes/Auth/`) can draw their pages with the legacy `$PAGE`. `bootstrap/app.php` draws
+errors with `Http\ErrorPage`, which renders the `errors.page` Blade view between the legacy header and footer. A reset link is
 emailed through the legacy `send_template_email()` (template `password_reset`), not Laravel's mail, so it keeps the
 site's headers and Postal tags; `User::sendPasswordResetNotification()` does that. The form that asks for a link gives
 the same answer for every address, and a reset signs the user out everywhere by deleting their `sessions` rows.
@@ -22,8 +22,9 @@ still the legacy GET page, and the login form still has no CSRF token; both chan
 
 Someone's own details and alerts are at `/account` and `/account/edit` (`AccountController`, Blade views in
 `www/resources/views/account/`, `Account\AlertListing` for the alerts), behind Laravel's `auth` middleware, with CSRF on
-every form. Nobody's details are public, so there is no page about another user: the old `/user/` address only joins
-people and lets an administrator edit another user (`pg=editother`), and sends everything else to `/account/`.
+every form. Nobody's details are public, so there is no page about another user outside the admin section, where
+`/admin/user.php?u=` shows one (`Admin\UserEditController`). The old `/user/` address only joins people, sends
+`pg=editother` to that admin page, and sends everything else to `/account/`.
 Changing an email address waits for a link emailed to the new one (`Account\EmailChange`, `users.pending_email`):
 the link is a signed, one-hour URL that holds a hash of the new address and works only for the signed-in user it is
 for. Asking again replaces the waiting address, which stops the old link. Confirming moves the user's alerts to the

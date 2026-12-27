@@ -3,14 +3,15 @@
 namespace OpenAustralia\TWFY\WaImport;
 
 use OpenAustralia\TWFY\Enums\State;
-use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Parliament\StateChamber;
-use OpenAustralia\TWFY\States\StateMembers;
+use OpenAustralia\TWFY\Parliament\StateChamberDefaults;
 
 /**
  * The two chambers of the Parliament of Western Australia, with the numbers and names twfy stores them under.
  */
 enum WaChamber: int implements StateChamber {
+
+    use StateChamberDefaults;
 
     case LegislativeAssembly = 701;
     case LegislativeCouncil = 702;
@@ -30,13 +31,6 @@ enum WaChamber: int implements StateChamber {
     }
 
     /**
-     * The chamber whose members are stored under a member.house number, or null for any other house.
-     */
-    public static function fromHouse(int $house): ?self {
-        return collect(self::cases())->first(fn (self $chamber): bool => $chamber->number() === $house);
-    }
-
-    /**
      * {@inheritdoc}
      */
     public function number(): int {
@@ -49,77 +43,8 @@ enum WaChamber: int implements StateChamber {
     /**
      * {@inheritdoc}
      */
-    public function major(): int {
-        return $this->value;
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function title(): string {
-        return 'Western Australian ' . $this->apiName();
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function apiName(): string {
-        return match ($this) {
-            self::LegislativeAssembly => 'Legislative Assembly',
-            self::LegislativeCouncil => 'Legislative Council',
-        };
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function memberTitle(): string {
-        return 'Member';
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function styleName(string $name): string {
-        return $name;
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function officeTitle(): string {
-        return 'Member';
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function hasAlerts(): bool {
-        return false;
-    }
-
-    /**
-     * {@inheritdoc}
-     */
     public function state(): State {
         return State::WesternAustralia;
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function profileUrl(Member $member): string {
-        return route('states.member', ['parliament' => State::WesternAustralia->value, 'stateMember' => StateMembers::stateIdOfMember(State::WesternAustralia, $member->member_id)], false);
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function slug(): string {
-        return match ($this) {
-            self::LegislativeAssembly => 'assembly',
-            self::LegislativeCouncil => 'council',
-        };
     }
 
     /**
@@ -130,13 +55,6 @@ enum WaChamber: int implements StateChamber {
             self::LegislativeAssembly => 'uk.org.publicwhip/wala/',
             self::LegislativeCouncil => 'uk.org.publicwhip/walc/',
         };
-    }
-
-    /**
-     * {@inheritdoc}
-     */
-    public function isUpperHouse(): bool {
-        return $this === self::LegislativeCouncil;
     }
 
 }

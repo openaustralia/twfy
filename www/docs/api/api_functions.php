@@ -7,6 +7,7 @@
 include_once __DIR__ . '/../../../../phplib/rabx.php';
 include_once __DIR__ . '/../../includes/request.php';
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Capsule\Manager as DB;
 use OpenAustralia\TWFY\Models\ApiDailyUsage;
 use OpenAustralia\TWFY\Models\ApiKey;
@@ -60,6 +61,17 @@ function api_get_methods() {
 }
 
 /**
+ * A row's columns as the database stores them, as strings, so API output matches what the old mysqli queries gave
+ * rather than the model's casts and native types.
+ *
+ * @return array<string, string|null>
+ *   The columns by name, with null for NULL.
+ */
+function api_row_columns(Model $row): array {
+    return array_map(fn ($value): ?string => $value === null ? null : (string) $value, $row->getAttributes());
+}
+
+/**
  * Key-related functions.
  */
 function api_log_call(string $key): void {
@@ -90,10 +102,54 @@ function api_log_call(string $key): void {
 }
 
 /**
+ * The key a request sent, in an Authorization: Bearer header or the key parameter, or null if it sent none.
  *
+ * @throws \UnexpectedValueException
+ *   When the header and the parameter give different keys.
  */
-function api_check_key($key) {
-    return ApiKey::where('api_key', $key)->whereNull('disabled')->exists();
+function api_request_key(): ?string {
+    $fromHeader = api_bearer_token();
+    $fromParameter = trim((string) get_http_var('key'));
+    $fromParameter = $fromParameter === '' ? null : $fromParameter;
+    if ($fromHeader !== null && $fromParameter !== null && !hash_equals($fromHeader, $fromParameter)) {
+        throw new \UnexpectedValueException('The Authorization header and the key parameter give different API keys.');
+    }
+    return $fromHeader ?? $fromParameter;
+}
+
+/**
+ * The token in the request's Authorization: Bearer header, or null if it has none.
+ */
+function api_bearer_token(): ?string {
+    $header = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+    if ($header === '' && function_exists('getallheaders')) {
+        $header = array_change_key_case(getallheaders())['authorization'] ?? '';
+    }
+    return preg_match('/^Bearer\s+(\S+)$/i', trim($header), $matches) ? $matches[1] : null;
+}
+
+/**
+ * Why a key can't be used, as the error the API answers with, or null if it can.
+ */
+function api_key_problem(string $key): ?string {
+    $apiKey = ApiKey::where('api_key', $key)->first();
+    if ($apiKey === null || $apiKey->disabled !== null) {
+        return 'Invalid API key.';
+    }
+    if ($apiKey->isDeleted()) {
+        return 'API key deleted.';
+    }
+    if ($apiKey->isExpired()) {
+        return 'API key expired.';
+    }
+    return null;
+}
+
+/**
+ * Whether a key can be used.
+ */
+function api_check_key($key): bool {
+    return api_key_problem((string) $key) === null;
 }
 
 /**

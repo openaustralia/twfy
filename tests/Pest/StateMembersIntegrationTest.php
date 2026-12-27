@@ -89,6 +89,21 @@ describe('StateMembers::save()', function () {
         });
     });
 
+    describe('with a date of birth', function () {
+        it('saves it', function () {
+            $this->members->save(($this->stint)(['dob' => '1960-05-04']));
+
+            expect(($this->member)()->dob->toDateString())->toBe('1960-05-04');
+        });
+
+        it('clears it when the files drop it', function () {
+            $this->members->save(($this->stint)(['dob' => '1960-05-04']));
+            $this->members->save(($this->stint)());
+
+            expect(($this->member)()->dob)->toBeNull();
+        });
+    });
+
     describe('with a member already stored', function () {
         it('replaces what is stored', function () {
             $this->members->save(($this->stint)());

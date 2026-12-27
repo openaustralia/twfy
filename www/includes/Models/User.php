@@ -66,6 +66,16 @@ class User extends Model implements AuthenticatableContract, CanResetPasswordCon
     }
 
     /**
+     * The user's API keys, deleted ones included.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<ApiKey, User>
+     *   The keys.
+     */
+    public function apiKeys(): HasMany {
+        return $this->hasMany(ApiKey::class, 'user_id', 'user_id');
+    }
+
+    /**
      * Saves a new password, and signs the user out everywhere else, as whoever knew the old one may still be signed in.
      *
      * @param string $password

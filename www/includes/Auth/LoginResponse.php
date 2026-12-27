@@ -23,16 +23,16 @@ class LoginResponse implements LoginResponseContract {
     }
 
     /**
-     * The page to send someone to: the request's "ret" if it stays on this site, else the home page.
+     * The page to send someone to: the request's "ret" if it stays on this site, else the fallback, or the home page.
      */
-    public static function destination(Request $request): string {
+    public static function destination(Request $request, ?string $fallback = null): string {
         $ret = (string) $request->input('ret');
 
         if ($ret !== '' && self::isSafeRedirectUrl($ret)) {
             return $ret;
         }
 
-        return (string) config('fortify.home');
+        return $fallback ?? (string) config('fortify.home');
     }
 
     /**

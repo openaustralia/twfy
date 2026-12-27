@@ -9,4 +9,5 @@ Download CSV
 @if ($withDonate ?? true)
 <x-members.donate :theme="$theme" />
 @endif
+@yield('sidebar')
 </aside>

@@ -2,7 +2,7 @@
 
 /**
  * @file
- * The password reset pages and the error page, drawn with a stand-in for the legacy PAGE.
+ * The password reset pages, drawn with a stand-in for the legacy PAGE.
  */
 
 require_once __DIR__ . '/../bootstrap.php';
@@ -13,7 +13,6 @@ use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
-use OpenAustralia\TWFY\Auth\ErrorPage;
 use OpenAustralia\TWFY\Auth\PasswordPages;
 
 /**
@@ -165,24 +164,6 @@ describe('PasswordPages', function () {
             $html = (new PasswordPages())->resetForm(pages_spec_request('/user/password/reset/abc123', flash: ['errors' => pages_spec_errors(['email' => ['That link has expired']])]));
 
             expect($html)->toContain('[error: That link has expired]');
-        });
-    });
-});
-
-describe('ErrorPage', function () {
-    describe('render()', function () {
-        dataset('statuses', [
-            'not found' => [404, 'Page not found'],
-            'expired' => [419, 'This page has expired'],
-            'anything else' => [500, 'Sorry, something went wrong'],
-        ]);
-
-        it('titles the page for the status', function (int $status, string $title) {
-            expect((new ErrorPage())->render($status))->toContain('[message: ' . $title);
-        })->with('statuses');
-
-        it('draws it inside the page', function () {
-            expect((new ErrorPage())->render(404))->toStartWith('[page]')->toEndWith('[/page]');
         });
     });
 });

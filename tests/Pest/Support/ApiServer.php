@@ -73,11 +73,7 @@ final class ApiServer {
         $root = dirname(__DIR__, 3);
         self::$port = self::freePort();
 
-        $command = ['php', '-d', 'display_errors=stderr'];
-        if (getenv('SUBPROCESS_COVERAGE_DIR')) {
-            $command = [...$command, '-d', 'auto_prepend_file=' . __DIR__ . '/subprocess-coverage.php'];
-        }
-        $command = [...$command, '-S', '127.0.0.1:' . self::$port, '-t', "$root/www/docs", __DIR__ . '/api-router.php'];
+        $command = ['php', '-d', 'display_errors=stderr', '-S', '127.0.0.1:' . self::$port, '-t', "$root/www/docs", __DIR__ . '/api-router.php'];
 
         $env = [
             'DB_HOST' => $config['host'],

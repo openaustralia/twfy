@@ -41,9 +41,9 @@ class DownloadImport {
                     $counts['unreadable']++;
                     continue;
                 }
-                $text = sha1($line); // phpcs:ignore Drupal.Commenting.PostStatementComment -- NOSONAR: dedup key, not security
+                $text = sha1($line);
                 $seen[$text] = ($seen[$text] ?? 0) + 1;
-                $rows[] = $row + ['line_hash' => sha1($text . ':' . $seen[$text])]; // phpcs:ignore Drupal.Commenting.PostStatementComment -- NOSONAR: dedup key, not security
+                $rows[] = $row + ['line_hash' => sha1($text . ':' . $seen[$text])];
                 if (count($rows) === self::CHUNK) {
                     self::insert($rows, $counts);
                     $rows = [];

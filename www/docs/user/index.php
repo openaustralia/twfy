@@ -2,25 +2,15 @@
 
 /**
  * @file
- * We use this same text file for editing a user's details (both THEUSER's and
+ * Joining. Someone's own details are at /account/, and an administrator edits another user at /admin/user.php.
  */
-
-// A different user's), and letting a new user join.
-// This means we can keep all the form validation and display code in one place.
 
 /* What happens?
 
-Someone's own details are at /account/ (Laravel, AccountController), and nobody's details are public. What is
-left here is joining, and an administrator editing another user, so:
-
-1) We check what $this_page is going to be. This depends on:
- * the value of $pg, if anything;
- * whether $THEUSER has appropriate security privileges;
- * and whether we've been passed the ID of a user to edit.
-Anything else goes to /account/.
+1) ?pg=join is joining. Anything else goes to /account/, or for ?pg=editother to /admin/user.php.
 
 2) If we've come to this page after submitting its form, we check the form data.
-If the data is OK, we either edit or add the user.
+If the data is OK, we add the user.
 If there were errors, the same form is displayed again with error messages.
 
 3) On the other hand, if the form hasn't been submitted we've just arrived here.
@@ -30,10 +20,9 @@ In that case the form is displayed.
 After the first part of working out which page we're on, and munging any data
 various functions in this file are used:
 
-check_input()   Validates the edited or added user data and creates error messages.
+check_input()   Validates the added user data and creates error messages.
 add_user()      Calls $THEUSER->add() and displays the results, depending on success.
-update_user()   Calls the appropriate functions and updates, displays results.
-display_form()  Displays the form for editing or adding a user.
+display_form()  Displays the form for adding a user.
 
  */
 
@@ -44,7 +33,6 @@ include_once __DIR__ . "/../../includes/easyparliament/member.php";
 use OpenAustralia\TWFY\Account\LegacyUserPage;
 use OpenAustralia\TWFY\EmailDomains\DomainChecks;
 use OpenAustralia\TWFY\Models\User as UserModel;
-use OpenAustralia\TWFY\UserRoles;
 
 // Which page we're on all depends on the value of the "pg" variable...
 $pg = get_http_var("pg");
@@ -53,46 +41,18 @@ if ($pg == "join") {
     // A new user signing up.
     $this_page = "userjoin";
 
-} elseif ($pg == "editother" && is_numeric(get_http_var("u")) && $THEUSER->is_able_to("edituser")) {
-    // Editing someone else's info. We need a user_id, and the user must be allowed to do this.
-    $this_page = "otheruseredit";
-
 } else {
-    // Someone's own details, which Laravel's pages show now. Nobody else's are shown, so there is nothing else here.
-    header('Location: ' . WEBPATH . LegacyUserPage::destination($pg), true, 301);
+    // Someone's own details, or another user's for an administrator, which Laravel and the admin pages show now.
+    header('Location: ' . WEBPATH . LegacyUserPage::destination($pg, get_http_var('u')), true, 301);
     exit;
 }
 
 
-// A little detail... we want to change text in the page depending on whose
-// info is being changed or added.
-$who = $this_page == "otheruseredit" ? "the user's" : "your";
+// The form's wording once spoke of another user's details too.
+$who = "your";
 
 
-if (get_http_var("submitted") == "true" && $this_page != "userjoin" && !edit_token_is_valid()) {
-    // Changing an existing user needs the token from the edit form, posted back here, so another site can't change a
-    // user's details. Nothing the request sent is used or shown.
-    http_response_code(403);
-
-    $PAGE->page_start();
-
-    $target_id = edit_target_id();
-    if ($target_id !== null) {
-        // Back to the edit page of the user who was being edited, as that is where the form is.
-        $EDITURL = new URL('otheruseredit');
-        $EDITURL->insert(['u' => (string) $target_id]);
-        $PAGE->error_message([
-            'text' => "Sorry, we couldn't check that this request came from your own form, so nothing was changed.",
-            'linkurl' => $EDITURL->generate(),
-            'linktext' => "Open the user's details and try again",
-        ]);
-    } else {
-        $PAGE->error_message("Sorry, we couldn't check that this request came from your own form, so nothing was changed.");
-    }
-
-    $PAGE->page_end();
-
-} elseif (get_http_var("submitted") == "true") {
+if (get_http_var("submitted") == "true") {
     // The edit or join form has been submitted, so check input.
 
     // Put all the user-submitted data in an array.
@@ -107,23 +67,6 @@ if (get_http_var("submitted") == "true" && $this_page != "userjoin" && !edit_tok
     $details['mp_alert'] = get_http_var('mp_alert') == 'true' ? true : false;
 
     $details["constituency"] = trim(get_http_var("constituency"));
-
-    if ($this_page == "otheruseredit") {
-        $details["user_id"] = trim(get_http_var("u"));
-        $details["status"] = trim(get_http_var("status"));
-        if (get_http_var("deleted") != "") {
-            $deleted = get_http_var("deleted");
-            $details["deleted"] = $deleted[0] == "true" ? true : false;
-        } else {
-            $details['deleted'] = false;
-        }
-        if (get_http_var("confirmed") != "") {
-            $confirmed = get_http_var("confirmed");
-            $details["confirmed"] = $confirmed[0] == "true" ? true : false;
-        } else {
-            $details['confirmed'] = false;
-        }
-    }
 
     // Check the input.
     // If there are any errors with the submission, $errors (an array)
@@ -140,16 +83,10 @@ if (get_http_var("submitted") == "true" && $this_page != "userjoin" && !edit_tok
 
         $PAGE->page_end();
 
-    } elseif ($this_page == "userjoin") {
+    } else {
         // No errors so far, so try to sign up and log in.
 
         add_user($details);
-
-    } else {
-        // No errors so far, editing an existing user,
-        // $this_page == "otheruseredit".
-
-        update_user($details);
 
     }
 
@@ -159,91 +96,11 @@ if (get_http_var("submitted") == "true" && $this_page != "userjoin" && !edit_tok
 
     $PAGE->page_start();
 
-    if ($this_page == "otheruseredit") {
-
-        // We're editing the info of a different user.
-        // So set up a new user object with the id supplied
-        // and get the user's info.
-
-        $USER = new USER();
-        $USER->init(get_http_var("u"));
-
-        $details = [];
-
-        $details["user_id"] = $USER->user_id();
-        $details["firstname"] = $USER->firstname();
-        $details["lastname"] = $USER->lastname();
-        $details["email"] = $USER->email();
-        $details["password"] = $USER->password();
-        $details["optin"] = $USER->optin();
-        $details["constituency"] = $USER->constituency();
-        $details["status"] = $USER->status();
-        $details["deleted"] = $USER->deleted();
-        $details["confirmed"] = $USER->confirmed();
-
-        // Display the form with the other user's info.
-        display_form($details);
-
-    } else {
-
-        // $this_page == "userjoin".
-        // Display a blank form.
-        display_form();
-
-    }
+    // Display a blank form.
+    display_form();
 
     $PAGE->page_end();
 
-}
-
-/**
- * The id of the user being edited, when it is a whole number, or null.
- */
-function edit_target_id(): ?int {
-    $id = get_http_var("u");
-
-    if (!is_string($id) || !ctype_digit($id)) {
-        return null;
-    }
-
-    return (int) $id;
-}
-
-/**
- * The token the edit form carries, so another site can't change a signed-in user's details.
- *
- * Editing another user binds the token to that user, so one issued for one user is no good for another.
- * It is empty unless someone is signed in, as a token with no password hash to key it could be made by anyone.
- */
-function edit_token(): string {
-    global $THEUSER, $this_page;
-
-    if (!$THEUSER->isloggedin() || (string) $THEUSER->password() === '') {
-        return '';
-    }
-
-    $purpose = 'user-edit';
-    if ($this_page == "otheruseredit") {
-        $target_id = edit_target_id();
-        if ($target_id === null) {
-            return '';
-        }
-        $purpose .= ':' . $target_id;
-    }
-
-    return UserRoles::token((int) $THEUSER->user_id(), (string) $THEUSER->password(), $purpose);
-}
-
-/**
- * Whether the request posted the signed-in user's edit token.
- *
- * Only $_POST is read, as get_http_var() reads $_GET first and a token in a URL would end up in logs.
- */
-function edit_token_is_valid(): bool {
-    $token = edit_token();
-    $posted = $_POST['token'] ?? '';
-
-    return $token !== '' && is_string($posted) && hash_equals($token, $posted);
 }
 
 /**
@@ -276,7 +133,7 @@ function check_input($details) {
         // validate_email() is in includes/utilities.php.
         $errors["email"] = "Please enter a valid email address";
 
-    } elseif (UserModel::emailTaken($details["email"], $this_page == "otheruseredit" ? (int) $details["user_id"] : null)) {
+    } elseif (UserModel::emailTaken($details["email"])) {
         $errors["email"] = $this_page == "userjoin" ? "There is already a user with this email address" : "Someone else has already joined with this email address";
 
     } elseif ($this_page == "userjoin" && ($refusal = DomainChecks::refuse($details["email"]))) {
@@ -316,14 +173,6 @@ function check_input($details) {
     }
 
     // No checking of URL.
-
-    if ($this_page == "otheruseredit") {
-
-        // We're editing another user's info.
-
-        // Could check status here...?
-
-    }
 
     // Send the array of any errors back...
     return $errors;
@@ -424,47 +273,6 @@ function add_user($details) {
 /**
  *
  */
-function update_user($details) {
-    global $THEUSER, $PAGE, $who;
-
-    // There were no errors when the edit user form was submitted,
-    // so make the changes in the DB.
-
-    $success = $THEUSER->update_other_user($details);
-
-    if ($success) {
-        // No errors, all updated.
-
-        $PAGE->page_start();
-
-        $PAGE->stripe_start();
-
-        $PAGE->message([
-            'title' => 'Details updated',
-            'text' => 'The details have been updated. <a href="' . WEBPATH . 'admin/users.php">Back to the users</a>.',
-        ]);
-
-        $PAGE->stripe_end();
-
-        $PAGE->page_end();
-
-    } else {
-        // Something went wrong.
-
-        $PAGE->page_start();
-
-        $errors["db"] = "Sorry, we were unable to update $who details. Please <a href=\"mailto:" . CONTACTEMAIL . "\">let us know</a> what you were trying to change. Thanks.";
-
-        display_form($details, $errors);
-
-        $PAGE->page_end();
-    }
-
-}
-
-/**
- *
- */
 function display_form($details = [], $errors = []) {
     global $this_page, $THEUSER, $who, $PAGE;
 
@@ -491,16 +299,6 @@ function display_form($details = [], $errors = []) {
 
     <form method="post" action="<?php echo $ACTIONURL->generate(); ?>">
         <?php
-        if ($this_page == "otheruseredit") {
-            ?>
-            <div class="row">
-                <span class="label">User ID:</span>
-                <span class="formw"><?php echo htmlentities($details["user_id"]); ?></span>
-            </div>
-
-            <?php
-        }
-
         if (isset($errors["firstname"])) {
             $PAGE->error_message($errors["firstname"]);
         }
@@ -541,16 +339,6 @@ function display_form($details = [], $errors = []) {
 
         <?php
 
-        if ($this_page == "otheruseredit") {
-            // If not, the user's joining.
-            ?>
-            <div class="row">
-                &nbsp;<br><small>To change <?php echo $who; ?> password enter a new one twice below (otherwise, leave
-                    blank).</small>
-            </div>
-            <?php
-        }
-
         if (isset($errors["password"])) {
             $PAGE->error_message($errors["password"]);
         }
@@ -582,12 +370,7 @@ function display_form($details = [], $errors = []) {
         <br>
 
         <div class="row">
-            &nbsp;<br>Do <?php
-            if ($this_page == "otheruseredit") {
-                echo "they";
-            } else {
-                echo "you";
-            } ?> wish to receive
+            &nbsp;<br>Do you wish to receive
             occasional update emails about OpenAustralia.org?
         </div>
 
@@ -618,12 +401,7 @@ function display_form($details = [], $errors = []) {
         <?php
         if ($this_page == 'userjoin') { ?>
             <div class="row">
-                &nbsp;<br>Would <?php
-                if ($this_page == "otheruseredit") {
-                    echo "they";
-                } else {
-                    echo "you";
-                } ?> like to
+                &nbsp;<br>Would you like to
                 receive an email whenever your MP does something in Parliament?
                 <br /><small>&nbsp;&nbsp;(if you're already getting email alerts to your address, don't worry about
                     this)</small>
@@ -649,56 +427,7 @@ function display_form($details = [], $errors = []) {
             </div>
         <?php }
 
-        if ($this_page == "otheruseredit") {
-
-            if (isset($errors["status"])) {
-                $PAGE->error_message($errors["status"]);
-            }
-            ?>
-            <div class="row">
-                <span class="label">Security status:</span>
-                <span class="formw"><select name="status">
-                        <?php
-                        $USER = new USER();
-                        $statuses = $USER->possible_statuses();
-                        foreach ($statuses as $n => $status) {
-                            print "\t<option value=\"$status\"";
-                            if ($status == $details["status"]) {
-                                print " selected";
-                            }
-                            print ">$status</option>\n";
-                        }
-                        ?>
-                    </select></span>
-            </div>
-
-            <div class="row">
-                <span class="label"><label for="confirmed">Confirmed?</label></span>
-                <span class="formw"><input type="checkbox" name="confirmed[]" id="confirmed" value="true" <?php
-                if (!empty($details["confirmed"])) {
-                    print " checked";
-                }
-                ?>></span>
-            </div>
-
-            <div class="row">
-                <span class="label"><label for="deleted">"Deleted"?</label></span>
-                <span class="formw"><input type="checkbox" name="deleted[]" id="deleted" value="true" <?php
-                if (!empty($details["deleted"])) {
-                    print " checked";
-                }
-                ?>> <small>(No data will
-                        actually be deleted.)</small></span>
-            </div>
-
-            <?php
-        }
-
-        if ($this_page == "otheruseredit") {
-            $submittext = "Update details";
-        } else {
-            $submittext = "Join OpenAustralia.org";
-        }
+        $submittext = "Join OpenAustralia.org";
 
         $TERMSURL = new URL('houserules');
         ?>
@@ -718,13 +447,6 @@ function display_form($details = [], $errors = []) {
         <input type="hidden" name="submitted" value="true">
 
         <?php
-        if ($this_page == "otheruseredit") {
-            // So another site can't submit this form for a signed-in user.
-            ?>
-            <input type="hidden" name="token" value="<?php echo htmlentities(edit_token()); ?>">
-            <?php
-        }
-
         if (get_http_var("ret") != "") {
             // The user was probably trying to add a writer but is joining first.
             ?>
@@ -736,13 +458,6 @@ function display_form($details = [], $errors = []) {
             // So that we get to the right page.
             ?>
             <input type="hidden" name="pg" value="<?php echo htmlentities(get_http_var("pg")); ?>">
-            <?php
-        }
-
-        if ($this_page == "otheruseredit") {
-            // Need to store the id of the user we're editing.
-            ?>
-            <input type="hidden" name="u" value="<?php echo htmlentities($details["user_id"]); ?>">
             <?php
         }
         ?>

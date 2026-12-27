@@ -15,8 +15,8 @@
 @foreach ($filters ?? [] as $name => $value)
 <input type="hidden" name="{{ $name }}" value="{{ $value }}">
 @endforeach
-@if (($order ?? 'date') === 'relevance')
-<input type="hidden" name="o" value="r">
+@if (\OpenAustralia\TWFY\Http\Requests\SearchRequest::ORDERS[$order ?? 'date'])
+<input type="hidden" name="o" value="{{ \OpenAustralia\TWFY\Http\Requests\SearchRequest::ORDERS[$order ?? 'date'] }}">
 @endif
 <button type="submit" class="h-11 cursor-pointer rounded border-0 bg-teal-700 px-5 font-semibold text-white hover:bg-teal-800">Search</button>
 </form>
