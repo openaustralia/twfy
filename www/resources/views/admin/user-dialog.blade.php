@@ -11,6 +11,8 @@
 <script>
 (function (dialog) {
   var body = dialog.querySelector('[data-body]');
+  // Counts the forms asked for, so a slow reply can't replace a newer form.
+  var asked = 0;
 
   // Shows the form in a page's HTML. Without one, such as when signed out, it opens that page instead.
   function show(html, page) {
@@ -38,17 +40,19 @@
     var link = event.target.closest('a[data-dialog]');
     if (!link || event.ctrlKey || event.metaKey || event.shiftKey) { return; }
     event.preventDefault();
+    var request = ++asked;
     // Closing the menu first puts focus on its button, where closing the dialog returns it.
     link.closest('[popover]').hidePopover();
     dialog.querySelector('h2').textContent = link.dataset.dialog;
     fetch(link.href).then(function (response) { return response.text(); })
-      .then(function (html) { show(html, link.href); })
-      .catch(function () { location.href = link.href; });
+      .then(function (html) { if (request === asked) { show(html, link.href); } })
+      .catch(function () { if (request === asked) { location.href = link.href; } });
   });
 
   dialog.addEventListener('submit', function (event) {
     var form = event.target;
     var save = form.querySelector('button[type=submit]');
+    var request = asked;
     event.preventDefault();
     save.disabled = true;
     fetch(form.action, { method: 'POST', body: new FormData(form) }).then(function (response) {
@@ -59,7 +63,7 @@
         location.href = list;
         return;
       }
-      return response.text().then(function (html) { show(html, form.action); });
+      return response.text().then(function (html) { if (request === asked) { show(html, form.action); } });
     }).catch(function () {
       save.disabled = false;
       alert('Sorry, that did not work. Please try again.');
