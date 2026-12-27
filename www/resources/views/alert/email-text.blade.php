@@ -86,7 +86,4 @@ OpenAustralia Foundation is a public digital online library and a
 registered charity in Australia - company limited by guarantee.
 ABN 24 138 089 942.
 
-OpenAustralia Foundation acknowledges the traditional Owners of Country
-throughout Australia and acknowledges their continuing connection to
-land, waters and community. We pay our respects to the people, the
-cultures and the Elders past and present.
+{!! wordwrap(trim(view('layout.acknowledgement')->render()), 72) !!}
