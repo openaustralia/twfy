@@ -4,36 +4,47 @@
  * @file
  */
 
-include_once __DIR__ . "/../postcode.php";
-include_once __DIR__ . "/glossary.php";
+include_once __DIR__.'/../postcode.php';
+include_once __DIR__.'/glossary.php';
 
 use Illuminate\Database\Capsule\Manager as DB;
 use OpenAustralia\TWFY\Models\Member as MemberModel;
 
-/**
- *
- */
-class MEMBER {
-
-
+class MEMBER
+{
     public $valid = false;
+
     public ?int $member_id = null;
+
     public mixed $person_id = null;
+
     public ?string $first_name = null;
+
     public ?string $title = null;
+
     public ?string $last_name = null;
+
     public mixed $constituency = null;
+
     public ?string $party = null;
+
     public ?array $other_parties = null;
+
     public $houses = [];
+
     public $entered_house = [];
+
     public $left_house = [];
+
     public $extra_info = [];
+
     /**
      * Is this MP THEUSERS's MP?
      */
     public $the_users_mp = false;
+
     public $canonical = true;
+
     /**
      * Which house we should display this person in.
      */
@@ -73,10 +84,8 @@ class MEMBER {
 
     ];
 
-    /**
-     *
-     */
-    public function __construct($args) {
+    public function __construct($args)
+    {
         // $args is a hash like one of:
         // member_id         => 237
         // person_id         => 345
@@ -102,8 +111,9 @@ class MEMBER {
             $person_id = $args['person_id'];
         }
 
-        if (!$person_id) {
+        if (! $person_id) {
             $this->valid = false;
+
             return;
         }
 
@@ -115,6 +125,7 @@ class MEMBER {
             } else {
                 $this->valid = false;
                 $this->person_id = $person_id;
+
                 return;
             }
         }
@@ -122,19 +133,20 @@ class MEMBER {
 
         // Get the data.
         $rows = MemberModel::where('person_id', $person_id)
-          ->orderBy('left_house', 'desc')
-          ->orderBy('house')
-          ->get();
+            ->orderBy('left_house', 'desc')
+            ->orderBy('house')
+            ->get();
 
         if ($rows->isEmpty()) {
             $this->valid = false;
+
             return;
         }
 
         $this->house_disp = 0;
         foreach ($rows as $row) {
             $house = $row->house;
-            if (!in_array($house, $this->houses)) {
+            if (! in_array($house, $this->houses)) {
                 $this->houses[] = $house;
             }
             $const = $row->constituency;
@@ -147,7 +159,7 @@ class MEMBER {
             $entered_time = strtotime($entered_house);
             $left_time = strtotime($left_house);
 
-            if (!isset($this->entered_house[$house]) || $entered_time < $this->entered_house[$house]['time']) {
+            if (! isset($this->entered_house[$house]) || $entered_time < $this->entered_house[$house]['time']) {
                 $this->entered_house[$house] = [
                     'time' => $entered_time,
                     'date' => $entered_house,
@@ -156,14 +168,14 @@ class MEMBER {
                 ];
             }
 
-            if (!isset($this->left_house[$house])) {
+            if (! isset($this->left_house[$house])) {
                 $this->left_house[$house] = [
                     'time' => $left_time,
                     'date' => $left_house,
                     'date_pretty' => $this->left_house_text($left_house),
                     'reason' => $this->left_reason_text($left_reason),
                     'constituency' => $const,
-                    'party' => $this->party_text($party)
+                    'party' => $this->party_text($party),
                 ];
             }
 
@@ -171,18 +183,18 @@ class MEMBER {
             if (
                 $house == 0
                 // MSPs and.
-                || (!$this->house_disp && $house == 4)
+                || (! $this->house_disp && $house == 4)
                 // MLAs have lowest priority.
-                || (!$this->house_disp && $house == 3)
+                || (! $this->house_disp && $house == 3)
                 // Lords have highest priority.
                 || ($this->house_disp != 2 && $house == 2)
                 // MPs have higher priority than MLAs.
-                || ((!$this->house_disp || $this->house_disp == 3) && $house == 1)
+                || ((! $this->house_disp || $this->house_disp == 3) && $house == 1)
             ) {
                 // OA-306 assure that person's party affiliation and constituency
                 // are derived from thier latest membership role.
                 if (
-                    !isset($this->left_house[$this->house_disp])
+                    ! isset($this->left_house[$this->house_disp])
                     || ($left_house >= $this->left_house[$this->house_disp]['date'])
                 ) {
                     $this->house_disp = $house;
@@ -200,7 +212,7 @@ class MEMBER {
             if ($left_reason == 'changed_party') {
                 $this->other_parties[] = [
                     'from' => $this->party_text($row->party),
-                    'date' => $left_house
+                    'date' => $left_house,
                 ];
             }
         }
@@ -213,30 +225,27 @@ class MEMBER {
         $this->set_users_mp();
     }
 
-    /**
-     *
-     */
-    public function member_id_to_person_id(int $member_id): int|false {
+    public function member_id_to_person_id(int $member_id): int|false
+    {
         $person_id = MemberModel::where('member_id', $member_id)->value('person_id');
+
         return $person_id ? (int) $person_id : false;
     }
 
-    /**
-     *
-     */
-    public function postcode_to_person_id($postcode) {
-        twfy_debug('MP', "postcode_to_person_id converting postcode to person");
+    public function postcode_to_person_id($postcode)
+    {
+        twfy_debug('MP', 'postcode_to_person_id converting postcode to person');
         $constituency = strtolower(postcode_to_constituency($postcode));
+
         return $this->constituency_to_person_id($constituency);
     }
 
-    /**
-     *
-     */
-    public function constituency_to_person_id($constituency) {
+    public function constituency_to_person_id($constituency)
+    {
         global $PAGE;
         if ($constituency == '') {
-            $PAGE->error_message("Sorry, no constituency was found.");
+            $PAGE->error_message('Sorry, no constituency was found.');
+
             return false;
         }
 
@@ -246,42 +255,42 @@ class MEMBER {
         }
 
         $person_id = MemberModel::federal()
-          ->where('constituency', $constituency)
-          ->where('left_reason', 'still_in_office')
-          ->value('person_id');
+            ->where('constituency', $constituency)
+            ->where('left_reason', 'still_in_office')
+            ->value('person_id');
 
         if ($person_id) {
             return $person_id;
         }
 
         $person_id = MemberModel::federal()
-          ->where('constituency', $constituency)
-          ->orderBy('left_house', 'desc')
-          ->value('person_id');
+            ->where('constituency', $constituency)
+            ->orderBy('left_house', 'desc')
+            ->value('person_id');
 
         return $person_id ?? false;
     }
 
-    /**
-     *
-     */
-    public function name_to_person_id($name, $const = '') {
+    public function name_to_person_id($name, $const = '')
+    {
         global $PAGE, $this_page;
         if ($name == '') {
             $PAGE->error_message('Sorry, no name was found.');
+
             return false;
         }
 
         $query = MemberModel::federal()
-          ->select('person_id', 'constituency', 'left_house')
-          ->distinct();
+            ->select('person_id', 'constituency', 'left_house')
+            ->distinct();
 
         $success = preg_match('#^(.*?) (.*?) (.*?)$#', $name, $m);
-        if (!$success) {
+        if (! $success) {
             $success = preg_match('#^(.*?)() (.*)$#', $name, $m);
         }
-        if (!$success) {
+        if (! $success) {
             $PAGE->error_message('Sorry, that name was not recognised.');
+
             return false;
         }
         $first_name = $m[1];
@@ -294,16 +303,16 @@ class MEMBER {
         if ($middle_name !== '') {
             $query->where(function ($q) use ($first_name, $middle_name, $last_name) {
                 $q->where(function ($qq) use ($first_name, $middle_name, $last_name) {
-                    $qq->where('first_name', $first_name . ' ' . $middle_name)
-                      ->where('last_name', $last_name);
+                    $qq->where('first_name', $first_name.' '.$middle_name)
+                        ->where('last_name', $last_name);
                 })->orWhere(function ($qq) use ($first_name, $middle_name, $last_name) {
                     $qq->where('first_name', $first_name)
-                      ->where('last_name', $middle_name . ' ' . $last_name);
+                        ->where('last_name', $middle_name.' '.$last_name);
                 });
             });
         } else {
             $query->where('first_name', $first_name)
-              ->where('last_name', $last_name);
+                ->where('last_name', $last_name);
         }
         if ($const) {
             $normalised = normalise_constituency_name($const);
@@ -326,7 +335,7 @@ class MEMBER {
             $consts = [];
             foreach ($rows as $row) {
                 $pid = $row->person_id;
-                if (!in_array($pid, $person_ids)) {
+                if (! in_array($pid, $person_ids)) {
                     $person_ids[] = $pid;
                     $consts[] = $row->constituency;
                 }
@@ -335,26 +344,27 @@ class MEMBER {
                 return $person_ids[0];
             }
             $this->constituency = $consts;
+
             return $person_ids;
         } elseif ($rows->count() > 0) {
             return $rows->first()->person_id;
         } elseif ($const && $this_page != 'peer') {
             $this->canonical = false;
+
             return $this->name_to_person_id($name);
         } else {
-            $PAGE->error_message("Sorry, there is no current member with that name.");
+            $PAGE->error_message('Sorry, there is no current member with that name.');
+
             return false;
         }
     }
 
-    /**
-     *
-     */
-    public function set_users_mp() {
+    public function set_users_mp()
+    {
         // Is this MP THEUSER's MP?
         global $THEUSER;
         if (is_object($THEUSER) && $THEUSER->constituency_is_set() && $this->current_member(1)) {
-            twfy_debug('MP', "set_users_mp converting postcode to person");
+            twfy_debug('MP', 'set_users_mp converting postcode to person');
             $constituency = $THEUSER->constituency();
             if ($constituency == $this->constituency()) {
                 $this->the_users_mp = true;
@@ -365,7 +375,8 @@ class MEMBER {
     /**
      * Grabs extra information (e.g. external links) from the database.
      */
-    public function load_extra_info() {
+    public function load_extra_info()
+    {
 
         $offices = DB::table('moffice')->where('person', $this->person_id)->orderBy('from_date', 'desc')->get();
         foreach ($offices as $office) {
@@ -390,26 +401,26 @@ class MEMBER {
 
         if (array_key_exists('public_whip_rebellions', $this->extra_info)) {
             $rebellions = $this->extra_info['public_whip_rebellions'];
-            $rebel_desc = "<unknown>";
+            $rebel_desc = '<unknown>';
             if ($rebellions == 0) {
-                $rebel_desc = "never";
+                $rebel_desc = 'never';
             } elseif ($rebellions <= 1) {
-                $rebel_desc = "hardly ever";
+                $rebel_desc = 'hardly ever';
             } elseif ($rebellions <= 3) {
-                $rebel_desc = "occasionally";
+                $rebel_desc = 'occasionally';
             } elseif ($rebellions <= 5) {
-                $rebel_desc = "sometimes";
+                $rebel_desc = 'sometimes';
             } elseif ($rebellions > 5) {
-                $rebel_desc = "quite often";
+                $rebel_desc = 'quite often';
             }
             $this->extra_info['public_whip_rebel_description'] = $rebel_desc;
         }
 
         if (isset($this->extra_info['public_whip_attendrank'])) {
             $prefix = ($this->house(2) ? 'L' : '');
-            $this->extra_info[$prefix . 'public_whip_division_attendance_rank'] = $this->extra_info['public_whip_attendrank'];
-            $this->extra_info[$prefix . 'public_whip_division_attendance_rank_outof'] = $this->extra_info['public_whip_attendrank_outof'];
-            $this->extra_info[$prefix . 'public_whip_division_attendance_quintile'] = floor($this->extra_info['public_whip_attendrank'] / ($this->extra_info['public_whip_attendrank_outof'] + 1) * 5);
+            $this->extra_info[$prefix.'public_whip_division_attendance_rank'] = $this->extra_info['public_whip_attendrank'];
+            $this->extra_info[$prefix.'public_whip_division_attendance_rank_outof'] = $this->extra_info['public_whip_attendrank_outof'];
+            $this->extra_info[$prefix.'public_whip_division_attendance_quintile'] = floor($this->extra_info['public_whip_attendrank'] / ($this->extra_info['public_whip_attendrank_outof'] + 1) * 5);
         }
         if ($this->house(2) && isset($this->extra_info['public_whip_division_attendance'])) {
             $this->extra_info['Lpublic_whip_division_attendance'] = $this->extra_info['public_whip_division_attendance'];
@@ -418,31 +429,31 @@ class MEMBER {
 
         if (array_key_exists('register_member_interests_html', $this->extra_info) && ($this->extra_info['register_member_interests_html'] != '')) {
             $args = [
-                "sort" => "regexp_replace"
+                'sort' => 'regexp_replace',
             ];
             $GLOSSARY = new GLOSSARY($args);
             $this->extra_info['register_member_interests_html'] =
                 $GLOSSARY->glossarise($this->extra_info['register_member_interests_html']);
         }
 
-        $this->extra_info['number_of_alerts'] = DB::table('alerts')->where('criteria', 'like', '%speaker:' . $this->person_id . '%')->where('confirmed', 1)->where('deleted', 0)->count();
+        $this->extra_info['number_of_alerts'] = DB::table('alerts')->where('criteria', 'like', '%speaker:'.$this->person_id.'%')->where('confirmed', 1)->where('deleted', 0)->count();
 
         if (isset($this->extra_info['reading_ease'])) {
             $this->extra_info['reading_ease'] = round($this->extra_info['reading_ease'], 2);
             $this->extra_info['reading_year'] = round($this->extra_info['reading_year'], 0);
             $this->extra_info['reading_age'] = $this->extra_info['reading_year'] + 4;
-            $this->extra_info['reading_age'] .= '&ndash;' . ($this->extra_info['reading_year'] + 5);
+            $this->extra_info['reading_age'] .= '&ndash;'.($this->extra_info['reading_year'] + 5);
         }
 
         // Public Bill Committees.
         $pbcRows = DB::table('pbc_members')
-          ->join('bills', 'pbc_members.bill_id', '=', 'bills.id')
-          ->where('member_id', $this->member_id())
-          ->groupBy('pbc_members.bill_id', 'bills.session', 'bills.title')
-          ->select('pbc_members.bill_id', 'bills.session', 'bills.title')
-          ->selectRaw('SUM(attending) AS a')
-          ->selectRaw('SUM(chairman) AS c')
-          ->get();
+            ->join('bills', 'pbc_members.bill_id', '=', 'bills.id')
+            ->where('member_id', $this->member_id())
+            ->groupBy('pbc_members.bill_id', 'bills.session', 'bills.title')
+            ->select('pbc_members.bill_id', 'bills.session', 'bills.title')
+            ->selectRaw('SUM(attending) AS a')
+            ->selectRaw('SUM(chairman) AS c')
+            ->get();
         $this->extra_info['pbc'] = [];
         foreach ($pbcRows as $row) {
             $bill_id = $row->bill_id;
@@ -455,7 +466,7 @@ class MEMBER {
                 'session' => $row->session,
                 'attending' => $attending,
                 'chairman' => ($chairman > 0),
-                'outof' => $c
+                'outof' => $c,
             ];
         }
 
@@ -464,76 +475,60 @@ class MEMBER {
     /**
      * Functions for accessing things about this Member.
      */
-    public function member_id(): ?int {
+    public function member_id(): ?int
+    {
         return $this->member_id;
     }
 
-    /**
-     *
-     */
-    public function person_id() {
+    public function person_id()
+    {
         return $this->person_id;
     }
 
-    /**
-     *
-     */
-    public function first_name() {
+    public function first_name()
+    {
         return $this->first_name;
     }
 
-    /**
-     *
-     */
-    public function last_name() {
+    public function last_name()
+    {
         return $this->last_name;
     }
 
-    /**
-     *
-     */
-    public function full_name($no_mp_title = false) {
+    public function full_name($no_mp_title = false)
+    {
         $title = $this->title;
         if ($no_mp_title && $this->house_disp == 1) {
             $title = '';
         }
+
         return member_full_name($this->house_disp, $title, $this->first_name, $this->last_name, $this->constituency);
     }
 
-    /**
-     *
-     */
-    public function houses() {
+    public function houses()
+    {
         return $this->houses;
     }
 
-    /**
-     *
-     */
-    public function house($house) {
+    public function house($house)
+    {
         return in_array($house, $this->houses) ? true : false;
     }
 
-    /**
-     *
-     */
-    public function constituency() {
+    public function constituency()
+    {
         return $this->constituency;
     }
 
-    /**
-     *
-     */
-    public function party() {
+    public function party()
+    {
         return $this->party;
     }
 
-    /**
-     *
-     */
-    public function party_text($party = null) {
+    public function party_text($party = null)
+    {
         global $parties;
-        if (!$party) {
+        if (! $party) {
             $party = $this->party;
         }
         if (isset($parties[$party])) {
@@ -543,21 +538,18 @@ class MEMBER {
         }
     }
 
-    /**
-     *
-     */
-    public function entered_house($house = 0) {
+    public function entered_house($house = 0)
+    {
         if ($house) {
             return array_key_exists($house, $this->entered_house) ? $this->entered_house[$house] : null;
         }
+
         return $this->entered_house;
     }
 
-    /**
-     *
-     */
-    public function entered_house_text($entered_house) {
-        if (!$entered_house) {
+    public function entered_house_text($entered_house)
+    {
+        if (! $entered_house) {
             return '';
         }
         [$year, $month, $day] = explode('-', $entered_house);
@@ -566,39 +558,34 @@ class MEMBER {
         } elseif (checkdate((int) $month, (int) $day, (int) $year) && $year != '9999') {
             return format_date($entered_house, LONGDATEFORMAT);
         } else {
-            return "n/a";
+            return 'n/a';
         }
     }
 
-    /**
-     *
-     */
-    public function left_house($house = null) {
-        if (!is_null($house)) {
+    public function left_house($house = null)
+    {
+        if (! is_null($house)) {
             return array_key_exists($house, $this->left_house) ? $this->left_house[$house] : null;
         }
+
         return $this->left_house;
     }
 
-    /**
-     *
-     */
-    public function left_house_text($left_house) {
-        if (!$left_house) {
+    public function left_house_text($left_house)
+    {
+        if (! $left_house) {
             return '';
         }
         [$year, $month, $day] = explode('-', $left_house);
         if (checkdate((int) $month, (int) $day, (int) $year) && $year != '9999') {
             return format_date($left_house, LONGDATEFORMAT);
         } else {
-            return "n/a";
+            return 'n/a';
         }
     }
 
-    /**
-     *
-     */
-    public function entered_reason_text($entered_reason) {
+    public function entered_reason_text($entered_reason)
+    {
         if (isset($this->reasons[$entered_reason])) {
             return $this->reasons[$entered_reason];
         } else {
@@ -606,25 +593,20 @@ class MEMBER {
         }
     }
 
-    /**
-     *
-     */
-    public function left_reason_text($left_reason) {
+    public function left_reason_text($left_reason)
+    {
         $text = $this->reasons[$left_reason] ?? $left_reason;
+
         return is_array($text) ? $text[1] : $text;
     }
 
-    /**
-     *
-     */
-    public function extra_info() {
+    public function extra_info()
+    {
         return $this->extra_info;
     }
 
-    /**
-     *
-     */
-    public function current_member($house = 0) {
+    public function current_member($house = 0)
+    {
         $current = [];
         foreach (array_keys($this->houses_pretty) as $h) {
             $lh = $this->left_house($h);
@@ -633,20 +615,17 @@ class MEMBER {
         if ($house) {
             return $current[$house];
         }
+
         return $current;
     }
 
-    /**
-     *
-     */
-    public function the_users_mp() {
+    public function the_users_mp()
+    {
         return $this->the_users_mp;
     }
 
-    /**
-     *
-     */
-    public function url($absolute = true) {
+    public function url($absolute = true)
+    {
         $house = $this->house_disp;
         if ($house == 1) {
             $URL = new URL('mp');
@@ -663,16 +642,14 @@ class MEMBER {
         if ($absolute) {
             // Scheme-relative URL: the browser preserves the current scheme,
             // so http dev hosts stay on http and prod stays on https.
-            return '//' . DOMAIN . $URL->generate('none') . $member_url;
+            return '//'.DOMAIN.$URL->generate('none').$member_url;
         } else {
-            return $URL->generate('none') . $member_url;
+            return $URL->generate('none').$member_url;
         }
     }
 
-    /**
-     *
-     */
-    public function display() {
+    public function display()
+    {
         global $PAGE;
 
         $member = [
@@ -693,128 +670,139 @@ class MEMBER {
         $PAGE->display_member($member, $this->extra_info);
     }
 
-    /**
-     *
-     */
-    public function previous_mps() {
+    public function previous_mps()
+    {
         $previous_people = '';
         $entered_house = $this->entered_house(1);
         if (is_null($entered_house)) {
             return '';
         }
         $members = MemberModel::where('house', 1)
-          ->where('constituency', $this->constituency())
-          ->where('person_id', '!=', $this->person_id())
-          ->where('entered_house', '<', $entered_house['date'])
-          ->groupBy('person_id', 'first_name', 'last_name')
-          ->orderBy('entered_house', 'desc')
-          ->get([
-              'person_id',
-              'first_name',
-              'last_name',
-              DB::raw('MAX(entered_house) as entered_house'),
-          ]);
+            ->where('constituency', $this->constituency())
+            ->where('person_id', '!=', $this->person_id())
+            ->where('entered_house', '<', $entered_house['date'])
+            ->groupBy('person_id', 'first_name', 'last_name')
+            ->orderBy('entered_house', 'desc')
+            ->get([
+                'person_id',
+                'first_name',
+                'last_name',
+                DB::raw('MAX(entered_house) as entered_house'),
+            ]);
         foreach ($members as $member) {
             $pid = $member->person_id;
-            $name = $member->first_name . ' ' . $member->last_name;
-            $previous_people .= '<li><a href="' . WEBPATH . 'mp/?pid=' . $pid . '">' . $name . '</a></li>';
+            $name = $member->first_name.' '.$member->last_name;
+            $previous_people .= '<li><a href="'.WEBPATH.'mp/?pid='.$pid.'">'.$name.'</a></li>';
         }
+
         return $previous_people;
     }
 
-    /**
-     *
-     */
-    public function future_mps() {
+    public function future_mps()
+    {
         $future_people = '';
         $entered_house = $this->entered_house(1);
         if (is_null($entered_house)) {
             return '';
         }
         $members = MemberModel::where('house', 1)
-          ->where('constituency', $this->constituency())
-          ->where('person_id', '!=', $this->person_id())
-          ->where('entered_house', '>', $entered_house['date'])
-          ->groupBy('person_id', 'first_name', 'last_name')
-          ->orderBy('entered_house', 'asc')
-          ->get([
-              'person_id',
-              'first_name',
-              'last_name',
-              DB::raw('MIN(entered_house) as entered_house'),
-          ]);
+            ->where('constituency', $this->constituency())
+            ->where('person_id', '!=', $this->person_id())
+            ->where('entered_house', '>', $entered_house['date'])
+            ->groupBy('person_id', 'first_name', 'last_name')
+            ->orderBy('entered_house', 'asc')
+            ->get([
+                'person_id',
+                'first_name',
+                'last_name',
+                DB::raw('MIN(entered_house) as entered_house'),
+            ]);
         foreach ($members as $member) {
-            $name = $member->first_name . ' ' . $member->last_name;
-            $future_people .= '<li><a href="' . WEBPATH . 'mp/?pid=' . $member->person_id . '">' . $name . '</a></li>';
+            $name = $member->first_name.' '.$member->last_name;
+            $future_people .= '<li><a href="'.WEBPATH.'mp/?pid='.$member->person_id.'">'.$name.'</a></li>';
         }
+
         return $future_people;
     }
-
 }
 
 // From http://news.bbc.co.uk/nol/shared/bsp/hi/vote2004/css/styles.css
 global $party_colours;
 $party_colours = [
-    "Con" => "#333399",
-    "DU" => "#cc6666",
-    "Ind" => "#eeeeee",
-    "Ind Con" => "#ddddee",
-    "Ind Lab" => "#eedddd",
-    "Ind UU" => "#ccddee",
-    "Lab" => "#cc0000",
-    "Lab/Co-op" => "#cc0000",
+    'Con' => '#333399',
+    'DU' => '#cc6666',
+    'Ind' => '#eeeeee',
+    'Ind Con' => '#ddddee',
+    'Ind Lab' => '#eedddd',
+    'Ind UU' => '#ccddee',
+    'Lab' => '#cc0000',
+    'Lab/Co-op' => '#cc0000',
     // "#ff9900",
-    "LDem" => "#f1cc0a",
-    "PC" => "#33CC33",
-    "SDLP" => "#8D9033",
-    "SF" => "#2B7255",
-    "SNP" => "#FFCC00",
-    "UKU" => "#99CCFF",
-    "UU" => "#003677",
+    'LDem' => '#f1cc0a',
+    'PC' => '#33CC33',
+    'SDLP' => '#8D9033',
+    'SF' => '#2B7255',
+    'SNP' => '#FFCC00',
+    'UKU' => '#99CCFF',
+    'UU' => '#003677',
 
-    "Speaker" => "#999999",
-    "Deputy Speaker" => "#999999",
-    "CWM" => "#999999",
-    "DCWM" => "#999999",
-    "SPK" => "#999999",
+    'Speaker' => '#999999',
+    'Deputy Speaker' => '#999999',
+    'CWM' => '#999999',
+    'DCWM' => '#999999',
+    'SPK' => '#999999',
 ];
 
-/**
- *
- */
-function party_to_colour($party) {
+function party_to_colour($party)
+{
     global $party_colours;
-    if (!isset($party_colours[$party])) {
-        return "#eeeeee";
+    if (! isset($party_colours[$party])) {
+        return '#eeeeee';
     }
 
     return $party_colours[$party];
 }
 
-/**
- *
- */
-function find_rep_image($pid, $smallonly = false) {
+function find_rep_image($pid, $smallonly = false)
+{
     $image = null;
     $sz = null;
-    if (!$smallonly && is_file(FILEIMAGEPATH . 'mpsL/' . $pid . '.jpg')) {
-        $image = IMAGEPATH . 'mpsL/' . $pid . '.jpg';
+    if (! $smallonly && is_file(FILEIMAGEPATH.'mpsL/'.$pid.'.jpg')) {
+        $image = IMAGEPATH.'mpsL/'.$pid.'.jpg';
         $sz = 'L';
-    } elseif (!$smallonly && is_file(FILEIMAGEPATH . 'mpsL/' . $pid . '.jpeg')) {
-        $image = IMAGEPATH . 'mpsL/' . $pid . '.jpeg';
+    } elseif (! $smallonly && is_file(FILEIMAGEPATH.'mpsL/'.$pid.'.jpeg')) {
+        $image = IMAGEPATH.'mpsL/'.$pid.'.jpeg';
         $sz = 'L';
-    } elseif (!$smallonly && is_file(FILEIMAGEPATH . 'mpsL/' . $pid . '.png')) {
-        $image = IMAGEPATH . 'mpsL/' . $pid . '.png';
+    } elseif (! $smallonly && is_file(FILEIMAGEPATH.'mpsL/'.$pid.'.png')) {
+        $image = IMAGEPATH.'mpsL/'.$pid.'.png';
         $sz = 'L';
-    } elseif (is_file(FILEIMAGEPATH . 'mps/' . $pid . '.jpg')) {
-        $image = IMAGEPATH . 'mps/' . $pid . '.jpg';
+    } elseif (is_file(FILEIMAGEPATH.'mps/'.$pid.'.jpg')) {
+        $image = IMAGEPATH.'mps/'.$pid.'.jpg';
         $sz = 'S';
-    } elseif (is_file(FILEIMAGEPATH . 'mps/' . $pid . '.jpeg')) {
-        $image = IMAGEPATH . 'mps/' . $pid . '.jpeg';
+    } elseif (is_file(FILEIMAGEPATH.'mps/'.$pid.'.jpeg')) {
+        $image = IMAGEPATH.'mps/'.$pid.'.jpeg';
         $sz = 'S';
-    } elseif (is_file(FILEIMAGEPATH . 'mps/' . $pid . '.png')) {
-        $image = IMAGEPATH . 'mps/' . $pid . '.png';
+    } elseif (is_file(FILEIMAGEPATH.'mps/'.$pid.'.png')) {
+        $image = IMAGEPATH.'mps/'.$pid.'.png';
         $sz = 'S';
     }
+
     return [$image, $sz];
+}
+
+/**
+ * Gives a person's photo for their profile page, the XL size if there is one.
+ *
+ * @return array{0: ?string, 1: ?string}
+ *                                       The photo's address and its size, 'XL', 'L' or 'S', or two nulls.
+ */
+function find_profile_image(int|string $pid): array
+{
+    foreach (['jpg', 'jpeg', 'png'] as $ext) {
+        if (is_file(FILEIMAGEPATH.'mpsXL/'.$pid.'.'.$ext)) {
+            return [IMAGEPATH.'mpsXL/'.$pid.'.'.$ext, 'XL'];
+        }
+    }
+
+    return find_rep_image($pid);
 }
