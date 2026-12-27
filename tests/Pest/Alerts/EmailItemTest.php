@@ -25,7 +25,7 @@ describe('EmailItem', function () {
         ];
     });
 
-    it('writes stored entities as characters and marks the words found', function () {
+    it('writes plain text and marks words found', function () {
         expect(EmailItem::text($this->row))->toBe(
             "Children’s Example Bill 2036 (4 Mar 2036)\nhttps://".DOMAIN."/debates/?id=2036-03-04.3.2\n".
             "Renée Exampleton: Let’s spend £5 on the *budget* — now & later\n\n"

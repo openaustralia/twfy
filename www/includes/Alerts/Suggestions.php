@@ -28,7 +28,7 @@ final class Suggestions
             ->speakerAlerts()
             ->where('criteria', 'not like', '% %')
             ->where('criteria', '!=', 'speaker:'.$personId)
-            ->whereIn('criteria', Member::query()->sitting()->selectRaw("CONCAT('speaker:', person_id)"))
+            ->whereIn('criteria', Member::query()->sitting()->where('left_reason', '!=', 'unknown')->selectRaw("CONCAT('speaker:', person_id)"))
             ->whereIn('email', $followers)
             ->when($email !== null, fn (Builder $query) => $query->whereNotIn('criteria', Alert::query()->where('email', $email)->select('criteria')))
             ->having('c', '>', 1)

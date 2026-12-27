@@ -281,10 +281,13 @@ describe('Suggestions::for()', function () {
         expect(Suggestions::for('sam.alertsignup@example.org', 97301)->pluck('person_id')->all())->toBe([97302]);
     });
 
-    it('leaves out who has left Parliament', function () {
-        Member::query()->where('person_id', 97302)->update(['left_house' => '2025-05-03']);
+    it('leaves out who has left Parliament', function (array $end) {
+        Member::query()->where('person_id', 97302)->update($end);
         expect(Suggestions::for('sam.alertsignup@example.org', 97301)->all())->toBe([]);
-    });
+    })->with([
+        'on a known date' => [['left_house' => '2025-05-03']],
+        'on an unknown date' => [['left_reason' => 'unknown']],
+    ]);
 
     it('leaves out who they already follow', function () {
         AlertFixtures::alert('sam.alertsignup@example.org', 'speaker:97302');

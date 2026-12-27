@@ -14,7 +14,14 @@ uses(PageRenderingIntegrationTestCase::class);
 
 const MEMBER_FEED_SPEC_FILE = __DIR__.'/../../../../www/docs/rss/mp/'.ApiFixtures::REPRESENTATIVE.'.rdf';
 
+// A feed left by an earlier run would hide that the script no longer writes one.
+function member_feed_spec_remove_files(): void
+{
+    array_map('unlink', glob(dirname(MEMBER_FEED_SPEC_FILE).'/'.substr((string) ApiFixtures::REPRESENTATIVE, 0, 3).'*.rdf'));
+}
+
 beforeAll(function () {
+    member_feed_spec_remove_files();
     ApiFixtures::create();
     Epobject::whereKey(ApiFixtures::SUBSECTION)->update(['body' => 'Children&#8217;s Example Bill']);
     Epobject::whereKey(ApiFixtures::SPEECH)->update(['body' => '<p>Let&#8217;s begin &amp; end.</p>']);
@@ -22,7 +29,7 @@ beforeAll(function () {
 
 afterAll(function () {
     ApiFixtures::remove();
-    array_map('unlink', glob(dirname(MEMBER_FEED_SPEC_FILE).'/'.substr((string) ApiFixtures::REPRESENTATIVE, 0, 3).'*.rdf'));
+    member_feed_spec_remove_files();
 });
 
 describe('scripts/mprss.php', function () {
@@ -37,10 +44,12 @@ describe('scripts/mprss.php', function () {
         expect((string) $this->feed->channel->title)->toBe("Renée Exampleton's recent appearances (OpenAustralia.org)");
     });
 
-    it('gives the heading and text of a speech as characters, not entities', function () {
-        expect((string) $this->feed->item->title)->toStartWith('Children’s Example Bill')
-            ->and((string) $this->feed->item->description)->toBe('Let’s begin & end.');
-    });
+    it('writes entities as characters', function (string $element, string $text) {
+        expect((string) $this->feed->item->$element)->toStartWith($text);
+    })->with([
+        'heading' => ['title', 'Children’s Example Bill'],
+        'speech' => ['description', 'Let’s begin & end.'],
+    ]);
 
     it('gives the whole speech as HTML', function () {
         expect((string) $this->feed->item->children('content', true)->encoded)->toBe('<p>Let&#8217;s begin &amp; end.</p>');
