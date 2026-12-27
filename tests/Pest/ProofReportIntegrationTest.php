@@ -326,11 +326,11 @@ describe('ProofReport for a state', function () {
         expect(ProofReport::latestDay(State::WesternAustralia))->toBeNull();
     });
 
-    it('leaves its errors out of the federal years', function () {
+    it('keeps its errors out of federal years', function () {
         expect(array_column(ProofReport::years(), null, 'year')[2026])->toMatchArray(['errors' => 0, 'total' => 1]);
     });
 
-    it('leaves its errors out of the federal days', function () {
+    it('keeps its errors out of federal days', function () {
         expect(array_column(ProofReport::days(2026, 3), 'date'))->toBe(['2026-03-03']);
     });
 });
