@@ -212,6 +212,12 @@ describe('StateMembers::covers()', function () {
         expect($this->members->covers(NSW_MEMBERS_ID, '2026-03-05'))->toBeTrue();
     });
 
+    it('is false for a row made from the Hansard', function () {
+        $this->members->ensure(NSW_MEMBERS_ID, NSW_MEMBERS_NAME, 'Exampleton', NswChamber::LegislativeAssembly, '2026-03-05');
+
+        expect($this->members->covers(NSW_MEMBERS_ID, '2026-03-05'))->toBeFalse();
+    });
+
     it('is false before the stint began', function () {
         $this->members->save(($this->stint)(['entered' => '2023-03-25']));
 

@@ -124,11 +124,15 @@ class StateMembers
     }
 
     /**
-     * Whether the members files have a row for a member that covers a sitting day.
+     * Whether the members files have a row for a member that covers a sitting day. A row ensure() made doesn't count: it
+     * has no start date and no party.
      */
     public function covers(int $stateId, string $date): bool
     {
-        return $this->terms($stateId)->coveringDate($date)->exists();
+        return $this->terms($stateId)
+            ->coveringDate($date)
+            ->whereNot(fn (Builder $made): Builder => $made->where('entered_house', self::UNKNOWN_ENTERED)->where('party', ''))
+            ->exists();
     }
 
     /**
