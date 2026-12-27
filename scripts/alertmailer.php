@@ -11,9 +11,12 @@ function mlog($message): void
     echo $message;
 }
 
+use Illuminate\Support\Carbon;
+use OpenAustralia\TWFY\Alerts\AlertEmail;
 use OpenAustralia\TWFY\Alerts\AlertResults;
 use OpenAustralia\TWFY\Alerts\TextAlertEmail;
 use OpenAustralia\TWFY\EmailSuppressions;
+use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Models\Indexbatch;
 use OpenAustralia\TWFY\Models\User;
 
@@ -59,6 +62,8 @@ $toemail = '';
 $savedir = '';
 // The date to judge a debate's age against, as YYYY-MM-DD. Null means today.
 $today = null;
+// Use the new design for everyone, whatever the feature flag says, for Percy.
+$newdesign = false;
 for ($k = 1; $k < $argc; $k++) {
     if ($argv[$k] == '--nomail') {
         $nomail = true;
@@ -77,6 +82,9 @@ for ($k = 1; $k < $argc; $k++) {
     }
     if (preg_match('#^--today=(\d{4}-\d\d-\d\d)$#', $argv[$k], $m)) {
         $today = $m[1];
+    }
+    if ($argv[$k] == '--new-design') {
+        $newdesign = true;
     }
 }
 
@@ -231,16 +239,23 @@ mlog(date('r')."\n");
 
 function write_and_send_email($email, $user_id, $found_alerts, $unsubscribe_url = null)
 {
-    global $globalsuccess, $sentemails, $nomail, $start_time;
+    global $globalsuccess, $sentemails, $nomail, $start_time, $savedir;
 
-    $data = TextAlertEmail::write($found_alerts, (bool) $user_id);
+    $new = new_design_email($user_id, $found_alerts, $unsubscribe_url);
+    $data = $new['text'] ?? TextAlertEmail::write($found_alerts, (bool) $user_id);
     $sentemails++;
     mlog("SEND $sentemails : Sending email to $email ... ");
     $d = ['to' => $email, 'template' => 'alert_mailout', 'unsubscribe_url' => $unsubscribe_url];
     $m = ['DATA' => $data];
     if (! $nomail) {
-        // True = "Precedence: bulk".
-        $success = send_template_email($d, $m, true);
+        if ($new && $savedir) {
+            $success = file_put_contents("$savedir/$email.html", $new['html']) && file_put_contents("$savedir/$email.txt", "Subject: {$new['subject']}\n$data");
+        } elseif ($new) {
+            $success = send_email($email, $new['subject'], $data, true, 'alert', $unsubscribe_url, $new['html']);
+        } else {
+            // True = "Precedence: bulk".
+            $success = send_template_email($d, $m, true);
+        }
         mlog('sent ... ');
         // Sleep if time between sending mails is less than a certain number of seconds on average.
         // Number of seconds per mail not to be quicker than.
@@ -255,5 +270,29 @@ function write_and_send_email($email, $user_id, $found_alerts, $unsubscribe_url 
     mlog("done\n");
     if (! $success) {
         $globalsuccess = 0;
+    }
+}
+
+/**
+ * The redesigned email, or null when the person still gets the old one.
+ */
+function new_design_email($user_id, $found_alerts, $unsubscribe_url)
+{
+    global $newdesign, $today;
+
+    $user = $user_id ? User::find($user_id) : null;
+    if (! $newdesign && ! UserFeatures::enabledFor($user, UserFeatures::ALERT_EMAILS)) {
+        return null;
+    }
+    try {
+        $email = new AlertEmail($found_alerts, $user !== null, $unsubscribe_url, Carbon::parse($today ?? 'now'));
+
+        return ['subject' => $email->subject(), 'text' => $email->text(), 'html' => $email->html()];
+    } catch (Throwable $e) {
+        // Stopping here would leave alerts-lastsent alone, and the next run would email everyone again.
+        \Sentry\captureException($e);
+        mlog('NEW DESIGN FAILED, using the old one: '.$e->getMessage()."\n");
+
+        return null;
     }
 }
