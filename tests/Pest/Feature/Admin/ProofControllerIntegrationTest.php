@@ -326,6 +326,7 @@ describe('the pages for a state', function () {
 
         it('check the feature once', function () {
             proof_page_row(981002, '2026-03-03', 201, false);
+            DB::flushQueryLog();
             DB::enableQueryLog();
             ($this->year)();
             $checks = array_filter(DB::getQueryLog(), fn (array $query): bool => str_contains($query['query'], '`features`'));
