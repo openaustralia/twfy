@@ -12,7 +12,7 @@ use Sentry\State\Scope;
 /**
  * Errors found while importing a day of Hansard, recorded so the admin report can show which days had them.
  *
- * The importers call this through scripts/record-import-error.php and scripts/record-import-success.php. Each stage
+ * The importers call this through scripts/record-import-error.php and scripts/record-import-success.php, and the state load commands through RecordsImportErrors. Each stage
  * (the parser and the loader) records and clears only its own errors for a day.
  */
 class ImportErrors
@@ -53,6 +53,25 @@ class ImportErrors
         $message = mb_substr($message, 0, self::MAX_MESSAGE);
         ImportError::create(['hdate' => $date, 'major' => $major, 'source' => $source, 'message' => $message]);
         self::report($date, $major, $source, $message);
+    }
+
+    /**
+     * Makes these a stage's only errors for a day and house. The same errors as last time are left as they are, so a day
+     * loaded again doesn't report them to Sentry again.
+     *
+     * @param  list<string>  $messages  None when the day had no errors.
+     */
+    public static function replace(string $date, int $major, string $source, array $messages): void
+    {
+        $messages = array_map(fn (string $message): string => mb_substr($message, 0, self::MAX_MESSAGE), $messages);
+        $held = ImportError::where('hdate', $date)->where('major', $major)->where('source', $source)->orderBy('id')->pluck('message')->all();
+        if ($held === $messages) {
+            return;
+        }
+        self::clear($date, $major, $source);
+        foreach ($messages as $message) {
+            self::record($date, $major, $source, $message);
+        }
     }
 
     /**

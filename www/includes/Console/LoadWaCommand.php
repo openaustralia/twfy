@@ -3,7 +3,6 @@
 namespace OpenAustralia\TWFY\Console;
 
 use Illuminate\Console\Command;
-use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\WaImport\WaDay;
 use OpenAustralia\TWFY\WaImport\WaDayLoader;
 use OpenAustralia\TWFY\XmlImport\HansardRowWriter;
@@ -15,6 +14,8 @@ use Symfony\Component\Finder\Finder;
  */
 class LoadWaCommand extends Command
 {
+    use RecordsImportErrors;
+
     protected $signature = 'hansard:load-wa
         {paths* : A saved day folder under orig/, or any folder that holds some}
         {--from= : Only load days on or after this date (YYYY-MM-DD)}
@@ -36,15 +37,12 @@ class LoadWaCommand extends Command
             return self::FAILURE;
         }
 
-        $connection = Hansard::query()->getConnection();
         foreach ($days as $directory => $day) {
             $label = $day->label();
             $this->line("Loading {$label}");
-            try {
-                $result = $connection->transaction(fn (): array => $loader->load($directory));
-            } catch (\Throwable $e) {
+            $result = $this->loadDay($day->chamber, $day->date, $label, fn (): array => $loader->load($directory));
+            if ($result === null) {
                 $failed++;
-                $this->components->error($label.': '.$e->getMessage());
 
                 continue;
             }
@@ -93,6 +91,7 @@ class LoadWaCommand extends Command
                 } catch (\Throwable $e) {
                     $failed++;
                     $this->components->error($file->getPath().': '.$e->getMessage());
+                    $this->recordUnreadable($file->getPath(), $e);
 
                     continue;
                 }

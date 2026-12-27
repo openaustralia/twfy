@@ -196,3 +196,30 @@ describe('ImportErrors::houses()', function () {
         expect(ImportErrors::houses())->not->toHaveKey('tas-assembly');
     });
 });
+
+describe('ImportErrors::replace()', function () {
+    beforeEach(function () {
+        ImportErrors::record('2026-02-03', 201, 'loader', 'Old');
+        ImportErrors::record('2026-02-03', 201, 'parser', 'From the parser');
+        $this->messages = fn (): array => ImportError::where('hdate', '2026-02-03')->orderBy('source')->pluck('message')->all();
+    });
+
+    it('swaps the old errors for the new', function () {
+        ImportErrors::replace('2026-02-03', 201, 'loader', ['New']);
+
+        expect(($this->messages)())->toBe(['New', 'From the parser']);
+    });
+
+    it('clears them when there are none', function () {
+        ImportErrors::replace('2026-02-03', 201, 'loader', []);
+
+        expect(($this->messages)())->toBe(['From the parser']);
+    });
+
+    it('keeps the row when nothing changed', function () {
+        $id = ImportError::where('message', 'Old')->value('id');
+        ImportErrors::replace('2026-02-03', 201, 'loader', ['Old']);
+
+        expect(ImportError::where('message', 'Old')->value('id'))->toBe($id);
+    });
+});

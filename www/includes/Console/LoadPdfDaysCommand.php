@@ -3,7 +3,6 @@
 namespace OpenAustralia\TWFY\Console;
 
 use Illuminate\Console\Command;
-use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Parliament\StateChamber;
 use OpenAustralia\TWFY\States\PdfDay;
 use OpenAustralia\TWFY\States\PdfDayLoader;
@@ -17,6 +16,8 @@ use Symfony\Component\Finder\Finder;
  */
 abstract class LoadPdfDaysCommand extends Command
 {
+    use RecordsImportErrors;
+
     /**
      * The chamber whose days the command loads.
      */
@@ -50,14 +51,11 @@ abstract class LoadPdfDaysCommand extends Command
             return self::FAILURE;
         }
 
-        $connection = Hansard::query()->getConnection();
         foreach ($days as $directory => $day) {
             $label = $day->label();
-            try {
-                $result = $connection->transaction(fn (): array => $loader->load($directory));
-            } catch (\Throwable $e) {
+            $result = $this->loadDay($this->chamber(), $day->date, $label, fn (): array => $loader->load($directory));
+            if ($result === null) {
                 $failed++;
-                $this->components->error($label.': '.$e->getMessage());
 
                 continue;
             }
@@ -117,6 +115,7 @@ abstract class LoadPdfDaysCommand extends Command
                 } catch (\Throwable $e) {
                     $failed++;
                     $this->components->error($file->getPath().': '.$e->getMessage());
+                    $this->recordUnreadable($file->getPath(), $e);
 
                     continue;
                 }
