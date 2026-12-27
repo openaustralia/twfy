@@ -57,6 +57,7 @@ class SearchController
             'postcode' => validate_postcode($words) ? $words : null,
             'choices' => $choices,
             'chosen' => $chosen,
+            'ticked' => $chosen === [] && $request->person() !== null ? $choices->satIn($request->person()) : $chosen,
             'filters' => $request->filters(),
             'feed' => '/'.$request->feedPath(),
             'order' => $request->view(),

@@ -126,6 +126,46 @@ describe('GET /search', function () {
         });
     });
 
+    describe('with a person', function () {
+        beforeEach(function () {
+            search_page_spec_member(900003, 1, 'Zyxspec');
+            $this->person = ($this->page)('?pid=900103');
+        });
+
+        it('ticks the house they sat in', function () {
+            expect($this->person)->toContain('value="federal-representatives" checked');
+        });
+
+        it('leaves the other house unticked', function () {
+            expect($this->person)->not->toContain('value="federal-senate" checked');
+        });
+
+        it('says why it is ticked', function () {
+            expect($this->person)->toContain('Quentin Zyxspec has sat in the ones ticked.');
+        });
+
+        it('ticks both houses they sat in', function () {
+            search_page_spec_member(900004, 2, 'Zyxspectwo')->update(['person_id' => 900103]);
+
+            expect(substr_count(($this->page)('?pid=900103'), '" checked'))->toBe(2);
+        });
+
+        it('ticks only the houses chosen', function () {
+            expect(($this->page)('?pid=900103&in[]=federal-senate'))->toContain('value="federal-senate" checked')
+                ->not->toContain('value="federal-representatives" checked');
+        });
+
+        it('ticks nothing for no such person', function () {
+            expect(($this->page)('?pid=900199'))->not->toContain('" checked');
+        });
+
+        it('leaves out a house not offered', function () {
+            search_page_spec_member(900005, 3, 'Zyxspectwo');
+
+            expect(($this->page)('?pid=900105'))->not->toContain('" checked');
+        });
+    });
+
     describe('with state parliaments on', function () {
         beforeEach(function () {
             UserFeatures::setSite(UserFeatures::STATE_PARLIAMENTS, true);
@@ -138,6 +178,12 @@ describe('GET /search', function () {
         it('finds a state member by name', function () {
             search_page_spec_member(900002, 3, 'Zyxspec');
             expect(($this->page)('?s=zyxspec'))->toContain('Quentin Zyxspec');
+        });
+
+        it('ticks the house a state member sat in', function () {
+            search_page_spec_member(900002, 3, 'Zyxspec');
+
+            expect(($this->page)('?pid=900102'))->toContain('value="nsw-assembly" checked');
         });
     });
 });

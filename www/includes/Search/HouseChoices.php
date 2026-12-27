@@ -4,6 +4,9 @@ namespace OpenAustralia\TWFY\Search;
 
 use OpenAustralia\TWFY\Debates\DebatesHouse;
 use OpenAustralia\TWFY\Enums\State;
+use OpenAustralia\TWFY\Models\Member;
+use OpenAustralia\TWFY\Parliament\Houses;
+use OpenAustralia\TWFY\Parliament\StateChamber;
 
 /**
  * The parliaments and houses a search can be narrowed to: the federal Parliament, then each loaded state's.
@@ -78,6 +81,27 @@ final readonly class HouseChoices
         }
 
         return array_values(array_intersect($chosen, $keys));
+    }
+
+    /**
+     * The houses offered that a person has sat in.
+     *
+     * @return list<string>
+     *                      The houses' keys.
+     */
+    public function satIn(int $personId): array
+    {
+        $majors = [];
+        foreach (Member::query()->where('person_id', $personId)->distinct()->pluck('house') as $number) {
+            $house = Houses::tryFor((int) $number);
+            $majors[] = $house instanceof StateChamber ? $house->major() : $house?->debatesMajor();
+        }
+
+        return collect($this->parliaments)
+            ->flatMap(fn (array $parliament): array => $parliament['houses'])
+            ->filter(fn (array $house): bool => in_array($house['house']->major, $majors, true))
+            ->pluck('key')
+            ->all();
     }
 
     /**
