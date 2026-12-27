@@ -10,8 +10,8 @@ use OpenAustralia\TWFY\UserRoles;
  * The admin page of one user's details, which a Superuser can change. Roles are changed on the users list, which
  * records each change.
  */
-class UserEditController extends AdminController {
-
+class UserEditController extends AdminController
+{
     private const TOKEN_PURPOSE = 'user-edit';
 
     /**
@@ -40,12 +40,13 @@ class UserEditController extends AdminController {
      * turns anyone away.
      *
      * @return string|null
-     *   The address to redirect to after saving, or null to draw the page, with any errors.
+     *                     The address to redirect to after saving, or null to draw the page, with any errors.
      */
-    public function update(): ?string {
+    public function update(): ?string
+    {
         global $THEUSER;
 
-        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !self::isSuperuser()) {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || ! self::isSuperuser()) {
             return null;
         }
         $user = self::target();
@@ -53,8 +54,9 @@ class UserEditController extends AdminController {
             return null;
         }
         $token = self::token($user->user_id);
-        if ($token === '' || !hash_equals($token, (string) ($_POST['token'] ?? ''))) {
+        if ($token === '' || ! hash_equals($token, (string) ($_POST['token'] ?? ''))) {
             $this->errors['form'] = 'The form had expired. Please try again.';
+
             return null;
         }
 
@@ -87,12 +89,13 @@ class UserEditController extends AdminController {
         } catch (UniqueConstraintViolationException) {
             // Someone took the address after the check above.
             $this->errors['email'] = 'Someone else already has this email address';
+
             return null;
         }
 
         if ($changes['deleted'] || $password !== '') {
             // A Superuser changing their own password keeps the session they're in.
-            $keep = !$changes['deleted'] && (int) $THEUSER->user_id() === $user->user_id ? twfy_laravel_session()->getId() : null;
+            $keep = ! $changes['deleted'] && (int) $THEUSER->user_id() === $user->user_id ? twfy_laravel_session()->getId() : null;
             $user->signOutEverywhere($keep);
         }
 
@@ -102,7 +105,8 @@ class UserEditController extends AdminController {
     /**
      * The user's details, as a form for a Superuser.
      */
-    public function edit(): void {
+    public function edit(): void
+    {
         $this->page('admin_user', function () {
             $user = self::target();
             $canEdit = self::isSuperuser();
@@ -131,21 +135,22 @@ class UserEditController extends AdminController {
      * What is wrong with the posted details, by field.
      *
      * @return array<string, string>
-     *   Empty when they can be saved.
+     *                               Empty when they can be saved.
      */
-    private function check(User $user, string $password, string $confirmation): array {
+    private function check(User $user, string $password, string $confirmation): array
+    {
         $errors = [];
         if ($this->posted['firstname'] === '' && $this->posted['lastname'] === '') {
             $errors['firstname'] = 'Please enter a name';
         }
         foreach (['firstname', 'lastname'] as $field) {
             if (mb_strlen($this->posted[$field]) > self::MAX_LENGTH) {
-                $errors[$field] = 'Please use ' . self::MAX_LENGTH . ' characters or fewer';
+                $errors[$field] = 'Please use '.self::MAX_LENGTH.' characters or fewer';
             }
         }
         if (mb_strlen($this->posted['email']) > self::MAX_LENGTH) {
-            $errors['email'] = 'Please use ' . self::MAX_LENGTH . ' characters or fewer';
-        } elseif (!validate_email($this->posted['email'])) {
+            $errors['email'] = 'Please use '.self::MAX_LENGTH.' characters or fewer';
+        } elseif (! validate_email($this->posted['email'])) {
             $errors['email'] = 'Please enter a valid email address';
         } elseif (User::emailTaken($this->posted['email'], $user->user_id)) {
             $errors['email'] = 'Someone else already has this email address';
@@ -155,22 +160,27 @@ class UserEditController extends AdminController {
         } elseif ($password !== $confirmation) {
             $errors['password'] = "The passwords don't match";
         }
+
         return $errors;
     }
 
     /**
      * The user named by ?u=, or null for nobody.
      */
-    private static function target(): ?User {
+    private static function target(): ?User
+    {
         $id = (string) ($_GET['u'] ?? '');
+
         return ctype_digit($id) ? User::find((int) $id) : null;
     }
 
     /**
      * Whether whoever is signed in may change other people's details.
      */
-    private static function isSuperuser(): bool {
+    private static function isSuperuser(): bool
+    {
         global $THEUSER;
+
         return $THEUSER->isloggedin() && $THEUSER->is_able_to('viewadminsection') && $THEUSER->status() === 'Superuser';
     }
 
@@ -178,10 +188,11 @@ class UserEditController extends AdminController {
      * The form's token for whoever is signed in, keyed to their password so another site can't make one, and to the
      * user being edited, so a token for one user is no good for another.
      */
-    private static function token(int $targetId): string {
+    private static function token(int $targetId): string
+    {
         global $THEUSER;
         $hash = (string) $THEUSER->password();
-        return $hash === '' ? '' : UserRoles::token((int) $THEUSER->user_id(), $hash, self::TOKEN_PURPOSE . ':' . $targetId);
-    }
 
+        return $hash === '' ? '' : UserRoles::token((int) $THEUSER->user_id(), $hash, self::TOKEN_PURPOSE.':'.$targetId);
+    }
 }

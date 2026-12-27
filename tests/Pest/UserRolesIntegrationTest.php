@@ -5,7 +5,7 @@
  * Listing users and changing their roles. Uses fictional people.
  */
 
-require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__.'/../bootstrap.php';
 
 use OpenAustralia\TWFY\Models\User;
 use OpenAustralia\TWFY\Models\UserRoleChange;
@@ -16,8 +16,9 @@ uses(TransactionalTestCase::class);
 /**
  * Creates a fictional user with a role.
  */
-function user_roles_spec_user(string $first, string $role, string $hash = 'hash-of-a-password'): User {
-    return User::create(['firstname' => $first, 'lastname' => 'Aaa-rolespec', 'email' => strtolower($first) . '@example.test', 'status' => $role, 'password' => $hash]);
+function user_roles_spec_user(string $first, string $role, string $hash = 'hash-of-a-password'): User
+{
+    return User::create(['firstname' => $first, 'lastname' => 'Aaa-rolespec', 'email' => strtolower($first).'@example.test', 'status' => $role, 'password' => $hash]);
 }
 
 beforeEach(function () {
@@ -50,7 +51,7 @@ describe('UserRoles::change()', function () {
             ($this->change)($this->boss, $this->member->user_id, 'Moderator');
 
             expect(UserRoleChange::where('user_id', $this->member->user_id)->first()->only(['changed_by', 'from_role', 'to_role']))
-              ->toBe(['changed_by' => $this->boss->user_id, 'from_role' => 'User', 'to_role' => 'Moderator']);
+                ->toBe(['changed_by' => $this->boss->user_id, 'from_role' => 'User', 'to_role' => 'Moderator']);
         });
 
         it('can revoke a role', function () {

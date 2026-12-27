@@ -5,8 +5,8 @@
  * The admin users view.
  */
 
-require_once __DIR__ . '/../../../../bootstrap.php';
-require_once __DIR__ . '/../../../Support/ViewTestCase.php';
+require_once __DIR__.'/../../../../bootstrap.php';
+require_once __DIR__.'/../../../Support/ViewTestCase.php';
 
 use OpenAustralia\TWFY\Models\User;
 
@@ -15,11 +15,13 @@ uses(ViewTestCase::class);
 /**
  * What the view shows, for a Superuser with id 1 looking at themselves and one other user, or read-only.
  *
- * @param array<string, mixed> $overrides
- *   Data to change.
+ * @param  array<string, mixed>  $overrides
+ *                                           Data to change.
  */
-function users_view_data(array $overrides = []): array {
+function users_view_data(array $overrides = []): array
+{
     $can_edit = $overrides['can_edit'] ?? true;
+
     return $overrides + [
         'role' => '',
         'roles' => User::ROLES,
@@ -112,12 +114,12 @@ describe('admin.users when read-only', function () {
 describe('admin.users with a result', function () {
     it('confirms a change in teal', function () {
         $this->view('admin.users', users_view_data(['result' => ['text' => 'The role was changed.', 'good' => true]]))
-          ->assertSee('bg-teal-100 text-teal-800">The role was changed.</output>', false);
+            ->assertSee('bg-teal-100 text-teal-800">The role was changed.</output>', false);
     });
 
     it('warns of a refusal in rose', function () {
         $this->view('admin.users', users_view_data(['result' => ['text' => 'No.', 'good' => false]]))
-          ->assertSee('bg-rose-100 text-rose-800', false);
+            ->assertSee('bg-rose-100 text-rose-800', false);
     });
 });
 

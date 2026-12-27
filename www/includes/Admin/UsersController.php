@@ -10,8 +10,8 @@ use OpenAustralia\TWFY\UserRoles;
 /**
  * The admin page of every user's role, with a form for Superusers to change them.
  */
-class UsersController extends AdminController {
-
+class UsersController extends AdminController
+{
     /**
      * What to say after a role change, by UserRoles result, and whether it went well.
      */
@@ -31,12 +31,13 @@ class UsersController extends AdminController {
      * turns anyone away.
      *
      * @return string|null
-     *   The address to redirect to, or null when no change was posted.
+     *                     The address to redirect to, or null when no change was posted.
      */
-    public function update(): ?string {
+    public function update(): ?string
+    {
         global $THEUSER;
 
-        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !$THEUSER->isloggedin() || !$THEUSER->is_able_to('viewadminsection')) {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || ! $THEUSER->isloggedin() || ! $THEUSER->is_able_to('viewadminsection')) {
             return null;
         }
 
@@ -48,13 +49,15 @@ class UsersController extends AdminController {
             (int) ($_POST['user_id'] ?? 0),
             (string) ($_POST['new_role'] ?? '')
         );
+
         return $this->listUrl(self::role(), self::pageNumber(), ['result' => $result]);
     }
 
     /**
      * The users on one page, filtered to a role, and the latest role changes.
      */
-    public function index(): void {
+    public function index(): void
+    {
         $this->page('admin_users', function () {
             global $THEUSER;
 
@@ -113,13 +116,15 @@ class UsersController extends AdminController {
      * Links to show everyone, or only the users with one role.
      *
      * @return list<array{string, string, bool}>
-     *   Each choice's label, address and whether it is the current one.
+     *                                           Each choice's label, address and whether it is the current one.
      */
-    private function filters(string $role): array {
+    private function filters(string $role): array
+    {
         $choices = [['All', $this->listUrl(''), $role === '']];
         foreach (User::ROLES as $each) {
             $choices[] = [$each, $this->listUrl($each), $role === $each];
         }
+
         return $choices;
     }
 
@@ -127,13 +132,15 @@ class UsersController extends AdminController {
      * Links to show every email domain, or only those UserCheck found something about, keeping the role.
      *
      * @return list<array{string, string, bool}>
-     *   Each choice's label, address and whether it is the current one.
+     *                                           Each choice's label, address and whether it is the current one.
      */
-    private function domainFilters(string $role, string $domain): array {
+    private function domainFilters(string $role, string $domain): array
+    {
         $choices = [['All', $this->listUrl($role, 1, ['domain' => '']), $domain === '']];
         foreach (DomainFilter::FILTERS as $key => $label) {
             $choices[] = [$label, $this->listUrl($role, 1, ['domain' => $key]), $domain === $key];
         }
+
         return $choices;
     }
 
@@ -142,36 +149,39 @@ class UsersController extends AdminController {
      *
      * The email domain filter in the query string is kept, unless $more changes it.
      *
-     * @param string $role
-     *   The role to filter to, or '' for everyone.
-     * @param int $page
-     *   The page of the list, from 1.
-     * @param array<string, string> $more
-     *   More query parameters.
+     * @param  string  $role
+     *                        The role to filter to, or '' for everyone.
+     * @param  int  $page
+     *                     The page of the list, from 1.
+     * @param  array<string, string>  $more
+     *                                       More query parameters.
      */
-    private function listUrl(string $role, int $page = 1, array $more = []): string {
+    private function listUrl(string $role, int $page = 1, array $more = []): string
+    {
         return $this->adminUrl('users.php', array_merge(['role' => $role, 'domain' => self::domain(), 'page' => $page > 1 ? $page : null], $more));
     }
 
     /**
      * The email domain filter the list is limited to, from the query string only.
      */
-    private static function domain(): string {
+    private static function domain(): string
+    {
         return DomainFilter::fromQuery($_GET);
     }
 
     /**
      * The role the list is filtered to, from the query string only, as get_http_var() would also read the form's fields.
      */
-    private static function role(): string {
+    private static function role(): string
+    {
         return in_array($_GET['role'] ?? '', User::ROLES, true) ? $_GET['role'] : '';
     }
 
     /**
      * The page of the list, from 1.
      */
-    private static function pageNumber(): int {
+    private static function pageNumber(): int
+    {
         return max(1, (int) ($_GET['page'] ?? 1));
     }
-
 }
