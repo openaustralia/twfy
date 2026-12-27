@@ -137,14 +137,16 @@ class User extends Model implements AuthenticatableContract, CanResetPasswordCon
      *                                        What to fill the template's other {TOKENS} with.
      * @param  string|null  $to
      *                           An address to send to instead of the user's own, such as one waiting to be confirmed.
+     * @return bool
+     *              Whether the mail server took it.
      */
-    public function sendTemplate(string $template, array $merge = [], ?string $to = null): void
+    public function sendTemplate(string $template, array $merge = [], ?string $to = null): bool
     {
         if ($this->deleted) {
-            return;
+            return false;
         }
 
-        send_template_email(
+        return (bool) send_template_email(
             ['to' => $to ?? $this->email, 'template' => $template],
             // The greeting uses the first name, or the last name for someone who gave only that.
             $merge + ['FIRSTNAME' => trim((string) $this->firstname) !== '' ? $this->firstname : $this->lastname, 'EMAIL' => $this->email, 'CONTACTEMAIL' => CONTACTEMAIL]
@@ -172,10 +174,12 @@ class User extends Model implements AuthenticatableContract, CanResetPasswordCon
      *
      * @param  string  $token
      *                         The reset token.
+     * @return bool
+     *              Whether the mail server took it.
      */
-    public function sendPasswordResetNotification($token): void
+    public function sendPasswordResetNotification($token): bool
     {
-        $this->sendTemplate('password_reset', [
+        return $this->sendTemplate('password_reset', [
             'MINUTES' => (string) config('auth.passwords.users.expire'),
             'RESETURL' => route('password.reset', ['token' => $token, 'email' => $this->email]),
         ]);

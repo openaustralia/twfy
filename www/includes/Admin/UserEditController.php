@@ -168,10 +168,20 @@ class UserEditController extends AdminController
             return 'reset-failed';
         }
 
-        return match (Password::sendResetLink(['user_id' => $user->user_id])) {
-            Password::RESET_LINK_SENT => 'reset-sent',
+        $result = Password::sendResetLink(['user_id' => $user->user_id], function (User $user, string $token): string {
+            if ($user->sendPasswordResetNotification($token)) {
+                return 'reset-sent';
+            }
+            // Without its token, a failed email doesn't make the next try wait a minute.
+            Password::deleteToken($user);
+
+            return 'reset-failed';
+        });
+
+        return match ($result) {
             Password::RESET_THROTTLED => 'reset-wait',
-            default => 'reset-failed',
+            Password::INVALID_USER => 'reset-failed',
+            default => $result,
         };
     }
 

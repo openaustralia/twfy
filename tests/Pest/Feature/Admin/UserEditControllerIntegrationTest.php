@@ -452,6 +452,23 @@ describe('UserEditController::update() for a reset', function () {
         });
     });
 
+    describe('when the email fails to send', function () {
+        beforeEach(function () {
+            set_mail_transport(fn (): bool => false);
+            $this->result = ($this->reset)();
+        });
+
+        it('says it was not sent', function () {
+            expect($this->result)->toEndWith('&result=reset-failed');
+        });
+
+        it('can be tried again straight away', function () {
+            set_mail_transport(fn (): bool => true);
+
+            expect(($this->reset)())->toEndWith('&result=reset-sent');
+        });
+    });
+
     describe('with the token for saving details', function () {
         it('emails nobody', function () {
             ($this->reset)(($this->tokenFor)($this->max));
