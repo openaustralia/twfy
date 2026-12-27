@@ -28,10 +28,15 @@ abstract class AdminController
 
         // page_start() turns away anyone who is not an admin, so nothing is read before it.
         $PAGE->page_start();
-        echo '<div class="px-4 pb-12 pt-4 md:px-8">';
+        $menu = new Menu($DATA, $thisPage);
+        echo '<div class="flex-1 md:flex">';
+        if ($menu->section() !== null) {
+            echo $this->view('layout.admin-section-menu', ['section' => $menu->section(), 'links' => $menu->pages()])->render();
+        }
+        echo '<div class="min-w-0 flex-1 px-4 pb-12 pt-4 md:px-8">';
         echo $this->view('layout.admin-title', ['title' => $DATA->page_metadata($thisPage, 'title'), 'icon' => (string) $DATA->page_metadata($thisPage, 'icon')])->render();
         echo $action()->render();
-        echo '</div>';
+        echo '</div></div>';
         $PAGE->page_end();
     }
 

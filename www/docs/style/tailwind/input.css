@@ -1,3 +1,30 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* The admin menu's drawer slides in from the left. Browsers too old for this just show it. */
+@layer components {
+  .admin-drawer {
+    transform: translateX(-100%);
+  }
+
+  .admin-drawer[open] {
+    transform: none;
+  }
+
+  html:has(.admin-drawer[open]) {
+    overflow: hidden;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .admin-drawer {
+      transition: transform 0.2s ease-out, overlay 0.2s allow-discrete, display 0.2s allow-discrete;
+    }
+
+    @starting-style {
+      .admin-drawer[open] {
+        transform: translateX(-100%);
+      }
+    }
+  }
+}

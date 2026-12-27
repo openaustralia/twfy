@@ -101,8 +101,8 @@ describe('PAGE::menu()', function () {
         expect(site_menu_html(true, true))->toContain('id="admin-menu"');
     });
 
-    it('lists the admin pages in it', function () {
-        expect(site_menu_html(true, true))->toContain('href="/admin_api_keys/"');
+    it('opens each admin section at its first page', function () {
+        expect(site_menu_html(true, true))->toContain('href="/admin_searchlogs/"', 'href="/admin_users/"');
     });
 
     it('gives a signed-in non-admin no admin menu', function () {
@@ -113,12 +113,8 @@ describe('PAGE::menu()', function () {
         expect(site_menu_html(false, false))->not->toContain('admin-menu');
     });
 
-    it('marks the Import status page as the current one', function () {
-        expect(substr_count(site_menu_html(true, true, 'admin_proof'), 'aria-current="page"'))->toBe(1);
-    });
-
-    it('marks no admin page as current on a page below Import status', function () {
-        expect(substr_count(site_menu_html(true, true, 'admin_proof_year'), 'aria-current="page"'))->toBe(0);
+    it('marks the admin section you are in', function () {
+        expect(site_menu_html(true, true, 'admin_proof'))->toMatch('#href="/admin_searchlogs/"\s+aria-current="true"#');
     });
 
     dataset('member pages', [

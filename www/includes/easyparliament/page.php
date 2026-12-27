@@ -4,6 +4,7 @@
  * @file
  */
 
+use OpenAustralia\TWFY\Admin\Menu;
 use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Models\User as UserModel;
 use OpenAustralia\TWFY\Parliament\MemberFacts;
@@ -689,7 +690,7 @@ class PAGE
         $admin_menu_html = '';
         if ($THEUSER->isloggedin() && $THEUSER->is_able_to('viewadminsection')) {
             try {
-                $admin_menu_html = twfy_laravel()->make('view')->make('layout.admin-menu', ['sections' => $this->admin_menu_sections()])->render();
+                $admin_menu_html = twfy_laravel()->make('view')->make('layout.admin-menu', ['sections' => (new Menu($DATA, (string) $this_page))->sections()])->render();
             } catch (Throwable $e) {
                 // A broken admin menu must not take the public pages down: report it, and say so to the admin.
                 \Sentry\captureException($e);
@@ -2775,36 +2776,6 @@ class PAGE
 
         return $calendar;
 
-    }
-
-    /**
-     * The admin menu: Home, then the reports, then the pages for managing things.
-     *
-     * @return list<array{heading: string|null, links: list<array{title: string, url: string, icon: string, current: bool}>}>
-     *                                                                                                                        Each section's heading, null for the first, and a link for each page in it. A page's icon is in its metadata.
-     */
-    public function admin_menu_sections(): array
-    {
-        global $this_page, $DATA;
-
-        $sections = [];
-        foreach ([
-            null => ['admin_home'],
-            'Reports' => ['admin_searchlogs', 'admin_popularsearches', 'admin_failedsearches', 'admin_statistics', 'admin_api_keys', 'admin_downloads', 'admin_proof', 'admin_photo_status'],
-            'Admin' => ['admin_users', 'admin_features', 'admin_alerts', 'admin_glossary', 'admin_glossary_pending'],
-        ] as $heading => $pages) {
-            $sections[] = [
-                'heading' => $heading === '' ? null : $heading,
-                'links' => array_map(fn (string $page): array => [
-                    'title' => $DATA->page_metadata($page, 'title'),
-                    'url' => (new URL($page))->generate('none'),
-                    'icon' => (string) $DATA->page_metadata($page, 'icon'),
-                    'current' => $page === $this_page,
-                ], $pages),
-            ];
-        }
-
-        return $sections;
     }
 }
 
