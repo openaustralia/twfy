@@ -36,7 +36,7 @@
 <x-admin.table :headings="['Date', 'House', 'Status', 'Proof rows', 'Final rows', 'Unknown rows', 'Errors', 'Last changed']" :numeric="[3, 4, 5, 6]" empty="We hold no sitting days in this month.">
 @foreach ($days as $day)
 <x-admin.row :alert="$day['errors'] > 0">
-<x-admin.cell class="whitespace-nowrap"><x-admin.link :href="$day['url']">{{ $day['date'] }}</x-admin.link></x-admin.cell>
+<x-admin.cell class="whitespace-nowrap">@if ($day['url'])<x-admin.link :href="$day['url']">{{ $day['date'] }}</x-admin.link>@else{{ $day['date'] }}@endif</x-admin.cell>
 <x-admin.cell class="text-slate-700">{{ $day['house'] }}</x-admin.cell>
 <x-admin.cell>
 <x-admin.pill :colours="$day['status_colours']">@if ($day['status_key'])<x-admin.proof-icon :name="$day['status_key']" :size="12" />@endif{{ $day['status'] }}</x-admin.pill>

@@ -3,6 +3,7 @@
 namespace OpenAustralia\TWFY\Admin;
 
 use OpenAustralia\TWFY\Enums\State;
+use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\ImportErrors;
 use OpenAustralia\TWFY\ProofReport;
 
@@ -158,6 +159,8 @@ class ProofController extends AdminController
 
             $index = array_search($year, $held, true);
             $columns = array_diff_key($segments, ['errors' => true]);
+            // The state debate pages answer 404 to someone without the feature.
+            $linked = $state === null || UserFeatures::enabledForCurrentUser(UserFeatures::STATE_PARLIAMENTS);
 
             return $this->view('admin.proof_year', [
                 'trail' => $trail,
@@ -180,7 +183,7 @@ class ProofController extends AdminController
                 ], $months),
                 'houses' => count(ProofReport::houses($state)),
                 'month' => $month === null ? null : self::monthName($month).' '.$year,
-                'days' => $month === null ? [] : array_map(fn (array $day): array => $this->dayRow($day), ProofReport::days($year, $month, $state)),
+                'days' => $month === null ? [] : array_map(fn (array $day): array => $this->dayRow($day, $linked), ProofReport::days($year, $month, $state)),
             ]);
         });
     }
@@ -311,10 +314,12 @@ class ProofController extends AdminController
      *
      * @param  array<string, mixed>  $day
      *                                     A row from ProofReport::days().
+     * @param  bool  $linked
+     *                        Whether the person can open the day's debates.
      * @return array<string, mixed>
      *                              What the view shows.
      */
-    private function dayRow(array $day): array
+    private function dayRow(array $day, bool $linked): array
     {
         $status = ProofReport::status($day['proof'], $day['final'], $day['unknown'], $day['errors']);
         $key = strtolower($status);
@@ -324,6 +329,7 @@ class ProofController extends AdminController
         return [
             'date' => $day['date'],
             'url' => match (true) {
+                ! $linked => null,
                 $chamber !== null => route('states.show', [$chamber->state()->value, $chamber->slug(), $day['date']], false),
                 $day['major'] === 1 => '/debates/?d='.$day['date'],
                 default => '/senate/?d='.$day['date'],

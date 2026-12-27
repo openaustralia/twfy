@@ -8,7 +8,9 @@
 require_once __DIR__.'/../../../bootstrap.php';
 require_once __DIR__.'/../../Support/AdminControllerTestCase.php';
 
+use Illuminate\Support\Facades\DB;
 use OpenAustralia\TWFY\Admin\ProofController;
+use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\ImportErrors;
 use OpenAustralia\TWFY\Models\Hansard;
 
@@ -313,8 +315,34 @@ describe('the pages for a state', function () {
         $this->errors = fn (): string => proof_page($this, 'errors', ['date' => '2026-03-02', 'house' => 'nsw-assembly']);
     });
 
-    it('link a day to its debates', function () {
-        expect(($this->year)())->toContain('href="/states/nsw/assembly/2026-03-02"');
+    describe('with state parliaments switched on', function () {
+        beforeEach(function () {
+            UserFeatures::setSite(UserFeatures::STATE_PARLIAMENTS, true);
+        });
+
+        it('link a day to its debates', function () {
+            expect(($this->year)())->toContain('href="/states/nsw/assembly/2026-03-02"');
+        });
+
+        it('check the feature once', function () {
+            proof_page_row(981002, '2026-03-03', 201, false);
+            DB::enableQueryLog();
+            ($this->year)();
+            $checks = array_filter(DB::getQueryLog(), fn (array $query): bool => str_contains($query['query'], '`features`'));
+            DB::disableQueryLog();
+
+            expect($checks)->toHaveCount(1);
+        });
+    });
+
+    describe('with state parliaments switched off', function () {
+        it('show a day\'s date', function () {
+            expect(($this->year)())->toContain('>2026-03-02</td>');
+        });
+
+        it('link to no debates', function () {
+            expect(($this->year)())->not->toContain('/states/');
+        });
     });
 
     it('name the chamber', function () {
