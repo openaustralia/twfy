@@ -7,7 +7,6 @@
 
 require_once __DIR__.'/../../../bootstrap.php';
 require_once __DIR__.'/../../Support/AdminControllerTestCase.php';
-require_once __DIR__.'/../../Support/UrlStandIn.php';
 require_once __DIR__.'/../../../../www/includes/utility.php';
 
 use OpenAustralia\TWFY\Admin\UserEditController;
@@ -22,12 +21,11 @@ defined('CONTACTEMAIL') || define('CONTACTEMAIL', 'contact@example.test');
 uses(AdminControllerTestCase::class);
 
 /**
- * Creates a fictional user with a role, a "remember me" token and a session.
+ * Creates a fictional user with a role and a session.
  */
 function user_edit_spec_user(string $first, string $role): User
 {
     $user = User::create(['firstname' => $first, 'lastname' => '<Usereditspec>', 'email' => strtolower($first).'.usereditspec@example.test', 'status' => $role, 'password' => 'password-hash', 'confirmed' => 1]);
-    $user->forceFill(['remember_token' => 'old-remember-token'])->save();
     Session::create(['id' => str_pad(strtolower($first), 40, '0'), 'user_id' => $user->user_id, 'payload' => '', 'last_activity' => time()]);
 
     return $user;
@@ -38,20 +36,20 @@ beforeEach(function () {
     $this->max = user_edit_spec_user('Max', 'User');
     $this->ari = user_edit_spec_user('Ari', 'User');
     $this->signInAs('Superuser', $this->boss->user_id);
-    $this->tokenFor = fn (User $target): string => UserRoles::token($this->boss->user_id, 'password-hash', 'user-edit:'.$target->user_id);
-    $this->post = function (array $changes = [], ?string $token = null): ?string {
+    $this->tokenFor = fn (User $target, string $purpose = 'user-edit'): string => UserRoles::token($this->boss->user_id, 'password-hash', $purpose.':'.$target->user_id);
+    $this->submit = function (User $target, array $fields, ?string $token = null): ?string {
         $_SERVER['REQUEST_METHOD'] = 'POST';
-        $_GET = ['u' => (string) $this->max->user_id];
-        $_POST = $changes + [
-            'token' => $token ?? ($this->tokenFor)($this->max),
-            'firstname' => 'Max',
-            'lastname' => '<Usereditspec>',
-            'email' => 'max.usereditspec@example.test',
-            'confirmed' => 'on',
-        ];
+        $_GET = ['u' => (string) $target->user_id];
+        $_POST = $fields + ['token' => $token ?? ($this->tokenFor)($target, $fields['do'] ?? 'user-edit')];
 
         return (new UserEditController)->update();
     };
+    $this->post = fn (array $changes = [], ?string $token = null): ?string => ($this->submit)($this->max, $changes + [
+        'firstname' => 'Max',
+        'lastname' => '<Usereditspec>',
+        'email' => 'max.usereditspec@example.test',
+        'confirmed' => 'on',
+    ], $token);
     $this->stored = fn (): User => $this->max->fresh();
 });
 
@@ -264,10 +262,7 @@ describe('UserEditController::update()', function () {
 
     describe('with a role for themselves', function () {
         it('keeps their own', function () {
-            $_SERVER['REQUEST_METHOD'] = 'POST';
-            $_GET = ['u' => (string) $this->boss->user_id];
-            $_POST = ['token' => ($this->tokenFor)($this->boss), 'firstname' => 'Bea', 'lastname' => '', 'email' => 'bea.usereditspec@example.test', 'new_role' => 'User'];
-            (new UserEditController)->update();
+            ($this->submit)($this->boss, ['firstname' => 'Bea', 'lastname' => '', 'email' => 'bea.usereditspec@example.test', 'new_role' => 'User']);
 
             expect($this->boss->fresh()->status)->toBe('Superuser');
         });
@@ -398,11 +393,7 @@ describe('UserEditController::update() for a reset', function () {
 
             return true;
         });
-        $this->reset = fn (?string $token = null): ?string => ($this->post)([
-            'do' => 'password-reset',
-            'token' => $token ?? UserRoles::token($this->boss->user_id, 'password-hash', 'password-reset:'.$this->max->user_id),
-            'firstname' => 'Maxine',
-        ]);
+        $this->reset = fn (?string $token = null): ?string => ($this->post)(['do' => 'password-reset', 'firstname' => 'Maxine'], $token);
     });
 
     afterEach(function () {
@@ -488,13 +479,7 @@ describe('UserEditController::update() for a reset', function () {
 
 describe('UserEditController::update() for a delete', function () {
     beforeEach(function () {
-        $this->delete = function (User $user, ?string $token = null): ?string {
-            $_SERVER['REQUEST_METHOD'] = 'POST';
-            $_GET = ['u' => (string) $user->user_id];
-            $_POST = ['do' => 'user-delete', 'token' => $token ?? UserRoles::token($this->boss->user_id, 'password-hash', 'user-delete:'.$user->user_id)];
-
-            return (new UserEditController)->update();
-        };
+        $this->delete = fn (User $user, ?string $token = null): ?string => ($this->submit)($user, ['do' => 'user-delete'], $token);
     });
 
     it('marks the user deleted', function () {
@@ -536,13 +521,7 @@ describe('UserEditController::update() for a delete', function () {
 describe('UserEditController::update() for a restore', function () {
     beforeEach(function () {
         $this->max->update(['deleted' => true]);
-        $this->restore = function (string $purpose = 'user-restore'): ?string {
-            $_SERVER['REQUEST_METHOD'] = 'POST';
-            $_GET = ['u' => (string) $this->max->user_id];
-            $_POST = ['do' => 'user-restore', 'token' => UserRoles::token($this->boss->user_id, 'password-hash', $purpose.':'.$this->max->user_id)];
-
-            return (new UserEditController)->update();
-        };
+        $this->restore = fn (?string $token = null): ?string => ($this->submit)($this->max, ['do' => 'user-restore'], $token);
     });
 
     it('brings the user back', function () {
@@ -563,7 +542,7 @@ describe('UserEditController::update() for a restore', function () {
     });
 
     it('refuses the token for deleting', function () {
-        ($this->restore)('user-delete');
+        ($this->restore)(($this->tokenFor)($this->max, 'user-delete'));
 
         expect(($this->stored)()->deleted)->toBeTrue();
     });
