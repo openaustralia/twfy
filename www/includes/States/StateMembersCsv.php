@@ -94,6 +94,9 @@ class StateMembersCsv
                 $this->dob($person['dob'] ?? '', $id),
             );
         }
+        if ($stints === []) {
+            throw new StateImportException('members.csv lists nobody');
+        }
         $this->checkOverlaps($stints);
 
         return array_values($stints);
