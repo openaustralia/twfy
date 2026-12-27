@@ -41,7 +41,7 @@ class ProofController extends AdminController
 
             return $this->view('admin.proof', [
                 'filters' => $this->filters($state),
-                'not_loaded' => implode(' or ', array_map(fn (State $each): string => $each->shortName(), array_filter(State::cases(), fn (State $each): bool => ! $each->hasDebates()))),
+                'not_loaded' => collect(State::cases())->reject->hasDebates()->map->shortName()->implode(' or '),
                 'segments' => $segments,
                 'latest_day' => ProofReport::latestDay($state),
                 'by_hand' => $state?->manualReason() !== null,
@@ -181,7 +181,7 @@ class ProofController extends AdminController
                     'errors' => $row['errors'],
                     'last_changed' => $row['last_changed'] ?? '',
                 ], $months),
-                'houses' => count(ProofReport::houses($state)),
+                'houses' => count(ProofReport::majors($state)),
                 'month' => $month === null ? null : self::monthName($month).' '.$year,
                 'days' => $month === null ? [] : array_map(fn (array $day): array => $this->dayRow($day, $linked), ProofReport::days($year, $month, $state)),
             ]);

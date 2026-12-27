@@ -2,6 +2,7 @@
 
 namespace OpenAustralia\TWFY;
 
+use OpenAustralia\TWFY\Enums\House;
 use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Models\ImportError;
 use Sentry\SentrySdk;
@@ -18,11 +19,6 @@ class ImportErrors
 {
     public const SOURCES = ['parser', 'loader'];
 
-    /**
-     * The federal houses the importers name, by their hansard.major value.
-     */
-    public const HOUSES = ['representatives' => 1, 'senate' => 101];
-
     private const MAX_MESSAGE = 5000;
 
     /**
@@ -33,7 +29,10 @@ class ImportErrors
      */
     public static function houses(): array
     {
-        $houses = self::HOUSES;
+        $houses = [];
+        foreach (House::cases() as $house) {
+            $houses[$house->hansardKey()] = $house->debatesMajor();
+        }
         foreach (State::cases() as $state) {
             if (! $state->hasDebates()) {
                 continue;

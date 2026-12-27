@@ -31,18 +31,14 @@ class ProofReport
     private const NO_DAYS = ['proof' => 0, 'final' => 0, 'unknown' => 0, 'mixed' => 0, 'total' => 0, 'errors' => 0, 'last_changed' => null];
 
     /**
-     * The houses of a parliament, by the hansard.major value of their debates.
+     * The hansard.major value of each house's debates in a parliament.
      *
      * @param  State|null  $state  The state, or null for the federal Parliament, as in this class's other methods.
-     * @return array<int, string>
+     * @return list<int>
      */
-    public static function houses(?State $state = null): array
+    public static function majors(?State $state = null): array
     {
-        if ($state === null) {
-            return self::HOUSES;
-        }
-
-        return collect($state->chambers())->mapWithKeys(fn (StateChamber $chamber): array => [$chamber->major() => $chamber->apiName()])->all();
+        return $state === null ? array_keys(self::HOUSES) : array_map(fn (StateChamber $chamber): int => $chamber->major(), $state->chambers());
     }
 
     /**
@@ -58,7 +54,7 @@ class ProofReport
      */
     public static function days(?int $year = null, ?int $month = null, ?State $state = null): array
     {
-        $majors = array_keys(self::houses($state));
+        $majors = self::majors($state);
         $range = $year === null ? null : self::dateRange($year, $month);
 
         // Eloquent can't count rows by condition within a group, so the counts are raw SQL.
@@ -102,7 +98,7 @@ class ProofReport
      */
     public static function latestDay(?State $state = null): ?string
     {
-        return Hansard::query()->whereIn('major', array_keys(self::houses($state)))->toBase()->max('hdate');
+        return Hansard::query()->whereIn('major', self::majors($state))->toBase()->max('hdate');
     }
 
     /**
@@ -223,7 +219,7 @@ class ProofReport
      */
     private static function summaries(string $period, ?int $year, ?State $state): array
     {
-        $majors = array_keys(self::houses($state));
+        $majors = self::majors($state);
         // Eloquent can't count rows by condition within a group, so the counts are raw SQL. The null-safe <=>
         // keeps a day of only unknown rows at 0 proof and 0 final, not NULL.
         $days = Hansard::query()
