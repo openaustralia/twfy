@@ -6,9 +6,7 @@ require_once __DIR__.'/../../../../www/includes/utility.php';
 use OpenAustralia\TWFY\Alerts\AlertResults;
 use OpenAustralia\TWFY\Alerts\TextAlertEmail;
 
-if (! defined('SHORTDATEFORMAT')) {
-    define('SHORTDATEFORMAT', 'j M Y');
-}
+defined('SHORTDATEFORMAT') || define('SHORTDATEFORMAT', 'j M Y');
 
 uses(TransactionalTestCase::class);
 

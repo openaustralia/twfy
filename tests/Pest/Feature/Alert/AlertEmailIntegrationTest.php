@@ -2,8 +2,6 @@
 
 require_once __DIR__.'/../../../bootstrap.php';
 require_once __DIR__.'/../../../../www/includes/utility.php';
-require_once __DIR__.'/../../../../www/includes/laravel.php';
-require_once __DIR__.'/../../../../www/includes/easyparliament/member.php';
 
 use Illuminate\Support\Carbon;
 use OpenAustralia\TWFY\Alerts\AlertEmail;
@@ -11,7 +9,6 @@ use OpenAustralia\TWFY\Alerts\AlertResults;
 use OpenAustralia\TWFY\Models\Epobject;
 
 defined('DOMAIN') || define('DOMAIN', 'example.org');
-defined('IMAGEPATH') || define('IMAGEPATH', '/images/');
 
 uses(TransactionalTestCase::class);
 

@@ -3,6 +3,8 @@
 require_once __DIR__.'/../../bootstrap.php';
 require_once __DIR__.'/../../../www/includes/utility.php';
 
+defined('CONTACTEMAIL') || define('CONTACTEMAIL', 'contact@example.invalid');
+
 /**
  * Sends an HTML email, and gives what reaches the mail system.
  *
@@ -39,12 +41,6 @@ function html_email_versions(array $sent): array
 
     return $versions;
 }
-
-beforeEach(function () {
-    if (! defined('CONTACTEMAIL')) {
-        define('CONTACTEMAIL', 'contact@example.invalid');
-    }
-});
 
 afterEach(function () {
     set_mail_transport(null);
