@@ -158,7 +158,7 @@ final class AlertSection
 
         return array_values(array_map(fn (ChamberResults $chamber): array => [
             'house' => $chamber->house,
-            'label' => 'See all '.number_format($chamber->total).($this->isPerson() && count($chambers) === 1 ? ' speeches' : ' in the '.$chamber->house->title()),
+            'label' => $this->isPerson() && count($chambers) === 1 ? 'See more speeches' : 'See more in the '.$chamber->house->title(),
             'url' => AlertEmail::url('/search/?'.http_build_query(['s' => $this->results->criteria.' section:'.ChamberResults::section($chamber->house), 'o' => 'd'])),
         ], array_filter($chambers, fn (ChamberResults $chamber): bool => $chamber->hasMore())));
     }

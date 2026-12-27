@@ -108,8 +108,12 @@ describe('AlertEmail::text()', function () {
         $rows = [...array_fill(0, 4, alert_email_row()), alert_email_senate_row()];
 
         expect(alert_email([alert_email_results('climate', $rows)])->text())
-            ->toContain('Mentioned 5 times since your last alert: 4 in the House, once in the Senate', 'See all 4 in the House of Representatives:')
+            ->toContain('Mentioned 5 times since your last alert: 4 in the House, once in the Senate', 'See more in the House of Representatives:')
             ->not->toContain('in the Senate:');
+    });
+
+    it('links to more of what a person said', function () {
+        expect(alert_email([alert_email_results('speaker:90001', array_fill(0, 4, alert_email_row()))])->text())->toContain('See more speeches:');
     });
 
     it('names a Senator\'s state in full', function (string $state, string $expected) {
