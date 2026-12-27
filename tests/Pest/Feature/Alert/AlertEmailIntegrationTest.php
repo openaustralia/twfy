@@ -169,4 +169,24 @@ describe('AlertEmail::html()', function () {
             expect($this->html)->toContain('https://'.DOMAIN.'/search/?s=word12&amp;o=d', 'https://'.DOMAIN.'/D/12-tokenexample');
         });
     });
+
+    describe('with ten alerts full of long speeches', function () {
+        beforeEach(function () {
+            $body = str_repeat('Our plan for <span class="hi">climate</span> and housing. ', 12);
+            $rows = [...array_fill(0, 3, alert_email_row(['body' => $body])), ...array_fill(0, 3, ['body' => $body] + alert_email_senate_row())];
+            $this->html = alert_email(array_map(fn (int $id): AlertResults => alert_email_results("word$id", $rows, $id), range(1, 10)))->html();
+        });
+
+        it('stays small enough for Gmail', function () {
+            expect(strlen($this->html))->toBeLessThanOrEqual(90000);
+        });
+
+        it('still names every alert', function () {
+            expect($this->html)->toContain(...array_map(fn (int $id): string => "“word{$id}”</a>", range(1, 10)));
+        });
+
+        it('shows as many in full as fit', function () {
+            expect(substr_count($this->html, ' id="alert-'))->toBeGreaterThan(4);
+        });
+    });
 });

@@ -11,9 +11,14 @@ use Illuminate\Support\Carbon;
 final class AlertEmail
 {
     /**
-     * How many alerts are shown in full. Gmail cuts off an email over about 100 KB, so any others are links to a search.
+     * The most alerts shown in full. Any others are links to a search.
      */
     private const IN_FULL = 10;
+
+    /**
+     * The most bytes of HTML while there is more than one alert to show in full. Gmail cuts off an email over about 100 KB.
+     */
+    private const MAX_HTML = 90000;
 
     /**
      * @var list<AlertSection>
@@ -55,21 +60,27 @@ final class AlertEmail
 
     public function html(): string
     {
-        return $this->render('alert.email');
+        $inFull = self::IN_FULL;
+        do {
+            $html = $this->render('alert.email', $inFull);
+            $inFull = min($inFull, count($this->sections)) - 1;
+        } while (strlen($html) > self::MAX_HTML && $inFull > 0);
+
+        return $html;
     }
 
     public function text(): string
     {
-        return $this->render('alert.email-text');
+        return $this->render('alert.email-text', self::IN_FULL);
     }
 
-    private function render(string $view): string
+    private function render(string $view, int $inFull): string
     {
         return twfy_laravel()->make('view')->make($view, [
             'subject' => $this->subject(),
             'date' => $this->date,
-            'sections' => array_slice($this->sections, 0, self::IN_FULL),
-            'others' => array_slice($this->sections, self::IN_FULL),
+            'sections' => array_slice($this->sections, 0, $inFull),
+            'others' => array_slice($this->sections, $inFull),
             'count' => count($this->sections),
             'registered' => $this->registered,
             'accountUrl' => self::url($this->registered ? '/account/' : '/user/?pg=join'),
