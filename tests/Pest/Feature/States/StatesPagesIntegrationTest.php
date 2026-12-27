@@ -328,16 +328,24 @@ describe('GET /states/nsw/members/{nswId}', function () {
             expect(($this->page)())->toMatch('~href="/search/\?pid=3004000&amp;pop=1"[^>]*>All speeches by Sam Sample\s~');
         });
 
-        it('has no such link with no speeches', function () {
-            Hansard::where('speaker_id', 3040001)->update(['speaker_id' => 0]);
+        describe('with nothing they said loaded', function () {
+            beforeEach(function () {
+                Hansard::where('speaker_id', 3040001)->update(['speaker_id' => 0]);
+            });
 
-            expect(($this->page)())->not->toContain('All speeches by');
-        });
+            it('has no link to all their speeches', function () {
+                expect(($this->page)())->not->toContain('All speeches by');
+            });
 
-        it('says so with no speeches loaded', function () {
-            Hansard::where('speaker_id', 3040001)->update(['speaker_id' => 0]);
+            it('gives the house\'s earliest record', function () {
+                expect(($this->page)())->toContain('The earliest record we have from the New South Wales Legislative Assembly is 5 March 2026.');
+            });
 
-            expect(($this->page)())->toContain('No speeches have been loaded yet.');
+            it('says when the house has none', function () {
+                Hansard::where('major', 201)->delete();
+
+                expect(($this->page)())->toContain('Debates from the New South Wales Legislative Assembly haven\'t been loaded.');
+            });
         });
 
         it('answers 404 for no such member', function () {
@@ -347,6 +355,28 @@ describe('GET /states/nsw/members/{nswId}', function () {
         it('answers 404 for an oversized ID', function () {
             expect(MemberPageStubs::get('/states/nsw/members/99999999999999999999')->getStatusCode())->toBe(404);
         });
+    });
+});
+
+describe('GET /states/tas/members/{tasId}', function () {
+    beforeEach(function () {
+        MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
+        Member::create([
+            'member_id' => 9001041,
+            'house' => 13,
+            'title' => 'Ms',
+            'first_name' => 'Tess',
+            'last_name' => 'Example',
+            'constituency' => 'Sampleton',
+            'entered_house' => '2024-03-23',
+            'left_house' => '9999-12-31',
+            'left_reason' => 'still_in_office',
+            'person_id' => 9000104,
+        ]);
+    });
+
+    it('says why its debates are missing', function () {
+        expect(MemberPageStubs::get('/states/tas/members/104')->getContent())->toContain('The Parliament of Tasmania blocks the public from automated archiving of its Hansard records.');
     });
 });
 
@@ -947,11 +977,13 @@ describe('Tasmania with members only', function () {
             ->not->toContain('/states/tas/assembly"');
     });
 
-    it('shows the member without debate links or a feed', function () {
-        expect(MemberPageStubs::get('/states/tas/members/900')->getContent())
-            ->toContain('>Teresa Sample</h1>')
-            ->not->toContain('/states/tas/assembly"', '/states/tas/members/900/feed', 'Most recent appearances');
+    it('shows the member and their appearances', function () {
+        expect(MemberPageStubs::get('/states/tas/members/900')->getContent())->toContain('>Teresa Sample</h1>', 'Most recent appearances');
     });
+
+    it('leaves debates and the feed off the page', function (string $address) {
+        expect(MemberPageStubs::get('/states/tas/members/900')->getContent())->not->toContain($address);
+    })->with(['/states/tas/assembly"', '/states/tas/members/900/feed']);
 
     it('returns 404 for unavailable debate and feed pages', function (string $path) {
         expect(MemberPageStubs::get('/states/tas/'.$path)->getStatusCode())->toBe(404);
