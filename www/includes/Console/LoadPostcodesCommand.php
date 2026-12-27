@@ -41,6 +41,11 @@ class LoadPostcodesCommand extends Command
             return self::FAILURE;
         }
         $sitting = $this->federalElectorates(Member::query()->inHouse(House::Representatives)->sitting());
+        if ($sitting->isEmpty()) {
+            $this->components->error('No Representatives are sitting, so there is nothing to check the postcodes against');
+
+            return self::FAILURE;
+        }
         $missing = $sitting->diff($electorates->map(fn (string $name): string => StoredText::decode($name)));
         if ($missing->isNotEmpty()) {
             $this->components->error('No postcodes for the sitting electorates '.$missing->sort()->implode(', '));

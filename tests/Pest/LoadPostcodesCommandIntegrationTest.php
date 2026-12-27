@@ -80,6 +80,22 @@ describe('postcodes:load', function () {
         });
     });
 
+    describe('with no Representatives sitting', function () {
+        beforeEach(function () {
+            MemberFixtures::term(97504, ['house' => 2, 'constituency' => 'Test State']);
+            Member::query()->whereIn('member_id', [97501, 97502])->update(['left_house' => '2020-01-01', 'left_reason' => 'retired']);
+            $this->exit = ($this->run)("postcode,electorate\n9992,Old Ville\n");
+        });
+
+        it('fails', function () {
+            expect($this->exit)->toBe(1);
+        });
+
+        it('changes nothing', function () {
+            expect(PostcodeLookup::query()->pluck('postcode')->all())->toBe(['9999']);
+        });
+    });
+
     describe('without the file', function () {
         it('fails', function () {
             expect(Artisan::call('postcodes:load', ['file' => '/nonexistent/postcodes.csv']))->toBe(1);
