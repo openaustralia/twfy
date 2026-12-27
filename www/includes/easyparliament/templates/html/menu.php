@@ -14,16 +14,11 @@
                                 <?php echo $admin_menu_html; ?>
                                 <div id="bottommenu">
                                     <ul class="!m-0 flex list-none flex-wrap gap-1 !p-0">
-                                        <li><?php print implode("</li>\n\t\t\t<li>", $top_links); ?></li>
+                                        <li><?php echo implode("</li>\n\t\t\t<li>", $top_links); ?></li>
                                     </ul>
                                 </div>
                             </div>
                             <div id="topmenu">
-                                <?php
-                                $user_bottom_links = $this->user_bar($top_hilite, $bottom_hilite);
-                                if ($user_bottom_links) {
-                                    $bottom_links = $user_bottom_links;
-                                }
-                                ?>
+                                <?php $this->user_bar(); ?>
                             </div>
                         </nav> <!-- end #menu -->

@@ -5,13 +5,12 @@
  * The public glossary pages, from the database to the HTML. Uses fictional people and terms.
  */
 
-require_once __DIR__ . '/../../../bootstrap.php';
-require_once __DIR__ . '/../../Support/AdminControllerTestCase.php';
-require_once __DIR__ . '/../../Support/UrlStandIn.php';
-require_once __DIR__ . '/../../../../www/includes/data.php';
-require_once __DIR__ . '/../../../../www/includes/utility.php';
-require_once __DIR__ . '/../../../../www/includes/lib_filter.php';
-require_once __DIR__ . '/../../../../www/includes/easyparliament/glossary.php';
+require_once __DIR__.'/../../../bootstrap.php';
+require_once __DIR__.'/../../Support/AdminControllerTestCase.php';
+require_once __DIR__.'/../../../../www/includes/data.php';
+require_once __DIR__.'/../../../../www/includes/utility.php';
+require_once __DIR__.'/../../../../www/includes/lib_filter.php';
+require_once __DIR__.'/../../../../www/includes/easyparliament/glossary.php';
 
 use OpenAustralia\TWFY\Models\Editqueue;
 use OpenAustralia\TWFY\Models\Glossary;
@@ -23,17 +22,19 @@ uses(AdminControllerTestCase::class);
 /**
  * An approved term from a fictional person.
  */
-function public_glossary_term(string $title, string $body = 'A term.', string $first = 'Ada'): Glossary {
-    $user = User::create(['firstname' => $first, 'lastname' => '<Example>', 'email' => 'ada' . random_int(1000, 9999) . '@example.test']);
+function public_glossary_term(string $title, string $body = 'A term.', string $first = 'Ada'): Glossary
+{
+    $user = User::create(['firstname' => $first, 'lastname' => '<Example>', 'email' => 'ada'.random_int(1000, 9999).'@example.test']);
     $term = Glossary::create(['title' => $title, 'body' => $body, 'contributor_name' => $user->fullName(), 'type' => 2, 'visible' => true]);
     Editqueue::create(['user_id' => $user->user_id, 'contributor_name' => $user->fullName(), 'edit_type' => 2, 'glossary_id' => $term->glossary_id, 'title' => $title, 'body' => $body, 'submitted' => '2026-11-01 10:00:00', 'approved' => true]);
+
     return $term;
 }
 
 beforeEach(function () {
-    $GLOBALS['DATA'] = new DATA();
+    $GLOBALS['DATA'] = new DATA;
     // lib_filter.php makes this at the top of the file, which is not the global scope when a spec loads it.
-    $GLOBALS['filter'] = new lib_filter();
+    $GLOBALS['filter'] = new lib_filter;
 });
 
 describe('GlossaryController::index() for a letter', function () {
@@ -42,7 +43,7 @@ describe('GlossaryController::index() for a letter', function () {
         public_glossary_term('Filibuster');
         public_glossary_term('<script>alert(1)</script>Quirk');
         $_GET['az'] = 'Q';
-        $this->html = $this->render(fn () => (new GlossaryController())->index());
+        $this->html = $this->render(fn () => (new GlossaryController)->index());
     });
 
     it('marks the terms as a bulleted list', function () {
@@ -99,7 +100,7 @@ describe('GlossaryController::index() for a letter with no terms', function () {
         public_glossary_term('Quorum');
         $_GET['az'] = 'Z';
 
-        $html = $this->render(fn () => (new GlossaryController())->index());
+        $html = $this->render(fn () => (new GlossaryController)->index());
 
         expect($html)->toContain('No terms start with Z yet.');
     });
@@ -110,7 +111,7 @@ describe('GlossaryController::index() for a term', function () {
         $this->first = public_glossary_term('Filibuster', 'A <strong>long</strong> speech. <script>alert(2)</script>', '<img src=x onerror=alert(3)>');
         $this->second = public_glossary_term('Quorum');
         $_GET['gl'] = (string) $this->second->glossary_id;
-        $this->html = $this->render(fn () => (new GlossaryController())->index());
+        $this->html = $this->render(fn () => (new GlossaryController)->index());
     });
 
     it('shows the term above its definition', function () {
@@ -122,7 +123,7 @@ describe('GlossaryController::index() for a term', function () {
     });
 
     it('wraps round to the first term after the last', function () {
-        expect($this->html)->toContain('href="/glossary/?gl=' . $this->first->glossary_id . '" class="!text-teal-700 hover:!underline sm:text-right">Filibuster &rarr;');
+        expect($this->html)->toContain('href="/glossary/?gl='.$this->first->glossary_id.'" class="!text-teal-700 hover:!underline sm:text-right">Filibuster &rarr;');
     });
 
     it('links a Hansard search for the term', function () {
@@ -146,7 +147,7 @@ describe('GlossaryController::index() for a term with unsafe text', function () 
     beforeEach(function () {
         $term = public_glossary_term('Filibuster', 'A <strong>long</strong> speech. <script>alert(2)</script>', '<img src=x onerror=alert(3)>');
         $_GET['gl'] = (string) $term->glossary_id;
-        $this->html = $this->render(fn () => (new GlossaryController())->index());
+        $this->html = $this->render(fn () => (new GlossaryController)->index());
     });
 
     it('keeps the few tags people may use', function () {
@@ -170,7 +171,7 @@ describe('GlossaryController::index() for a body with a web address that holds a
     beforeEach(function () {
         $term = public_glossary_term('Filibuster', 'See http://example.test/a"onmouseover="alert(1)');
         $_GET['gl'] = (string) $term->glossary_id;
-        $this->html = $this->render(fn () => (new GlossaryController())->index());
+        $this->html = $this->render(fn () => (new GlossaryController)->index());
     });
 
     it('ends the link at the quote', function () {
@@ -185,7 +186,8 @@ describe('GlossaryController::index() for a body with a web address that holds a
 /**
  * Approves the term a second time, as a re-approval or resubmission would.
  */
-function public_glossary_approve_again(Glossary $term): void {
+function public_glossary_approve_again(Glossary $term): void
+{
     $first = Editqueue::where('glossary_id', $term->glossary_id)->first();
     Editqueue::create(['user_id' => $first->user_id, 'edit_type' => 2, 'glossary_id' => $term->glossary_id, 'title' => $term->title, 'body' => $term->body, 'submitted' => '2026-11-02 10:00:00', 'approved' => true]);
 }
@@ -200,7 +202,7 @@ describe('GlossaryController::index() for a term approved twice', function () {
     it('lists the term once', function () {
         $_GET['az'] = 'F';
 
-        $html = $this->render(fn () => (new GlossaryController())->index());
+        $html = $this->render(fn () => (new GlossaryController)->index());
 
         expect(substr_count($html, '>Filibuster</a>'))->toBe(1);
     });
@@ -208,7 +210,7 @@ describe('GlossaryController::index() for a term approved twice', function () {
     it('links the term after it, not itself', function () {
         $_GET['gl'] = (string) $this->twice->glossary_id;
 
-        $html = $this->render(fn () => (new GlossaryController())->index());
+        $html = $this->render(fn () => (new GlossaryController)->index());
 
         expect($html)->toContain('>Quorum &rarr;</a>');
     });
@@ -222,7 +224,7 @@ describe('GlossaryController::index() for terms that start with something other 
     });
 
     it('links a # to them', function () {
-        $html = $this->render(fn () => (new GlossaryController())->index());
+        $html = $this->render(fn () => (new GlossaryController)->index());
 
         expect($html)->toContain('href="/glossary/?az=%23"');
     });
@@ -230,7 +232,7 @@ describe('GlossaryController::index() for terms that start with something other 
     it('lists the digit term under the #', function () {
         $_GET['az'] = '#';
 
-        $html = $this->render(fn () => (new GlossaryController())->index());
+        $html = $this->render(fn () => (new GlossaryController)->index());
 
         expect($html)->toContain('>1983 Inquiry</a>');
     });
@@ -238,7 +240,7 @@ describe('GlossaryController::index() for terms that start with something other 
     it('lists the accented term under the #', function () {
         $_GET['az'] = '#';
 
-        $html = $this->render(fn () => (new GlossaryController())->index());
+        $html = $this->render(fn () => (new GlossaryController)->index());
 
         expect($html)->toContain('>Émile Rule</a>');
     });
@@ -246,7 +248,7 @@ describe('GlossaryController::index() for terms that start with something other 
     it('keeps them out of the letter pages', function () {
         $_GET['az'] = 'Q';
 
-        $html = $this->render(fn () => (new GlossaryController())->index());
+        $html = $this->render(fn () => (new GlossaryController)->index());
 
         expect($html)->not->toContain('>1983 Inquiry</a>');
     });
@@ -255,7 +257,7 @@ describe('GlossaryController::index() for terms that start with something other 
         Glossary::where('title', '1983 Inquiry')->delete();
         Glossary::where('title', 'Émile Rule')->delete();
 
-        $html = $this->render(fn () => (new GlossaryController())->index());
+        $html = $this->render(fn () => (new GlossaryController)->index());
 
         expect($html)->not->toContain('>#</');
     });
@@ -266,7 +268,7 @@ describe('GlossaryController::index() for a term sent as a list', function () {
         public_glossary_term('Quorum');
         $_GET['gl'] = ['1'];
 
-        $html = $this->render(fn () => (new GlossaryController())->index());
+        $html = $this->render(fn () => (new GlossaryController)->index());
 
         expect($html)->toContain('>Glossary index</h1>');
     });
@@ -277,7 +279,7 @@ describe('GlossaryController::index() for a term whose contributor has since ren
         $term = public_glossary_term('Filibuster', 'A long speech.', 'Original');
         User::where('user_id', Editqueue::where('glossary_id', $term->glossary_id)->value('user_id'))->update(['firstname' => 'Renamed', 'lastname' => 'Account']);
         $_GET['gl'] = (string) $term->glossary_id;
-        $this->html = $this->render(fn () => (new GlossaryController())->index());
+        $this->html = $this->render(fn () => (new GlossaryController)->index());
     });
 
     it('credits the name from submission', function () {
@@ -295,7 +297,7 @@ describe('GlossaryController::index() for a term with no copied name', function 
         $term->update(['contributor_name' => null]);
         $_GET['gl'] = (string) $term->glossary_id;
 
-        $html = $this->render(fn () => (new GlossaryController())->index());
+        $html = $this->render(fn () => (new GlossaryController)->index());
 
         expect($html)->not->toContain('Contributed by');
     });
@@ -306,7 +308,7 @@ describe('GlossaryController::index() for a term that is not there', function ()
         public_glossary_term('Quorum');
         $_GET['gl'] = '999999999';
 
-        $html = $this->render(fn () => (new GlossaryController())->index());
+        $html = $this->render(fn () => (new GlossaryController)->index());
 
         expect($html)->toContain('>Glossary index</h1>');
     });

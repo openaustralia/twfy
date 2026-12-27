@@ -5,13 +5,12 @@
  * The glossary page for suggesting a term, from the request to the HTML. Uses fictional people and terms.
  */
 
-require_once __DIR__ . '/../../../bootstrap.php';
-require_once __DIR__ . '/../../Support/AdminControllerTestCase.php';
-require_once __DIR__ . '/../../Support/UrlStandIn.php';
-require_once __DIR__ . '/../../../../www/includes/data.php';
-require_once __DIR__ . '/../../../../www/includes/utility.php';
-require_once __DIR__ . '/../../../../www/includes/lib_filter.php';
-require_once __DIR__ . '/../../../../www/includes/easyparliament/glossary.php';
+require_once __DIR__.'/../../../bootstrap.php';
+require_once __DIR__.'/../../Support/AdminControllerTestCase.php';
+require_once __DIR__.'/../../../../www/includes/data.php';
+require_once __DIR__.'/../../../../www/includes/utility.php';
+require_once __DIR__.'/../../../../www/includes/lib_filter.php';
+require_once __DIR__.'/../../../../www/includes/easyparliament/glossary.php';
 
 use OpenAustralia\TWFY\Models\Editqueue;
 use OpenAustralia\TWFY\Models\Glossary;
@@ -24,63 +23,68 @@ uses(AdminControllerTestCase::class);
 /**
  * The page's controller, with Hansard standing in for the search engine.
  */
-function addterm_controller(int $count = 3, string $excerpts = '<p>An excerpt from Hansard.</p>'): AddTermController {
-    return new class($count, $excerpts) extends AddTermController {
+function addterm_controller(int $count = 3, string $excerpts = '<p>An excerpt from Hansard.</p>'): AddTermController
+{
+    return new class($count, $excerpts) extends AddTermController
+    {
+        public function __construct(private int $count, private string $excerpts) {}
 
-        public function __construct(private int $count, private string $excerpts) {
-        }
-
-        protected function occurrences(string $phrase): int {
+        protected function occurrences(string $phrase): int
+        {
             return $this->count;
         }
 
-        protected function excerpts(string $phrase): string {
+        protected function excerpts(string $phrase): string
+        {
             return $this->excerpts;
         }
-
     };
 }
 
 /**
  * Stands in for a visitor who is signed out, or signed in without the right to add terms.
  */
-function addterm_visitor(bool $signed_in, bool $allowed, int $user_id = 0): void {
-    $GLOBALS['THEUSER'] = new class($signed_in, $allowed, $user_id) {
+function addterm_visitor(bool $signed_in, bool $allowed, int $user_id = 0): void
+{
+    $GLOBALS['THEUSER'] = new class($signed_in, $allowed, $user_id)
+    {
+        public function __construct(private bool $signed_in, private bool $allowed, private int $user_id) {}
 
-        public function __construct(private bool $signed_in, private bool $allowed, private int $user_id) {
-        }
-
-        public function isloggedin(): bool {
+        public function isloggedin(): bool
+        {
             return $this->signed_in;
         }
 
-        public function is_able_to(string $action): bool {
+        public function is_able_to(string $action): bool
+        {
             return $this->allowed;
         }
 
-        public function user_id(): int {
+        public function user_id(): int
+        {
             return $this->user_id;
         }
 
-        public function password(): string {
+        public function password(): string
+        {
             return 'stored-password-hash';
         }
-
     };
 }
 
 /**
  * The token the form carries for the signed-in test user.
  */
-function addterm_token(): string {
+function addterm_token(): string
+{
     return UserRoles::token(test()->user->user_id, 'stored-password-hash', 'glossary-addterm');
 }
 
 beforeEach(function () {
-    $GLOBALS['DATA'] = new DATA();
+    $GLOBALS['DATA'] = new DATA;
     // lib_filter.php makes this at the top of the file, which is not the global scope when a spec loads it.
-    $GLOBALS['filter'] = new lib_filter();
-    $this->user = User::create(['firstname' => 'Ada', 'lastname' => 'Example', 'email' => 'ada' . random_int(1000, 9999) . '@example.test']);
+    $GLOBALS['filter'] = new lib_filter;
+    $this->user = User::create(['firstname' => 'Ada', 'lastname' => 'Example', 'email' => 'ada'.random_int(1000, 9999).'@example.test']);
     addterm_visitor(true, true, $this->user->user_id);
 });
 
@@ -470,7 +474,7 @@ describe('AddTermController::index() for the form', function () {
 
         $html = $this->render(fn () => addterm_controller()->index());
 
-        expect($html)->toContain('<input type="hidden" name="token" value="' . addterm_token() . '">');
+        expect($html)->toContain('<input type="hidden" name="token" value="'.addterm_token().'">');
     });
 });
 
