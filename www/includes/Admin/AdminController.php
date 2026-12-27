@@ -70,9 +70,22 @@ abstract class AdminController
 
     /**
      * The address of a user's admin page, as nobody's details are public.
+     *
+     * @param  array<string, string|null>  $params
+     *                                              More query parameters.
      */
-    protected function userUrl(int $user_id): string
+    protected function userUrl(int $user_id, array $params = []): string
     {
-        return $this->adminUrl('user.php', ['u' => $user_id]);
+        return $this->adminUrl('user.php', ['u' => $user_id] + $params);
+    }
+
+    /**
+     * Whether whoever is signed in may change other people's details.
+     */
+    protected static function isSuperuser(): bool
+    {
+        global $THEUSER;
+
+        return $THEUSER->isloggedin() && $THEUSER->is_able_to('viewadminsection') && $THEUSER->status() === 'Superuser';
     }
 }

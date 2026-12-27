@@ -5,7 +5,7 @@
 <span class="font-semibold text-slate-500">Email domain</span>
 <x-admin.filters :choices="$domain_filters" />
 </div>
-<x-admin.note class="max-w-3xl">Administrators and Superusers can open the admin pages, and Moderators can moderate comments. {{ $can_edit ? '' : 'Only a Superuser can change roles.' }}</x-admin.note>
+<x-admin.note class="max-w-3xl">Administrators and Superusers can open the admin pages, and Moderators can moderate comments.@unless ($can_edit) Only a Superuser can change roles.@endunless</x-admin.note>
 <x-admin.status :result="$result" />
 <x-admin.table :headings="['Name', 'Email', 'Email domain', 'Role', 'Account', ...($can_edit ? [''] : [])]" :empty="$role === '' ? 'There are no users.' : 'No users have this role.'">
 @foreach ($users as $user)

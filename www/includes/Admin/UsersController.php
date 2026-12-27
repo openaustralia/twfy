@@ -24,8 +24,7 @@ class UsersController extends AdminController
             $domain = self::domain();
             $page = self::pageNumber();
             $pages = UserRoles::pages($role, $domain);
-            $superuser = $THEUSER->isloggedin() && $THEUSER->status() === 'Superuser';
-            $editor_id = $superuser ? (int) $THEUSER->user_id() : null;
+            $editor_id = self::isSuperuser() ? (int) $THEUSER->user_id() : null;
 
             $listed = UserRoles::page($page, $role, $domain);
             $domains = DomainFilter::labels($listed->pluck('email'));
@@ -75,7 +74,7 @@ class UsersController extends AdminController
     private function actions(User $user, bool $isYou): array
     {
         $name = $user->fullName();
-        $url = fn (?string $do): string => $this->adminUrl('user.php', ['u' => $user->user_id, 'do' => $do]);
+        $url = fn (?string $do): string => $this->userUrl($user->user_id, ['do' => $do]);
 
         $actions = [['label' => 'Edit', 'icon' => 'pencil', 'title' => "Edit $name", 'url' => $url(null), 'danger' => false]];
         if ($user->deleted) {

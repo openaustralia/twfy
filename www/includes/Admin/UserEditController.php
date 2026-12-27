@@ -80,7 +80,7 @@ class UserEditController extends AdminController
             default => null,
         };
         if ($result !== null) {
-            return $this->adminUrl('user.php', ['u' => $user->user_id, 'result' => $result]);
+            return $this->userUrl($user->user_id, ['result' => $result]);
         }
         if (! self::tokenMatches(self::EDIT, $user->user_id)) {
             $this->errors['form'] = 'The form had expired. Please try again.';
@@ -120,7 +120,7 @@ class UserEditController extends AdminController
             return null;
         }
 
-        return $this->adminUrl('user.php', ['u' => $user->user_id, 'result' => 'saved']);
+        return $this->userUrl($user->user_id, ['result' => 'saved']);
     }
 
     /**
@@ -201,7 +201,7 @@ class UserEditController extends AdminController
                     'restoring' => $action === self::RESTORE,
                     'action' => $action,
                     'token' => self::token($action, $user->user_id),
-                    'form_url' => $this->adminUrl('user.php', ['u' => $user->user_id]),
+                    'form_url' => $this->userUrl($user->user_id),
                     'users_url' => $this->adminUrl('users.php'),
                 ]);
             }
@@ -212,8 +212,8 @@ class UserEditController extends AdminController
                     'firstname' => $user->firstname,
                     'lastname' => $user->lastname,
                     'email' => $user->email,
-                    'confirmed' => (bool) $user->confirmed,
-                    'optin' => (bool) $user->optin,
+                    'confirmed' => $user->confirmed,
+                    'optin' => $user->optin,
                 ],
                 'errors' => $this->errors,
                 'role' => (string) ($_POST['new_role'] ?? $user?->status),
@@ -221,7 +221,7 @@ class UserEditController extends AdminController
                 'result' => $this->errors === [] ? self::RESULTS[(string) ($_GET['result'] ?? '')] ?? null : null,
                 'can_edit' => $canEdit,
                 'token' => $canEdit && $user !== null ? self::token(self::EDIT, $user->user_id) : '',
-                'form_url' => $user === null ? '' : $this->adminUrl('user.php', ['u' => $user->user_id]),
+                'form_url' => $user === null ? '' : $this->userUrl($user->user_id),
                 'users_url' => $this->adminUrl('users.php'),
             ]);
         });
@@ -232,10 +232,12 @@ class UserEditController extends AdminController
      */
     private static function confirming(User $user): ?string
     {
+        $do = $_GET['do'] ?? '';
+
         return match (true) {
-            (bool) $user->deleted => ($_GET['do'] ?? '') === 'restore' ? self::RESTORE : null,
-            ($_GET['do'] ?? '') === 'delete' && ! self::isSelf($user) => self::DELETE,
-            ($_GET['do'] ?? '') === 'reset-password' => self::PASSWORD_RESET,
+            $user->deleted => $do === 'restore' ? self::RESTORE : null,
+            $do === 'delete' && ! self::isSelf($user) => self::DELETE,
+            $do === 'reset-password' => self::PASSWORD_RESET,
             default => null,
         };
     }
@@ -291,16 +293,6 @@ class UserEditController extends AdminController
         global $THEUSER;
 
         return (int) $THEUSER->user_id() === $user->user_id;
-    }
-
-    /**
-     * Whether whoever is signed in may change other people's details.
-     */
-    private static function isSuperuser(): bool
-    {
-        global $THEUSER;
-
-        return $THEUSER->isloggedin() && $THEUSER->is_able_to('viewadminsection') && $THEUSER->status() === 'Superuser';
     }
 
     /**
