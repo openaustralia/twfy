@@ -6,25 +6,31 @@
 @include('members.show.summary')
 <x-states.manual-notice class="mb-6" :state="$house->state()" />
 <div class="lg:flex lg:items-start lg:gap-8">
-@if ($feed)
 <div class="min-w-0 flex-1 space-y-8">
+@if ($feed)
 @include('members.show.speaking')
+@endif
 <x-members.section id="hansard" title="Most recent appearances in parliament">
+@if ($feed)
 <x-slot:aside>
 <x-members.rss-link :url="$feed" :theme="$theme" />
 </x-slot:aside>
-@if ($speeches->isEmpty())
-<p class="!m-0 !mb-5 text-base !text-slate-700">No speeches have been loaded yet.</p>
-@else
-<x-members.speech-cards :speeches="$speeches" :theme="$theme" />
 @endif
+@if ($speeches->isNotEmpty())
+<x-members.speech-cards :speeches="$speeches" :theme="$theme" />
+@elseif ($earliest)
+<p class="!m-0 !mb-5 text-base !text-slate-700">We have nothing recorded as said by {{ $profile->name() }}. The earliest record we have from the {{ $house->title() }} is {{ $earliest }}.</p>
+@else
+<p class="!m-0 !mb-5 text-base !text-slate-700">Debates from the {{ $house->title() }} haven't been loaded. {{ $house->state()->noDebatesReason() }}</p>
+@endif
+@if ($feed)
 <a href="{{ route('states.debates', [$house->state()->value, $house->slug()], false) }}" class="box-border inline-flex min-h-[44px] items-center gap-2.5 rounded border-2 border-solid {{ $theme->outline }} px-5 py-2.5 text-base font-semibold !no-underline">All {{ $house->title() }} debates
 <x-icon path="M5 12h14M12 5l7 7-7 7" />
 </a>
+@endif
 </x-members.section>
 </div>
-@endif
-<aside aria-label="More about this person" class="mt-8 flex flex-col gap-5 {{ $feed ? 'lg:mt-0 lg:w-80 lg:flex-none' : 'w-full lg:flex-row' }}">
+<aside aria-label="More about this person" class="mt-8 flex flex-col gap-5 lg:mt-0 lg:w-80 lg:flex-none">
 <x-members.donate :theme="$theme" />
 @if ($links)
 <x-members.panel title="More useful links for this person">
