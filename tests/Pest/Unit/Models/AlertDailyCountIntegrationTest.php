@@ -58,15 +58,15 @@ describe('AlertDailyCount::alertStarted()', function () {
 
     it('counts an alert when it is confirmed', function () {
         $alert = AlertFixtures::alert('alice@example.invalid', 'budget', false);
-        (new ALERT)->confirm($alert->alert_id.'-tokenexample');
+        $alert->update(['confirmed' => true]);
 
         expect(alert_counts_on())->toBe(['alerts_added' => 1, 'subscribers_added' => 1]);
     });
 
-    it('counts a link followed twice once', function () {
+    it('counts an alert confirmed twice once', function () {
         $alert = AlertFixtures::alert('alice@example.invalid', 'budget', false);
-        (new ALERT)->confirm($alert->alert_id.'-tokenexample');
-        (new ALERT)->confirm($alert->alert_id.'-tokenexample');
+        $alert->update(['confirmed' => true]);
+        $alert->fresh()->update(['confirmed' => true]);
 
         expect(alert_counts_on())->toBe(['alerts_added' => 1, 'subscribers_added' => 1]);
     });
@@ -95,20 +95,20 @@ describe('AlertDailyCount::alertStopped()', function () {
     });
 
     it('keeps a subscriber with another alert', function () {
-        (new ALERT)->delete($this->first->alert_id.'-tokenexample');
+        $this->first->update(['deleted' => true]);
 
         expect(alert_counts_on('2026-03-11'))->toBe(['alerts_deleted' => 1]);
     });
 
     it('counts one unsubscriber for all alerts', function () {
-        (new ALERT)->delete_all_at_address($this->first->alert_id.'-tokenexample');
+        AlertModel::stopAllAt('alice@example.invalid');
 
         expect(alert_counts_on('2026-03-11'))->toBe(['alerts_deleted' => 2, 'subscribers_lost' => 1]);
     });
 
     it('skips an alert never confirmed', function () {
         $alert = AlertFixtures::alert('bob@example.invalid', 'budget', false);
-        (new ALERT)->delete($alert->alert_id.'-tokenexample');
+        $alert->update(['deleted' => true]);
 
         expect(alert_counts_on('2026-03-11'))->toBe([]);
     });

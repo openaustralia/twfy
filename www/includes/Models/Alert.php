@@ -64,6 +64,15 @@ class Alert extends Model
     }
 
     /**
+     * Stops every alert at an address, confirmed or not, and returns how many there were.
+     */
+    public static function stopAllAt(string $email): int
+    {
+        // Saved one at a time, as one update would skip save(), which counts them.
+        return self::where('email', $email)->where('deleted', false)->get()->each->update(['deleted' => true])->count();
+    }
+
+    /**
      * Alerts that are confirmed and not deleted.
      *
      * @param  Builder<Alert>  $query

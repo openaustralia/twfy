@@ -26,10 +26,7 @@ class DeleteAlertsCommand extends Command
             if ($email === '') {
                 continue;
             }
-            // Saving each one, rather than one update, is what counts it (see Alert::save()).
-            $alerts = Alert::where('email', $email)->where('deleted', false)->get();
-            $alerts->each->update(['deleted' => true]);
-            $this->components->twoColumnDetail($email, $alerts->count().' stopped');
+            $this->components->twoColumnDetail($email, Alert::stopAllAt($email).' stopped');
         }
 
         return self::SUCCESS;
