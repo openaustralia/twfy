@@ -144,6 +144,12 @@ describe('UserEditController::edit()', function () {
             expect(($this->ask)($this->max, 'reset-password'))->toContain('name="do" value="password-reset"');
         });
 
+        it('asks before restoring', function () {
+            $this->max->update(['deleted' => true]);
+
+            expect(($this->ask)($this->max->fresh(), 'restore'))->toContain('name="do" value="user-restore"');
+        });
+
         it('deletes nobody by asking', function () {
             ($this->ask)($this->max, 'delete');
 
@@ -507,5 +513,41 @@ describe('UserEditController::update() for a delete', function () {
         ($this->delete)($this->max, ($this->tokenFor)($this->max));
 
         expect(($this->stored)()->deleted)->toBeFalse();
+    });
+});
+
+describe('UserEditController::update() for a restore', function () {
+    beforeEach(function () {
+        $this->max->update(['deleted' => true]);
+        $this->restore = function (string $purpose = 'user-restore'): ?string {
+            $_SERVER['REQUEST_METHOD'] = 'POST';
+            $_GET = ['u' => (string) $this->max->user_id];
+            $_POST = ['do' => 'user-restore', 'token' => UserRoles::token($this->boss->user_id, 'password-hash', $purpose.':'.$this->max->user_id)];
+
+            return (new UserEditController)->update();
+        };
+    });
+
+    it('brings the user back', function () {
+        ($this->restore)();
+
+        expect(($this->stored)()->deleted)->toBeFalse();
+    });
+
+    it('says so', function () {
+        expect(($this->restore)())->toEndWith('&result=restored');
+    });
+
+    it('refuses an Administrator', function () {
+        $this->signInAs('Administrator', $this->boss->user_id);
+        ($this->restore)();
+
+        expect(($this->stored)()->deleted)->toBeTrue();
+    });
+
+    it('refuses the token for deleting', function () {
+        ($this->restore)('user-delete');
+
+        expect(($this->stored)()->deleted)->toBeTrue();
     });
 });

@@ -72,6 +72,10 @@ describe('UsersController::index()', function () {
             expect($this->html)->not->toContain('u='.$this->member->user_id.'&amp;do=reset-password"');
         });
 
+        it('offers to restore them', function () {
+            expect($this->html)->toContain('u='.$this->member->user_id.'&amp;do=restore"');
+        });
+
         it('still offers editing', function () {
             expect($this->html)->toContain('u='.$this->member->user_id.'" data-dialog=');
         });

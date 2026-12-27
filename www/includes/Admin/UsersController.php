@@ -78,7 +78,9 @@ class UsersController extends AdminController
         $url = fn (?string $do): string => $this->adminUrl('user.php', ['u' => $user->user_id, 'do' => $do]);
 
         $actions = [['label' => 'Edit', 'icon' => 'pencil', 'title' => "Edit $name", 'url' => $url(null), 'danger' => false]];
-        if (! $user->deleted) {
+        if ($user->deleted) {
+            $actions[] = ['label' => 'Restore', 'icon' => 'undo', 'title' => "Restore $name", 'url' => $url('restore'), 'danger' => false];
+        } else {
             $actions[] = ['label' => 'Reset password', 'icon' => 'key', 'title' => "Reset password for $name", 'url' => $url('reset-password'), 'danger' => false];
         }
         if (! $user->deleted && ! $isYou) {

@@ -16,6 +16,8 @@ class UserEditController extends AdminController
 
     private const DELETE = 'user-delete';
 
+    private const RESTORE = 'user-restore';
+
     private const PASSWORD_RESET = 'password-reset';
 
     /**
@@ -25,6 +27,8 @@ class UserEditController extends AdminController
         'saved' => ['text' => 'The details were saved.', 'good' => true],
         'deleted' => ['text' => 'The user was deleted.', 'good' => true],
         'not-deleted' => ['text' => 'The user was not deleted. Please try again.', 'good' => false],
+        'restored' => ['text' => 'The user was restored.', 'good' => true],
+        'not-restored' => ['text' => 'The user was not restored. Please try again.', 'good' => false],
         'reset-sent' => ['text' => 'We sent the password reset email.', 'good' => true],
         'reset-wait' => ['text' => 'They were sent a password reset email less than a minute ago. Please wait a minute before sending another.', 'good' => false],
         'reset-failed' => ['text' => 'The password reset email was not sent. Please try again.', 'good' => false],
@@ -50,7 +54,7 @@ class UserEditController extends AdminController
     private array $posted = [];
 
     /**
-     * Saves the posted details, deletes the user or sends a password reset email, and says where to go next.
+     * Saves the posted details, deletes or restores the user or sends a password reset email, and says where to go next.
      *
      * Checks admin access itself, as the change happens before the page is drawn and so before PAGE::page_start()
      * turns anyone away.
@@ -71,6 +75,7 @@ class UserEditController extends AdminController
         }
         $result = match ($_POST['do'] ?? '') {
             self::DELETE => self::delete($user),
+            self::RESTORE => self::restore($user),
             self::PASSWORD_RESET => self::sendPasswordReset($user),
             default => null,
         };
@@ -136,6 +141,22 @@ class UserEditController extends AdminController
     }
 
     /**
+     * Lets a deleted user sign in again.
+     *
+     * @return string
+     *                A key of RESULTS.
+     */
+    private static function restore(User $user): string
+    {
+        if (! self::tokenMatches(self::RESTORE, $user->user_id)) {
+            return 'not-restored';
+        }
+        $user->update(['deleted' => false]);
+
+        return 'restored';
+    }
+
+    /**
      * Emails the user a link for choosing a new password, as "Forgot your password?" does.
      *
      * @return string
@@ -155,7 +176,7 @@ class UserEditController extends AdminController
     }
 
     /**
-     * The user's details, as a form for a Superuser, or the question before deleting them or resetting their password.
+     * The user's details, as a form for a Superuser, or the question before deleting or restoring them or resetting their password.
      */
     public function edit(): void
     {
@@ -167,6 +188,7 @@ class UserEditController extends AdminController
                 return $this->view('admin.user-confirm', [
                     'user' => $user,
                     'deleting' => $action === self::DELETE,
+                    'restoring' => $action === self::RESTORE,
                     'action' => $action,
                     'token' => self::token($action, $user->user_id),
                     'form_url' => $this->adminUrl('user.php', ['u' => $user->user_id]),
@@ -201,7 +223,7 @@ class UserEditController extends AdminController
     private static function confirming(User $user): ?string
     {
         return match (true) {
-            (bool) $user->deleted => null,
+            (bool) $user->deleted => ($_GET['do'] ?? '') === 'restore' ? self::RESTORE : null,
             ($_GET['do'] ?? '') === 'delete' && ! self::isSelf($user) => self::DELETE,
             ($_GET['do'] ?? '') === 'reset-password' => self::PASSWORD_RESET,
             default => null,
