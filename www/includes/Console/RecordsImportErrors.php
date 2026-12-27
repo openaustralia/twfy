@@ -56,8 +56,7 @@ trait RecordsImportErrors
      */
     private static function problems(array $result): array
     {
-        $unlisted = $result['unlisted'] ?? [];
-        $names = array_map(fn (int $id, string $name): string => "$id $name", array_keys($unlisted), $unlisted);
+        $names = self::speakers($result['unlisted'] ?? []);
         $unmatched = $result['unmatched'] ?? [];
         $missing = $result['missing'] ?? 0;
 
@@ -66,6 +65,18 @@ trait RecordsImportErrors
             $unmatched === [] ? '' : 'Speakers not matched to a member in the files: '.count($unmatched).' ('.implode(', ', $unmatched).')',
             $missing === 0 ? '' : "Parts of the day that were not saved: $missing",
         ]));
+    }
+
+    /**
+     * The speakers missing from the members files, each as the state's id with the name the Hansard printed.
+     *
+     * @param  array<int, string>  $unlisted
+     *                                        The names, by the state's id.
+     * @return list<string>
+     */
+    private static function speakers(array $unlisted): array
+    {
+        return array_map(fn (int $id, string $name): string => "$id $name", array_keys($unlisted), $unlisted);
     }
 
     /**
