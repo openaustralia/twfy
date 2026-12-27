@@ -969,11 +969,13 @@ describe('Tasmania with members only', function () {
             ->not->toContain('/states/tas/assembly"');
     });
 
-    it('shows the member without debate links or a feed', function () {
-        expect(MemberPageStubs::get('/states/tas/members/900')->getContent())
-            ->toContain('>Teresa Sample</h1>')
-            ->not->toContain('/states/tas/assembly"', '/states/tas/members/900/feed', 'Most recent appearances');
+    it('shows the member and their appearances', function () {
+        expect(MemberPageStubs::get('/states/tas/members/900')->getContent())->toContain('>Teresa Sample</h1>', 'Most recent appearances');
     });
+
+    it('leaves debates and the feed off the page', function (string $address) {
+        expect(MemberPageStubs::get('/states/tas/members/900')->getContent())->not->toContain($address);
+    })->with(['/states/tas/assembly"', '/states/tas/members/900/feed']);
 
     it('returns 404 for unavailable debate and feed pages', function (string $path) {
         expect(MemberPageStubs::get('/states/tas/'.$path)->getStatusCode())->toBe(404);
