@@ -13,8 +13,8 @@ use Sentry\State\Scope;
  * The importers call this through scripts/record-import-error.php and scripts/record-import-success.php. Each stage
  * (the parser and the loader) records and clears only its own errors for a day.
  */
-class ImportErrors {
-
+class ImportErrors
+{
     public const SOURCES = ['parser', 'loader'];
 
     /**
@@ -27,7 +27,8 @@ class ImportErrors {
     /**
      * Records an error for a day and house, and reports it to Sentry when that is configured.
      */
-    public static function record(string $date, int $major, string $source, string $message): void {
+    public static function record(string $date, int $major, string $source, string $message): void
+    {
         $message = mb_substr($message, 0, self::MAX_MESSAGE);
         ImportError::create(['hdate' => $date, 'major' => $major, 'source' => $source, 'message' => $message]);
         self::report($date, $major, $source, $message);
@@ -37,31 +38,33 @@ class ImportErrors {
      * Clears a stage's errors for a day and house, because it handled that day without an error.
      *
      * @return int
-     *   How many errors were cleared.
+     *             How many errors were cleared.
      */
-    public static function clear(string $date, int $major, string $source): int {
+    public static function clear(string $date, int $major, string $source): int
+    {
         return ImportError::where('hdate', $date)->where('major', $major)->where('source', $source)->delete();
     }
 
     /**
      * The message with the names, times and numbers taken out, so Sentry groups the same kind of error together.
      */
-    public static function pattern(string $message): string {
+    public static function pattern(string $message): string
+    {
         return preg_replace(["/'[^']*'/", '/"[^"]*"/', '/\([^)]*\)/', '/\d+/'], ['?', '?', '(?)', '0'], $message);
     }
 
     /**
      * Runs one of the two commands from its command line options.
      *
-     * @param string $command
-     *   Either record or clear.
-     * @param array<string, mixed>|false $options
-     *   What getopt() returned.
-     *
+     * @param  string  $command
+     *                           Either record or clear.
+     * @param  array<string, mixed>|false  $options
+     *                                               What getopt() returned.
      * @return array{int, string}
-     *   The exit status and a line to print, which is empty on success.
+     *                            The exit status and a line to print, which is empty on success.
      */
-    public static function execute(string $command, array|false $options): array {
+    public static function execute(string $command, array|false $options): array
+    {
         $options = is_array($options) ? array_map(fn ($value): string => (string) (is_array($value) ? end($value) : $value), $options) : [];
         $problem = self::problem($command, $options);
         if ($problem !== null) {
@@ -75,46 +78,49 @@ class ImportErrors {
             } else {
                 self::clear($options['date'], $major, $options['source']);
             }
-        }
-        catch (\Throwable $e) {
+        } catch (\Throwable $e) {
             // The table may not exist yet or the database may be down, which shouldn't look like a crash to the caller.
-            return [1, "Could not $command the import error: " . $e->getMessage()];
+            return [1, "Could not $command the import error: ".$e->getMessage()];
         }
+
         return [0, ''];
     }
 
     /**
      * What is wrong with the options for a command, or null when they are fine.
      *
-     * @param string $command
-     *   Either record or clear.
-     * @param array<string, string> $options
-     *   The command line options.
+     * @param  string  $command
+     *                           Either record or clear.
+     * @param  array<string, string>  $options
+     *                                          The command line options.
      */
-    private static function problem(string $command, array $options): ?string {
+    private static function problem(string $command, array $options): ?string
+    {
         $needed = $command === 'record' ? ['date', 'house', 'source', 'message'] : ['date', 'house', 'source'];
         foreach ($needed as $name) {
             if (($options[$name] ?? '') === '') {
                 return "Missing --$name";
             }
         }
-        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $options['date'], $parts) || !checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
+        if (! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $options['date'], $parts) || ! checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
             return 'The --date must be a real date as YYYY-MM-DD';
         }
-        if (!isset(self::HOUSES[$options['house']])) {
-            return '--house must be one of ' . implode(', ', array_keys(self::HOUSES));
+        if (! isset(self::HOUSES[$options['house']])) {
+            return '--house must be one of '.implode(', ', array_keys(self::HOUSES));
         }
-        if (!in_array($options['source'], self::SOURCES, true)) {
-            return '--source must be one of ' . implode(', ', self::SOURCES);
+        if (! in_array($options['source'], self::SOURCES, true)) {
+            return '--source must be one of '.implode(', ', self::SOURCES);
         }
+
         return null;
     }
 
     /**
      * Sends the error to Sentry, as one issue for each kind of error whatever the names and dates in it.
      */
-    private static function report(string $date, int $major, string $source, string $message): void {
-        if (!class_exists(SentrySdk::class)) {
+    private static function report(string $date, int $major, string $source, string $message): void
+    {
+        if (! class_exists(SentrySdk::class)) {
             return;
         }
         \Sentry\withScope(function (Scope $scope) use ($date, $major, $source, $message): void {
@@ -125,5 +131,4 @@ class ImportErrors {
             \Sentry\captureMessage($message, Severity::error());
         });
     }
-
 }

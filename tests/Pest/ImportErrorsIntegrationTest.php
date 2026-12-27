@@ -5,11 +5,11 @@
  * Recording and clearing the errors from importing a day of Hansard. Uses fictional messages and dates.
  */
 
-require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__.'/../bootstrap.php';
 
 use Illuminate\Database\Connection;
-use Illuminate\Database\Connectors\MySqlConnector;
 use Illuminate\Database\ConnectionResolver;
+use Illuminate\Database\Connectors\MySqlConnector;
 use Illuminate\Database\Eloquent\Model;
 use OpenAustralia\TWFY\ImportErrors;
 use OpenAustralia\TWFY\Models\ImportError;
@@ -131,13 +131,13 @@ describe('ImportErrors::execute() when the database fails', function () {
     beforeEach(function () {
         $this->resolver = Model::getConnectionResolver();
         // A real MySQL connector pointed at a closed port, so it fails as an outage does.
-        $down = new Connection(fn () => (new MySqlConnector())->connect([
-          'driver' => 'mysql',
-          'host' => '127.0.0.1',
-          'port' => 1,
-          'database' => 'twfy',
-          'username' => 'nobody',
-          'password' => '',
+        $down = new Connection(fn () => (new MySqlConnector)->connect([
+            'driver' => 'mysql',
+            'host' => '127.0.0.1',
+            'port' => 1,
+            'database' => 'twfy',
+            'username' => 'nobody',
+            'password' => '',
         ]));
         $resolver = new ConnectionResolver(['down' => $down]);
         $resolver->setDefaultConnection('down');
@@ -168,7 +168,7 @@ describe('ImportErrors::execute() when the database fails', function () {
 
 describe('ImportErrors::pattern()', function () {
     it('groups the same kind of error together', function (string $message) {
-        expect(ImportErrors::pattern($message))->toBe("Incorrect time value: ? for column ?");
+        expect(ImportErrors::pattern($message))->toBe('Incorrect time value: ? for column ?');
     })->with([
         'McEwen' => ["Incorrect time value: ' (McEwen) (16:29):' for column 'htime'"],
         'Curtin' => ["Incorrect time value: ' (Curtin) (15:03):' for column 'htime'"],

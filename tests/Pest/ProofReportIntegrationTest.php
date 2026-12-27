@@ -5,7 +5,7 @@
  * The admin report on the proof status of each day. Uses fictional gids and dates.
  */
 
-require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__.'/../bootstrap.php';
 
 use OpenAustralia\TWFY\ImportErrors;
 use OpenAustralia\TWFY\Models\Hansard;
@@ -17,7 +17,8 @@ uses(TransactionalTestCase::class);
 /**
  * Creates one hansard row for a day, house and proof value.
  */
-function proof_report_row(int $id, string $date, int $major, ?bool $proof, string $modified = '2026-03-02 10:00:00'): void {
+function proof_report_row(int $id, string $date, int $major, ?bool $proof, string $modified = '2026-03-02 10:00:00'): void
+{
     Hansard::create([
         'epobject_id' => $id,
         'gid' => "uk.org.publicwhip/debate/$date.$id.1",

@@ -5,8 +5,8 @@
  * The admin proof report pages, from rows in the database to the HTML. Uses fictional gids and dates.
  */
 
-require_once __DIR__ . '/../../../bootstrap.php';
-require_once __DIR__ . '/../../Support/AdminControllerTestCase.php';
+require_once __DIR__.'/../../../bootstrap.php';
+require_once __DIR__.'/../../Support/AdminControllerTestCase.php';
 
 use OpenAustralia\TWFY\Admin\ProofController;
 use OpenAustralia\TWFY\ImportErrors;
@@ -17,7 +17,8 @@ uses(AdminControllerTestCase::class);
 /**
  * Creates one hansard row for a day, house and proof value.
  */
-function proof_page_row(int $id, string $date, int $major, ?bool $proof): void {
+function proof_page_row(int $id, string $date, int $major, ?bool $proof): void
+{
     Hansard::create([
         'epobject_id' => $id,
         'gid' => "uk.org.publicwhip/debate/$date.$id.1",
@@ -31,14 +32,16 @@ function proof_page_row(int $id, string $date, int $major, ?bool $proof): void {
 /**
  * The HTML of a proof page for some query parameters.
  *
- * @param string $page
- *   The controller action: overview, year or errors.
- * @param array<string, string> $query
- *   The query string.
+ * @param  string  $page
+ *                        The controller action: overview, year or errors.
+ * @param  array<string, string>  $query
+ *                                        The query string.
  */
-function proof_page(object $test, string $page, array $query = []): string {
+function proof_page(object $test, string $page, array $query = []): string
+{
     $_GET = $query;
-    return $test->render(fn () => (new ProofController())->$page());
+
+    return $test->render(fn () => (new ProofController)->$page());
 }
 
 describe('ProofController::overview()', function () {
@@ -110,7 +113,7 @@ describe('ProofController::year()', function () {
     });
 
     it('falls back to the newest year', function () {
-        expect(proof_page($this, 'year', ['year' => '1999']))->toContain('aria-current="page">' . $this->newest);
+        expect(proof_page($this, 'year', ['year' => '1999']))->toContain('aria-current="page">'.$this->newest);
     });
 
     it('links the newer year on the left', function () {
