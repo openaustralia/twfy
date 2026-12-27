@@ -5,8 +5,8 @@
  * The command that loads the postcode to electorate list. The electorates and people are made up.
  */
 
-require_once __DIR__ . '/../bootstrap.php';
-require_once __DIR__ . '/Support/MemberFixtures.php';
+require_once __DIR__.'/../bootstrap.php';
+require_once __DIR__.'/Support/MemberFixtures.php';
 
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
@@ -22,9 +22,10 @@ beforeEach(function () {
     MemberFixtures::term(97502, ['constituency' => "O'Example"]);
     MemberFixtures::term(97503, ['constituency' => 'Old Ville', 'left_house' => '2010-08-21', 'left_reason' => 'retired']);
     PostcodeLookup::query()->insert(['postcode' => '9999', 'name' => 'Test Ville']);
-    $this->file = sys_get_temp_dir() . '/postcodes-command-' . uniqid() . '.csv';
+    $this->file = sys_get_temp_dir().'/postcodes-command-'.uniqid().'.csv';
     $this->run = function (string $lines, array $options = []): int {
         File::put($this->file, $lines);
+
         return Artisan::call('postcodes:load', ['file' => $this->file] + $options);
     };
 });
@@ -47,7 +48,7 @@ describe('postcodes:load', function () {
 
         it('replaces the list', function () {
             expect(PostcodeLookup::query()->orderBy('postcode')->orderBy('name')->get(['postcode', 'name'])->map(fn ($row) => "$row->postcode $row->name")->all())
-              ->toBe(['9990 Test Ville', '9991 O\'Example', '9991 Test Ville', '9992 Old Ville']);
+                ->toBe(['9990 Test Ville', '9991 O\'Example', '9991 Test Ville', '9992 Old Ville']);
         });
 
         it('names each electorate', function () {

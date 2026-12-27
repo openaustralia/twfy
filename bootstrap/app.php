@@ -13,39 +13,39 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\ValidationException;
-use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Laravel\Pennant\PennantServiceProvider;
 use OpenAustralia\TWFY\Auth\AuthServiceProvider;
-use OpenAustralia\TWFY\Http\ErrorPage;
 use OpenAustralia\TWFY\Auth\LoginPage;
 use OpenAustralia\TWFY\Auth\LoginResponse;
 use OpenAustralia\TWFY\Console\LoadActCommand;
 use OpenAustralia\TWFY\Console\LoadNswCommand;
 use OpenAustralia\TWFY\Console\LoadNtCommand;
-use OpenAustralia\TWFY\Console\LoadSaCommand;
-use OpenAustralia\TWFY\Console\LoadWaCommand;
 use OpenAustralia\TWFY\Console\LoadPostcodesCommand;
+use OpenAustralia\TWFY\Console\LoadSaCommand;
 use OpenAustralia\TWFY\Console\LoadStateMembersCommand;
 use OpenAustralia\TWFY\Console\LoadVicCommand;
+use OpenAustralia\TWFY\Console\LoadWaCommand;
 use OpenAustralia\TWFY\Console\SearchIndexCommand;
 use OpenAustralia\TWFY\Features\FeatureServiceProvider;
-use Laravel\Pennant\PennantServiceProvider;
 use OpenAustralia\TWFY\Http\ComponentServiceProvider;
+use OpenAustralia\TWFY\Http\ErrorPage;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 $app = Application::configure(basePath: dirname(__DIR__))
-  ->withProviders([AuthServiceProvider::class, ComponentServiceProvider::class, PennantServiceProvider::class, FeatureServiceProvider::class])
-  ->withCommands([LoadNswCommand::class, LoadVicCommand::class, LoadSaCommand::class, LoadActCommand::class, LoadNtCommand::class, LoadWaCommand::class, LoadStateMembersCommand::class, LoadPostcodesCommand::class, SearchIndexCommand::class])
-  ->withRouting(
-        web: __DIR__ . '/../routes/web.php',
-        commands: __DIR__ . '/../routes/console.php',
+    ->withProviders([AuthServiceProvider::class, ComponentServiceProvider::class, PennantServiceProvider::class, FeatureServiceProvider::class])
+    ->withCommands([LoadNswCommand::class, LoadVicCommand::class, LoadSaCommand::class, LoadActCommand::class, LoadNtCommand::class, LoadWaCommand::class, LoadStateMembersCommand::class, LoadPostcodesCommand::class, SearchIndexCommand::class])
+    ->withRouting(
+        web: __DIR__.'/../routes/web.php',
+        commands: __DIR__.'/../routes/console.php',
     )
-  ->withMiddleware(function (Middleware $middleware): void {
+    ->withMiddleware(function (Middleware $middleware): void {
         // The legacy login form has no token until every legacy form gets one (openaustralia/openaustralia#1069).
         $middleware->validateCsrfTokens(except: ['user/login']);
         // Signed-out people sign in, then come back to the page they asked for.
         $middleware->redirectGuestsTo(fn (Request $request): string => route('login', $request->isMethod('GET') ? ['ret' => $request->getRequestUri()] : []));
         $middleware->redirectUsersTo(fn (Request $request): string => LoginResponse::destination($request));
     })
-  ->withExceptions(function (Exceptions $exceptions): void {
+    ->withExceptions(function (Exceptions $exceptions): void {
         // Laravel catches exceptions before the legacy handler sees them, so send them to Sentry from here.
         $exceptions->report(function (Throwable $e): void {
             \Sentry\captureException($e);
@@ -59,12 +59,13 @@ $app = Application::configure(basePath: dirname(__DIR__))
             if ($request->routeIs('login.store')) {
                 return response(app(LoginPage::class)->render($e->errors()), $e->status);
             }
+
             return null;
         });
     })
-  ->create();
+    ->create();
 
 // The legacy document root doubles as Laravel's public folder.
-$app->usePublicPath(dirname(__DIR__) . '/www/docs');
+$app->usePublicPath(dirname(__DIR__).'/www/docs');
 
 return $app;
