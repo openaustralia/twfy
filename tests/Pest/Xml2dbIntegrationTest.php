@@ -816,6 +816,38 @@ foreach (['perl', 'php'] as $implementation) {
                 });
             });
 
+            describe('with a date of birth' . xml2dbLabel(), function () use ($person, $representative) {
+                beforeEach(function () use ($person, $representative) {
+                    $this->files = ['people' => $person, 'representatives' => str_replace(' title=""', ' dob="1960-05-04" title=""', $representative())];
+                    $this->xml->writeMembers($this->files);
+                    $this->xml->run(['--members', '--all']);
+                });
+
+                it('saves it', function () {
+                    expect(xml2dbMember(1)->dob)->toBe('1960-05-04');
+                });
+
+                it('does not announce it again', function () {
+                    $result = $this->xml->run(['--members', '--all']);
+                    expect($result['output'])->not->toContain('Replacing existing member');
+                });
+
+                it('clears it when the XML drops it', function () use ($representative) {
+                    $this->xml->writeMembers(['representatives' => $representative()] + $this->files);
+                    $this->xml->run(['--members', '--all']);
+                    expect(xml2dbMember(1)->dob)->toBeNull();
+                });
+            });
+
+            describe('without a date of birth' . xml2dbLabel(), function () use ($person, $representative) {
+                it('does not announce the member again', function () use ($person, $representative) {
+                    $this->xml->writeMembers(['people' => $person, 'representatives' => $representative()]);
+                    $this->xml->run(['--members', '--all']);
+                    $result = $this->xml->run(['--members', '--all']);
+                    expect($result['output'])->not->toContain('Replacing existing member');
+                });
+            });
+
             describe('with a member of an unknown house' . xml2dbLabel(), function () use ($person, $representative) {
                 it('stops with an error', function () use ($person, $representative) {
                     $this->xml->writeMembers(['people' => $person, 'representatives' => str_replace('house="representatives"', 'house="elsewhere"', $representative())]);
@@ -891,7 +923,7 @@ function xml2dbScenarios(): array {
         '<person id="uk.org.publicwhip/person/10002"><office id="uk.org.publicwhip/lord/100001"/></person></people>';
     $members = static fn (string $party): array => [
         'people' => $people,
-        'representatives' => '<members><member division="O\'Brien &amp; Sons Division" firstname="Zo&#235;" lastname="M&#252;ller" fromdate="2010-01-01" todate="9999-12-31" fromwhy="general_election" towhy="still_in_office" house="representatives" id="uk.org.publicwhip/member/1" party="' . $party . '" title="Dr"/></members>',
+        'representatives' => '<members><member division="O\'Brien &amp; Sons Division" firstname="Zo&#235;" lastname="M&#252;ller" fromdate="2010-01-01" todate="9999-12-31" fromwhy="general_election" towhy="still_in_office" house="representatives" id="uk.org.publicwhip/member/1" party="' . $party . '" dob="1970-02-03" title="Dr"/></members>',
         'senators' => '<members><member division="Tasmania" firstname="Sam" lastname="Sample" fromdate="2011-07-01" todate="9999-12-31" fromwhy="general_election" towhy="still_in_office" house="senate" id="uk.org.publicwhip/lord/100001" party="Sample Party" title=""/></members>',
         'ministers' => '<ministers><ministerofficegroup><moffice dept="Treasury &amp; Finance" fromdate="2015-01-01" id="uk.org.publicwhip/moffice/1" matchid="uk.org.publicwhip/member/1" name="Zo&#235; M&#252;ller" position="Minister for Examples" responsibility="Fictional Affairs" source="" todate="2016-01-01"/></ministerofficegroup><ministerofficegroup><moffice dept="Treasury &amp; Finance" fromdate="2016-01-01" id="uk.org.publicwhip/moffice/2" matchid="uk.org.publicwhip/member/1" name="Zo&#235; M&#252;ller" position="Minister for Examples" responsibility="Fictional Affairs" source="" todate="2017-01-01"/></ministerofficegroup></ministers>',
     ];

@@ -13,8 +13,8 @@ use OpenAustralia\TWFY\Models\Moffice;
  * Constituencies are cleared but not loaded. xml2db.pl has a handler for them that never fires, because
  * divisions.xml holds division elements, not constituency elements, and the constituency table stays empty.
  */
-class MembersLoader {
-
+class MembersLoader
+{
     /**
      * The person each member or office id belongs to, from people.xml.
      *
@@ -39,20 +39,20 @@ class MembersLoader {
     /**
      * Creates a loader.
      *
-     * @param \OpenAustralia\TWFY\XmlImport\Messages $messages
-     *   Where progress is printed.
-     * @param string $directory
-     *   The members directory, with a trailing slash.
+     * @param  Messages  $messages
+     *                              Where progress is printed.
+     * @param  string  $directory
+     *                             The members directory, with a trailing slash.
      */
-    public function __construct(private readonly Messages $messages, private readonly string $directory) {
-    }
+    public function __construct(private readonly Messages $messages, private readonly string $directory) {}
 
     /**
      * Replaces the offices and constituencies, and adds or updates the members.
      */
-    public function load(): void {
+    public function load(): void
+    {
         foreach (['divisions', 'people', 'representatives', 'senators', 'ministers'] as $file) {
-            $this->parse($this->directory . $file . '.xml');
+            $this->parse($this->directory.$file.'.xml');
         }
         Moffice::query()->toBase()->delete();
         Constituency::query()->toBase()->delete();
@@ -63,9 +63,10 @@ class MembersLoader {
     /**
      * Handles the elements of one file in document order.
      */
-    private function parse(string $path): void {
-        $document = new \DOMDocument();
-        if (!@$document->load($path, LIBXML_NONET)) {
+    private function parse(string $path): void
+    {
+        $document = new \DOMDocument;
+        if (! @$document->load($path, LIBXML_NONET)) {
             throw new \RuntimeException("Could not parse $path");
         }
         foreach ($document->getElementsByTagName('*') as $element) {
@@ -81,7 +82,8 @@ class MembersLoader {
     /**
      * Records which person each of this person's offices belongs to.
      */
-    private function person(\DOMElement $person): void {
+    private function person(\DOMElement $person): void
+    {
         foreach ($person->childNodes as $child) {
             if ($child instanceof \DOMElement && $child->nodeName === 'office') {
                 $this->personFor[$child->getAttribute('id')] = $person->getAttribute('id');
@@ -92,7 +94,8 @@ class MembersLoader {
     /**
      * A member of the House of Representatives or the Senate.
      */
-    private function member(\DOMElement $member): void {
+    private function member(\DOMElement $member): void
+    {
         $id = $member->getAttribute('id');
         $house = $member->getAttribute('house');
         if ($house === 'representatives') {
@@ -104,7 +107,7 @@ class MembersLoader {
         } else {
             throw new \RuntimeException('Unknown house');
         }
-        if (!isset($this->personFor[$member->getAttribute('id')])) {
+        if (! isset($this->personFor[$member->getAttribute('id')])) {
             throw new \RuntimeException("Member $id has no person");
         }
         $personId = str_replace('uk.org.publicwhip/person/', '', $this->personFor[$member->getAttribute('id')]);
@@ -124,20 +127,23 @@ class MembersLoader {
             'left_house' => $member->getAttribute('todate'),
             'entered_reason' => $member->getAttribute('fromwhy'),
             'left_reason' => $member->getAttribute('towhy'),
+            'dob' => $member->getAttribute('dob') ?: null,
         ]);
     }
 
     /**
      * Adds a member, or replaces one whose details changed.
      *
-     * @param array<string, string|int> $values
-     *   The member columns.
+     * @param  array<string, string|int|null>  $values
+     *                                                  The member columns.
      */
-    private function saveMember(array $values): void {
+    private function saveMember(array $values): void
+    {
         $id = $values['member_id'];
         $exists = Member::query()->toBase()->where('member_id', $id)->exists();
         if ($exists && Member::query()->toBase()->where($values)->exists()) {
             $this->seen[$id] = true;
+
             return;
         }
         if ($exists) {
@@ -151,8 +157,8 @@ class MembersLoader {
         // unique name-and-dates key, which an upsert would not.
         $columns = array_keys($values);
         Capsule::connection()->statement(
-          'REPLACE INTO member (' . implode(', ', $columns) . ') VALUES (' . implode(', ', array_fill(0, count($columns), '?')) . ')',
-          array_values($values)
+            'REPLACE INTO member ('.implode(', ', $columns).') VALUES ('.implode(', ', array_fill(0, count($columns), '?')).')',
+            array_values($values)
         );
         $this->seen[$id] = true;
     }
@@ -160,19 +166,20 @@ class MembersLoader {
     /**
      * A ministerial office, kept until all of them can be joined.
      */
-    private function office(\DOMElement $office): void {
+    private function office(\DOMElement $office): void
+    {
         $memberId = $office->getAttribute('matchid');
         if ($memberId === '') {
             return;
         }
-        if (!isset($this->personFor[$memberId])) {
-            throw new \RuntimeException("mp $memberId " . $office->getAttribute('name') . ' has no person');
+        if (! isset($this->personFor[$memberId])) {
+            throw new \RuntimeException("mp $memberId ".$office->getAttribute('name').' has no person');
         }
         $person = str_replace('uk.org.publicwhip/person/', '', $this->personFor[$memberId]);
 
         $position = $office->getAttribute('position');
         if ($office->getAttribute('responsibility') !== '' && $office->getAttribute('responsibility') !== '0') {
-            $position .= ' (' . $office->getAttribute('responsibility') . ')';
+            $position .= ' ('.$office->getAttribute('responsibility').')';
         }
 
         $this->offices[] = [
@@ -192,7 +199,8 @@ class MembersLoader {
      * Offices are not consecutive in the XML, so every earlier office is checked. One that starts on the day
      * another ends, for the same person, department and position, extends the earlier one.
      */
-    private function saveOffices(): void {
+    private function saveOffices(): void
+    {
         $offices = $this->offices;
         usort($offices, static fn (array $a, array $b): int => strcmp((string) $a[3], (string) $b[3]));
         $offices = array_values($offices);
@@ -200,7 +208,7 @@ class MembersLoader {
         $total = count($offices);
         for ($i = 0; $i < $total; $i++) {
             for ($j = 0; $j < $i; $j++) {
-                if (!isset($offices[$j])) {
+                if (! isset($offices[$j])) {
                     continue;
                 }
                 if ($offices[$i][5] === $offices[$j][5] && $offices[$i][1] === $offices[$j][1]
@@ -226,12 +234,12 @@ class MembersLoader {
     /**
      * Reports federal members in the database that the files did not have. State members come from their own files.
      */
-    private function reportMissingMembers(): void {
+    private function reportMissingMembers(): void
+    {
         foreach (Member::federal()->toBase()->pluck('member_id') as $id) {
-            if (!isset($this->seen[$id])) {
+            if (! isset($this->seen[$id])) {
                 $this->messages->say("Member $id in DB, not in XML\n");
             }
         }
     }
-
 }

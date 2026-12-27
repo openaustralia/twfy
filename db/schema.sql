@@ -404,6 +404,7 @@ CREATE TABLE `member` (
   `left_reason` enum('unknown','still_in_office','general_election','general_election_standing','general_election_not_standing','changed_party','died','declared_void','resigned','disqualified','became_peer','devolution','dissolution','retired','regional_election','became_presiding_officer') NOT NULL DEFAULT 'unknown',
   `person_id` int NOT NULL DEFAULT '0',
   `title` varchar(50) NOT NULL DEFAULT '',
+  `dob` date DEFAULT NULL,
   `lastupdate` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `created_at` datetime DEFAULT NULL,
   `updated_at` datetime DEFAULT NULL,

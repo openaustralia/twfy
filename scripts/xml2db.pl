@@ -415,13 +415,13 @@ sub db_connect
                 (cons_id, name, main_name, from_date, to_date) VALUES
                 (?, ?, ?, ?, ?)");
         $memberadd = $dbh->prepare("REPLACE INTO member (member_id, person_id, house, title, first_name, last_name,
-                constituency, party, entered_house, left_house, entered_reason, left_reason)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                constituency, party, entered_house, left_house, entered_reason, left_reason, dob)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
         $memberexist = $dbh->prepare("SELECT member_id FROM member WHERE member_id = ?");
         $membercheck = $dbh->prepare("SELECT member_id FROM member WHERE
                 member_id = ? AND person_id = ? AND house = ? AND title = ? AND first_name = ? AND last_name = ?
                 AND constituency = ? AND party = ? AND entered_house = ? AND left_house = ?
-                AND entered_reason = ? AND left_reason = ?");
+                AND entered_reason = ? AND left_reason = ? AND dob <=> ?");
 
         # gidredirect entries
         $gradd = $dbh->prepare("REPLACE INTO gidredirect (gid_from, gid_to, hdate, major) VALUES (?,?,?,?)");
@@ -929,7 +929,8 @@ sub loadmember {
                 encode_entities_noapos($member->att('division')),
                 $member->att('party'),
                 $member->att('fromdate'), $member->att('todate'),
-                $member->att('fromwhy'), $member->att('towhy'));
+                $member->att('fromwhy'), $member->att('towhy'),
+                $member->att('dob'));
 }
 
 sub loadperson {

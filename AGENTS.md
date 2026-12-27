@@ -116,8 +116,9 @@ Read [`docs/development.md`](docs/development.md) for the other `make` targets, 
 ```
 make help                 # target list
 make lint                 # php -l and perl -c sweeps
-make phpcs                # phpcs (Drupal standard, phpcs.xml) over www and scripts
-./vendor/bin/phpcbf <files>
+make pint                 # Pint (laravel preset, pint.json) on the PHP files changed since origin/main
+make pint-fix             # the same, fixing them
+make qlty                 # the Qlty checks a pull request gets
 make test                 # pest unit tests (*Test.php)
 make test-all             # pest including *IntegrationTest.php - needs the docker MySQL up
 make docker-test          # all of pest in the webhost container, against a migrated test_twfy (not the dev database),
@@ -126,7 +127,7 @@ make test-coverage-docker # tests with coverage inside docker
 make docker-dump-schema   # regenerate db/schema.sql after migrating
 ```
 
-CI (`.github/workflows/php.yml`) runs lint + phpcs + `composer audit`, then the `PHPUnit` and `Pest` suites as separate
+CI (`.github/workflows/php.yml`) runs lint + Pint + `composer audit`, then the `PHPUnit` and `Pest` suites as separate
 jobs against MySQL 8.4. A **coverage** job then merges their coverage (`phpcov`) and uploads it to Qlty, except on
 Dependabot PRs. A PR from a fork gets no secrets, so the job keeps the coverage instead, and `qlty-fork.yml` uploads it
 once someone approves the run in the `qlty-fork-upload` environment. A **schema-check** job
@@ -135,8 +136,9 @@ migrates a fresh database and diffs the dump against `db/schema.sql`.
 
 ## Gotchas
 
-- **Lint after every edit.** Run `php -l` and `./vendor/bin/phpcs --standard=phpcs.xml` on each PHP file you change,
-  straight after changing it, and fix what they report before moving on. Don't leave it to CI.
+- **Lint after every edit.** Run `php -l` on each PHP file you change, straight after changing it, and `make pint`
+  before you push. Pint checks every PHP file a branch changes, as a whole file, so the first change to an old file
+  brings the rest of it to the laravel preset too: run `make pint-fix` and stage that reformatting as its own commit.
 - **Migrations are dual-tracked.** After any Phinx migration, `db/schema.sql` must be regenerated
   (`make docker-dump-schema`) and committed, or the schema-check CI job fails. `make docker-db-migrate` does this
   for you. Keep MySQL pinned at 8.4 everywhere - `mysqldump` output is version-sensitive and drift shows up as
@@ -178,8 +180,8 @@ migrates a fresh database and diffs the dump against `db/schema.sql`.
   The Perl loader's `--recent` doesn't move a house's `xml2db-lastload` marker past a failed day in that house; the other house's marker still moves. The parser records its own
   errors (source `parser`) through `scripts/record-import-error.php` and `scripts/record-import-success.php`, and the
   admin proof report counts the days with errors. Each stage clears only its own rows.
-- Psalm is configured (`psalm.xml`) but nothing runs it; phpcs (Drupal standard with K&R braces and lowercase
-  constants) is the enforced style gate.
+- Psalm is configured (`psalm.xml`) but nothing runs it; Pint's laravel preset is the enforced style gate. It replaced
+  phpcs with the Drupal standard, so most old files are still in that style until someone changes them.
 
 ## Agent skills
 
