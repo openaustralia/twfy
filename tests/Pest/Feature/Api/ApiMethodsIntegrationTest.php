@@ -7,11 +7,18 @@
  * Specs marked skip describe behaviour the API should have and doesn't yet; the reason says what it does instead.
  */
 
-require_once __DIR__ . '/../../../PageRenderingIntegrationTestCase.php';
-require_once __DIR__ . '/../../Support/ApiServer.php';
-require_once __DIR__ . '/../../Support/ApiFixtures.php';
+require_once __DIR__.'/../../../PageRenderingIntegrationTestCase.php';
+require_once __DIR__.'/../../Support/ApiServer.php';
+require_once __DIR__.'/../../Support/ApiFixtures.php';
+
+use Illuminate\Support\Facades\File;
+use OpenAustralia\TWFY\Models\Indexbatch;
+use OpenAustralia\TWFY\Search\SearchIndexer;
 
 uses(PageRenderingIntegrationTestCase::class);
+
+// The XAPIANDB that PageRenderingIntegrationTestCase gives the server.
+const API_METHODS_SPEC_INDEX = '/tmp/searchdb';
 
 beforeAll(fn () => ApiFixtures::create());
 afterAll(fn () => ApiFixtures::remove());
@@ -19,17 +26,19 @@ afterAll(fn () => ApiFixtures::remove());
 /**
  * The JSON a method answers with, decoded, called with the first fictional key.
  *
- * @param array<string, string> $query
- *   The other query variables.
+ * @param  array<string, string>  $query
+ *                                        The other query variables.
  */
-function api_methods_spec(string $method, array $query = []): mixed {
+function api_methods_spec(string $method, array $query = []): mixed
+{
     return json_decode(ApiServer::get("/api/$method", ['key' => ApiFixtures::KEY] + $query)['body'], true);
 }
 
 /**
  * The person ids in a list of members.
  */
-function api_methods_spec_people(mixed $members): array {
+function api_methods_spec_people(mixed $members): array
+{
     return is_array($members) ? array_map('intval', array_column($members, 'person_id')) : [];
 }
 
@@ -174,15 +183,15 @@ describe('getDebates', function () {
         });
 
         it('gives each debate its gid', function () {
-            expect($this->day[0]['entry']['gid'])->toBe(ApiFixtures::DATE . '.1.1');
+            expect($this->day[0]['entry']['gid'])->toBe(ApiFixtures::DATE.'.1.1');
         });
 
         it('lists the parts of a debate', function () {
-            expect($this->day[0]['subs'][0]['gid'])->toBe(ApiFixtures::DATE . '.2.1');
+            expect($this->day[0]['subs'][0]['gid'])->toBe(ApiFixtures::DATE.'.2.1');
         });
 
         it('links each part', function () {
-            expect($this->day[0]['subs'][0]['listurl'])->toBe('/debates/?id=' . ApiFixtures::DATE . '.2.1');
+            expect($this->day[0]['subs'][0]['listurl'])->toBe('/debates/?id='.ApiFixtures::DATE.'.2.1');
         });
 
         it('says a part is final', function () {
@@ -206,12 +215,22 @@ describe('getDebates', function () {
         expect(api_methods_spec('getDebates', ['type' => 'senate']))->toBe(['error' => 'That is not a valid search.']);
     });
 
+    it('refuses what it cannot find', function (array $query, int $status, string $message) {
+        $response = ApiServer::get('/api/getDebates', ['key' => ApiFixtures::KEY, 'type' => 'representatives'] + $query);
+
+        expect($response['status'])->toBe($status)->and($response['body'])->toContain($message);
+    })->with([
+        'a date in words' => [['date' => '8 April'], 400, 'of the right format (YYYY-MM-DD)'],
+        'a day that does not exist' => [['date' => '2026-02-30'], 400, 'a valid date'],
+        'an unknown speech' => [['gid' => '2026-03-01.99.99'], 404, 'there is no Hansard object with a gid of'],
+    ]);
+
     it('gives a speech\'s debate by gid', function () {
-        expect(api_methods_spec('getDebates', ['type' => 'representatives', 'gid' => ApiFixtures::DATE . '.3.1'])[0]['gid'])->toBe(ApiFixtures::DATE . '.1.1');
+        expect(api_methods_spec('getDebates', ['type' => 'representatives', 'gid' => ApiFixtures::DATE.'.3.1'])[0]['gid'])->toBe(ApiFixtures::DATE.'.1.1');
     });
 
     it('gives a debate by its own gid', function () {
-        expect(api_methods_spec('getDebates', ['type' => 'representatives', 'gid' => ApiFixtures::DATE . '.1.1']))->toBeArray();
+        expect(api_methods_spec('getDebates', ['type' => 'representatives', 'gid' => ApiFixtures::DATE.'.1.1']))->toBeArray();
     })->skip('Returns an empty body, labelled text/html.');
 
     it('gives a year\'s sitting days', function () {
@@ -224,7 +243,90 @@ describe('getDebates', function () {
 });
 
 describe('getHansard', function () {
-    it('finds by person', function () {
-        expect(api_methods_spec('getHansard', ['person' => (string) ApiFixtures::REPRESENTATIVE]))->toBeArray();
-    })->skip('Needs a Xapian index, which the specs have none of.');
+    describe('with an index', function () {
+        beforeEach(function () {
+            if (! class_exists('XapianWritableDatabase')) {
+                $this->markTestSkipped('PHP has no Xapian extension here');
+            }
+            $this->batches = Indexbatch::pluck('indexbatch_id');
+            ApiFixtures::laterSpeech();
+            File::deleteDirectory(API_METHODS_SPEC_INDEX);
+            $items = SearchIndexer::items()->whereIn('hansard.epobject_id', [ApiFixtures::SPEECH, ApiFixtures::LATER_SPEECH]);
+            SearchIndexer::open(API_METHODS_SPEC_INDEX)->index($items, function (): void {});
+        });
+
+        afterEach(function () {
+            if (isset($this->batches)) {
+                File::deleteDirectory(API_METHODS_SPEC_INDEX);
+                Indexbatch::whereNotIn('indexbatch_id', $this->batches)->delete();
+            }
+        });
+
+        it('gives each page its own speech', function (string $page, string $gid) {
+            $found = api_methods_spec('getHansard', ['search' => 'opened', 'num' => '1', 'page' => $page]);
+
+            expect(array_column($found['rows'], 'gid'))->toBe([$gid]);
+        })->with([
+            'first' => ['1', ApiFixtures::LATER_DATE.'.1.1'],
+            'second' => ['2', ApiFixtures::DATE.'.3.1'],
+        ]);
+
+        it('counts speeches by speaker', function () {
+            expect(api_methods_spec('getHansard', ['search' => 'opened', 'order' => 'p']))->toBe([
+                ApiFixtures::REPRESENTATIVE => [
+                    'house' => '1',
+                    'name' => ApiFixtures::REPRESENTATIVE_FIRST_NAME.' Exampleton MP',
+                    'party' => 'Example Party',
+                    'count' => 2,
+                    'mindate' => '2026-03',
+                    'maxdate' => '2026-04',
+                ],
+            ]);
+        });
+
+        it('gives no speakers when nothing matches', function () {
+            expect(api_methods_spec('getHansard', ['search' => 'unspoken', 'order' => 'p']))->toBe([]);
+        });
+
+        it('finds and describes', function (string $search, string $description, array $gids) {
+            $found = api_methods_spec('getHansard', ['search' => $search]);
+
+            expect([$found['searchdescription'], array_column($found['rows'], 'gid')])->toBe([$description, $gids]);
+        })->with(function () {
+            $later = ApiFixtures::LATER_DATE.'.1.1';
+            $first = ApiFixtures::DATE.'.3.1';
+
+            return [
+                'a word' => ['library', "containing the word 'library'", [$later]],
+                'two words' => ['library opened', "containing the words 'library' and 'opened'", [$later]],
+                'three words' => ['the library opened', "containing the words 'the', 'library', and 'opened'", [$later]],
+                'a phrase' => ['"library opened"', 'containing the phrase "library opened"', [$later]],
+                'a phrase out of order' => ['"opened library"', 'containing the phrase "opened library"', []],
+                'a word and a phrase' => ['the "library opened"', 'containing the word \'the\' and the phrase "library opened"', [$later]],
+                'an excluded word' => ['opened -library', "containing the word 'opened' but not the word 'library'", [$first]],
+                'the House' => ['opened section:representatives', "containing the word 'opened' in House debates", [$later, $first]],
+                'the Senate' => ['opened section:senate', "containing the word 'opened' in Senate debates", []],
+                'grouped by day' => ['opened groupby:date', "containing the word 'opened' grouped by day", [$later, $first]],
+                'grouped by debate' => ['opened groupby:debates', "containing the word 'opened' grouped by debate/department", [$later, $first]],
+                'every speech' => ['opened groupby:speeches', "containing the word 'opened' showing all speeches", [$later, $first]],
+            ];
+        });
+
+        it('finds a person\'s speeches', function () {
+            $found = api_methods_spec('getHansard', ['person' => (string) ApiFixtures::REPRESENTATIVE]);
+
+            expect([$found['searchdescription'], count($found['rows'])])->toBe(["by Ren\u{e9}e Exampleton", 2]);
+        });
+
+        it('highlights what it found', function (string $search, string $body) {
+            expect(api_methods_spec('getHansard', ['search' => $search])['rows'][0]['body'])->toContain($body);
+        })->with([
+            'a word' => ['library', 'The <span class="hi">library</span> opened.'],
+            'a phrase' => ['"library opened"', 'The <span class="hi">library opened</span>.'],
+        ]);
+    });
+
+    it('says when the index is unavailable', function () {
+        expect(api_methods_spec('getHansard', ['search' => 'opened', 'order' => 'p']))->toBe(['error' => 'Hansard search is unavailable']);
+    });
 });
