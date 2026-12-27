@@ -64,14 +64,13 @@ class UsageController extends AdminController
     {
         $this->page('admin_alerts_per_day', function () {
             [$period, $from, $to] = self::periodAndRange(AlertDailyCount::TIMEZONE);
-            $days = DailyCountReport::days($from, $to);
 
             return $this->view('admin.alerts_per_day', [
                 'filters' => $this->periodFilters('alerts_per_day.php', $period),
                 'from' => $from,
                 'to' => $to,
-                'days' => $days,
-                'totals' => DailyCountReport::totals($days),
+                'days' => DailyCountReport::days($from, $to),
+                'counts' => AlertDailyCount::COUNTS,
             ]);
         });
     }

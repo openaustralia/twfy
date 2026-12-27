@@ -6,17 +6,17 @@
 <x-admin.table :headings="['Day', 'Emails sent', 'New alerts', 'Deleted alerts', 'New subscribers', 'Unsubscribers']" :numeric="[1, 2, 3, 4, 5]" empty="Nothing counted for this period.">
 @foreach ($days as $day)
 <x-admin.row>
-<x-admin.cell class="whitespace-nowrap">{{ $day['day'] }}</x-admin.cell>
-@foreach ($totals as $count => $total)
-<x-admin.cell numeric>{{ number_format($day[$count]) }}</x-admin.cell>
+<x-admin.cell class="whitespace-nowrap">{{ $day->date->toDateString() }}</x-admin.cell>
+@foreach ($counts as $count)
+<x-admin.cell numeric>{{ number_format($day->$count) }}</x-admin.cell>
 @endforeach
 </x-admin.row>
 @endforeach
-@if (count($days) > 1)
+@if ($days->count() > 1)
 <x-admin.row class="font-semibold">
 <x-admin.cell>Total</x-admin.cell>
-@foreach ($totals as $total)
-<x-admin.cell numeric>{{ number_format($total) }}</x-admin.cell>
+@foreach ($counts as $count)
+<x-admin.cell numeric>{{ number_format($days->sum($count)) }}</x-admin.cell>
 @endforeach
 </x-admin.row>
 @endif

@@ -22,7 +22,7 @@ uses(TransactionalTestCase::class);
  */
 function alert_counts_on(string $day = '2026-03-10'): array
 {
-    $row = AlertDailyCount::betweenDays($day, $day)->first(['emails_sent', 'alerts_added', 'alerts_deleted', 'subscribers_added', 'subscribers_lost']);
+    $row = AlertDailyCount::betweenDays($day, $day)->first(AlertDailyCount::COUNTS);
 
     return array_filter($row?->getAttributes() ?? []);
 }

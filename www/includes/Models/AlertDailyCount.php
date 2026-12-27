@@ -23,6 +23,11 @@ class AlertDailyCount extends Model
 {
     public const TIMEZONE = 'Australia/Sydney';
 
+    /**
+     * The columns that hold a count, in the order the admin report shows them.
+     */
+    public const COUNTS = ['emails_sent', 'alerts_added', 'alerts_deleted', 'subscribers_added', 'subscribers_lost'];
+
     protected $table = 'alert_daily_counts';
 
     protected $primaryKey = 'date';
@@ -34,14 +39,7 @@ class AlertDailyCount extends Model
     // The database fills created_at and updated_at, as PHP's clock is not the database's (#1040).
     public $timestamps = false;
 
-    protected $fillable = [
-        'date',
-        'emails_sent',
-        'alerts_added',
-        'alerts_deleted',
-        'subscribers_added',
-        'subscribers_lost',
-    ];
+    protected $fillable = ['date', ...self::COUNTS];
 
     protected $casts = [
         'date' => 'date',
