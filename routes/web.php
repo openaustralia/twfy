@@ -13,6 +13,7 @@ use OpenAustralia\TWFY\Http\Controllers\AccountAlertController;
 use OpenAustralia\TWFY\Http\Controllers\AccountApiKeyController;
 use OpenAustralia\TWFY\Http\Controllers\AccountController;
 use OpenAustralia\TWFY\Http\Controllers\AlertController;
+use OpenAustralia\TWFY\Http\Controllers\AlertLinkController;
 use OpenAustralia\TWFY\Http\Controllers\EmailChangeController;
 use OpenAustralia\TWFY\Http\Controllers\FederalDebatesController;
 use OpenAustralia\TWFY\Http\Controllers\FrontPageController;
@@ -71,6 +72,14 @@ Route::withoutMiddleware('web')->group(function (): void {
     // debates/index.php and the like include laravel.php, so these need no Apache rule.
     Route::get('/debates/{file?}', [FederalDebatesController::class, 'representatives'])->where('file', 'index\.php')->name('debates.representatives');
     Route::get('/senate/{file?}', [FederalDebatesController::class, 'senate'])->where('file', 'index\.php')->name('debates.senate');
+    // The links in alert emails. Each alert's token allows the change, so these need no session or CSRF token.
+    // Each alert/<action>/index.php includes laravel.php, and Apache's /A/ and /D/ short links keep their own address.
+    foreach (['confirm', 'delete', 'undelete', 'unsubscribe'] as $action) {
+        Route::get("/alert/$action/{file?}", [AlertLinkController::class, 'ask'])->where('file', 'index\.php')->defaults('action', $action)->name("alert.$action");
+        Route::post("/alert/$action/{file?}", [AlertLinkController::class, 'act'])->where('file', 'index\.php')->defaults('action', $action)->name("alert.$action.act");
+    }
+    Route::get('/A/{token}', [AlertLinkController::class, 'ask'])->defaults('action', 'confirm')->name('alert.confirm.short');
+    Route::get('/D/{token}', [AlertLinkController::class, 'ask'])->defaults('action', 'delete')->name('alert.delete.short');
     // What is left of the old /user/ pages. Each user/<page>/index.php includes laravel.php.
     Route::get('/user/changepc/{file?}', [UserPagesController::class, 'changePostcode'])->where('file', 'index\.php')->name('user.changepc');
     Route::get('/user/prompt/{file?}', [UserPagesController::class, 'prompt'])->where('file', 'index\.php')->name('user.prompt');
