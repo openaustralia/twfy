@@ -6,6 +6,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use OpenAustralia\TWFY\Alerts\Criteria;
 use OpenAustralia\TWFY\Alerts\Suggestions;
 use OpenAustralia\TWFY\Enums\House;
 use OpenAustralia\TWFY\Http\Requests\AlertRequest;
@@ -29,7 +30,7 @@ class AlertController
 
         $only = $request->query('only') === '1';
         $pid = (string) $request->query('pid', '');
-        $person = ctype_digit($pid) ? $this->latestTerm((int) $pid) : null;
+        $person = ctype_digit($pid) ? Criteria::latestTerm((int) $pid) : null;
         $keyword = trim(strip_tags((string) $request->query('keyword', '')));
 
         $representatives = $this->sitting(House::Representatives);
@@ -76,7 +77,7 @@ class AlertController
 
         $details = ['email' => $email, 'pid' => $personId ?? '', 'keyword' => $keyword, 'recommended' => $request->input('r') === '1' ? 1 : 0];
         $outcome = (new \ALERT)->add($details, $confirm);
-        $person = $personId !== null ? $this->latestTerm($personId) : null;
+        $person = $personId !== null ? Criteria::latestTerm($personId) : null;
 
         // The address ends in a slash, as Apache would answer /alert with a redirect.
         return redirect()->to(route('alert.create').'/')->with('alert_result', [
@@ -86,26 +87,13 @@ class AlertController
                 $outcome > 0 => 'added',
                 default => 'failed',
             },
-            'criteria' => $this->criteria($person, $keyword),
+            'criteria' => Criteria::describe($person, $keyword),
             'advert' => $person !== null ? 'word' : 'person',
             'suggestions' => $person !== null ? Suggestions::for($confirm ? null : $email, $personId)->map(fn (Member $member): array => [
                 'name' => $member->full_name,
                 'pid' => $member->person_id,
             ])->all() : [],
         ]);
-    }
-
-    /**
-     * What the alert is about, as "Jane Example mentions 'budget'", or null when it is about nothing known.
-     */
-    private function criteria(?Member $person, string $keyword): ?string
-    {
-        return match (true) {
-            $person !== null && $keyword !== '' => $person->full_name." mentions '$keyword'",
-            $person !== null => $person->full_name.' contributes',
-            $keyword !== '' => "'$keyword' is mentioned",
-            default => null,
-        };
     }
 
     /**
@@ -129,14 +117,6 @@ class AlertController
             'photo' => $member->avatar_url,
             'initials' => $member->initials,
         ]);
-    }
-
-    /**
-     * Someone's latest term, or null when there is nobody with that person_id.
-     */
-    private function latestTerm(int $personId): ?Member
-    {
-        return Member::query()->where('person_id', $personId)->orderByDesc('entered_house')->first();
     }
 
     /**
