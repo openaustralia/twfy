@@ -124,7 +124,7 @@ describe('send_template_email()', function () {
         {
             public array $errors = [];
 
-            public function error_message($message): void
+            public function error_message(string $message): void
             {
                 $this->errors[] = $message;
             }
@@ -161,7 +161,7 @@ describe('hidden_form_vars()', function () {
         $GLOBALS['this_page'] = 'search';
         $GLOBALS['DATA'] = new class
         {
-            public function page_metadata($page, $item): array
+            public function page_metadata(string $page, string $item): array
             {
                 return ['s', 'pop'];
             }
