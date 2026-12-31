@@ -11,6 +11,28 @@
 use Sentry\Event;
 
 /**
+ * The data_collection option for \Sentry\init(). Anything left out of this list
+ * takes the SDK's default, which is to collect it.
+ *
+ * IP addresses, request headers and query strings are kept for debugging.
+ * Function arguments are off because sentry_scrub_event() does not scrub stack
+ * frames.
+ *
+ * @return array<string, mixed>
+ */
+function sentry_data_collection(): array {
+    return [
+        'user_info' => true,
+        'cookies' => ['mode' => 'off'],
+        'http_bodies' => [],
+        'database_query_data' => false,
+        'queues' => false,
+        'gen_ai' => ['inputs' => false, 'outputs' => false],
+        'stack_frame_variables' => false,
+    ];
+}
+
+/**
  * Removes credentials and email-address-shaped strings from a Sentry event.
  *
  * Drops request cookies and the Cookie, Set-Cookie and Authorization

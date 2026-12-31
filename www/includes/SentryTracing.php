@@ -27,6 +27,6 @@ function sentry_start_request_transaction(string $sapi, array $server): Transact
     $context = new TransactionContext($cli ? ($server['argv'][0] ?? 'cli') : ($server['SCRIPT_NAME'] ?? 'unknown'));
     $context->setOp($cli ? 'cli.script' : 'http.server');
     $transaction = \Sentry\startTransaction($context);
-    SentrySdk::getCurrentHub()->setSpan($transaction);
+    SentrySdk::getIsolationScope()->setSpan($transaction);
     return $transaction;
 }

@@ -10,7 +10,7 @@ require_once __DIR__ . '/bootstrap.php';
 
 // SentryBrowserScript.php is safe to require here - unlike utility.php it
 // doesn't redefine twfy_debug() (already stubbed in bootstrap.php). It uses
-// the real Sentry SDK (sentry/sentry 4.x) which composer installs; Sentry\init()
+// the real Sentry SDK (sentry/sentry 5.x) which composer installs; Sentry\init()
 // inside individual test methods provides a live client so the function can
 // exercise its full output path.
 require_once __DIR__ . '/../www/includes/SentryBrowserScript.php';
@@ -29,17 +29,17 @@ require_once __DIR__ . '/../www/includes/SentryBrowserScript.php';
 class SentryBrowserScriptTest extends TestCase {
 
     /**
-     * Sentry's hub is a static singleton; reset it between tests so one
+     * Sentry's client and scopes are static; reset them between tests so one
      * test's \Sentry\init() doesn't bleed into the next.
      */
     protected function setUp(): void {
         parent::setUp();
-        \Sentry\SentrySdk::setCurrentHub(new \Sentry\State\Hub());
+        \Sentry\SentrySdk::init();
     }
 
     protected function tearDown(): void {
         parent::tearDown();
-        \Sentry\SentrySdk::setCurrentHub(new \Sentry\State\Hub());
+        \Sentry\SentrySdk::init();
         unset($_SERVER['HTTP_USER_AGENT']);
         unset($GLOBALS['THEUSER']);
     }
@@ -213,8 +213,8 @@ class SentryBrowserScriptTest extends TestCase {
         sentry_browser_script();
         $crawler_output = ob_get_clean();
 
-        // Reset hub so the second Sentry\init() gets a fresh client.
-        \Sentry\SentrySdk::setCurrentHub(new \Sentry\State\Hub());
+        // Reset the SDK so the second Sentry\init() gets a fresh client.
+        \Sentry\SentrySdk::init();
         \Sentry\init(['dsn' => 'https://pubkey123@o99.ingest.sentry.io/1']);
         $_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBDV/iPhone14,2]';
         ob_start();

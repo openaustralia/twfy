@@ -9,7 +9,6 @@ use Sentry\EventType;
 use Sentry\ResultStatus;
 use Sentry\SentrySdk;
 use Sentry\Severity;
-use Sentry\State\Hub;
 use Sentry\Tracing\Span;
 use Sentry\Tracing\SpanContext;
 use Sentry\Transport\Result;
@@ -59,7 +58,7 @@ beforeEach(function () {
 
 afterEach(function () {
     set_mail_transport(null);
-    SentrySdk::setCurrentHub(new Hub());
+    SentrySdk::init();
 });
 
 describe('send_email()', function () {
@@ -72,7 +71,7 @@ describe('send_email()', function () {
     it('is the current span while sending', function () {
         $op = null;
         set_mail_transport(function () use (&$op) {
-            $op = SentrySdk::getCurrentHub()->getSpan()?->getOp();
+            $op = SentrySdk::getIsolationScope()->getSpan()?->getOp();
             return true;
         });
 
@@ -83,11 +82,11 @@ describe('send_email()', function () {
 
     it('restores the previous span', function () {
         $previous = new Span(new SpanContext());
-        SentrySdk::getCurrentHub()->setSpan($previous);
+        SentrySdk::getIsolationScope()->setSpan($previous);
 
         send_email('alice@example.invalid', 'Hello', 'Body');
 
-        expect(SentrySdk::getCurrentHub()->getSpan())->toBe($previous);
+        expect(SentrySdk::getIsolationScope()->getSpan())->toBe($previous);
     });
 
     it('tags whether the mail is bulk', function (bool $bulk, string $tag) {

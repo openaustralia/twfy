@@ -5,7 +5,7 @@ namespace OpenAustralia\TWFY;
 use OpenAustralia\TWFY\Models\ImportError;
 use Sentry\SentrySdk;
 use Sentry\Severity;
-use Sentry\State\Scope;
+use Sentry\State\IsolationScope;
 
 /**
  * Errors found while importing a day of Hansard, recorded so the admin report can show which days had them.
@@ -117,7 +117,7 @@ class ImportErrors {
         if (!class_exists(SentrySdk::class)) {
             return;
         }
-        \Sentry\withScope(function (Scope $scope) use ($date, $major, $source, $message): void {
+        \Sentry\withIsolationScope(function (IsolationScope $scope) use ($date, $major, $source, $message): void {
             $scope->setTag('import_source', $source);
             $scope->setTag('house', (string) $major);
             $scope->setTag('date', $date);

@@ -27,12 +27,12 @@ function sentry_browser_script() {
     if (!defined('SENTRY_DSN') || !SENTRY_DSN || !class_exists('\Sentry\SentrySdk')) {
         return;
     }
-    $client = SentrySdk::getCurrentHub()->getClient();
+    $client = SentrySdk::getClient();
     // The loader script key is the public key from the DSN. The host is
     // region-specific and our org is in Sentry's EU region: the US host
     // (js.sentry-cdn.com) answers 200 with a no-op stub, which would leave
     // every browser signal silently inert.
-    $dsn = $client ? $client->getOptions()->getDsn() : null;
+    $dsn = $client->getOptions()->getDsn();
     $public_key = $dsn ? $dsn->getPublicKey() : null;
     if (!$public_key) {
         return;
@@ -53,7 +53,7 @@ function sentry_browser_script() {
         // privacy masking (maskAllText/blockAllMedia) left enabled.
         'replaysSessionSampleRate' => 0,
         'replaysOnErrorSampleRate' => 1.0,
-        // Send user IP with events, matching the backend's send_default_pii.
+        // Send user IP with events, as the backend does.
         'sendDefaultPii' => true,
     ];
     if ($options->getRelease()) {

@@ -439,7 +439,7 @@ class MySQL {
         // init.php's per-request transaction, sampled at 10%) - skip
         // building a SpanContext at all in that case (most requests), rather
         // than doing that work just to have \Sentry\trace() discard it.
-        if (SentrySdk::getCurrentHub()->getSpan()) {
+        if (SentrySdk::getIsolationScope()->getSpan()) {
             $spanContext = new SpanContext();
             $spanContext->setOp('db.query');
             $spanContext->setDescription($this->sql_span_description($sql));

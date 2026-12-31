@@ -15,7 +15,6 @@ use Sentry\Integration\RequestFetcherInterface;
 use Sentry\Integration\RequestIntegration;
 use Sentry\ResultStatus;
 use Sentry\SentrySdk;
-use Sentry\State\Hub;
 use Sentry\Transport\Result;
 use Sentry\Transport\TransportInterface;
 
@@ -35,12 +34,12 @@ class SentryScrubberTest extends TestCase {
 
     protected function setUp(): void {
         parent::setUp();
-        SentrySdk::setCurrentHub(new Hub());
+        SentrySdk::init();
     }
 
     protected function tearDown(): void {
         parent::tearDown();
-        SentrySdk::setCurrentHub(new Hub());
+        SentrySdk::init();
     }
 
     /**
@@ -135,7 +134,7 @@ class SentryScrubberTest extends TestCase {
     }
 
     /**
-     * Through the real SDK, with send_default_pii on as in init.php, the
+     * Through the real SDK, with data_collection as in init.php, the
      * epuser_id cookie is not in the event handed to the transport. Runs in
      * its own process because the SDK registers RequestIntegration once per
      * process, so an earlier test's \Sentry\init() would keep its fetcher.
@@ -174,7 +173,7 @@ class SentryScrubberTest extends TestCase {
         };
         \Sentry\init([
             'dsn' => 'https://pubkey123@o99.ingest.sentry.io/1',
-            'send_default_pii' => true,
+            'data_collection' => sentry_data_collection(),
             'before_send' => 'sentry_scrub_event',
             'transport' => $transport,
             'integrations' => [new RequestIntegration($fetcher)],

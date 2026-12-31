@@ -901,15 +901,15 @@ function send_email($to, $subject, $message, $bulk = false, $kind = 'notice', $u
     $transactionContext->setSampled(true);
     $transaction = \Sentry\startTransaction($transactionContext);
 
-    $hub = SentrySdk::getCurrentHub();
-    $previousSpan = $hub->getSpan();
-    $hub->setSpan($transaction);
+    $scope = SentrySdk::getIsolationScope();
+    $previousSpan = $scope->getSpan();
+    $scope->setSpan($transaction);
 
     try {
         $success = call_user_func(mail_transport(), $to, $subject, $message, $headers);
 
         if (!$success) {
-            \Sentry\withScope(function ($scope) use ($bulk) {
+            \Sentry\withIsolationScope(function ($scope) use ($bulk) {
                 $scope->setTag('bulk', $bulk ? 'true' : 'false');
                 \Sentry\captureMessage('mail() failed', Severity::warning());
             });
@@ -918,7 +918,7 @@ function send_email($to, $subject, $message, $bulk = false, $kind = 'notice', $u
         $transaction->setTags(['bulk' => $bulk ? 'true' : 'false']);
         $transaction->setStatus($success ?? false ? SpanStatus::ok() : SpanStatus::internalError());
         $transaction->finish();
-        $hub->setSpan($previousSpan);
+        $scope->setSpan($previousSpan);
     }
 
     return $success;

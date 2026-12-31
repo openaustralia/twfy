@@ -5,12 +5,11 @@
  */
 
 use Sentry\SentrySdk;
-use Sentry\State\Hub;
 
 require_once __DIR__ . '/../../www/includes/SentryTracing.php';
 
-beforeEach(fn () => SentrySdk::setCurrentHub(new Hub()));
-afterEach(fn () => SentrySdk::setCurrentHub(new Hub()));
+beforeEach(fn () => SentrySdk::init());
+afterEach(fn () => SentrySdk::init());
 
 describe('sentry_start_request_transaction()', function () {
     dataset('requests', [
@@ -31,6 +30,6 @@ describe('sentry_start_request_transaction()', function () {
     it('makes it the current span', function () {
         $transaction = sentry_start_request_transaction('cli', []);
 
-        expect(SentrySdk::getCurrentHub()->getSpan())->toBe($transaction);
+        expect(SentrySdk::getIsolationScope()->getSpan())->toBe($transaction);
     });
 });

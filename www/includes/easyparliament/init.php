@@ -5,7 +5,7 @@
  * First some things to help make our PHP nicer and betterer.
  */
 
-use Sentry\State\Scope;
+use Sentry\State\IsolationScope;
 
 error_reporting(E_ALL);
 ini_set('memory_limit', 32 * 1024 * 1024);
@@ -77,11 +77,12 @@ if (defined('SENTRY_DSN') && SENTRY_DSN) {
         'release' => $sentry_release,
         // send_email() samples its own transactions in full, whatever this is.
         'traces_sample_rate' => 0.1,
-        // Include IP addresses and request headers for debugging context.
-        // sentry_scrub_event() drops cookies and credential headers, and
-        // scrubs email addresses from the rest.
-        'send_default_pii' => true,
+        // What the SDK collects by itself. sentry_scrub_event() then drops
+        // credential headers and scrubs email addresses from the rest.
+        'data_collection' => sentry_data_collection(),
         'max_request_body_size' => 'never',
+        // Cut long strings, which can hold personal information.
+        'max_value_length' => 1024,
         'before_send' => 'sentry_scrub_event',
         'before_send_transaction' => 'sentry_scrub_event',
     ]);
@@ -155,7 +156,7 @@ include_once __DIR__ . '/../easyparliament/user.php';
 // Principles, and the canonical configuration in the infrastructure repo's
 // wiki page operations/monitoring).
 if (defined('SENTRY_DSN') && SENTRY_DSN && $THEUSER->isloggedin()) {
-    \Sentry\configureScope(function (Scope $scope) use ($THEUSER) {
+    \Sentry\configureIsolationScope(function (IsolationScope $scope) use ($THEUSER) {
         $scope->setUser(['id' => (string) $THEUSER->user_id()]);
     });
 }
