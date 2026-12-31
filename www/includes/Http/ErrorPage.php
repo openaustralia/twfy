@@ -17,12 +17,23 @@ class ErrorPage {
             default => ['title' => 'Sorry, something went wrong', 'text' => 'Please try again in a moment.'],
         };
 
-        return view('errors.page', $message + [
-            'page' => 'home',
-            // The menu's sign-in links bring people back to the page they left, and this one doesn't exist.
-            'metadata' => ['title' => e($message['title']), 'no_return' => $status === 404],
-            'notFound' => $status === 404,
-        ])->render();
+        $address = $_SERVER['REQUEST_URI'] ?? null;
+        if ($status === 404) {
+            // The menu's sign-in links bring people back to this address, and there's no page at it.
+            unset($_SERVER['REQUEST_URI']);
+        }
+
+        try {
+            return view('errors.page', $message + [
+                'page' => 'home',
+                'metadata' => ['title' => e($message['title'])],
+                'notFound' => $status === 404,
+            ])->render();
+        } finally {
+            if ($address !== null) {
+                $_SERVER['REQUEST_URI'] = $address;
+            }
+        }
     }
 
 }
