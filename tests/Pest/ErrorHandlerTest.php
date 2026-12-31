@@ -39,7 +39,7 @@ describe('error_handler()', function () {
             expect(($this->output)('E_WARNING'))->toBe('carried on');
         });
 
-        it('tells a visitor about a fatal error without its details', function () {
+        it('hides fatal error details', function () {
             expect(($this->output)('E_USER_ERROR'))->toBe("<p>Oops, sorry, an error has occurred!</p>\n");
         });
     });
