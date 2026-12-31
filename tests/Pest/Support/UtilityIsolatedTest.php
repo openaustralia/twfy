@@ -8,13 +8,13 @@
 
 declare(strict_types=1);
 
-/** Runs PHP with only utility.php loaded, and returns what it prints. */
-function utility_spec_run(string $code): string
+/** Runs PHP with only utility.php loaded, and returns what it prints and logs. */
+function utility_spec_run(string $code, int $expectedStatus = 0): string
 {
     $script = tempnam(sys_get_temp_dir(), 'utility');
     file_put_contents($script, "<?php\nrequire ".var_export(dirname(__DIR__, 3).'/www/includes/utility.php', true).";\n".$code);
     $process = proc_open(
-        [PHP_BINARY, '-d', 'auto_prepend_file='.__DIR__.'/subprocess-coverage.php', '-d', 'error_log=/dev/null', $script],
+        [PHP_BINARY, '-d', 'auto_prepend_file='.__DIR__.'/subprocess-coverage.php', '-d', 'error_log=/dev/stdout', $script],
         [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
         $pipes
     );
@@ -22,7 +22,7 @@ function utility_spec_run(string $code): string
     $errors = stream_get_contents($pipes[2]);
     $status = proc_close($process);
     unlink($script);
-    if ($status !== 0) {
+    if ($status !== $expectedStatus) {
         throw new RuntimeException($output.$errors);
     }
 
@@ -37,14 +37,15 @@ function utility_spec_debug(string $level, string $header): string
     );
 }
 
+/** What a fatal error logs and shows. A live site needn't show a warning, or the details of any error. */
 function utility_spec_error(string $setup = ''): string
 {
     return utility_spec_run(<<<PHP
         define('DEVSITE', false);
         define('DOMAIN', 'example.org');
         $setup
-        error_handler(E_WARNING, 'Something broke', __FILE__, 8);
-        PHP);
+        error_handler(E_USER_ERROR, 'Something broke', __FILE__, 8);
+        PHP, 1);
 }
 
 /** major_summary() over invented rows: two debates and a Senate one, then written answers. */
