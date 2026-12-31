@@ -53,12 +53,12 @@ function utility_spec_summary(string $call): string
 {
     return utility_spec_run(<<<'PHP'
         class URL {
-            private $vars = [];
+            private array $vars = [];
             public function __construct(private string $page) {}
             public function insert(array $vars): void { $this->vars = $vars; }
             public function generate(): string { return "/{$this->page}/".($this->vars['id'] ?? ''); }
         }
-        function parlDBQuery(string $sql) {
+        function parlDBQuery(string $sql): object {
             if (str_contains($sql, 'major=4')) {
                 $rows = [
                     ['section_id' => 0, 'body' => 'First portfolio', 'gid' => 'x/1.0'],
@@ -78,7 +78,7 @@ function utility_spec_summary(string $call): string
             return new class($rows) {
                 public function __construct(private array $all) {}
                 public function rows(): int { return count($this->all); }
-                public function field(int $i, string $name) { return $this->all[$i][$name]; }
+                public function field(int $i, string $name): string|int { return $this->all[$i][$name]; }
             };
         }
         $hansardmajors = [
@@ -148,7 +148,7 @@ describe('error_handler() on a live site', function () {
     });
 
     it('hands the apology to the page', function () {
-        $setup = '$PAGE = new class { public function error_message($m, $fatal) { echo "PAGE: ".$m["title"]; } };';
+        $setup = '$PAGE = new class { public function error_message(array $m, bool $fatal): void { echo "PAGE: ".$m["title"]; } };';
 
         expect(utility_spec_error($setup))->toContain('PAGE: Sorry, an error has occurred');
     });
