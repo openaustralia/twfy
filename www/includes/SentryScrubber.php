@@ -20,7 +20,8 @@ use Sentry\Event;
  *
  * @return array<string, mixed>
  */
-function sentry_data_collection(): array {
+function sentry_data_collection(): array
+{
     return [
         'user_info' => true,
         'cookies' => ['mode' => 'off'],
@@ -41,7 +42,8 @@ function sentry_data_collection(): array {
  * strings, headers and bodies, in line with the Australian Privacy
  * Principles. Used as the before_send and before_send_transaction callback.
  */
-function sentry_scrub_event(Event $event): Event {
+function sentry_scrub_event(Event $event): Event
+{
     $pattern = '/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/';
     $scrub = function ($value) use (&$scrub, $pattern) {
         if (is_string($value)) {
@@ -50,6 +52,7 @@ function sentry_scrub_event(Event $event): Event {
         if (is_array($value)) {
             return array_map($scrub, $value);
         }
+
         return $value;
     };
 

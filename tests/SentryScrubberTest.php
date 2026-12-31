@@ -18,26 +18,28 @@ use Sentry\SentrySdk;
 use Sentry\Transport\Result;
 use Sentry\Transport\TransportInterface;
 
-require_once __DIR__ . '/bootstrap.php';
-require_once __DIR__ . '/../www/includes/SentryScrubber.php';
+require_once __DIR__.'/bootstrap.php';
+require_once __DIR__.'/../www/includes/SentryScrubber.php';
 
 /**
  * sentry_scrub_event() removes login credentials and email-address-shaped
  * strings from breadcrumbs and request data before an event leaves the server.
  */
-class SentryScrubberTest extends TestCase {
-
+class SentryScrubberTest extends TestCase
+{
     /**
      * A fictional epuser_id value, in the real <user_id>.<md5 hex> form.
      */
     private const LOGIN_TOKEN = '123.0123456789abcdef0123456789abcdef';
 
-    protected function setUp(): void {
+    protected function setUp(): void
+    {
         parent::setUp();
         SentrySdk::init();
     }
 
-    protected function tearDown(): void {
+    protected function tearDown(): void
+    {
         parent::tearDown();
         SentrySdk::init();
     }
@@ -45,7 +47,8 @@ class SentryScrubberTest extends TestCase {
     /**
      * An email address in a breadcrumb message is replaced.
      */
-    public function test_scrubs_email_from_breadcrumb_message() {
+    public function test_scrubs_email_from_breadcrumb_message()
+    {
         $event = Event::createEvent();
         $event->setBreadcrumb([
             new Breadcrumb(Breadcrumb::LEVEL_INFO, Breadcrumb::TYPE_DEFAULT, 'auth', 'Login for jane.citizen@example.org.au failed'),
@@ -60,7 +63,8 @@ class SentryScrubberTest extends TestCase {
      * Email addresses in breadcrumb metadata are replaced, including inside
      * nested arrays, and non-string values are left alone.
      */
-    public function test_scrubs_email_from_breadcrumb_metadata() {
+    public function test_scrubs_email_from_breadcrumb_metadata()
+    {
         $event = Event::createEvent();
         $event->setBreadcrumb([
             new Breadcrumb(Breadcrumb::LEVEL_INFO, Breadcrumb::TYPE_DEFAULT, 'mail', 'Sent', [
@@ -80,7 +84,8 @@ class SentryScrubberTest extends TestCase {
     /**
      * Each scrubbed request field has its email addresses replaced.
      */
-    public function test_scrubs_email_from_request_fields() {
+    public function test_scrubs_email_from_request_fields()
+    {
         $event = Event::createEvent();
         $event->setRequest([
             'url' => 'https://example.org/alert',
@@ -100,7 +105,8 @@ class SentryScrubberTest extends TestCase {
      * Request cookies are dropped, so the epuser_id login token never leaves
      * the server.
      */
-    public function test_drops_request_cookies() {
+    public function test_drops_request_cookies()
+    {
         $event = Event::createEvent();
         $event->setRequest([
             'url' => 'https://example.org/',
@@ -116,12 +122,13 @@ class SentryScrubberTest extends TestCase {
     /**
      * Credential headers are dropped whatever their case, and other headers stay.
      */
-    public function test_drops_credential_headers_but_keeps_others() {
+    public function test_drops_credential_headers_but_keeps_others()
+    {
         $event = Event::createEvent();
         $event->setRequest([
             'headers' => [
-                'Cookie' => ['epuser_id=' . self::LOGIN_TOKEN . '; theme=dark'],
-                'set-cookie' => ['epuser_id=' . self::LOGIN_TOKEN],
+                'Cookie' => ['epuser_id='.self::LOGIN_TOKEN.'; theme=dark'],
+                'set-cookie' => ['epuser_id='.self::LOGIN_TOKEN],
                 'AUTHORIZATION' => ['Bearer not-a-real-token'],
                 'User-Agent' => ['Mozilla/5.0'],
             ],
@@ -141,35 +148,37 @@ class SentryScrubberTest extends TestCase {
      */
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
-    public function test_login_cookie_is_not_sent_through_the_sdk() {
+    public function test_login_cookie_is_not_sent_through_the_sdk()
+    {
         // The SDK's own request fetcher returns nothing under the CLI, so
         // hand its RequestIntegration a request carrying the login cookie.
-        $request = (new ServerRequest('GET', 'https://example.org/', ['Cookie' => 'epuser_id=' . self::LOGIN_TOKEN . '; theme=dark'], null, '1.1', ['REMOTE_ADDR' => '203.0.113.7']))
-          ->withCookieParams(['epuser_id' => self::LOGIN_TOKEN, 'theme' => 'dark']);
-        $fetcher = new class($request) implements RequestFetcherInterface {
+        $request = (new ServerRequest('GET', 'https://example.org/', ['Cookie' => 'epuser_id='.self::LOGIN_TOKEN.'; theme=dark'], null, '1.1', ['REMOTE_ADDR' => '203.0.113.7']))
+            ->withCookieParams(['epuser_id' => self::LOGIN_TOKEN, 'theme' => 'dark']);
+        $fetcher = new class($request) implements RequestFetcherInterface
+        {
+            public function __construct(private ServerRequestInterface $request) {}
 
-            public function __construct(private ServerRequestInterface $request) {
-            }
-
-            public function fetchRequest(): ?ServerRequestInterface {
+            public function fetchRequest(): ?ServerRequestInterface
+            {
                 return $this->request;
             }
-
         };
 
-        $transport = new class() implements TransportInterface {
-
+        $transport = new class implements TransportInterface
+        {
             public ?Event $sent = null;
 
-            public function send(Event $event): Result {
+            public function send(Event $event): Result
+            {
                 $this->sent = $event;
+
                 return new Result(ResultStatus::success(), $event);
             }
 
-            public function close(?int $timeout = null): Result {
+            public function close(?int $timeout = null): Result
+            {
                 return new Result(ResultStatus::success());
             }
-
         };
         \Sentry\init([
             'dsn' => 'https://pubkey123@o99.ingest.sentry.io/1',
@@ -189,7 +198,8 @@ class SentryScrubberTest extends TestCase {
     /**
      * Request fields outside the scrubbed list, such as the URL, are not changed.
      */
-    public function test_leaves_other_request_fields_alone() {
+    public function test_leaves_other_request_fields_alone()
+    {
         $event = Event::createEvent();
         $event->setRequest(['url' => 'https://example.org/mp/jane@example.org.au']);
 
@@ -201,7 +211,8 @@ class SentryScrubberTest extends TestCase {
     /**
      * An event with no email addresses comes back unchanged.
      */
-    public function test_leaves_event_without_email_unchanged() {
+    public function test_leaves_event_without_email_unchanged()
+    {
         $event = Event::createEvent();
         $event->setBreadcrumb([
             new Breadcrumb(Breadcrumb::LEVEL_INFO, Breadcrumb::TYPE_DEFAULT, 'nav', 'Viewed the debates page', ['page' => 'debates']),
@@ -220,7 +231,8 @@ class SentryScrubberTest extends TestCase {
      * An event with no breadcrumbs and no request still passes through, and
      * the scrubber adds no request fields.
      */
-    public function test_handles_event_with_no_breadcrumbs_or_request() {
+    public function test_handles_event_with_no_breadcrumbs_or_request()
+    {
         $event = Event::createEvent();
 
         $result = sentry_scrub_event($event);
@@ -234,7 +246,8 @@ class SentryScrubberTest extends TestCase {
      * The scrubber also accepts transaction events, which Sentry sends to
      * before_send_transaction.
      */
-    public function test_scrubs_transaction_events() {
+    public function test_scrubs_transaction_events()
+    {
         $event = Event::createTransaction();
         $event->setRequest(['query_string' => 'email=jane.citizen@example.org.au']);
 
@@ -242,5 +255,4 @@ class SentryScrubberTest extends TestCase {
 
         $this->assertSame('email=[FILTERED]', $result->getRequest()['query_string']);
     }
-
 }

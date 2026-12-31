@@ -6,7 +6,7 @@
 
 use Sentry\DataCollection\DataCollectionOptions;
 
-require_once __DIR__ . '/../../www/includes/SentryScrubber.php';
+require_once __DIR__.'/../../www/includes/SentryScrubber.php';
 
 describe('sentry_data_collection()', function () {
     // The SDK ignores a key or value it does not know, so check what it resolved.

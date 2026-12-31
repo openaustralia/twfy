@@ -6,7 +6,7 @@
 
 use Sentry\SentrySdk;
 
-require_once __DIR__ . '/../../www/includes/SentryTracing.php';
+require_once __DIR__.'/../../www/includes/SentryTracing.php';
 
 beforeEach(fn () => SentrySdk::init());
 afterEach(fn () => SentrySdk::init());

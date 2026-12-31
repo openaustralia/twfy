@@ -5,15 +5,16 @@
  */
 
 use PHPUnit\Framework\TestCase;
+use Sentry\SentrySdk;
 
-require_once __DIR__ . '/bootstrap.php';
+require_once __DIR__.'/bootstrap.php';
 
 // SentryBrowserScript.php is safe to require here - unlike utility.php it
 // doesn't redefine twfy_debug() (already stubbed in bootstrap.php). It uses
 // the real Sentry SDK (sentry/sentry 5.x) which composer installs; Sentry\init()
 // inside individual test methods provides a live client so the function can
 // exercise its full output path.
-require_once __DIR__ . '/../www/includes/SentryBrowserScript.php';
+require_once __DIR__.'/../www/includes/SentryBrowserScript.php';
 
 /**
  * sentry_browser_script() renders the Sentry browser loader only when the
@@ -26,20 +27,22 @@ require_once __DIR__ . '/../www/includes/SentryBrowserScript.php';
  * than conditionally inside individual tests (which would make the test suite
  * order-dependent).
  */
-class SentryBrowserScriptTest extends TestCase {
-
+class SentryBrowserScriptTest extends TestCase
+{
     /**
      * Sentry's client and scopes are static; reset them between tests so one
      * test's \Sentry\init() doesn't bleed into the next.
      */
-    protected function setUp(): void {
+    protected function setUp(): void
+    {
         parent::setUp();
-        \Sentry\SentrySdk::init();
+        SentrySdk::init();
     }
 
-    protected function tearDown(): void {
+    protected function tearDown(): void
+    {
         parent::tearDown();
-        \Sentry\SentrySdk::init();
+        SentrySdk::init();
         unset($_SERVER['HTTP_USER_AGENT']);
         unset($GLOBALS['THEUSER']);
     }
@@ -49,7 +52,8 @@ class SentryBrowserScriptTest extends TestCase {
      * (The constant is never defined in the unit test suite, so this is the
      * default state for the first test.)
      */
-    public function test_produces_no_output_when_sentry_dsn_is_not_defined() {
+    public function test_produces_no_output_when_sentry_dsn_is_not_defined()
+    {
         ob_start();
         sentry_browser_script();
         $output = ob_get_clean();
@@ -61,8 +65,9 @@ class SentryBrowserScriptTest extends TestCase {
      * When SENTRY_DSN is defined but Sentry has no client (SDK not
      * initialised) the function exits without output.
      */
-    public function test_produces_no_output_when_sdk_has_no_client() {
-        if (!defined('SENTRY_DSN')) {
+    public function test_produces_no_output_when_sdk_has_no_client()
+    {
+        if (! defined('SENTRY_DSN')) {
             define('SENTRY_DSN', 'https://pub@o0.ingest.sentry.io/1');
         }
 
@@ -76,7 +81,8 @@ class SentryBrowserScriptTest extends TestCase {
     /**
      * Bot user agents are silently dropped - no output.
      */
-    public function test_produces_no_output_for_bot_user_agents() {
+    public function test_produces_no_output_for_bot_user_agents()
+    {
         \Sentry\init(['dsn' => 'https://pubkey123@o99.ingest.sentry.io/1']);
         $_SERVER['HTTP_USER_AGENT'] = 'Googlebot/2.1 (+http://www.google.com/bot.html)';
 
@@ -91,7 +97,8 @@ class SentryBrowserScriptTest extends TestCase {
      * A real browser request with the SDK initialised renders the loader
      * script and the sentry-trace/baggage meta tags.
      */
-    public function test_renders_loader_script_for_real_browser() {
+    public function test_renders_loader_script_for_real_browser()
+    {
         \Sentry\init(['dsn' => 'https://pubkey123@o99.ingest.sentry.io/1']);
         $_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36';
 
@@ -111,7 +118,8 @@ class SentryBrowserScriptTest extends TestCase {
     /**
      * The rendered config includes the SDK's environment.
      */
-    public function test_rendered_config_includes_environment() {
+    public function test_rendered_config_includes_environment()
+    {
         \Sentry\init(['dsn' => 'https://pubkey123@o99.ingest.sentry.io/1', 'environment' => 'production']);
         $_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';
 
@@ -125,7 +133,8 @@ class SentryBrowserScriptTest extends TestCase {
     /**
      * When a release is configured it appears in the rendered config.
      */
-    public function test_rendered_config_includes_release_when_set() {
+    public function test_rendered_config_includes_release_when_set()
+    {
         \Sentry\init(['dsn' => 'https://pubkey123@o99.ingest.sentry.io/1', 'release' => 'abc123def456']);
         $_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';
 
@@ -139,7 +148,8 @@ class SentryBrowserScriptTest extends TestCase {
     /**
      * When no release is configured the release key is absent from the output.
      */
-    public function test_rendered_config_omits_release_when_not_set() {
+    public function test_rendered_config_omits_release_when_not_set()
+    {
         \Sentry\init(['dsn' => 'https://pubkey123@o99.ingest.sentry.io/1']);
         $_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';
 
@@ -156,20 +166,22 @@ class SentryBrowserScriptTest extends TestCase {
      * defines isloggedin() below its constructor auto-instantiation point,
      * making it invisible to the mock generator.
      */
-    public function test_sets_user_id_when_user_is_logged_in() {
+    public function test_sets_user_id_when_user_is_logged_in()
+    {
         \Sentry\init(['dsn' => 'https://pubkey123@o99.ingest.sentry.io/1']);
         $_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';
 
-        $GLOBALS['THEUSER'] = new class {
-
-            public function isloggedin(): bool {
+        $GLOBALS['THEUSER'] = new class
+        {
+            public function isloggedin(): bool
+            {
                 return true;
             }
 
-            public function user_id(): int {
+            public function user_id(): int
+            {
                 return 42;
             }
-
         };
 
         ob_start();
@@ -182,16 +194,17 @@ class SentryBrowserScriptTest extends TestCase {
     /**
      * When the user is not logged in no Sentry.setUser() call is emitted.
      */
-    public function test_does_not_set_user_when_not_logged_in() {
+    public function test_does_not_set_user_when_not_logged_in()
+    {
         \Sentry\init(['dsn' => 'https://pubkey123@o99.ingest.sentry.io/1']);
         $_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';
 
-        $GLOBALS['THEUSER'] = new class {
-
-            public function isloggedin(): bool {
+        $GLOBALS['THEUSER'] = new class
+        {
+            public function isloggedin(): bool
+            {
                 return false;
             }
-
         };
 
         ob_start();
@@ -205,7 +218,8 @@ class SentryBrowserScriptTest extends TestCase {
      * The facebookexternalhit crawler is blocked; the Facebook in-app
      * browser (a real person) is not.
      */
-    public function test_blocks_facebookexternalhit_but_not_facebook_in_app_browser() {
+    public function test_blocks_facebookexternalhit_but_not_facebook_in_app_browser()
+    {
         \Sentry\init(['dsn' => 'https://pubkey123@o99.ingest.sentry.io/1']);
 
         $_SERVER['HTTP_USER_AGENT'] = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)';
@@ -214,7 +228,7 @@ class SentryBrowserScriptTest extends TestCase {
         $crawler_output = ob_get_clean();
 
         // Reset the SDK so the second Sentry\init() gets a fresh client.
-        \Sentry\SentrySdk::init();
+        SentrySdk::init();
         \Sentry\init(['dsn' => 'https://pubkey123@o99.ingest.sentry.io/1']);
         $_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBDV/iPhone14,2]';
         ob_start();
@@ -228,7 +242,8 @@ class SentryBrowserScriptTest extends TestCase {
     /**
      * The public key from the DSN is used as the loader script filename.
      */
-    public function test_loader_url_uses_dsn_public_key() {
+    public function test_loader_url_uses_dsn_public_key()
+    {
         \Sentry\init(['dsn' => 'https://myPublicKey456@o99.ingest.sentry.io/1']);
         $_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';
 
@@ -238,5 +253,4 @@ class SentryBrowserScriptTest extends TestCase {
 
         $this->assertStringContainsString('myPublicKey456.min.js', $output);
     }
-
 }
