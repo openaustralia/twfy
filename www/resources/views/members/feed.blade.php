@@ -27,7 +27,8 @@
 <link>{{ $site . html_entity_decode($row['listurl']) }}</link>
 <description>{{ \Illuminate\Support\Str::limit(\OpenAustralia\TWFY\Support\StoredText::plain($row['body']), 200) }}</description>
 <content:encoded>{{ $row['body'] }}</content:encoded>
-<dc:date>{{ $row['hdate'] }}T{{ $row['htime'] ?: '00:00:00' }}+00:00</dc:date>
+{{-- A sitting that runs past midnight has times such as 24:30:00, which Carbon carries into the next day. --}}
+<dc:date>{{ \Illuminate\Support\Carbon::parse($row['hdate'], 'UTC')->setTimeFromTimeString($row['htime'] ?: '00:00:00')->toIso8601String() }}</dc:date>
 </item>
 @endforeach
 </rdf:RDF>

@@ -9,6 +9,7 @@ require_once __DIR__.'/../../../PageRenderingIntegrationTestCase.php';
 require_once __DIR__.'/../../Support/ApiFixtures.php';
 
 use OpenAustralia\TWFY\Models\Epobject;
+use OpenAustralia\TWFY\Models\Hansard;
 
 uses(PageRenderingIntegrationTestCase::class);
 
@@ -25,6 +26,7 @@ beforeAll(function () {
     ApiFixtures::create();
     Epobject::whereKey(ApiFixtures::SUBSECTION)->update(['body' => 'Children&#8217;s Example Bill']);
     Epobject::whereKey(ApiFixtures::SPEECH)->update(['body' => '<p>Let&#8217;s begin &amp; end.</p>']);
+    Hansard::whereKey(ApiFixtures::SPEECH)->update(['htime' => '24:30:00']);
 });
 
 afterAll(function () {
@@ -53,6 +55,10 @@ describe('scripts/mprss.php', function () {
 
     it('gives the whole speech as HTML', function () {
         expect((string) $this->feed->item->children('content', true)->encoded)->toBe('<p>Let&#8217;s begin &amp; end.</p>');
+    });
+
+    it('dates a speech after midnight', function () {
+        expect((string) $this->feed->item->children('dc', true)->date)->toBe('2026-03-05T00:30:00+00:00');
     });
 
     it('links to the speech', function () {
