@@ -5,12 +5,13 @@ namespace OpenAustralia\TWFY\Http;
 /**
  * An error page for Laravel's routes to return, drawn between the legacy header and footer.
  */
-class ErrorPage {
-
+class ErrorPage
+{
     /**
      * The page for an HTTP status.
      */
-    public function render(int $status): string {
+    public function render(int $status): string
+    {
         $message = match ($status) {
             404 => ['title' => 'Page not found', 'text' => "Sorry, we couldn't find that page."],
             419 => ['title' => 'This page has expired', 'text' => 'Please go back, reload the page and try again.'],
@@ -35,5 +36,4 @@ class ErrorPage {
             }
         }
     }
-
 }
