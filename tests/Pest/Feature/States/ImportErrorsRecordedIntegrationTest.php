@@ -106,5 +106,12 @@ describe('hansard:load-nt', function () {
 
             expect(($this->errors)())->toHaveCount(1);
         });
+
+        it('ignores a day outside --from', function () {
+            File::put($this->day.'/event.json', '{');
+            Artisan::call('hansard:load-nt', ['paths' => [$this->root], '--from' => '2026-11-25']);
+
+            expect(($this->errors)())->toBe([]);
+        });
     });
 });

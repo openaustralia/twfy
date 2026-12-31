@@ -55,37 +55,9 @@ if (function_exists('date_default_timezone_set')) {
 // The error_handler function is in includes/utility.php.
 $old_error_handler = set_error_handler("error_handler");
 
-// Report uncaught errors/exceptions to Sentry, if configured (conf/general).
-// Sentry::init() registers its own error/exception/shutdown handlers, and
-// by default chains to whatever was already registered, so error_handler
-// above still runs as before - this adds reporting, it doesn't replace it.
-//
-// This is the canonical OAF Sentry configuration (see wiki page operations/monitoring in
-// the infrastructure repo; change it there first, then update every copy).
-if (defined('SENTRY_DSN') && SENTRY_DSN) {
-    // The full git SHA of the deployed umbrella openaustralia repo, from the
-    // REVISION file Capistrano writes at the deploy root (one level above
-    // this twfy submodule). Absent in local development.
-    $sentry_revision_file = dirname(__DIR__, 4) . '/REVISION';
-    $sentry_release = is_readable($sentry_revision_file) ? trim(file_get_contents($sentry_revision_file)) : null;
-
-    \Sentry\init([
-        'dsn' => SENTRY_DSN,
-        // The Sentry environment is always the stage name, templated into
-        // conf/general by the infrastructure repo.
-        'environment' => defined('SENTRY_ENVIRONMENT') ? SENTRY_ENVIRONMENT : 'development',
-        'release' => $sentry_release,
-        // send_email() samples its own transactions in full, whatever this is.
-        'traces_sample_rate' => 0.1,
-        // Include IP addresses and request headers for debugging context.
-        // sentry_scrub_event() drops cookies and credential headers, and
-        // scrubs email addresses from the rest.
-        'send_default_pii' => true,
-        'max_request_body_size' => 'never',
-        'before_send' => 'sentry_scrub_event',
-        'before_send_transaction' => 'sentry_scrub_event',
-    ]);
-
+// Sentry chains to error_handler above, so this adds reporting without replacing it.
+include_once __DIR__ . '/../SentryStart.php';
+if (sentry_start()) {
     $sentryRequestTransaction = sentry_start_request_transaction(PHP_SAPI, $_SERVER);
     register_shutdown_function([$sentryRequestTransaction, 'finish']);
 }

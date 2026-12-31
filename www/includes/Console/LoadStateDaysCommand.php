@@ -135,7 +135,10 @@ abstract class LoadStateDaysCommand extends Command
                 } catch (\Throwable $e) {
                     $failed++;
                     $this->components->error($file->getPath().': '.$e->getMessage());
-                    $this->recordUnreadable($file->getPath(), $e);
+                    // Its folder is named for its date, so a load of other dates leaves its errors alone.
+                    if ($this->inRange(basename($file->getPath()))) {
+                        $this->recordUnreadable($file->getPath(), $e);
+                    }
 
                     continue;
                 }
