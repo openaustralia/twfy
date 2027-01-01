@@ -3,12 +3,14 @@
 <x-admin.note>That is not a day and house we can show errors for.</x-admin.note>
 @else
 <h3 class="mt-0 mb-2 mx-0 text-base font-semibold text-slate-900">Import errors for {{ $date }}, {{ $house }}</h3>
-<x-admin.note class="max-w-3xl">The parser records errors while it reads a day from Parliament House, and the loader records them while it puts the day into the database. Each clears its own errors for a day when it next handles the day without one.</x-admin.note>
+<x-admin.note class="max-w-3xl">The parser records errors while it reads a day from the parliament, and the loader records them while it puts the day into the database. Each clears its own errors for a day when it next handles the day without one.</x-admin.note>
+@if ($links)
 <ul class="my-4 pl-5 text-sm">
 @foreach ($links as $label => $url)
 <li><x-admin.link :href="$url">{{ $label }}</x-admin.link></li>
 @endforeach
 </ul>
+@endif
 @if (!$errors)
 <x-admin.note>No errors are recorded for this day.</x-admin.note>
 @else
