@@ -53,6 +53,14 @@ class SearchRequest extends FormRequest {
     }
 
     /**
+     * Whether the search is for one person's speeches, chosen with ?pid= or with speaker: among the words.
+     */
+    public function forOneSpeaker(): bool {
+        preg_match_all('/(?<!\S)speaker:(\d+)/', $this->searchString(), $matches);
+        return count(array_unique($matches[1])) === 1;
+    }
+
+    /**
      * The path of this search's RSS feed, for the search string and any houses chosen.
      */
     public function feedPath(): string {

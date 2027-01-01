@@ -49,6 +49,7 @@ class SearchController {
             'metadata' => $this->metadata($request, $short),
             'words' => $words,
             'person' => $this->person($request),
+            'oneSpeaker' => $request->forOneSpeaker(),
             'description' => $description,
             'available' => $available,
             'results' => $available && !$request->byPerson() ? $this->results($request, $engine, $choices) : null,

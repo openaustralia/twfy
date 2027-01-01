@@ -104,18 +104,20 @@ describe('GET /search', function () {
         });
     });
 
-    describe('with words and a description of the search', function () {
+    describe('with a description of the search', function () {
         // Only an index can describe a search, so the view is given a description here.
         beforeEach(fn () => view()->composer('search.index', fn ($view) => $view->with('description', 'containing budget')));
 
-        it('offers to show who says them the most', function () {
-            expect(($this->page)('?s=budget'))->toContain('Who says this the most?');
-        });
+        afterEach(fn () => view()->getDispatcher()->forget('composing: search.index'));
 
-        it('does not offer that for one person', function () {
+        it('offers to compare speakers', function (string $query) {
+            expect(($this->page)($query))->toContain('Who says this the most?');
+        })->with(['anyone' => '?s=budget', 'two people' => '?s=budget+speaker:900101+speaker:900102']);
+
+        it('does not offer that for one person', function (string $query) {
             search_page_spec_member(900001, 1, 'Zyxspec');
-            expect(($this->page)('?s=budget&pid=900101'))->toContain('Get an email alert')->not->toContain('Who says this the most?');
-        });
+            expect(($this->page)($query))->toContain('Get an email alert')->not->toContain('Who says this the most?');
+        })->with(['by pid' => '?s=budget&pid=900101', 'by speaker' => '?s=budget+speaker:900101']);
     });
 
     describe('with o=p', function () {

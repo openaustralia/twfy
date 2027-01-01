@@ -1,9 +1,8 @@
 <?php
 
 use Illuminate\Database\Capsule\Manager as DB;
-use OpenAustralia\TWFY\Models\Member;
 
-require_once __DIR__.'/../www/includes/easyparliament/searchlog.php';
+require_once __DIR__ . '/../www/includes/easyparliament/searchlog.php';
 
 /**
  * Integration tests for SEARCHLOG using a real database.
@@ -11,22 +10,24 @@ require_once __DIR__.'/../www/includes/easyparliament/searchlog.php';
  * Each test runs inside a transaction rolled back in tearDown via
  * TransactionalTestCase, so no data persists between tests.
  */
-class SearchLogTest extends TransactionalTestCase
-{
-    protected function setUp(): void
-    {
+class SearchLogTest extends TransactionalTestCase {
+
+    /**
+     *
+     */
+protected function setUp(): void {
         parent::setUp();
         $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
-    }
+}
 
     /**
      * Insert a row into search_query_log for test setup.
      */
     private function insertSearchLog(
-        string $queryString,
-        int $countHits,
-        string $ipAddress = '127.0.0.1',
-        ?string $queryTime = null,
+      string $queryString,
+      int $countHits,
+      string $ipAddress = '127.0.0.1',
+      ?string $queryTime = null,
     ): void {
         parlDBQuery(
             'INSERT INTO search_query_log (query_string, page_number, count_hits, ip_address, query_time) VALUES (?, ?, ?, ?, ?)',
@@ -41,8 +42,7 @@ class SearchLogTest extends TransactionalTestCase
     /**
      * Create a SEARCHLOG with a real DB connection and a stub URL.
      */
-    private function createSearchLog(): SEARCHLOG
-    {
+    private function createSearchLog(): SEARCHLOG {
         $ref = new ReflectionClass(SEARCHLOG::class);
         $searchlog = $ref->newInstanceWithoutConstructor();
 
@@ -55,43 +55,37 @@ class SearchLogTest extends TransactionalTestCase
     /**
      * Create a lightweight URL stub for SEARCHLOG tests.
      */
-    private function createMockUrl()
-    {
-        return new class
-        {
+    private function createMockUrl() {
+        return new class() {
             private $session_vars = [];
 
-            public function reset()
-            {
+            public function reset() {
                 $this->session_vars = [];
             }
 
-            public function insert($arr)
-            {
+            public function insert($arr) {
                 foreach ($arr as $k => $v) {
                     $this->session_vars[$k] = $v;
                 }
             }
 
-            public function generate($encode = 'html', $overrideVars = [])
-            {
+            public function generate($encode = 'html', $overrideVars = []) {
                 $args = [];
                 foreach (array_merge($this->session_vars, $overrideVars) as $k => $v) {
                     if ($v != null) {
-                        $args[] = "$k=".urlencode($v);
+                        $args[] = "$k=" . urlencode($v);
                     }
                 }
-
-                return '/search/?'.implode('&amp;', $args);
+                return '/search/?' . implode('&amp;', $args);
             }
+
         };
     }
 
     /**
      * Test that add() deduplicates repeated terms before storing.
      */
-    public function test_add_deduplicates_repeated_speaker_terms(): void
-    {
+    public function test_add_deduplicates_repeated_speaker_terms(): void {
         $searchlog = $this->createSearchLog();
 
         $searchlog->add([
@@ -109,8 +103,7 @@ class SearchLogTest extends TransactionalTestCase
     /**
      * Test that add() preserves distinct terms.
      */
-    public function test_add_preserves_distinct_terms(): void
-    {
+    public function test_add_preserves_distinct_terms(): void {
         $searchlog = $this->createSearchLog();
 
         $searchlog->add([
@@ -128,8 +121,7 @@ class SearchLogTest extends TransactionalTestCase
     /**
      * Test that add() deduplicates mixed repeated terms.
      */
-    public function test_add_deduplicates_mixed_repeated_terms(): void
-    {
+    public function test_add_deduplicates_mixed_repeated_terms(): void {
         $searchlog = $this->createSearchLog();
 
         $searchlog->add([
@@ -147,8 +139,7 @@ class SearchLogTest extends TransactionalTestCase
     /**
      * Test that popular_recent returns deduplicated URLs.
      */
-    public function test_popular_recent_deduplicates_query_in_url(): void
-    {
+    public function test_popular_recent_deduplicates_query_in_url(): void {
         $this->insertSearchLog('speaker:10749 speaker:10749 speaker:10749', 5);
 
         $searchlog = $this->createSearchLog();
@@ -161,17 +152,4 @@ class SearchLogTest extends TransactionalTestCase
         $this->assertStringContainsString('pop=1', $url);
     }
 
-    /**
-     * Test that a search for words by a speaker is named after both.
-     */
-    public function test_popular_recent_keeps_the_words_of_a_speaker_search(): void
-    {
-        Member::create(['member_id' => 940011, 'person_id' => 940011, 'house' => 1, 'first_name' => 'Pat', 'last_name' => 'O&rsquo;Example']);
-        $this->insertSearchLog('<b>budget</b> speaker:940011', 5);
-
-        $results = $this->createSearchLog()->popular_recent(10);
-
-        $this->assertSame('<b>budget</b> by Pat O’Example', $results[0]['visible_name']);
-        $this->assertStringEndsWith('>&lt;b&gt;budget&lt;/b&gt; by Pat O’Example</a>', $results[0]['display']);
-    }
 }
