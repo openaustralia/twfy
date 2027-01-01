@@ -43,7 +43,7 @@ class SKIN
 
         // Utility classes for new/updated page layouts; built by `make tailwind-build`.
         ?>
-        <link rel="stylesheet" href="<?php echo WEBPATH; ?>style/tailwind/tailwind.css?v=43" type="text/css">
+        <link rel="stylesheet" href="<?php echo WEBPATH; ?>style/tailwind/tailwind.css?v=44" type="text/css">
         <?php
 
         // The array of stylesheets to use for this skin.
@@ -77,7 +77,7 @@ class SKIN
         }
         if (isset($skinstyles['mobile']) && $skinstyles['mobile'] != '') {
             ?>
-            <link rel="stylesheet" href="<?php echo WEBPATH; ?>style/<?php echo $skinstyles['mobile']; ?>/layout_mobile.css?v=3"
+            <link rel="stylesheet" href="<?php echo WEBPATH; ?>style/<?php echo $skinstyles['mobile']; ?>/layout_mobile.css?v=4"
                 type="text/css">
             <link rel="stylesheet" href="<?php echo WEBPATH; ?>style/<?php echo $skinstyles['mobile']; ?>/mobile.css?v=3"
                 type="text/css">

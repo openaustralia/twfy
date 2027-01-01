@@ -204,10 +204,6 @@ ul#user {
 ul#user li {
 	float: right;
 	}
-ul#user .name {
-	display: block;
-	margin: 3px 5px 0 0;
-	}
 
 #topmenu li,
 #bottommenu li {

@@ -10,60 +10,69 @@ use Illuminate\Contracts\View\View;
  * A subclass fetches what a page shows and hands it to view(). Blade escapes every {{ }}, so a page never builds
  * HTML out of data.
  */
-abstract class AdminController {
-
+abstract class AdminController
+{
     /**
      * Draws a whole admin page, with the admin menu beside it.
      *
-     * @param string $thisPage
-     *   The legacy page key, which the layout uses for its title and the menu.
-     * @param \Closure(): \Illuminate\Contracts\View\View $action
-     *   Builds the view to show. It only runs once the visitor is known to be an admin.
+     * @param  string  $thisPage
+     *                            The legacy page key, which the layout uses for its title and the menu.
+     * @param  \Closure(): View  $action
+     *                                    Builds the view to show. It only runs once the visitor is known to be an admin.
      */
-    protected function page(string $thisPage, \Closure $action): void {
+    protected function page(string $thisPage, \Closure $action): void
+    {
         global $PAGE, $DATA, $this_page;
 
         $this_page = $thisPage;
 
         // page_start() turns away anyone who is not an admin, so nothing is read before it.
         $PAGE->page_start();
-        echo '<div class="px-4 pb-12 pt-4 md:px-8">';
+        $menu = new Menu($DATA, $thisPage);
+        echo '<div class="flex-1 md:flex">';
+        if ($menu->section() !== null) {
+            echo $this->view('layout.admin-section-menu', ['section' => $menu->section(), 'links' => $menu->pages()])->render();
+        }
+        echo '<div class="min-w-0 flex-1 px-4 pb-12 pt-4 md:px-8">';
         echo $this->view('layout.admin-title', ['title' => $DATA->page_metadata($thisPage, 'title'), 'icon' => (string) $DATA->page_metadata($thisPage, 'icon')])->render();
         echo $action()->render();
-        echo '</div>';
+        echo '</div></div>';
         $PAGE->page_end();
     }
 
     /**
      * A Blade view from www/resources/views.
      *
-     * @param string $name
-     *   The view's name, such as admin.popularsearches.
-     * @param array<string, mixed> $data
-     *   What the view can use.
+     * @param  string  $name
+     *                        The view's name, such as admin.popularsearches.
+     * @param  array<string, mixed>  $data
+     *                                      What the view can use.
      */
-    protected function view(string $name, array $data = []): View {
+    protected function view(string $name, array $data = []): View
+    {
         return twfy_laravel()->make('view')->make($name, $data);
     }
 
     /**
      * The address of an admin page, with only the parameters that have a value. Not encoded for HTML.
      *
-     * @param string $page
-     *   The file name in the admin folder, such as proof_year.php.
-     * @param array<string, int|string|null> $params
-     *   The query parameters.
+     * @param  string  $page
+     *                        The file name in the admin folder, such as proof_year.php.
+     * @param  array<string, int|string|null>  $params
+     *                                                  The query parameters.
      */
-    protected function adminUrl(string $page, array $params = []): string {
+    protected function adminUrl(string $page, array $params = []): string
+    {
         $query = http_build_query(array_filter($params, fn ($value): bool => $value !== null && $value !== ''));
-        return '/admin/' . $page . ($query === '' ? '' : '?' . $query);
+
+        return '/admin/'.$page.($query === '' ? '' : '?'.$query);
     }
 
     /**
      * The address of a user's admin page, as nobody's details are public.
      */
-    protected function userUrl(int $user_id): string {
+    protected function userUrl(int $user_id): string
+    {
         return $this->adminUrl('user.php', ['u' => $user_id]);
     }
-
 }
