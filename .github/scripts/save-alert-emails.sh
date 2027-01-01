@@ -31,8 +31,7 @@ text_page() {
 }
 
 for email in "$emails"/*.txt; do
-    # Read as the character set that send_email() declares, so it looks as it would in an inbox
-    iconv -f iso-8859-1 -t utf-8 "$email" | text_page > "$pages/$(basename "$email" .txt).html"
+    text_page < "$email" > "$pages/$(basename "$email" .txt).html"
 done
 
 for email in "$new_emails"/*.html; do

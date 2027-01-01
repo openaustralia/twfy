@@ -866,7 +866,7 @@ function html_email_content(string $text, string $html): array
 }
 
 /**
- * Sends an email as ISO-8859-1 text, or with $html, as UTF-8 text and HTML for the mail app to choose from.
+ * Sends an email as UTF-8 text, or with $html, as text and HTML for the mail app to choose from.
  */
 function send_email(string $to, string $subject, string $message, bool $bulk = false, string $kind = 'notice', ?string $unsubscribe_url = null, ?string $html = null): bool
 {
@@ -877,7 +877,7 @@ function send_email(string $to, string $subject, string $message, bool $bulk = f
 
     // Everything is not BCC'd to REPORTLIST (unless it's already going to the list!).
 
-    $content_headers = "Content-Type: text/plain; charset=iso-8859-1\nContent-Transfer-Encoding: 8bit\n";
+    $content_headers = "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n";
     if ($html !== null) {
         $subject = (new UnstructuredHeader('Subject', $subject))->getBodyAsString();
         [$content_headers, $message] = html_email_content($message, $html);
@@ -1045,21 +1045,6 @@ function make_plural($word, $number)
     }
 
     return $word.'s';
-}
-
-/**
- * Can't have the entities in XML so replace all theones we currently have with numerical entities
- * This is yucky. XXX.
- */
-function entities_to_numbers($string)
-{
-    $string = str_replace(
-        ['&Ouml;', '&acirc;', '&uacute;', '&aacute;', '&iacute;', '&ocirc;'],
-        ['&#214;', '&#226;', '&#250;', '&#225;', '&#237;', '&#244;'],
-        $string
-    );
-
-    return $string;
 }
 
 if (! function_exists('make_member_url')) {

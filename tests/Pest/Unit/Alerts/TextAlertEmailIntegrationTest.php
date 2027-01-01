@@ -6,6 +6,7 @@ require_once __DIR__.'/../../../../www/includes/utility.php';
 use OpenAustralia\TWFY\Alerts\AlertResults;
 use OpenAustralia\TWFY\Alerts\TextAlertEmail;
 
+defined('DOMAIN') || define('DOMAIN', 'www.example.org');
 defined('SHORTDATEFORMAT') || define('SHORTDATEFORMAT', 'j M Y');
 
 uses(TransactionalTestCase::class);
@@ -32,27 +33,27 @@ function text_alert_email(int $speeches, bool $registered = false, array $overri
 
 describe('TextAlertEmail::write()', function () {
     it('writes an alert with one speech', function () {
-        expect(text_alert_email(1))->toBe(<<<'TEXT'
+        expect(text_alert_email(1))->toBe(str_replace('www.example.org', DOMAIN, <<<'TEXT'
             The word budget : 1 House of Representatives debate
             ===================================================
 
-            Bills - Example Bill (14 Oct 2026)
-            http://www.openaustralia.org/debates/?id=2026-10-14.3.1
+            Bills — Example Bill (14 Oct 2026)
+            https://www.example.org/debates/?id=2026-10-14.3.1
             Alex Example: The *budget* is here
 
             To unsubscribe from your alert for items containing the word budget, please use:
-            http://www.openaustralia.org/D/7-tokenexample
+            https://www.example.org/D/7-tokenexample
 
             ====================
 
             If you register on the site, you will be able to manage your
             alerts there as well as post comments. :)
 
-            TEXT);
+            TEXT));
     });
 
     it('links to the rest of over three', function () {
-        expect(text_alert_email(4))->toContain("The word budget : 4 House of Representatives debates\n", "See more:\nhttp://www.openaustralia.org/search/?s=budget+section:debate&o=d\n");
+        expect(text_alert_email(4))->toContain("The word budget : 4 House of Representatives debates\n", "See more:\nhttps://".DOMAIN."/search/?s=budget+section:debate&o=d\n");
     });
 
     it('has no link to more for three', function () {
@@ -64,6 +65,6 @@ describe('TextAlertEmail::write()', function () {
     });
 
     it('links people to their account', function () {
-        expect(text_alert_email(1, registered: true))->toContain('As a registered user, visit http://www.openaustralia.org/user/');
+        expect(text_alert_email(1, registered: true))->toContain('As a registered user, visit https://'.DOMAIN.'/user/');
     });
 });
