@@ -7,10 +7,8 @@
 use OpenAustralia\TWFY\Enums\House;
 use OpenAustralia\TWFY\Models\Member;
 
-/**
- *
- */
-function api_getSenator_front() {
+function api_getSenator_front()
+{
     ?>
     <p class="!text-lg !text-slate-900">Fetch a particular Senator.</p>
 
@@ -23,10 +21,8 @@ function api_getSenator_front() {
     <?php
 }
 
-/**
- *
- */
-function _api_getSenator_row($row) {
+function _api_getSenator_row($row)
+{
     global $parties;
     $row['full_name'] = member_full_name(
         $row['house'],
@@ -39,19 +35,22 @@ function _api_getSenator_row($row) {
         $row['party'] = $parties[$row['party']];
     }
     $row = array_map(fn ($value): string => html_entity_decode((string) $value), $row);
+
     return $row;
 }
 
 /**
  * Every Senate term of one person, latest first.
  */
-function api_getSenator_id(int $id): void {
+function api_getSenator_id(int $id): void
+{
     $terms = Member::inHouse(House::Senate)
-      ->where('person_id', $id)
-      ->orderByDesc('left_house')
-      ->get();
+        ->where('person_id', $id)
+        ->orderByDesc('left_house')
+        ->get();
     if ($terms->isEmpty()) {
         api_error('Unknown person ID', 404);
+
         return;
     }
     // The raw columns, so the output keeps the database's own formats rather than the model's casts.

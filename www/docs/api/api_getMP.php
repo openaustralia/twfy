@@ -8,12 +8,10 @@ use OpenAustralia\TWFY\Enums\House;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Models\Moffice;
 
-include_once __DIR__ . '/../../includes/easyparliament/member.php';
+include_once __DIR__.'/../../includes/easyparliament/member.php';
 
-/**
- *
- */
-function api_getMP_front() {
+function api_getMP_front()
+{
     ?>
     <p class="!text-lg !text-slate-900">Fetch a particular member of the House of Representatives.</p>
 
@@ -67,10 +65,8 @@ function api_getMP_front() {
     <?php
 }
 
-/**
- *
- */
-function _api_getMP_row($row) {
+function _api_getMP_row($row)
+{
     global $parties;
     $row['full_name'] = member_full_name(
         $row['house'],
@@ -92,9 +88,9 @@ function _api_getMP_row($row) {
     // Ministerialships and Select Committees.
 
     $offices = Moffice::where('to_date', '9999-12-31')
-      ->where('person', $row['person_id'])
-      ->orderByDesc('from_date')
-      ->get();
+        ->where('person', $row['person_id'])
+        ->orderByDesc('from_date')
+        ->get();
     foreach ($offices as $office) {
         $row['office'][] = api_row_columns($office);
     }
@@ -104,19 +100,22 @@ function _api_getMP_row($row) {
             $row[$k] = html_entity_decode($r);
         }
     }
+
     return $row;
 }
 
 /**
  * Every House of Representatives term of one person, latest first.
  */
-function api_getMP_id($id): void {
+function api_getMP_id($id): void
+{
     $terms = Member::inHouse(House::Representatives)
-      ->where('person_id', $id)
-      ->orderByDesc('left_house')
-      ->get();
+        ->where('person_id', $id)
+        ->orderByDesc('left_house')
+        ->get();
     if ($terms->isEmpty()) {
         api_error('Unknown person ID', 404);
+
         return;
     }
     $output = $terms->map(fn (Member $term): array => _api_getMP_row(api_row_columns($term)))->all();
@@ -124,10 +123,8 @@ function api_getMP_id($id): void {
     api_output($output, $lastModified);
 }
 
-/**
- *
- */
-function api_getMP_postcode($pc) {
+function api_getMP_postcode($pc)
+{
     $pc = preg_replace('#[^0-9]#i', '', $pc);
 
     if (is_postcode($pc)) {
@@ -146,10 +143,8 @@ function api_getMP_postcode($pc) {
     }
 }
 
-/**
- *
- */
-function api_getMP_constituency($constituency) {
+function api_getMP_constituency($constituency)
+{
     $person = _api_getMP_constituency($constituency);
     if ($person) {
         $output = $person;
@@ -163,7 +158,8 @@ function api_getMP_constituency($constituency) {
  * Very similary to MEMBER's constituency_to_person_id
  * Should all be abstracted properly :-/.
  */
-function _api_getMP_constituency($constituency) {
+function _api_getMP_constituency($constituency)
+{
 
     if ($constituency == '') {
         return false;

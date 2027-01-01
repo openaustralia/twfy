@@ -5,15 +5,15 @@
  * The API's member and electorate functions, from the database to what they output. Uses fictional people.
  */
 
-require_once __DIR__ . '/../bootstrap.php';
-require_once __DIR__ . '/../../www/includes/utility.php';
-require_once __DIR__ . '/../../www/includes/constituencies.php';
-require_once __DIR__ . '/../../www/includes/postcode.php';
-require_once __DIR__ . '/../../www/docs/api/api_functions.php';
-require_once __DIR__ . '/../../www/docs/api/api_getMP.php';
-require_once __DIR__ . '/../../www/docs/api/api_getMembers.php';
-require_once __DIR__ . '/../../www/docs/api/api_getSenator.php';
-require_once __DIR__ . '/../../www/docs/api/api_getConstituencies.php';
+require_once __DIR__.'/../bootstrap.php';
+require_once __DIR__.'/../../www/includes/utility.php';
+require_once __DIR__.'/../../www/includes/constituencies.php';
+require_once __DIR__.'/../../www/includes/postcode.php';
+require_once __DIR__.'/../../www/docs/api/api_functions.php';
+require_once __DIR__.'/../../www/docs/api/api_getMP.php';
+require_once __DIR__.'/../../www/docs/api/api_getMembers.php';
+require_once __DIR__.'/../../www/docs/api/api_getSenator.php';
+require_once __DIR__.'/../../www/docs/api/api_getConstituencies.php';
 
 use OpenAustralia\TWFY\Models\Constituency;
 use OpenAustralia\TWFY\Models\Member;
@@ -24,13 +24,13 @@ uses(TransactionalTestCase::class);
 /**
  * What an API function outputs, as PHP values, and the status it sets.
  *
- * @param array<string, string> $query
- *   Other query values.
- *
+ * @param  array<string, string>  $query
+ *                                        Other query values.
  * @return array{status: int, body: mixed}
- *   The status and the output.
+ *                                         The status and the output.
  */
-function api_member_spec(callable $call, array $query = []): array {
+function api_member_spec(callable $call, array $query = []): array
+{
     $savedGet = $_GET;
     $_GET = ['output' => 'php'] + $query;
     http_response_code(200);
@@ -49,21 +49,24 @@ function api_member_spec(callable $call, array $query = []): array {
  * The last names in a list the API outputs.
  *
  * @return list<string>
- *   The names, sorted.
+ *                      The names, sorted.
  */
-function api_member_spec_names(callable $call): array {
+function api_member_spec_names(callable $call): array
+{
     $names = array_column(api_member_spec($call)['body'], 'last_name');
     sort($names);
+
     return $names;
 }
 
 /**
  * A term for a fictional person: a sitting Representative for Specvale unless told otherwise.
  *
- * @param array<string, int|string> $overrides
- *   Columns to change.
+ * @param  array<string, int|string>  $overrides
+ *                                                Columns to change.
  */
-function api_member_spec_term(int $id, array $overrides = []): void {
+function api_member_spec_term(int $id, array $overrides = []): void
+{
     Member::forceCreate($overrides + [
         'member_id' => $id,
         'person_id' => $id,
@@ -82,7 +85,7 @@ function api_member_spec_term(int $id, array $overrides = []): void {
 
 beforeEach(function () {
     global $parties;
-    include __DIR__ . '/../../www/includes/dbtypes.php';
+    include __DIR__.'/../../www/includes/dbtypes.php';
 
     // The parser stores names with HTML entities, and the API decodes them.
     api_member_spec_term(97601, ['first_name' => 'Ren&eacute;e']);
