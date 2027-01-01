@@ -11,6 +11,8 @@ require_once __DIR__.'/../../bootstrap.php';
 require_once __DIR__.'/../../../www/includes/utility.php';
 require_once __DIR__.'/../../../www/includes/lib_filter.php';
 
+defined('CONTACTEMAIL') || define('CONTACTEMAIL', 'contact@example.invalid');
+
 /** A time that long ago, in the form relative_time() takes. */
 function utility_spec_ago(int $seconds): string
 {
@@ -41,6 +43,92 @@ describe('relative_time()', function () {
     it('counts seconds under a minute', function () {
         expect(relative_time(utility_spec_ago(30)))->toMatch('/^3\d seconds ago$/');
     });
+
+    it('is empty for something else', function () {
+        expect(relative_time('yesterday'))->toBe('');
+    });
+});
+
+describe('parse_date()', function () {
+    it('reads a date', function (string $text, string $expected) {
+        expect(parse_date($text)['iso'])->toBe($expected);
+    })->with([
+        'day/month/year' => ['3/2/2001', '2001-02-03'],
+        'short year' => ['3/2/01', '2001-02-03'],
+        'six digits' => ['030201', '2001-02-03'],
+        'words' => ['the 3rd of February 2001', '2001-02-03'],
+    ]);
+
+    it('takes a day and month as this year', function () {
+        expect(parse_date('3/2')['iso'])->toBe(date('Y').'-02-03');
+    });
+
+    it('gives each part of the date', function () {
+        expect(parse_date('3/2/2001'))->toBe([
+            'iso' => '2001-02-03',
+            'epoch' => mktime(0, 0, 0, 2, 3, 2001),
+            'day' => '03',
+            'month' => '02',
+            'year' => '2001',
+        ]);
+    });
+
+    it('is null for no date', function (string $text) {
+        expect(parse_date($text))->toBeNull();
+    })->with(['empty' => '', 'only small words' => 'the', 'not a date' => 'budget', 'today' => 'today']);
+
+    describe('with "next"', function () {
+        it('finds that weekday', function (string $day) {
+            expect(date('l', parse_date("next $day")['epoch']))->toBe($day);
+        })->with(['Monday', 'Wednesday', 'Friday', 'Sunday']);
+
+        it('skips the next two days', function (string $day) {
+            $days = (new DateTime('today'))->diff(new DateTime(parse_date("next $day")['iso']))->days;
+
+            expect($days)->toBeBetween(3, 11);
+        })->with(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']);
+    });
+});
+
+describe('fix_gid_from_db()', function () {
+    it('keeps only the end', function () {
+        expect(fix_gid_from_db('uk.org.publicwhip/debate/2001-02-03.4.5'))->toBe('2001-02-03.4.5');
+    });
+
+    it('keeps the kind when asked', function () {
+        expect(fix_gid_from_db('uk.org.publicwhip/debate/2001-02-03.4.5', true))->toBe('debate_2001-02-03.4.5');
+    });
+});
+
+describe('get_http_var()', function () {
+    beforeEach(function () {
+        $this->previous = [$_GET, $_POST];
+        $_GET = ['s' => 'from the address'];
+        $_POST = ['s' => 'from the form', 'name' => 'Alex'];
+    });
+
+    afterEach(function () {
+        [$_GET, $_POST] = $this->previous;
+    });
+
+    it('reads the address, then the form', function (string $name, string $expected) {
+        expect(get_http_var($name, 'default'))->toBe($expected);
+    })->with([
+        'in both' => ['s', 'from the address'],
+        'posted' => ['name', 'Alex'],
+        'in neither' => ['nope', 'default'],
+    ]);
+});
+
+describe('prettify_office()', function () {
+    it('names an office', function (string $position, string $department, string $expected) {
+        expect(prettify_office($position, $department))->toBe($expected);
+    })->with([
+        'with a shorter name' => ['Prime Minister', 'HM Treasury', 'Prime Minister'],
+        'with no shorter name' => ['Chair', 'Example Committee', 'Chair, Example Committee'],
+        'without a department' => ['Example Minister', '', 'Example Minister'],
+        'without a position' => ['', 'Example Committee', 'Member, Example Committee'],
+    ]);
 });
 
 describe('trim_characters()', function () {
@@ -152,7 +240,40 @@ describe('send_template_email()', function () {
     })->with([
         'no address' => [['to' => '', 'template' => 'password_reset']],
         'no template' => [['to' => 'alex@example.org', 'template' => 'nope']],
+        'no subject' => [['to' => 'alex@example.org', 'template' => 'comment_deleted_blank']],
     ]);
+
+    it('reports a missing subject', function () {
+        send_template_email(['to' => 'alex@example.org', 'template' => 'comment_deleted_blank'], []);
+
+        expect($this->page->errors)->toBe(["We don't have a subject line for the email, so it wasn't sent."]);
+    });
+
+    describe('with a subject', function () {
+        beforeEach(function () {
+            set_mail_transport(function (string $to, string $subject, string $message): bool {
+                $this->sent = compact('subject', 'message');
+
+                return true;
+            });
+        });
+
+        afterEach(function () {
+            set_mail_transport(null);
+        });
+
+        it('uses the subject given', function (string $template) {
+            send_template_email(['to' => 'alex@example.org', 'template' => $template, 'subject' => 'Hello Alex'], []);
+
+            expect($this->sent['subject'])->toBe('Hello Alex');
+        })->with(['over the template\'s' => 'password_reset', 'when the template has none' => 'comment_deleted_blank']);
+
+        it('leaves the template subject out', function () {
+            send_template_email(['to' => 'alex@example.org', 'template' => 'password_reset', 'subject' => 'Hello Alex'], []);
+
+            expect($this->sent['message'])->not->toContain('Subject:');
+        });
+    });
 });
 
 describe('hidden_form_vars()', function () {
