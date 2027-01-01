@@ -3,34 +3,41 @@
 namespace OpenAustralia\TWFY\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
- * Bills Eloquent model.
- *
- * Maps to the bills table containing parliamentary bill/legislation information.
+ * A bill that Hansard names.
  *
  * @property int $id
+ * @property string $parliament The parliament it is before, such as "federal".
+ * @property string|null $source_id The parliament's own ID for it, such as "r7553", in lower case.
  * @property string $title
- * @property string $url
+ * @property string $url Its page on the parliament's site.
  * @property bool $lords
  * @property string $session
  * @property string $standingprefix
  */
-class Bills extends Model {
+class Bills extends Model
+{
+    public const FEDERAL = 'federal';
 
     protected $table = 'bills';
 
-    protected $primaryKey = 'id';
+    /**
+     * The database fills these. Eloquent would use PHP's clock, which the site sets to Sydney time while MySQL runs in
+     * UTC.
+     *
+     * @var bool
+     */
+    public $timestamps = false;
 
-    public $timestamps = true;
-
-    // Cast boolean fields.
     protected $casts = [
         'lords' => 'bool',
     ];
 
-    // Fillable fields for mass assignment.
     protected $fillable = [
+        'parliament',
+        'source_id',
         'title',
         'url',
         'lords',
@@ -38,4 +45,11 @@ class Bills extends Model {
         'standingprefix',
     ];
 
+    /**
+     * The debate headings that name the bill, in either house.
+     */
+    public function debates(): BelongsToMany
+    {
+        return $this->belongsToMany(Hansard::class, 'bill_debates', 'bill_id', 'epobject_id');
+    }
 }
