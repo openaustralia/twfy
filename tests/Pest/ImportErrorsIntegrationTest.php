@@ -5,11 +5,11 @@
  * Recording and clearing the errors from importing a day of Hansard. Uses fictional messages and dates.
  */
 
-require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__.'/../bootstrap.php';
 
 use Illuminate\Database\Connection;
-use Illuminate\Database\Connectors\MySqlConnector;
 use Illuminate\Database\ConnectionResolver;
+use Illuminate\Database\Connectors\MySqlConnector;
 use Illuminate\Database\Eloquent\Model;
 use OpenAustralia\TWFY\ImportErrors;
 use OpenAustralia\TWFY\Models\ImportError;
@@ -112,6 +112,10 @@ describe('ImportErrors::execute()', function () {
         expect(ImportErrors::execute('clear', ['date' => '2026-02-03', 'house' => 'lords', 'source' => 'parser'])[1])->toContain('representatives, senate');
     });
 
+    it('refuses a state without debates', function () {
+        expect(ImportErrors::execute('clear', ['date' => '2026-02-03', 'house' => 'tas-assembly', 'source' => 'parser'])[0])->toBe(2);
+    });
+
     it('refuses an unknown source', function () {
         expect(ImportErrors::execute('clear', ['date' => '2026-02-03', 'house' => 'senate', 'source' => 'cron'])[1])->toContain('parser, loader');
     });
@@ -131,13 +135,13 @@ describe('ImportErrors::execute() when the database fails', function () {
     beforeEach(function () {
         $this->resolver = Model::getConnectionResolver();
         // A real MySQL connector pointed at a closed port, so it fails as an outage does.
-        $down = new Connection(fn () => (new MySqlConnector())->connect([
-          'driver' => 'mysql',
-          'host' => '127.0.0.1',
-          'port' => 1,
-          'database' => 'twfy',
-          'username' => 'nobody',
-          'password' => '',
+        $down = new Connection(fn () => (new MySqlConnector)->connect([
+            'driver' => 'mysql',
+            'host' => '127.0.0.1',
+            'port' => 1,
+            'database' => 'twfy',
+            'username' => 'nobody',
+            'password' => '',
         ]));
         $resolver = new ConnectionResolver(['down' => $down]);
         $resolver->setDefaultConnection('down');
@@ -168,7 +172,7 @@ describe('ImportErrors::execute() when the database fails', function () {
 
 describe('ImportErrors::pattern()', function () {
     it('groups the same kind of error together', function (string $message) {
-        expect(ImportErrors::pattern($message))->toBe("Incorrect time value: ? for column ?");
+        expect(ImportErrors::pattern($message))->toBe('Incorrect time value: ? for column ?');
     })->with([
         'McEwen' => ["Incorrect time value: ' (McEwen) (16:29):' for column 'htime'"],
         'Curtin' => ["Incorrect time value: ' (Curtin) (15:03):' for column 'htime'"],
@@ -176,5 +180,19 @@ describe('ImportErrors::pattern()', function () {
 
     it('takes out numbers and bracketed names', function () {
         expect(ImportErrors::pattern('2026-02-03 senate: Found person (Stuart Robert) at line 718'))->toBe('0-0-0 senate: Found person (?) at line 0');
+    });
+});
+
+describe('ImportErrors::houses()', function () {
+    it('names the federal houses', function () {
+        expect(ImportErrors::houses())->toMatchArray(['representatives' => 1, 'senate' => 101]);
+    });
+
+    it('names each state chamber', function () {
+        expect(ImportErrors::houses())->toMatchArray(['nsw-assembly' => 201, 'nsw-council' => 202]);
+    });
+
+    it('leaves out a state without debates', function () {
+        expect(ImportErrors::houses())->not->toHaveKey('tas-assembly');
     });
 });
