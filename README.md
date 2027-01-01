@@ -159,9 +159,10 @@ This regenerates both the desktop and mobile homepage screenshots.
 On each pull request, GitHub Actions loads the sample data from `db/seeds/` and sends the pages
 listed in `percy-snapshots.js` to [Percy](https://percy.io), which shows how they differ from
 `main`. To cover another page, add it to that file. The alert emails come from
-`.github/scripts/save-alert-emails.sh`, which saves them as pages instead of sending them. To cover
-another kind of alert email, add an address to `db/seeds/data/alerts.csv` too. Pull requests from forks and Dependabot
-skip this job, because they can't read the `PERCY_TOKEN` secret.
+`.github/scripts/save-alert-emails.sh`, which saves them as pages instead of sending them, in both
+the old and the new design. To cover another kind of alert email, add an address to
+`db/seeds/data/alerts.csv` too. Pull requests from forks and Dependabot skip this job, because they
+can't read the `PERCY_TOKEN` secret.
 
 ### MySQL version
 

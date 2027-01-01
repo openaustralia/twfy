@@ -101,7 +101,7 @@ content_end()), so they are printed unescaped.
                     ABN&nbsp;<a href="https://www.abr.business.gov.au/ABN/View/24138089942">24&nbsp;138&nbsp;089&nbsp;942</a>.
                 </p>
 
-                <p class="oaf-footer__acknowledgement">OpenAustralia Foundation acknowledges the traditional Owners of Country throughout Australia and acknowledges their continuing connection to land, waters and community. We pay our respects to the people, the cultures and the Elders past and present.</p>
+                <p class="oaf-footer__acknowledgement">@include('layout.acknowledgement')</p>
             </div>
 
             <a class="oaf-footer__acnc"

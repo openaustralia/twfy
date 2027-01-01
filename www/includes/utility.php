@@ -9,6 +9,9 @@ use Sentry\SentrySdk;
 use Sentry\Severity;
 use Sentry\Tracing\SpanStatus;
 use Sentry\Tracing\TransactionContext;
+use Symfony\Component\Mime\Header\UnstructuredHeader;
+use Symfony\Component\Mime\Part\Multipart\AlternativePart;
+use Symfony\Component\Mime\Part\TextPart;
 
 include_once __DIR__.'/strptime.php';
 
@@ -849,7 +852,27 @@ function mail_transport()
     return $GLOBALS['mail_transport'] ?? 'mail';
 }
 
-function send_email($to, $subject, $message, $bulk = false, $kind = 'notice', $unsubscribe_url = null)
+/**
+ * The content headers and body of an email with a text and an HTML version, both UTF-8.
+ *
+ * @return array{string, string}
+ */
+function html_email_content(string $text, string $html): array
+{
+    // Mail apps show the last version they can, so the HTML goes last.
+    $content = new AlternativePart(new TextPart($text), new TextPart($html, 'utf-8', 'html'));
+
+    // The other headers end in "\n" alone, and the mail system turns each one into "\r\n".
+    return array_map(fn (string $part): string => str_replace("\r\n", "\n", $part), [
+        "MIME-Version: 1.0\r\n".$content->getPreparedHeaders()->toString(),
+        $content->bodyToString(),
+    ]);
+}
+
+/**
+ * Sends an email as UTF-8 text, or with $html, as text and HTML for the mail app to choose from.
+ */
+function send_email(string $to, string $subject, string $message, bool $bulk = false, string $kind = 'notice', ?string $unsubscribe_url = null, ?string $html = null): bool
 {
     // Use this rather than PHP's mail() direct, so we can make alterations
     // easily to all the emails we send out from the site.
@@ -858,11 +881,16 @@ function send_email($to, $subject, $message, $bulk = false, $kind = 'notice', $u
 
     // Everything is not BCC'd to REPORTLIST (unless it's already going to the list!).
 
+    $content_headers = "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n";
+    if ($html !== null) {
+        $subject = (new UnstructuredHeader('Subject', $subject))->getBodyAsString();
+        [$content_headers, $message] = html_email_content($message, $html);
+    }
+
     $headers =
         'From: OpenAustralia.org <'.CONTACTEMAIL.">\n".
         'Reply-To: OpenAustralia.org <'.CONTACTEMAIL.">\n".
-        "Content-Type: text/plain; charset=UTF-8\n".
-        "Content-Transfer-Encoding: 8bit\n".
+        $content_headers.
         ($bulk ? "Precedence: bulk\n" : '').
         // Postal echoes this tag back in its delivery webhooks, so we can tell
         // which mail an event is about. It is only ever the kind, never an
