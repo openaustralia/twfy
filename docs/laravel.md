@@ -14,7 +14,7 @@ site's headers and Postal tags; `User::sendPasswordResetNotification()` does tha
 the same answer for every address, and a reset signs the user out everywhere by deleting their `sessions` rows.
 `Auth\Authenticator` checks the password, including the old md5-crypt (`$1$`) hashes, which it upgrades to bcrypt.
 `THEUSER` reads who is signed in from Laravel's session or "remember me" cookie (`twfy_laravel_user()`), and
-`twfy_laravel_with_session()` lets a legacy page sign someone in or out, and keeps flash data for Laravel's own request. Sessions and login throttling live in the
+`twfy_laravel_with_session()` starts Laravel's session for a legacy page, and keeps flash data for Laravel's own request. Sessions and login throttling live in the
 database, as Apache can't write into a release directory. The legacy `epuser_id` cookie is no longer read. Logout is
 still the legacy GET page, and the login form still has no CSRF token; both change when CSRF reaches every form.
 
@@ -23,8 +23,11 @@ still the legacy GET page, and the login form still has no CSRF token; both chan
 Someone's own details and alerts are at `/account` and `/account/edit` (`AccountController`, Blade views in
 `www/resources/views/account/`, `Account\AlertListing` for the alerts), behind Laravel's `auth` middleware, with CSRF on
 every form. Nobody's details are public, so there is no page about another user outside the admin section, where
-`/admin/user.php?u=` shows one (`Admin\UserEditController`). The old `/user/` address only joins people, sends
-`pg=editother` to that admin page, and sends everything else to `/account/`.
+`/admin/user.php?u=` shows one (`Admin\UserEditController`). The old `/user/` address joins people
+(`?pg=join`, `JoinController`), sends `pg=editother` to that admin page, and sends everything else to `/account/`.
+Someone who joins can't sign in until they follow the link emailed to them (`/U/<user_id>-<token>`,
+`ConfirmAccountController`). The link asks first, as mail scanners follow links too, and works once: pressing the
+button confirms the address and signs them in, and after that the link only leads to the login page.
 Changing an email address waits for a link emailed to the new one (`Account\EmailChange`, `users.pending_email`):
 the link is a signed, one-hour URL that holds a hash of the new address and works only for the signed-in user it is
 for. Asking again replaces the waiting address, which stops the old link. Confirming moves the user's alerts to the

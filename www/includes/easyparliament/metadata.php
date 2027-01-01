@@ -665,15 +665,12 @@ class Metadata
             'title' => 'Change your Representative',
             'url' => 'user/changepc/',
         ],
-        'userconfirmed' => [
-            'sidebar' => 'userconfirmed',
-            'title' => 'Welcome to OpenAustralia.org!',
-            // Deprecated     'track'            => true,.
+        'userconfirm' => [
+            'title' => 'Confirm your email address',
             'url' => 'user/confirm/',
         ],
         'userconfirmfailed' => [
-            'title' => 'Oops!',
-            // Deprecated     'track'            => true,.
+            'title' => "This link doesn't work",
             'url' => 'user/confirm/',
         ],
         'useredit' => [
@@ -691,8 +688,7 @@ class Metadata
             ],
             'pg' => 'join',
             'sidebar' => 'userjoin',
-            'title' => 'Join OpenAustralia.org',
-            // Deprecated    'track'                 => true,.
+            'title' => 'Join OpenAustralia.org.au',
             'url' => 'user/',
         ],
         'getinvolved' => [
@@ -738,10 +734,6 @@ class Metadata
                 'title' => 'View and edit your details',
             ],
             'url' => 'account/',
-        ],
-        'userwelcome' => [
-            'title' => 'Welcome!',
-            'url' => 'user/',
         ],
         'whall' => [
             'parent' => 'whallfront',

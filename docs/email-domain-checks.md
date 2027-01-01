@@ -42,8 +42,8 @@ Production's `conf/general` is templated by Ansible in the infrastructure reposi
 `DomainChecks::refuse()` runs where the form is validated, before anything is saved, so the person sees the message
 beside the email field:
 
-- Account join (`www/docs/user/index.php`).
-- Alert sign-up (`www/docs/alert/index.php`), for people who are not signed in and are asking for an alert.
+- Account join (`JoinRequest`).
+- Alert sign-up (`AlertRequest`), for people who are not signed in and are asking for an alert.
 - Changing the email address on `/account` (`UpdateAccountRequest`). Keeping the current address is always allowed.
 
 It refuses a domain whose newest result says it is disposable, or that has no mailbox (no mail server, mostly a typo
