@@ -15,6 +15,10 @@ status=0
 ./stateupdate --daily wa || status=1
 
 ./stateupdate --daily act || status=1
+
+# The permanent person ids the API returns
+php ../artisan -q hansard:load-person-guids ../../openaustralia-parser/data || status=1
+
 # Update MP info from Public Whip, FaxYourMP and other places
 #cd ~/parlparse/members
 #svn -q update
