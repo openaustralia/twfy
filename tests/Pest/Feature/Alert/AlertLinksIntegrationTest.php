@@ -14,6 +14,7 @@ require_once __DIR__.'/../../Support/MemberPageStubs.php';
 
 use OpenAustralia\TWFY\EmailSuppressions;
 use OpenAustralia\TWFY\Models\Alert;
+use OpenAustralia\TWFY\Models\AlertDailyCount;
 
 uses(TransactionalTestCase::class);
 
@@ -191,6 +192,7 @@ describe('GET /alert/unsubscribe/', function () {
 describe('POST /alert/unsubscribe/', function () {
     describe('from the page', function () {
         beforeEach(function () {
+            AlertDailyCount::query()->delete();
             ($this->post)('/alert/unsubscribe/', ['t' => $this->live->token]);
         });
 
@@ -200,6 +202,10 @@ describe('POST /alert/unsubscribe/', function () {
 
         it('leaves other addresses', function () {
             expect($this->other->fresh()->deleted)->toBeFalse();
+        });
+
+        it('counts the confirmed one as stopped', function () {
+            expect(AlertDailyCount::sum('alerts_deleted'))->toEqual(1);
         });
     });
 

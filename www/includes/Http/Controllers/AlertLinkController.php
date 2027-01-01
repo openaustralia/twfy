@@ -60,7 +60,7 @@ class AlertLinkController
         match ($action) {
             'confirm', 'undelete' => $alert->fill(['confirmed' => true, 'deleted' => false])->save(),
             'delete' => $alert->fill(['deleted' => true])->save(),
-            'unsubscribe' => Alert::query()->where('email', $alert->email)->where('deleted', false)->update(['deleted' => true]),
+            'unsubscribe' => Alert::stopAllAt($alert->email),
         };
 
         $personId = $alert->personId();

@@ -96,6 +96,12 @@ class Metadata
             'parent' => 'admin',
             'url' => 'admin/alerts.php',
         ],
+        'admin_alerts_per_day' => [
+            'title' => 'Email alerts per day',
+            'icon' => 'envelope',
+            'parent' => 'admin',
+            'url' => 'admin/alerts_per_day.php',
+        ],
         'alert_stats' => [
             'title' => 'Email alerts',
             'icon' => 'bell',

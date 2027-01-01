@@ -648,28 +648,6 @@ class MEMBER
         }
     }
 
-    public function display()
-    {
-        global $PAGE;
-
-        $member = [
-            'member_id' => $this->member_id(),
-            'person_id' => $this->person_id(),
-            'constituency' => $this->constituency(),
-            'party' => $this->party_text(),
-            'other_parties' => $this->other_parties,
-            'houses' => $this->houses(),
-            'entered_house' => $this->entered_house(),
-            'left_house' => $this->left_house(),
-            'current_member' => $this->current_member(),
-            'full_name' => $this->full_name(),
-            'the_users_mp' => $this->the_users_mp(),
-            'house_disp' => $this->house_disp,
-        ];
-
-        $PAGE->display_member($member, $this->extra_info);
-    }
-
     public function previous_mps()
     {
         $previous_people = '';

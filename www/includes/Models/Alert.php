@@ -44,6 +44,35 @@ class Alert extends Model
     public $timestamps = false;
 
     /**
+     * Saves the alert, and counts it for the day if that started or stopped it.
+     *
+     * This is not a model event, as those only fire once Laravel is booted, which legacy pages and scripts may not do.
+     */
+    public function save(array $options = []): bool
+    {
+        $wasActive = $this->exists && $this->getOriginal('confirmed') && ! $this->getOriginal('deleted');
+        $saved = parent::save($options);
+        $isActive = $this->confirmed && ! $this->deleted;
+
+        if ($saved && $isActive && ! $wasActive) {
+            AlertDailyCount::alertStarted($this);
+        } elseif ($saved && $wasActive && ! $isActive) {
+            AlertDailyCount::alertStopped($this);
+        }
+
+        return $saved;
+    }
+
+    /**
+     * Stops every alert at an address, confirmed or not, and returns how many there were.
+     */
+    public static function stopAllAt(string $email): int
+    {
+        // Saved one at a time, as one update would skip save(), which counts them.
+        return self::where('email', $email)->where('deleted', false)->get()->each->update(['deleted' => true])->count();
+    }
+
+    /**
      * Alerts that are confirmed and not deleted.
      *
      * @param  Builder<Alert>  $query
