@@ -107,53 +107,55 @@ use Sentry\Tracing\SpanContext;
 global $mysqltotalduration;
 $mysqltotalduration = 0.0;
 
-/**
- *
- */
-class MySQLQuery {
-
+class MySQLQuery
+{
     private $conn = null;
 
     public $fieldnames_byid = [];
+
     public $fieldnames_byname = [];
+
     public $success = true;
+
     public $rows = null;
+
     public $fields = 0;
+
     public $data = [];
+
     public $insert_id = null;
+
     public $affected_rows = null;
 
-    /**
-     *
-     */
-    public function __construct($conn) {
+    public function __construct($conn)
+    {
         $this->conn = $conn;
     }
 
-    /**
-     *
-     */
-    public function query($sql = "") {
+    public function query($sql = '')
+    {
 
         if (empty($sql)) {
             $this->success = false;
+
             return;
         }
 
         if (empty($this->conn)) {
             $this->success = false;
+
             return;
         }
 
-        twfy_debug("SQL", $sql);
+        twfy_debug('SQL', $sql);
 
         $q = mysqli_query($this->conn, $sql);
-        if (!$q) {
-            $this->error(mysqli_errno($this->conn) . ": " . mysqli_error($this->conn));
+        if (! $q) {
+            $this->error(mysqli_errno($this->conn).': '.mysqli_error($this->conn));
         }
 
         if ($this->success) {
-            if ((!$q) or (empty($q))) {
+            if ((! $q) or (empty($q))) {
                 // A failed query.
 
                 $this->success = false;
@@ -200,7 +202,7 @@ class MySQLQuery {
                 $this->fields = count($fieldnames_byid);
                 $this->data = $result;
 
-                twfy_debug("SQLRESULT", $this->_display_result());
+                twfy_debug('SQLRESULT', $this->_display_result());
 
                 mysqli_free_result($q);
 
@@ -213,31 +215,32 @@ class MySQLQuery {
 
     }
 
-    /**
-     *
-     */
-    public function success() {
+    public function success()
+    {
         return $this->success;
     }
 
     /**
      * After INSERTS.
      */
-    public function insert_id() {
+    public function insert_id()
+    {
         return $this->insert_id;
     }
 
     /**
      * After INSERT, UPDATE, DELETE.
      */
-    public function affected_rows() {
+    public function affected_rows()
+    {
         return $this->affected_rows;
     }
 
     /**
      * After SELECT.
      */
-    public function field($row_index, $column_name) {
+    public function field($row_index, $column_name)
+    {
         if ($this->rows > 0) {
             // Old slow version
             // $result = $this->_row_array($row_index);
@@ -245,35 +248,37 @@ class MySQLQuery {
 
             // New faster version.
             $result = $this->data[$row_index][$this->fieldnames_byname[$column_name]];
+
             return $result;
         } else {
-            return "";
+            return '';
         }
     }
 
     /**
      * After SELECT.
      */
-    public function rows() {
+    public function rows()
+    {
         return $this->rows;
     }
 
     /**
      * After SELECT.
      */
-    public function row($row_index) {
+    public function row($row_index)
+    {
         if ($this->success) {
             $result = $this->_row_array($row_index);
+
             return $result;
         } else {
             return [];
         }
     }
 
-    /**
-     *
-     */
-    public function _row_array($row_index) {
+    public function _row_array($row_index)
+    {
         $result = [];
         if ($this->rows > 0) {
             $fields = $this->data[$row_index];
@@ -287,30 +292,28 @@ class MySQLQuery {
         return $result;
     }
 
-    /**
-     *
-     */
-    public function _display_result() {
+    public function _display_result()
+    {
 
-        $html = "";
+        $html = '';
 
         if (count($this->fieldnames_byid) > 0) {
 
             $html .= "<table border=\"1\">\n<tr>\n";
 
             foreach ($this->fieldnames_byid as $index => $fieldname) {
-                $html .= "<th>" . htmlentities($fieldname) . "</th>";
+                $html .= '<th>'.htmlentities($fieldname).'</th>';
             }
             $html .= "</tr>\n";
 
             foreach ($this->data as $index => $row) {
-                $html .= "<tr>";
+                $html .= '<tr>';
                 foreach ($row as $n => $field) {
-                    if ($this->fieldnames_byid[$n] == "email" || $this->fieldnames_byid[$n] == "password" || $this->fieldnames_byid[$n] == "postcode") {
+                    if ($this->fieldnames_byid[$n] == 'email' || $this->fieldnames_byid[$n] == 'password' || $this->fieldnames_byid[$n] == 'postcode') {
                         // Don't want to risk this data being displayed on any page.
-                        $html .= "<td>**MASKED**</td>";
+                        $html .= '<td>**MASKED**</td>';
                     } else {
-                        $html .= "<td>" . htmlentities((string) ($field ?? '')) . "</td>";
+                        $html .= '<td>'.htmlentities((string) ($field ?? '')).'</td>';
                     }
                 }
                 $html .= "</tr>\n";
@@ -322,16 +325,13 @@ class MySQLQuery {
         return $html;
     }
 
-    /**
-     *
-     */
-    public function error($errormsg) {
+    public function error($errormsg)
+    {
         // When a query goes wrong...
         $this->success = false;
 
         trigger_error($errormsg, E_USER_ERROR);
 
-        return;
     }
 
     // End MySQLQuery class.
@@ -339,31 +339,25 @@ class MySQLQuery {
 
 $global_connection = null;
 
-/**
- *
- */
-class MySQL {
-
+class MySQL
+{
     private $conn = null;
 
-    public function __construct() {
-    }
+    public function __construct() {}
 
-    /**
-     *
-     */
-    public function init($db_host, $db_user, $db_pass, $db_name) {
+    public function init($db_host, $db_user, $db_pass, $db_name)
+    {
         global $global_connection;
         // These vars come from config.php.
 
-        if (!$global_connection) {
+        if (! $global_connection) {
             $conn = mysqli_connect($db_host, $db_user, $db_pass, $db_name);
-            if (!$conn) {
-                print ("<p>DB connection attempt failed: " . mysqli_connect_error() . "</p>");
+            if (! $conn) {
+                echo '<p>DB connection attempt failed: '.mysqli_connect_error().'</p>';
                 exit;
             }
-            if (!mysqli_select_db($conn, $db_name)) {
-                print ("<p>DB select failed</p>");
+            if (! mysqli_select_db($conn, $db_name)) {
+                echo '<p>DB select failed</p>';
                 exit;
             }
             $global_connection = $conn;
@@ -381,21 +375,25 @@ class MySQL {
      * Integers and floats are inlined as unquoted literals; all other values are
      * cast to string, escaped via escape(), and wrapped in single quotes.
      */
-    protected function build_parameterized_sql(string $sql, array $params): string {
+    protected function build_parameterized_sql(string $sql, array $params): string
+    {
         $i = 0;
+
         return preg_replace_callback('/\?/', function ($match) use (&$i, $params) {
             $value = $params[$i++];
             if ($value === null) {
                 return 'NULL';
             }
             if (is_array($value)) {
-                $escaped = array_map(fn($v) => "'" . $this->escape((string) $v) . "'", $value);
-                return '(' . implode(', ', $escaped) . ')';
+                $escaped = array_map(fn ($v) => "'".$this->escape((string) $v)."'", $value);
+
+                return '('.implode(', ', $escaped).')';
             }
             if (is_int($value) || is_float($value)) {
                 return (string) $value;
             }
-            return "'" . $this->escape((string) $value) . "'";
+
+            return "'".$this->escape((string) $value)."'";
         }, $sql);
     }
 
@@ -403,32 +401,32 @@ class MySQL {
      * Sentry span description: query shape only (verb + table), never the
      * literal SQL - $sql may already contain real parameter values.
      */
-    protected function sql_span_description(string $sql): string {
+    protected function sql_span_description(string $sql): string
+    {
         if (preg_match('/^\s*SELECT\b.*?\bFROM\s+`?(\w+)`?/is', $sql, $matches)) {
-            return 'SELECT ' . $matches[1];
+            return 'SELECT '.$matches[1];
         }
         if (preg_match('/^\s*(INSERT|REPLACE)\s+INTO\s+`?(\w+)`?/i', $sql, $matches)) {
-            return strtoupper($matches[1]) . ' ' . $matches[2];
+            return strtoupper($matches[1]).' '.$matches[2];
         }
         if (preg_match('/^\s*UPDATE\s+`?(\w+)`?/i', $sql, $matches)) {
-            return 'UPDATE ' . $matches[1];
+            return 'UPDATE '.$matches[1];
         }
         if (preg_match('/^\s*DELETE\s+FROM\s+`?(\w+)`?/i', $sql, $matches)) {
-            return 'DELETE ' . $matches[1];
+            return 'DELETE '.$matches[1];
         }
+
         return preg_match('/^\s*(\w+)/', $sql, $matches) ? strtoupper($matches[1]) : 'query';
     }
 
-    /**
-     *
-     */
-    public function query($sql, ...$params) {
+    public function query($sql, ...$params)
+    {
         // Pass it an SQL query and if the query was successful
         // it returns a MySQLQuery object which you can get results from.
         // Optionally pass parameters after the SQL to replace ? placeholders;
         // each value is safely escaped before substitution.
 
-        if (!empty($params)) {
+        if (! empty($params)) {
             $sql = $this->build_parameterized_sql($sql, $params);
         }
 
@@ -439,8 +437,8 @@ class MySQL {
         // init.php's per-request transaction, sampled at 10%) - skip
         // building a SpanContext at all in that case (most requests), rather
         // than doing that work just to have \Sentry\trace() discard it.
-        if (SentrySdk::getCurrentHub()->getSpan()) {
-            $spanContext = new SpanContext();
+        if (SentrySdk::getIsolationScope()->getSpan()) {
+            $spanContext = new SpanContext;
             $spanContext->setOp('db.query');
             $spanContext->setDescription($this->sql_span_description($sql));
             \Sentry\trace(function () use ($q, $sql) {
@@ -453,7 +451,7 @@ class MySQL {
         $duration = getmicrotime() - $start;
         global $mysqltotalduration;
         $mysqltotalduration += $duration;
-        twfy_debug("SQL", "Complete after $duration seconds.");
+        twfy_debug('SQL', "Complete after $duration seconds.");
         // We could also output $q->mysql_info() here, but that's for
         // PHP >= 4.3.0.
 
@@ -461,19 +459,18 @@ class MySQL {
 
     }
 
-    /**
-     *
-     */
-    public function escape($str) {
+    public function escape($str)
+    {
         return mysqli_real_escape_string($this->conn, $str);
     }
 
     /**
      * Call at the end of a page.
      */
-    public function display_total_duration() {
+    public function display_total_duration()
+    {
         global $mysqltotalduration;
-        twfy_debug("TIME", "Total time for MySQL queries on this page: " . $mysqltotalduration . " seconds.");
+        twfy_debug('TIME', 'Total time for MySQL queries on this page: '.$mysqltotalduration.' seconds.');
     }
 
     // End MySQL class.

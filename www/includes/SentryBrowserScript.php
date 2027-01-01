@@ -21,20 +21,21 @@ use Sentry\SentrySdk;
  * crawler, while the Facebook in-app browser is a real person whose errors
  * are worth seeing.
  */
-function sentry_browser_script() {
+function sentry_browser_script()
+{
     global $THEUSER;
 
-    if (!defined('SENTRY_DSN') || !SENTRY_DSN || !class_exists('\Sentry\SentrySdk')) {
+    if (! defined('SENTRY_DSN') || ! SENTRY_DSN || ! class_exists('\Sentry\SentrySdk')) {
         return;
     }
-    $client = SentrySdk::getCurrentHub()->getClient();
+    $client = SentrySdk::getClient();
     // The loader script key is the public key from the DSN. The host is
     // region-specific and our org is in Sentry's EU region: the US host
     // (js.sentry-cdn.com) answers 200 with a no-op stub, which would leave
     // every browser signal silently inert.
-    $dsn = $client ? $client->getOptions()->getDsn() : null;
+    $dsn = $client->getOptions()->getDsn();
     $public_key = $dsn ? $dsn->getPublicKey() : null;
-    if (!$public_key) {
+    if (! $public_key) {
         return;
     }
     $user_agent = $_SERVER['HTTP_USER_AGENT'] ?? '';
@@ -53,7 +54,7 @@ function sentry_browser_script() {
         // privacy masking (maskAllText/blockAllMedia) left enabled.
         'replaysSessionSampleRate' => 0,
         'replaysOnErrorSampleRate' => 1.0,
-        // Send user IP with events, matching the backend's send_default_pii.
+        // Send user IP with events, as the backend does.
         'sendDefaultPii' => true,
     ];
     if ($options->getRelease()) {
@@ -83,14 +84,14 @@ function sentry_browser_script() {
     // email or name, matching the scope set in init.php.
     $set_user_js = '';
     if (isset($THEUSER) && $THEUSER->isloggedin()) {
-        $set_user_js = 'Sentry.setUser({ id: ' . json_encode((string) $THEUSER->user_id()) . ' });';
+        $set_user_js = 'Sentry.setUser({ id: '.json_encode((string) $THEUSER->user_id()).' });';
     }
 
     // Meta tags the browser SDK reads on pageload to continue the backend
     // trace, stitching the browser transaction to the PHP transaction that
     // rendered it. SDK-generated values with no user input.
-    echo '<meta name="sentry-trace" content="' . htmlspecialchars(\Sentry\getTraceparent()) . '">' . "\n";
-    echo '<meta name="baggage" content="' . htmlspecialchars(\Sentry\getBaggage()) . '">' . "\n";
+    echo '<meta name="sentry-trace" content="'.htmlspecialchars(\Sentry\getTraceparent()).'">'."\n";
+    echo '<meta name="baggage" content="'.htmlspecialchars(\Sentry\getBaggage()).'">'."\n";
     // sentryOnLoad must be defined before the loader script so the
     // lazy-loaded SDK picks up our configuration when it initialises.
     ?>

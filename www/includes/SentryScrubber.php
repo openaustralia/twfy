@@ -11,6 +11,29 @@
 use Sentry\Event;
 
 /**
+ * The data_collection option for \Sentry\init(). Anything left out of this list
+ * takes the SDK's default, which is to collect it.
+ *
+ * IP addresses, request headers and query strings are kept for debugging.
+ * Function arguments are off because sentry_scrub_event() does not scrub stack
+ * frames.
+ *
+ * @return array<string, mixed>
+ */
+function sentry_data_collection(): array
+{
+    return [
+        'user_info' => true,
+        'cookies' => ['mode' => 'off'],
+        'http_bodies' => [],
+        'database_query_data' => false,
+        'queues' => false,
+        'gen_ai' => ['inputs' => false, 'outputs' => false],
+        'stack_frame_variables' => false,
+    ];
+}
+
+/**
  * Removes credentials and email-address-shaped strings from a Sentry event.
  *
  * Drops request cookies and the Cookie, Set-Cookie and Authorization
@@ -19,7 +42,8 @@ use Sentry\Event;
  * strings, headers and bodies, in line with the Australian Privacy
  * Principles. Used as the before_send and before_send_transaction callback.
  */
-function sentry_scrub_event(Event $event): Event {
+function sentry_scrub_event(Event $event): Event
+{
     $pattern = '/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/';
     $scrub = function ($value) use (&$scrub, $pattern) {
         if (is_string($value)) {
@@ -28,6 +52,7 @@ function sentry_scrub_event(Event $event): Event {
         if (is_array($value)) {
             return array_map($scrub, $value);
         }
+
         return $value;
     };
 
