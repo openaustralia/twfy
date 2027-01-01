@@ -17,8 +17,8 @@ include_once 'api_getMP.php';
  */
 function _api_getMembers_terms(Builder $query): void
 {
-    $terms = $query->get();
-    $output = $terms->map(fn (Member $term): array => _api_getMP_row(api_row_columns($term)))->all();
+    $terms = $query->with('personGuid')->get();
+    $output = $terms->map(fn (Member $term): array => _api_getMP_row($term))->all();
     $lastModified = (int) $terms->max(fn (Member $term): int => (int) strtotime((string) $term->getRawOriginal('lastupdate')));
     api_output($output, $lastModified);
 }

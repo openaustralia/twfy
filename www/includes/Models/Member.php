@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Collection as SupportCollection;
 use OpenAustralia\TWFY\Enums\House;
 use OpenAustralia\TWFY\Enums\MemberOrder;
@@ -120,6 +121,14 @@ class Member extends Model
         return $this->hasMany(Moffice::class, 'person', 'person_id')
             ->current()
             ->orderBy('moffice_id');
+    }
+
+    /**
+     * The permanent id of this member's person, leaving out any it replaced.
+     */
+    public function personGuid(): HasOne
+    {
+        return $this->hasOne(PersonGuid::class, 'person_id', 'person_id')->whereNull('replaced_by');
     }
 
     /**

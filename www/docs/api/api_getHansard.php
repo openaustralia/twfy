@@ -17,7 +17,7 @@ function api_getHansard_front()
         <dt>search</dt>
         <dd>Fetch the data that contain this term.</dd>
         <dt>person</dt>
-        <dd>Fetch the data by a particular person ID.</dd>
+        <dd>Fetch the data by a particular person ID, either a <kbd>person_id</kbd> or a permanent <kbd>person_guid</kbd>.</dd>
         <dt>order (optional, when using search or person, defaults to date)</dt>
         <dd><kbd>d</kbd> for date, <kbd>r</kbd> for relevance, <kbd>p</kbd> for counts by speaker.
         Speaker counts ignore <kbd>page</kbd> and <kbd>num</kbd>. If nothing matches, the JSON response is <kbd>{}</kbd>.</dd>
@@ -73,7 +73,12 @@ function _api_getHansard_year($type, $y)
 function _api_getHansard_search($array)
 {
     $search = isset($array['s']) ? trim($array['s']) : '';
-    $pid = trim($array['pid']);
+    $pid = api_person_id(trim($array['pid']));
+    if ($pid === null) {
+        api_error('Unknown person ID', 404);
+
+        return;
+    }
     $type = $array['type'] ?? '';
     $search = filter_user_input($search, 'strict');
     if ($pid) {

@@ -318,6 +318,10 @@ describe('getHansard', function () {
             expect([$found['searchdescription'], count($found['rows'])])->toBe(["by Ren\u{e9}e Exampleton", 2]);
         });
 
+        it('finds speeches by a permanent id', function (string $guid) {
+            expect(api_methods_spec('getHansard', ['person' => $guid])['searchdescription'])->toBe("by Ren\u{e9}e Exampleton");
+        })->with(['current' => ApiFixtures::REPRESENTATIVE_GUID, 'replaced' => ApiFixtures::REPLACED_GUID]);
+
         it('highlights what it found', function (string $search, string $body) {
             expect(api_methods_spec('getHansard', ['search' => $search])['rows'][0]['body'])->toContain($body);
         })->with([

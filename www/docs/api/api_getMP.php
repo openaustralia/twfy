@@ -19,7 +19,7 @@ function api_getMP_front()
     <dl>
         <dt>id (optional)</dt>
         <dd>If you know the person ID for the member you want (returned from getRepresentatives or elsewhere), this will
-            return data for that person.
+            return data for that person. This can be their <kbd>person_id</kbd> or their permanent <kbd>person_guid</kbd>.
         </dd>
         <dt>division (optional)</dt>
         <dd>The name of an electoral division; we will try and work it out from whatever you give us. :)</dd>
@@ -46,6 +46,7 @@ function api_getMP_front()
             "entered_reason" : "by_election",
             "left_reason" : "still_in_office",
             "person_id" : "10001",
+            "person_guid" : "au.org.openaustralia.person.98217819-28c0-4ca0-8b18-b465cce61897",
             "title" : "",
             "lastupdate" : "2008-07-20 22:54:54",
             "full_name" : "Tony Abbott",
@@ -65,9 +66,10 @@ function api_getMP_front()
     <?php
 }
 
-function _api_getMP_row($row)
+function _api_getMP_row(Member $term): array
 {
     global $parties;
+    $row = api_row_columns($term);
     $row['full_name'] = member_full_name(
         $row['house'],
         $row['title'],
@@ -101,6 +103,8 @@ function _api_getMP_row($row)
         }
     }
 
+    $row['person_guid'] = $term->personGuid?->guid;
+
     return $row;
 }
 
@@ -110,7 +114,8 @@ function _api_getMP_row($row)
 function api_getMP_id($id): void
 {
     $terms = Member::inHouse(House::Representatives)
-        ->where('person_id', $id)
+        ->with('personGuid')
+        ->where('person_id', api_person_id($id))
         ->orderByDesc('left_house')
         ->get();
     if ($terms->isEmpty()) {
@@ -118,7 +123,7 @@ function api_getMP_id($id): void
 
         return;
     }
-    $output = $terms->map(fn (Member $term): array => _api_getMP_row(api_row_columns($term)))->all();
+    $output = $terms->map(fn (Member $term): array => _api_getMP_row($term))->all();
     $lastModified = $terms->max(fn (Member $term): int => (int) strtotime((string) $term->getRawOriginal('lastupdate')));
     api_output($output, $lastModified);
 }
@@ -180,5 +185,5 @@ function _api_getMP_constituency($constituency)
         $term = $seat->orderByDesc('left_house')->first();
     }
 
-    return $term === null ? false : _api_getMP_row(api_row_columns($term));
+    return $term === null ? false : _api_getMP_row($term);
 }

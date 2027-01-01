@@ -15,9 +15,11 @@ require_once __DIR__.'/../../www/docs/api/api_getMembers.php';
 require_once __DIR__.'/../../www/docs/api/api_getSenator.php';
 require_once __DIR__.'/../../www/docs/api/api_getConstituencies.php';
 
+use Illuminate\Database\Capsule\Manager as DB;
 use OpenAustralia\TWFY\Models\Constituency;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Models\Moffice;
+use OpenAustralia\TWFY\Models\PersonGuid;
 
 uses(TransactionalTestCase::class);
 
@@ -94,6 +96,10 @@ beforeEach(function () {
     api_member_spec_term(97603, ['house' => 2, 'first_name' => 'Sam', 'last_name' => 'Senatorspec', 'constituency' => 'Tasmania']);
     api_member_spec_term(97604, ['last_name' => 'Indepton', 'constituency' => 'Otherspec', 'party' => 'Ind']);
     Moffice::forceCreate(['moffice_id' => 97601, 'dept' => '', 'position' => 'Minister for Specs', 'from_date' => '2025-01-01', 'to_date' => '9999-12-31', 'person' => 97601, 'source' => '']);
+    foreach ([97601 => 'rep', 97603 => 'senator'] as $id => $name) {
+        PersonGuid::create(['guid' => PersonGuid::PREFIX."$name-replaced", 'person_id' => $id, 'replaced_by' => PersonGuid::PREFIX.$name]);
+        PersonGuid::create(['guid' => PersonGuid::PREFIX.$name, 'person_id' => $id]);
+    }
     Constituency::forceCreate(['name' => 'Specvale', 'main_name' => true, 'from_date' => '2010-01-01', 'to_date' => '9999-12-31', 'cons_id' => 97601]);
     Constituency::forceCreate(['name' => 'Spec Vale', 'main_name' => false, 'from_date' => '2010-01-01', 'to_date' => '9999-12-31', 'cons_id' => 97601]);
 });
@@ -113,6 +119,24 @@ describe('api_getMembers()', function () {
         $body = api_member_spec(fn () => api_getMembers(1))['body'];
 
         expect(array_column($body, 'party', 'last_name')['Indepton'])->toBe('Independent');
+    });
+});
+
+describe('a member\'s permanent id', function () {
+    it('is the one in use, or null without one', function () {
+        $guids = array_column(api_member_spec(fn () => api_getMembers(1))['body'], 'person_guid', 'last_name');
+
+        expect([$guids['Specton'], $guids['Indepton']])->toBe([PersonGuid::PREFIX.'rep', null]);
+    });
+
+    it('is read in one query for a whole list', function () {
+        DB::enableQueryLog();
+        api_member_spec(fn () => api_getMembers(1));
+        $queries = array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $query): bool => str_contains($query, 'person_guids'));
+        DB::disableQueryLog();
+        DB::flushQueryLog();
+
+        expect(count($queries))->toBe(1);
     });
 });
 
@@ -188,6 +212,26 @@ describe('api_getMP_id()', function () {
             expect(api_member_spec(fn () => api_getMP_id(97603))['status'])->toBe(404);
         });
     });
+});
+
+describe('a lookup by permanent id', function () {
+    it('finds the person', function (callable $call, string $guid, string $expected) {
+        $member = api_member_spec(fn () => $call(PersonGuid::PREFIX.$guid))['body'][0];
+
+        expect([$member['last_name'], $member['person_guid']])->toBe([$expected, PersonGuid::PREFIX.strtok($guid, '-')]);
+    })->with([
+        'Representative' => ['api_getMP_id', 'rep', 'Specton'],
+        'Representative, replaced id' => ['api_getMP_id', 'rep-replaced', 'Specton'],
+        'Senator' => ['api_getSenator_id', 'senator', 'Senatorspec'],
+        'Senator, replaced id' => ['api_getSenator_id', 'senator-replaced', 'Senatorspec'],
+    ]);
+
+    it('gives a 404 for an unknown one', function (callable $call) {
+        expect(api_member_spec(fn () => $call(PersonGuid::PREFIX.'unknown')))->toBe(['status' => 404, 'body' => ['error' => 'Unknown person ID']]);
+    })->with([
+        'Representative' => ['api_getMP_id'],
+        'Senator' => ['api_getSenator_id'],
+    ]);
 });
 
 describe('api_getMP_constituency()', function () {

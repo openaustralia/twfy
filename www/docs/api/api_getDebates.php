@@ -21,7 +21,7 @@ function api_getDebates_front()
         <dt>search</dt>
         <dd>Fetch the debates that contain this term.</dd>
         <dt>person</dt>
-        <dd>Fetch the debates by a particular person ID.</dd>
+        <dd>Fetch the debates by a particular person ID, either a <kbd>person_id</kbd> or a permanent <kbd>person_guid</kbd>.</dd>
         <dt>gid</dt>
         <dd>Fetch the speech or debate that matches this GID.</dd>
         <dt>order (optional, when using search or person)</dt>
