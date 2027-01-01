@@ -9,6 +9,7 @@ require_once __DIR__.'/../../../bootstrap.php';
 require_once __DIR__.'/../../../../www/includes/utility.php';
 require_once __DIR__.'/../../Support/MemberPageStubs.php';
 
+use Illuminate\Support\Carbon;
 use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Hansard;
@@ -298,7 +299,10 @@ describe('GET /states/nsw/members/{nswId}', function () {
         });
 
         it('leaves out the chart for one year', function () {
-            expect(($this->page)())->not->toContain('Speaking in Hansard');
+            // The chart runs to this year, so the day is fixed in the year of the only speech.
+            $page = Carbon::withTestNow('2026-07-01', $this->page);
+
+            expect($page)->not->toContain('Speaking in Hansard');
         });
 
         it('draws the chart after two years', function () {
