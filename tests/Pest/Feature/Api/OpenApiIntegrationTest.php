@@ -113,8 +113,10 @@ describe('a search response', function () {
         expect(openapi_spec_problems($method, $query))->toBe([]);
     })->with([
         'getHansard' => ['getHansard', ['search' => 'opened']],
+        'getHansard by page' => ['getHansard', ['search' => 'opened', 'page' => '1']],
         'getHansard with no match' => ['getHansard', ['search' => 'unspoken']],
         'getHansard by speaker' => ['getHansard', ['search' => 'opened', 'order' => 'p']],
+        'getHansard by speaker, headings only' => ['getHansard', ['search' => 'reading', 'order' => 'p']],
         'getHansard by speaker with no match' => ['getHansard', ['search' => 'unspoken', 'order' => 'p']],
         'getDebates by search' => ['getDebates', ['type' => 'representatives', 'search' => 'opened']],
         'getDebates by person' => ['getDebates', ['type' => 'representatives', 'person' => (string) ApiFixtures::REPRESENTATIVE]],

@@ -109,14 +109,14 @@ final class ApiFixtures
     }
 
     /**
-     * Indexes the Representative's two speeches, so a search can find them. Needs PHP's Xapian extension.
+     * Indexes the Representative's two speeches and a heading, so a search can find them. Needs PHP's Xapian extension.
      */
     public static function indexSpeeches(): void
     {
         self::$batches = Indexbatch::pluck('indexbatch_id')->all();
         self::laterSpeech();
         File::deleteDirectory(self::INDEX);
-        $items = SearchIndexer::items()->whereIn('hansard.epobject_id', [self::SPEECH, self::LATER_SPEECH]);
+        $items = SearchIndexer::items()->whereIn('hansard.epobject_id', [self::SUBSECTION, self::SPEECH, self::LATER_SPEECH]);
         SearchIndexer::open(self::INDEX)->index($items, function (): void {});
     }
 
@@ -217,7 +217,7 @@ final class ApiFixtures
     {
         $rows = [
             [self::SECTION, 10, 'Example Bill 2026', '', 0],
-            [self::SUBSECTION, 11, 'Second Reading', '', 0],
+            [self::SUBSECTION, 11, 'Second Reading', 'Second Reading', 0],
             [self::SPEECH, 12, '', self::SPEECH_BODY, self::REPRESENTATIVE],
         ];
         foreach ($rows as $hpos => [$id, $htype, $title, $body, $speaker]) {

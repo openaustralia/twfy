@@ -386,7 +386,7 @@
             "properties": {
               "s": { "type": "string", "description": "The search we ran, including any person and house." },
               "results_per_page": { "type": "integer" },
-              "page": { "type": "integer" },
+              "page": { "type": ["integer", "string"], "pattern": "^[0-9]+$", "description": "A string when the request gave a page." },
               "total_results": { "type": "integer", "description": "An estimate when there are many." },
               "first_result": { "type": "integer", "description": "The position of the page's first item, from 1. Left out when nothing matches." }
             }
@@ -458,20 +458,32 @@
         }
       },
       "SpeakerCounts": {
-        "type": "object",
         "description": "With order=p, how many matching items each person has, by person id. 0 is for headings and other items with no speaker. Empty when nothing matches.",
-        "propertyNames": { "pattern": "^[0-9]+$" },
-        "additionalProperties": {
-          "type": "object",
-          "required": ["house", "name", "party", "count", "mindate", "maxdate"],
-          "properties": {
-            "house": { "type": ["string", "integer"] },
-            "name": { "type": "string" },
-            "party": { "type": "string" },
-            "count": { "type": "integer" },
-            "mindate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$", "description": "The month of the earliest item." },
-            "maxdate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$", "description": "The month of the latest item." }
+        "oneOf": [
+          {
+            "type": "object",
+            "propertyNames": { "pattern": "^[0-9]+$" },
+            "additionalProperties": { "$ref": "#/components/schemas/SpeakerCount" }
+          },
+          {
+            "type": "array",
+            "description": "When only items with no speaker match, a list of their one count.",
+            "minItems": 1,
+            "maxItems": 1,
+            "items": { "$ref": "#/components/schemas/SpeakerCount" }
           }
+        ]
+      },
+      "SpeakerCount": {
+        "type": "object",
+        "required": ["house", "name", "party", "count", "mindate", "maxdate"],
+        "properties": {
+          "house": { "type": ["string", "integer"] },
+          "name": { "type": "string" },
+          "party": { "type": "string" },
+          "count": { "type": "integer" },
+          "mindate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$", "description": "The month of the earliest item." },
+          "maxdate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$", "description": "The month of the latest item." }
         }
       },
       "SittingDays": {

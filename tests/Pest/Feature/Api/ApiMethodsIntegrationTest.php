@@ -13,6 +13,7 @@ require_once __DIR__.'/../../Support/ApiFixtures.php';
 
 use Illuminate\Support\Facades\File;
 use OpenAustralia\TWFY\Models\Member;
+use OpenAustralia\TWFY\Models\Personinfo;
 
 uses(PageRenderingIntegrationTestCase::class);
 
@@ -143,7 +144,7 @@ describe('getSenators', function () {
         expect(api_methods_spec_people(api_methods_spec('getSenators', ['party' => 'Another Party'])))->toBe([ApiFixtures::SENATOR]);
     });
 
-    describe('by state, whichever of its name and short code is given', function () {
+    describe('by a state\'s name or code', function () {
         afterEach(fn () => Member::where('person_id', ApiFixtures::SENATOR)->update(['constituency' => 'Tasmania']));
 
         it('finds them', function (string $state, string $held) {
@@ -180,6 +181,22 @@ describe('getSenator', function () {
 });
 
 describe('the links of one person', function () {
+    beforeEach(function () {
+        $this->links = Personinfo::whereIn('person_id', [ApiFixtures::REPRESENTATIVE, ApiFixtures::SENATOR]);
+    });
+
+    afterEach(fn () => $this->links->update(['lastupdate' => '2026-01-02 12:00:00']));
+
+    it('count as a change when they change', function (string $method, array $query) {
+        $this->links->update(['lastupdate' => '2036-05-06 12:00:00']);
+        $headers = ApiServer::get("/api/$method", ['key' => ApiFixtures::KEY] + $query)['headers'];
+        expect($headers['last-modified'])->toContain('06 May 2036');
+    })->with([
+        'by id' => ['getRepresentative', ['id' => (string) ApiFixtures::REPRESENTATIVE]],
+        'by division' => ['getRepresentative', ['division' => ApiFixtures::DIVISION]],
+        'for a Senator' => ['getSenator', ['id' => (string) ApiFixtures::SENATOR]],
+    ]);
+
     it('has those we know', function (string $method, array $query) {
         $answer = api_methods_spec($method, $query);
         expect(array_intersect_key($answer[0] ?? $answer, array_flip(['website', 'twitter', 'facebook'])))
@@ -268,7 +285,7 @@ describe('getDebates', function () {
 
     it('gives a year\'s sitting days', function () {
         expect(api_methods_spec('getDebates', ['type' => 'representatives', 'year' => '2026']))->toBe(['url' => '/debates/', 'dates' => [ApiFixtures::DATE]]);
-    })->skip('Development sites print a deprecation notice before the JSON.');
+    });
 });
 
 describe('getHansard', function () {
@@ -332,7 +349,7 @@ describe('getHansard', function () {
             ];
         });
 
-        it('finds one house\'s speeches with getDebates', function (string $type, array $gids) {
+        it('searches one house with getDebates', function (string $type, array $gids) {
             expect(array_column(api_methods_spec('getDebates', ['type' => $type, 'search' => 'library'])['rows'], 'gid'))->toBe($gids);
         })->with([
             'the House' => ['representatives', [ApiFixtures::LATER_DATE.'.1.1']],

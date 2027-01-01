@@ -228,13 +228,13 @@ describe('api_getConstituencies()', function () {
         expect(($this->names)())->toBe(['Otherspec', 'Specvale', 'Vacantvale']);
     });
 
-    it('lists the electorates there were on a date', function () {
+    it('lists the electorates on a date', function () {
         expect(($this->names)('2018-01-01'))->toBe(['Oldvale', 'Specvale']);
     });
 });
 
 describe('api_getConstituencies_search()', function () {
-    it('finds current electorates by part of their name', function () {
+    it('finds electorates by part of a name', function () {
         expect(array_column(api_member_spec(fn () => api_getConstituencies_search('vale'))['body'], 'name'))->toBe(['Specvale']);
     });
 });

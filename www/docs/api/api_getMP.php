@@ -4,12 +4,16 @@
  * @file
  */
 
+use Illuminate\Support\Collection;
 use OpenAustralia\TWFY\Enums\House;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Models\Moffice;
 use OpenAustralia\TWFY\Models\Personinfo;
 
 include_once __DIR__.'/../../includes/easyparliament/member.php';
+
+// What we call each kind of link, by how personinfo names it.
+const API_GETMP_LINKS = ['mp_website' => 'website', 'mp_twitter_url' => 'twitter', 'mp_facebook_url' => 'facebook'];
 
 function api_getMP_front()
 {
@@ -108,6 +112,30 @@ function _api_getMP_row($row)
 }
 
 /**
+ * What we know of a person's own website and social media pages.
+ *
+ * @return Collection<int, Personinfo>
+ *                                     One row for each page.
+ */
+function _api_getMP_link_rows(int $personId): Collection
+{
+    return Personinfo::query()->where('person_id', $personId)->whereIn('data_key', array_keys(API_GETMP_LINKS))->get();
+}
+
+/**
+ * When a person's terms or links last changed, as a Unix time.
+ *
+ * @param  list<string>  $updates
+ *                                 When each of the terms changed.
+ */
+function _api_getMP_last_change(int $personId, array $updates): int
+{
+    $updates = [...$updates, ..._api_getMP_link_rows($personId)->pluck('lastupdate')->all()];
+
+    return max(array_map(fn (string $update): int => (int) strtotime($update), $updates));
+}
+
+/**
  * A person's own website and social media pages, for those we know.
  *
  * @return array<string, string>
@@ -115,10 +143,9 @@ function _api_getMP_row($row)
  */
 function _api_getMP_links(int $personId): array
 {
-    $keys = ['mp_website' => 'website', 'mp_twitter_url' => 'twitter', 'mp_facebook_url' => 'facebook'];
-    $known = Personinfo::query()->where('person_id', $personId)->whereIn('data_key', array_keys($keys))->toBase()->pluck('data_value', 'data_key');
+    $known = _api_getMP_link_rows($personId)->pluck('data_value', 'data_key');
     $links = [];
-    foreach ($keys as $key => $name) {
+    foreach (API_GETMP_LINKS as $key => $name) {
         if ($known->get($key)) {
             $links[$name] = html_entity_decode($known->get($key));
         }
@@ -143,8 +170,7 @@ function _api_getMP_person(House $house, int $id): void
     }
     $links = _api_getMP_links($id);
     $output = $terms->map(fn (Member $term): array => _api_getMP_row(api_row_columns($term)) + $links)->all();
-    $lastModified = $terms->max(fn (Member $term): int => (int) strtotime((string) $term->getRawOriginal('lastupdate')));
-    api_output($output, $lastModified);
+    api_output($output, _api_getMP_last_change($id, $terms->map(fn (Member $term): string => (string) $term->getRawOriginal('lastupdate'))->all()));
 }
 
 /**
@@ -164,9 +190,7 @@ function api_getMP_postcode($pc)
         if ($constituency == 'CONNECTION_TIMED_OUT') {
             api_error('Connection timed out', 500);
         } elseif ($constituency) {
-            $person = _api_getMP_constituency($constituency);
-            $output = $person;
-            api_output($output, strtotime($output['lastupdate']));
+            api_getMP_constituency($constituency);
         } else {
             api_error('Unknown postcode', 404);
         }
@@ -179,8 +203,7 @@ function api_getMP_constituency($constituency)
 {
     $person = _api_getMP_constituency($constituency);
     if ($person) {
-        $output = $person;
-        api_output($output, strtotime($output['lastupdate']));
+        api_output($person, _api_getMP_last_change((int) $person['person_id'], [$person['lastupdate']]));
     } else {
         api_error('Unknown constituency, or no MP for that constituency', 404);
     }
