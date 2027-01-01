@@ -8,7 +8,7 @@
 <span class="w-24 text-right text-sm tabular-nums text-slate-700">{{ $year_share }}</span>
 </div>
 <x-admin.proof-legend :segments="$segments" />
-<x-admin.note class="max-w-3xl">Each row is a month. A sitting day is one house's sitting, so a date when both houses sat counts twice. Choose a month to see its days. "Last changed" is when a row last changed in our database, not when we last read it from Parliament House.</x-admin.note>
+<x-admin.note class="max-w-3xl">Each row is a month. @if ($houses > 1) A sitting day is one house's sitting, so a date when both houses sat counts twice. @endif Choose a month to see its days. "Last changed" is when a row last changed in our database, not when we last read it from the parliament.</x-admin.note>
 
 <x-admin.table :headings="array_merge(['Month', 'Share of sitting days'], array_column($columns, 'label'), ['Sitting days', 'Days with errors', 'Last changed'])" :numeric="range(2, count($columns) + 3)">
 @foreach ($months as $row)
@@ -36,7 +36,7 @@
 <x-admin.table :headings="['Date', 'House', 'Status', 'Proof rows', 'Final rows', 'Unknown rows', 'Errors', 'Last changed']" :numeric="[3, 4, 5, 6]" empty="We hold no sitting days in this month.">
 @foreach ($days as $day)
 <x-admin.row :alert="$day['errors'] > 0">
-<x-admin.cell class="whitespace-nowrap"><x-admin.link :href="$day['url']">{{ $day['date'] }}</x-admin.link></x-admin.cell>
+<x-admin.cell class="whitespace-nowrap">@if ($day['url'])<x-admin.link :href="$day['url']">{{ $day['date'] }}</x-admin.link>@else{{ $day['date'] }}@endif</x-admin.cell>
 <x-admin.cell class="text-slate-700">{{ $day['house'] }}</x-admin.cell>
 <x-admin.cell>
 <x-admin.pill :colours="$day['status_colours']">@if ($day['status_key'])<x-admin.proof-icon :name="$day['status_key']" :size="12" />@endif{{ $day['status'] }}</x-admin.pill>
