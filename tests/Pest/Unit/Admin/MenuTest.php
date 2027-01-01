@@ -40,7 +40,7 @@ describe('Menu::sections()', function () {
 describe('Menu::pages()', function () {
     it('lists only the pages in the section', function () {
         expect(array_column((new Menu(new DATA, 'admin_features'))->pages(), 'title'))
-            ->toBe(['Users', 'Features', 'Email alerts', 'Manage glossary entries', 'Review pending glossary entries']);
+            ->toBe(['General statistics', 'Users', 'Features', 'Email alerts', 'Manage glossary entries', 'Review pending glossary entries']);
     });
 
     it('is empty outside a section', function () {

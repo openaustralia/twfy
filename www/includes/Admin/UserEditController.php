@@ -3,16 +3,36 @@
 namespace OpenAustralia\TWFY\Admin;
 
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Password;
 use OpenAustralia\TWFY\Models\User;
 use OpenAustralia\TWFY\UserRoles;
 
 /**
- * The admin page of one user's details, which a Superuser can change. Roles are changed on the users list, which
- * records each change.
+ * The admin page of one user's details, which a Superuser can change. The users list opens the form in a dialog.
  */
-class UserEditController extends AdminController {
+class UserEditController extends AdminController
+{
+    private const EDIT = 'user-edit';
 
-    private const TOKEN_PURPOSE = 'user-edit';
+    private const DELETE = 'user-delete';
+
+    private const RESTORE = 'user-restore';
+
+    private const PASSWORD_RESET = 'password-reset';
+
+    /**
+     * What a change came to, by the ?result= that says so. The users list shows these too.
+     */
+    public const RESULTS = [
+        'saved' => ['text' => 'The details were saved.', 'good' => true],
+        'deleted' => ['text' => 'The user was deleted.', 'good' => true],
+        'not-deleted' => ['text' => 'The user was not deleted. Please try again.', 'good' => false],
+        'restored' => ['text' => 'The user was restored.', 'good' => true],
+        'not-restored' => ['text' => 'The user was not restored. Please try again.', 'good' => false],
+        'reset-sent' => ['text' => 'We sent the password reset email.', 'good' => true],
+        'reset-wait' => ['text' => 'They were sent a password reset email less than a minute ago. Please wait a minute before sending another.', 'good' => false],
+        'reset-failed' => ['text' => 'The password reset email was not sent. Please try again.', 'good' => false],
+    ];
 
     /**
      * The longest a name or email address can be, as the users table stores them.
@@ -34,27 +54,37 @@ class UserEditController extends AdminController {
     private array $posted = [];
 
     /**
-     * Saves the posted details, and says where to go next.
+     * Saves the posted details, deletes or restores the user or sends a password reset email, and says where to go next.
      *
      * Checks admin access itself, as the change happens before the page is drawn and so before PAGE::page_start()
      * turns anyone away.
      *
      * @return string|null
-     *   The address to redirect to after saving, or null to draw the page, with any errors.
+     *                     The address to redirect to after saving, or null to draw the page, with any errors.
      */
-    public function update(): ?string {
+    public function update(): ?string
+    {
         global $THEUSER;
 
-        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !self::isSuperuser()) {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || ! self::isSuperuser()) {
             return null;
         }
         $user = self::target();
         if ($user === null) {
             return null;
         }
-        $token = self::token($user->user_id);
-        if ($token === '' || !hash_equals($token, (string) ($_POST['token'] ?? ''))) {
+        $result = match ($_POST['do'] ?? '') {
+            self::DELETE => self::delete($user),
+            self::RESTORE => self::restore($user),
+            self::PASSWORD_RESET => self::sendPasswordReset($user),
+            default => null,
+        };
+        if ($result !== null) {
+            return $this->userUrl($user->user_id, ['result' => $result]);
+        }
+        if (! self::tokenMatches(self::EDIT, $user->user_id)) {
             $this->errors['form'] = 'The form had expired. Please try again.';
+
             return null;
         }
 
@@ -63,49 +93,118 @@ class UserEditController extends AdminController {
             'lastname' => trim((string) ($_POST['lastname'] ?? '')),
             'email' => trim((string) ($_POST['email'] ?? '')),
             'confirmed' => ($_POST['confirmed'] ?? '') === 'on',
-            'deleted' => ($_POST['deleted'] ?? '') === 'on',
             'optin' => ($_POST['optin'] ?? '') === 'on',
         ];
-        $password = (string) ($_POST['password'] ?? '');
-        $this->errors = $this->check($user, $password, (string) ($_POST['password_confirmation'] ?? ''));
+        $role = isset($_POST['new_role']) ? (string) $_POST['new_role'] : null;
+        $this->errors = $this->check($user, $role);
         if ($this->errors !== []) {
             return null;
         }
 
         $changes = $this->posted;
-        if ($password !== '') {
-            $changes['password'] = User::hashPassword($password);
-        }
         try {
-            $user->getConnection()->transaction(function () use ($user, $changes): void {
+            $user->getConnection()->transaction(function () use ($user, $changes, $role, $THEUSER): void {
                 if ($changes['email'] !== $user->email) {
                     $user->alerts()->update(['email' => $changes['email']]);
                     $changes['pending_email'] = null;
                 }
                 $user->fill($changes)->save();
+                if ($role !== null) {
+                    UserRoles::change($user, $role, (int) $THEUSER->user_id());
+                }
             });
         } catch (UniqueConstraintViolationException) {
             // Someone took the address after the check above.
             $this->errors['email'] = 'Someone else already has this email address';
+
             return null;
         }
 
-        if ($changes['deleted'] || $password !== '') {
-            // A Superuser changing their own password keeps the session they're in.
-            $keep = !$changes['deleted'] && (int) $THEUSER->user_id() === $user->user_id ? twfy_laravel_session()->getId() : null;
-            $user->signOutEverywhere($keep);
-        }
-
-        return $this->adminUrl('user.php', ['u' => $user->user_id, 'result' => 'saved']);
+        return $this->userUrl($user->user_id, ['result' => 'saved']);
     }
 
     /**
-     * The user's details, as a form for a Superuser.
+     * Marks the user deleted and signs them out. Nobody deletes themselves, so there is always a Superuser.
+     *
+     * @return string
+     *                A key of RESULTS.
      */
-    public function edit(): void {
+    private static function delete(User $user): string
+    {
+        if (self::isSelf($user) || ! self::tokenMatches(self::DELETE, $user->user_id)) {
+            return 'not-deleted';
+        }
+        $user->update(['deleted' => true]);
+        $user->signOutEverywhere();
+
+        return 'deleted';
+    }
+
+    /**
+     * Lets a deleted user sign in again.
+     *
+     * @return string
+     *                A key of RESULTS.
+     */
+    private static function restore(User $user): string
+    {
+        if (! self::tokenMatches(self::RESTORE, $user->user_id)) {
+            return 'not-restored';
+        }
+        $user->update(['deleted' => false]);
+
+        return 'restored';
+    }
+
+    /**
+     * Emails the user a link for choosing a new password, as "Forgot your password?" does.
+     *
+     * @return string
+     *                A key of RESULTS.
+     */
+    private static function sendPasswordReset(User $user): string
+    {
+        if ($user->deleted || ! self::tokenMatches(self::PASSWORD_RESET, $user->user_id)) {
+            return 'reset-failed';
+        }
+
+        $result = Password::sendResetLink(['user_id' => $user->user_id], function (User $user, string $token): string {
+            if ($user->sendPasswordResetNotification($token)) {
+                return 'reset-sent';
+            }
+            // Without its token, a failed email doesn't make the next try wait a minute.
+            Password::deleteToken($user);
+
+            return 'reset-failed';
+        });
+
+        return match ($result) {
+            Password::RESET_THROTTLED => 'reset-wait',
+            Password::INVALID_USER => 'reset-failed',
+            default => $result,
+        };
+    }
+
+    /**
+     * The user's details, as a form for a Superuser, or the question before deleting or restoring them or resetting their password.
+     */
+    public function edit(): void
+    {
         $this->page('admin_user', function () {
             $user = self::target();
             $canEdit = self::isSuperuser();
+            $action = $canEdit && $user !== null ? self::confirming($user) : null;
+            if ($action !== null) {
+                return $this->view('admin.user-confirm', [
+                    'user' => $user,
+                    'deleting' => $action === self::DELETE,
+                    'restoring' => $action === self::RESTORE,
+                    'action' => $action,
+                    'token' => self::token($action, $user->user_id),
+                    'form_url' => $this->userUrl($user->user_id),
+                    'users_url' => $this->adminUrl('users.php'),
+                ]);
+            }
 
             return $this->view('admin.user', [
                 'user' => $user,
@@ -113,75 +212,108 @@ class UserEditController extends AdminController {
                     'firstname' => $user->firstname,
                     'lastname' => $user->lastname,
                     'email' => $user->email,
-                    'confirmed' => (bool) $user->confirmed,
-                    'deleted' => (bool) $user->deleted,
-                    'optin' => (bool) $user->optin,
+                    'confirmed' => $user->confirmed,
+                    'optin' => $user->optin,
                 ],
                 'errors' => $this->errors,
-                'saved' => ($_GET['result'] ?? '') === 'saved' && $this->errors === [],
+                'role' => (string) ($_POST['new_role'] ?? $user?->status),
+                'roles' => $canEdit && $user !== null && ! self::isSelf($user) ? User::ROLES : [],
+                'result' => $this->errors === [] ? self::RESULTS[(string) ($_GET['result'] ?? '')] ?? null : null,
                 'can_edit' => $canEdit,
-                'token' => $canEdit && $user !== null ? self::token($user->user_id) : '',
-                'form_url' => $user === null ? '' : $this->adminUrl('user.php', ['u' => $user->user_id]),
+                'token' => $canEdit && $user !== null ? self::token(self::EDIT, $user->user_id) : '',
+                'form_url' => $user === null ? '' : $this->userUrl($user->user_id),
                 'users_url' => $this->adminUrl('users.php'),
             ]);
         });
     }
 
     /**
+     * What ?do= asks to confirm, or null for the edit form.
+     */
+    private static function confirming(User $user): ?string
+    {
+        $do = $_GET['do'] ?? '';
+
+        return match (true) {
+            $user->deleted => $do === 'restore' ? self::RESTORE : null,
+            $do === 'delete' && ! self::isSelf($user) => self::DELETE,
+            $do === 'reset-password' => self::PASSWORD_RESET,
+            default => null,
+        };
+    }
+
+    /**
      * What is wrong with the posted details, by field.
      *
      * @return array<string, string>
-     *   Empty when they can be saved.
+     *                               Empty when they can be saved.
      */
-    private function check(User $user, string $password, string $confirmation): array {
+    private function check(User $user, ?string $role): array
+    {
         $errors = [];
         if ($this->posted['firstname'] === '' && $this->posted['lastname'] === '') {
             $errors['firstname'] = 'Please enter a name';
         }
         foreach (['firstname', 'lastname'] as $field) {
             if (mb_strlen($this->posted[$field]) > self::MAX_LENGTH) {
-                $errors[$field] = 'Please use ' . self::MAX_LENGTH . ' characters or fewer';
+                $errors[$field] = 'Please use '.self::MAX_LENGTH.' characters or fewer';
             }
         }
         if (mb_strlen($this->posted['email']) > self::MAX_LENGTH) {
-            $errors['email'] = 'Please use ' . self::MAX_LENGTH . ' characters or fewer';
-        } elseif (!validate_email($this->posted['email'])) {
+            $errors['email'] = 'Please use '.self::MAX_LENGTH.' characters or fewer';
+        } elseif (! validate_email($this->posted['email'])) {
             $errors['email'] = 'Please enter a valid email address';
         } elseif (User::emailTaken($this->posted['email'], $user->user_id)) {
             $errors['email'] = 'Someone else already has this email address';
         }
-        if ($password !== '' && ($problem = User::passwordProblem($password)) !== null) {
-            $errors['password'] = $problem;
-        } elseif ($password !== $confirmation) {
-            $errors['password'] = "The passwords don't match";
+        if ($role !== null && self::isSelf($user)) {
+            $errors['new_role'] = "You can't change your own role";
+        } elseif ($role !== null && ! in_array($role, User::ROLES, true)) {
+            $errors['new_role'] = 'Please choose a role';
         }
+
         return $errors;
     }
 
     /**
      * The user named by ?u=, or null for nobody.
      */
-    private static function target(): ?User {
+    private static function target(): ?User
+    {
         $id = (string) ($_GET['u'] ?? '');
+
         return ctype_digit($id) ? User::find((int) $id) : null;
     }
 
     /**
-     * Whether whoever is signed in may change other people's details.
+     * Whether this is whoever is signed in. Nobody changes their own role, so there is always a Superuser.
      */
-    private static function isSuperuser(): bool {
+    private static function isSelf(User $user): bool
+    {
         global $THEUSER;
-        return $THEUSER->isloggedin() && $THEUSER->is_able_to('viewadminsection') && $THEUSER->status() === 'Superuser';
+
+        return (int) $THEUSER->user_id() === $user->user_id;
     }
 
     /**
-     * The form's token for whoever is signed in, keyed to their password so another site can't make one, and to the
-     * user being edited, so a token for one user is no good for another.
+     * Whether the posted form carries the token for what it does to a user.
      */
-    private static function token(int $targetId): string {
-        global $THEUSER;
-        $hash = (string) $THEUSER->password();
-        return $hash === '' ? '' : UserRoles::token((int) $THEUSER->user_id(), $hash, self::TOKEN_PURPOSE . ':' . $targetId);
+    private static function tokenMatches(string $purpose, int $targetId): bool
+    {
+        $token = self::token($purpose, $targetId);
+
+        return $token !== '' && hash_equals($token, (string) ($_POST['token'] ?? ''));
     }
 
+    /**
+     * A form's token for whoever is signed in, keyed to their password so another site can't make one, and to the
+     * user being edited, so a token for one user is no good for another.
+     */
+    private static function token(string $purpose, int $targetId): string
+    {
+        global $THEUSER;
+        $hash = (string) $THEUSER->password();
+
+        return $hash === '' ? '' : UserRoles::token((int) $THEUSER->user_id(), $hash, $purpose.':'.$targetId);
+    }
 }

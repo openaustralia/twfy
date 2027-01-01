@@ -81,7 +81,7 @@ describe('PAGE::menu()', function () {
     });
 
     it('opens each admin section at its first page', function () {
-        expect(site_menu_html(true, true))->toContain('href="/admin_searchlogs/"', 'href="/admin_users/"');
+        expect(site_menu_html(true, true))->toContain('href="/admin_searchlogs/"', 'href="/admin_statistics/"');
     });
 
     it('gives a signed-in non-admin no admin menu', function () {
