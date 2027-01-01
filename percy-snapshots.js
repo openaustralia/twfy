@@ -20,6 +20,8 @@ const publicPages = [
   { name: 'Email alerts', url: '/alert/' },
   { name: 'Log in', url: LOGIN_PATH },
   { name: 'Join', url: '/user/?pg=join' },
+  // Pending Joiner in db/seeds/data/users.csv hasn't confirmed their address
+  { name: 'Confirm your email address', url: '/user/confirm/?t=3-demoregtoken000000000003' },
   { name: 'API', url: '/api/' },
   { name: 'Help', url: '/help/' },
   { name: 'Contact', url: '/contact/' },

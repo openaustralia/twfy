@@ -12,6 +12,7 @@ function mlog($message): void
 }
 
 use OpenAustralia\TWFY\AlertMaxAge;
+use OpenAustralia\TWFY\Alerts\EmailItem;
 use OpenAustralia\TWFY\EmailSuppressions;
 use OpenAustralia\TWFY\Models\Gidredirect;
 use OpenAustralia\TWFY\Models\Indexbatch;
@@ -236,15 +237,7 @@ foreach ($alertdata as $alertitem) {
             $k--;
             if ($k >= 0) {
                 $any_content = true;
-                $parentbody = str_replace(['&#8212;', '<span class="hi">', '</span>'], ['-', '*', '*'], $row['parent']['body']);
-                $body = str_replace(['&#163;', '&#8212;', '<span class="hi">', '</span>'], ["\xa3", '-', '*', '*'], $row['body']);
-                if (isset($row['speaker']) && count($row['speaker'])) {
-                    $body = html_entity_decode(member_full_name($row['speaker']['house'], $row['speaker']['title'], $row['speaker']['first_name'], $row['speaker']['last_name'], $row['speaker']['constituency'])).': '.$body;
-                }
-
-                $body = wordwrap($body, 72);
-                $o[$major] .= $parentbody.' ('.format_date($row['hdate'], SHORTDATEFORMAT).")\nhttp://www.openaustralia.org".$row['listurl']."\n";
-                $o[$major] .= $body."\n\n";
+                $o[$major] .= EmailItem::text($row);
             }
             $total++;
         }
@@ -259,12 +252,12 @@ foreach ($alertdata as $alertitem) {
                     $heading = $deschead.' : '.$count[$major].' '.$sects[$major].($count[$major] != 1 ? 's' : '');
                     $email_text .= "$heading\n".str_repeat('=', strlen($heading))."\n\n";
                     if ($count[$major] > 3) {
-                        $email_text .= "There are more results than we have shown here. See more:\nhttp://www.openaustralia.org/search/?s=".urlencode($criteria_raw).'+section:'.$sects_short[$major]."&o=d\n\n";
+                        $email_text .= "There are more results than we have shown here. See more:\nhttps://".DOMAIN.'/search/?s='.urlencode($criteria_raw).'+section:'.$sects_short[$major]."&o=d\n\n";
                     }
                     $email_text .= $body;
                 }
             }
-            $email_text .= 'To unsubscribe from your alert for items '.$desc.", please use:\nhttp://www.openaustralia.org/D/".$alertitem['alert_id'].'-'.$alertitem['registrationtoken']."\n\n";
+            $email_text .= 'To unsubscribe from your alert for items '.$desc.", please use:\nhttps://".DOMAIN.'/D/'.$alertitem['alert_id'].'-'.$alertitem['registrationtoken']."\n\n";
         }
     }
 }
@@ -320,7 +313,7 @@ function write_and_send_email($email, $user_id, $data, $unsubscribe_url = null)
 
     $data .= '===================='."\n\n";
     if ($user_id) {
-        $data .= "As a registered user, visit http://www.openaustralia.org/user/\nto unsubscribe from, or manage, your alerts.\n";
+        $data .= 'As a registered user, visit https://'.DOMAIN."/user/\nto unsubscribe from, or manage, your alerts.\n";
     } else {
         $data .= "If you register on the site, you will be able to manage your\nalerts there as well as post comments. :)\n";
     }

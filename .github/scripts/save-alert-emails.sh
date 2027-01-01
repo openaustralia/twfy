@@ -23,8 +23,7 @@ for email in "$emails"/*.txt; do
         echo '<!doctype html><html lang="en-AU"><meta charset="utf-8"><title>Alert email</title>'
         echo '<meta name="viewport" content="width=device-width, initial-scale=1">'
         echo '<pre style="white-space: pre-wrap; overflow-wrap: anywhere">'
-        # Read as the character set that send_email() declares, so it looks as it would in an inbox
-        iconv -f iso-8859-1 -t utf-8 "$email" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g'
+        sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' "$email"
         echo '</pre></html>'
     } > "$pages/$(basename "$email" .txt).html"
 done
