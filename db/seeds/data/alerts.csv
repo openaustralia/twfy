@@ -4,3 +4,22 @@ alert_id,email,criteria,deleted,registrationtoken,confirmed,created
 3,user@example.test,climate speaker:10914,0,demoalerttoken0000000003,1,2026-02-15 12:00:00
 4,user@example.test,speaker:10914,0,demoalerttoken0000000004,0,2026-02-15 12:00:00
 5,user@example.test,public transport,1,demoalerttoken0000000005,1,2026-02-15 12:00:00
+6,three-speeches@example.test,speaker:10715,0,demoalerttoken0000000006,1,2026-02-15 12:00:00
+7,many-speeches@example.test,speaker:10880,0,demoalerttoken0000000007,1,2026-02-15 12:00:00
+8,person-and-word@example.test,climate speaker:10007,0,demoalerttoken0000000008,1,2026-02-15 12:00:00
+9,person-and-word-more@example.test,housing speaker:10809,0,demoalerttoken0000000009,1,2026-02-15 12:00:00
+10,phrase@example.test,"""leave granted""",0,demoalerttoken0000000010,1,2026-02-15 12:00:00
+11,both-chambers@example.test,senator,0,demoalerttoken0000000011,1,2026-02-15 12:00:00
+12,no-speaker@example.test,koala,0,demoalerttoken0000000012,1,2026-02-15 12:00:00
+13,many-alerts@example.test,speaker:10007,0,demoalerttoken0000000013,1,2026-02-15 12:00:00
+14,many-alerts@example.test,speaker:10880,0,demoalerttoken0000000014,1,2026-02-15 12:00:00
+15,many-alerts@example.test,speaker:10809,0,demoalerttoken0000000015,1,2026-02-15 12:00:00
+16,many-alerts@example.test,speaker:10513,0,demoalerttoken0000000016,1,2026-02-15 12:00:00
+17,many-alerts@example.test,speaker:10715,0,demoalerttoken0000000017,1,2026-02-15 12:00:00
+18,many-alerts@example.test,speaker:10148,0,demoalerttoken0000000018,1,2026-02-15 12:00:00
+19,many-alerts@example.test,climate,0,demoalerttoken0000000019,1,2026-02-15 12:00:00
+20,many-alerts@example.test,housing,0,demoalerttoken0000000020,1,2026-02-15 12:00:00
+21,many-alerts@example.test,medicare,0,demoalerttoken0000000021,1,2026-02-15 12:00:00
+22,many-alerts@example.test,"""cost of living""",0,demoalerttoken0000000022,1,2026-02-15 12:00:00
+23,many-alerts@example.test,education,0,demoalerttoken0000000023,1,2026-02-15 12:00:00
+24,many-alerts@example.test,water,0,demoalerttoken0000000024,1,2026-02-15 12:00:00
