@@ -125,7 +125,9 @@ jobs:
         with:
           php-version: '8.3'
           extensions: mbstring, mysqli
-          coverage: xdebug
+          coverage: pcov
+          # PCOV only records files below the working directory unless told otherwise, and some specs run pages from theirs
+          ini-values: pcov.directory=${{ github.workspace }}
           tools: composer
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist
@@ -177,7 +179,7 @@ jobs:
       - name: Run ${{ matrix.suite }} tests with coverage
         run: |
           mkdir -p coverage
-          XDEBUG_MODE=coverage ./vendor/bin/${{ matrix.runner }} \
+          ./vendor/bin/${{ matrix.runner }} \
             --testsuite=${{ matrix.suite }} \
             --coverage-text \
             --coverage-php=coverage/${{ matrix.suite }}.cov
