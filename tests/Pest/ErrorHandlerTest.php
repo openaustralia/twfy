@@ -27,7 +27,8 @@ describe('error_handler()', function () {
             // In its own process, as DEVSITE is a constant and a fatal error exits.
             $includes = realpath(__DIR__.'/../../www/includes').'/';
             $this->output = function (string $level) use ($includes): string {
-                $code = 'define("DEVSITE", false); define("DOMAIN", "example.org"); define("INCLUDESPATH", "'.$includes.'");'
+                // PHP ignores auto_prepend_file for -r code, so the code loads the coverage collector itself.
+                $code = 'require "'.__DIR__.'/Support/subprocess-coverage.php"; define("DEVSITE", false); define("DOMAIN", "example.org"); define("INCLUDESPATH", "'.$includes.'");'
                     .'require "'.$includes.'../../vendor/autoload.php"; require "'.$includes.'utility.php";'
                     .'error_handler('.$level.', "A secret message", "A secret file", 1); echo "carried on";';
 
