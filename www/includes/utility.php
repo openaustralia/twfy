@@ -785,16 +785,15 @@ function send_template_email($data, $merge, $bulk = false)
         return false;
     }
 
-    // Now merge all the tokens from $merge into $emailtext...
-    $search = [];
-    $replace = [];
+    // Now merge all the tokens from $merge into $emailtext. strtr() puts each value in as it is, where a regular
+    // expression would read the "$16" in "$16.8 million" as a reference to a match and drop it.
+    $tokens = [];
 
     foreach ($merge as $key => $val) {
-        $search[] = '/{'.$key.'}/';
-        $replace[] = $val;
+        $tokens['{'.$key.'}'] = $val;
     }
 
-    $emailtext = preg_replace($search, $replace, $emailtext);
+    $emailtext = strtr($emailtext, $tokens);
 
     // Send it!
     $success = send_email($data['to'], $subject, $emailtext, $bulk, mail_kind_for_template($data['template']), $data['unsubscribe_url'] ?? null);
@@ -862,7 +861,7 @@ function send_email($to, $subject, $message, $bulk = false, $kind = 'notice', $u
     $headers =
         'From: OpenAustralia.org <'.CONTACTEMAIL.">\n".
         'Reply-To: OpenAustralia.org <'.CONTACTEMAIL.">\n".
-        "Content-Type: text/plain; charset=iso-8859-1\n".
+        "Content-Type: text/plain; charset=UTF-8\n".
         "Content-Transfer-Encoding: 8bit\n".
         ($bulk ? "Precedence: bulk\n" : '').
         // Postal echoes this tag back in its delivery webhooks, so we can tell
@@ -1022,21 +1021,6 @@ function make_plural($word, $number)
     }
 
     return $word.'s';
-}
-
-/**
- * Can't have the entities in XML so replace all theones we currently have with numerical entities
- * This is yucky. XXX.
- */
-function entities_to_numbers($string)
-{
-    $string = str_replace(
-        ['&Ouml;', '&acirc;', '&uacute;', '&aacute;', '&iacute;', '&ocirc;'],
-        ['&#214;', '&#226;', '&#250;', '&#225;', '&#237;', '&#244;'],
-        $string
-    );
-
-    return $string;
 }
 
 if (! function_exists('make_member_url')) {

@@ -1,6 +1,8 @@
 <x-admin.heading>Import status of each year</x-admin.heading>
 <x-admin.breadcrumbs :trail="[['Admin', '/admin/'], ['Import status', null]]" />
-<x-admin.note class="max-w-3xl">Each bar shows the share of the sitting days we hold for a year. A sitting day is one house's sitting, so a date when both houses sat counts twice. Choose a year to see its months and days.</x-admin.note>
+<div class="mb-4"><x-admin.filters :choices="$filters" /></div>
+<x-admin.note class="max-w-3xl">Each bar shows the share of the sitting days we hold for a year. A sitting day is one house's sitting, so a date when both houses sat counts twice. Choose a year to see its months and days. We don't load debates for {{ $not_loaded }}.</x-admin.note>
+<x-admin.note>{{ $latest_day === null ? 'We hold no sitting days yet.' : 'The latest day we hold is ' . $latest_day . '.' }}@if ($by_hand) We add these debates by hand.@endif</x-admin.note>
 <x-admin.proof-legend :segments="$segments" />
 <ol class="!m-0 p-0 list-none">
 @foreach ($years as $year)
