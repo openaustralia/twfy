@@ -8,12 +8,10 @@ use OpenAustralia\TWFY\Enums\House;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Models\Moffice;
 
-include_once __DIR__ . '/../../includes/easyparliament/member.php';
+include_once __DIR__.'/../../includes/easyparliament/member.php';
 
-/**
- *
- */
-function api_getMP_front() {
+function api_getMP_front()
+{
     ?>
     <p class="!text-lg !text-slate-900">Fetch a particular member of the House of Representatives.</p>
 
@@ -21,7 +19,7 @@ function api_getMP_front() {
     <dl>
         <dt>id (optional)</dt>
         <dd>If you know the person ID for the member you want (returned from getRepresentatives or elsewhere), this will
-            return data for that person.
+            return data for that person. This can be their <kbd>person_id</kbd> or their permanent <kbd>person_guid</kbd>.
         </dd>
         <dt>division (optional)</dt>
         <dd>The name of an electoral division; we will try and work it out from whatever you give us. :)</dd>
@@ -48,6 +46,7 @@ function api_getMP_front() {
             "entered_reason" : "by_election",
             "left_reason" : "still_in_office",
             "person_id" : "10001",
+            "person_guid" : "au.org.openaustralia.person.98217819-28c0-4ca0-8b18-b465cce61897",
             "title" : "",
             "lastupdate" : "2008-07-20 22:54:54",
             "full_name" : "Tony Abbott",
@@ -67,11 +66,10 @@ function api_getMP_front() {
     <?php
 }
 
-/**
- *
- */
-function _api_getMP_row($row) {
+function _api_getMP_row(Member $term): array
+{
     global $parties;
+    $row = api_row_columns($term);
     $row['full_name'] = member_full_name(
         $row['house'],
         $row['title'],
@@ -92,9 +90,9 @@ function _api_getMP_row($row) {
     // Ministerialships and Select Committees.
 
     $offices = Moffice::where('to_date', '9999-12-31')
-      ->where('person', $row['person_id'])
-      ->orderByDesc('from_date')
-      ->get();
+        ->where('person', $row['person_id'])
+        ->orderByDesc('from_date')
+        ->get();
     foreach ($offices as $office) {
         $row['office'][] = api_row_columns($office);
     }
@@ -104,30 +102,34 @@ function _api_getMP_row($row) {
             $row[$k] = html_entity_decode($r);
         }
     }
+
+    $row['person_guid'] = $term->personGuid?->guid;
+
     return $row;
 }
 
 /**
  * Every House of Representatives term of one person, latest first.
  */
-function api_getMP_id($id): void {
+function api_getMP_id($id): void
+{
     $terms = Member::inHouse(House::Representatives)
-      ->where('person_id', $id)
-      ->orderByDesc('left_house')
-      ->get();
+        ->with('personGuid')
+        ->where('person_id', api_person_id($id))
+        ->orderByDesc('left_house')
+        ->get();
     if ($terms->isEmpty()) {
         api_error('Unknown person ID', 404);
+
         return;
     }
-    $output = $terms->map(fn (Member $term): array => _api_getMP_row(api_row_columns($term)))->all();
+    $output = $terms->map(fn (Member $term): array => _api_getMP_row($term))->all();
     $lastModified = $terms->max(fn (Member $term): int => (int) strtotime((string) $term->getRawOriginal('lastupdate')));
     api_output($output, $lastModified);
 }
 
-/**
- *
- */
-function api_getMP_postcode($pc) {
+function api_getMP_postcode($pc)
+{
     $pc = preg_replace('#[^0-9]#i', '', $pc);
 
     if (is_postcode($pc)) {
@@ -146,10 +148,8 @@ function api_getMP_postcode($pc) {
     }
 }
 
-/**
- *
- */
-function api_getMP_constituency($constituency) {
+function api_getMP_constituency($constituency)
+{
     $person = _api_getMP_constituency($constituency);
     if ($person) {
         $output = $person;
@@ -163,7 +163,8 @@ function api_getMP_constituency($constituency) {
  * Very similary to MEMBER's constituency_to_person_id
  * Should all be abstracted properly :-/.
  */
-function _api_getMP_constituency($constituency) {
+function _api_getMP_constituency($constituency)
+{
 
     if ($constituency == '') {
         return false;
@@ -184,5 +185,5 @@ function _api_getMP_constituency($constituency) {
         $term = $seat->orderByDesc('left_house')->first();
     }
 
-    return $term === null ? false : _api_getMP_row(api_row_columns($term));
+    return $term === null ? false : _api_getMP_row($term);
 }

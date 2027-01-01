@@ -15,7 +15,7 @@ PINT_BASE ?= origin/main
 DEV_DATA_FROM ?= $(shell expr $$(date +%Y) - 1)-01-01
 DEV_DATA_TO ?= $(shell date +%Y-%m-%d)
 
-.PHONY: help up services-up down clean clobber status logs shell docker-build load-dev-data xapian-index-docker docker-member-numbers docker-load-nsw-members docker-load-nsw docker-load-vic-members docker-load-vic docker-load-sa-members docker-load-sa docker-load-tas-members docker-load-wa-members docker-load-wa docker-load-nt-members docker-load-nt lint lint-perl lint-perl-ci lint-perl-critic lint-php lint-php-ci pint pint-fix qlty dependencies tailwind-build tailwind-watch playwright-update install setup test test-all install-xdebug test-coverage test-coverage-docker docker-test-db-create docker-test-db-migrate docker-test docker-db-shell docker-test-db-shell
+.PHONY: help up services-up down clean clobber status logs shell docker-build load-dev-data xapian-index-docker docker-member-numbers docker-load-nsw-members docker-load-nsw docker-load-vic-members docker-load-vic docker-load-sa-members docker-load-sa docker-load-tas-members docker-load-wa-members docker-load-wa docker-load-nt-members docker-load-nt docker-load-person-guids lint lint-perl lint-perl-ci lint-perl-critic lint-php lint-php-ci pint pint-fix qlty dependencies tailwind-build tailwind-watch playwright-update install setup test test-all install-xdebug test-coverage test-coverage-docker docker-test-db-create docker-test-db-migrate docker-test docker-db-shell docker-test-db-shell
 
 help:
 	@echo "Available targets:"
@@ -48,6 +48,7 @@ help:
 	@echo "  docker-load-act [ACT_ARGS=...]     Load the ACT Hansard fetch-act.rb has saved (tmp/pwdata/orig) into the dev database"
 	@echo "  docker-load-nt-members             Load the parser's Northern Territory members files (data/nt) into the dev database"
 	@echo "  docker-load-nt [NT_ARGS=...]       Load the Northern Territory Hansard parse-nt.rb has saved (tmp/pwdata/orig) into the dev database"
+	@echo "  docker-load-person-guids           Load the parser's permanent person ids (data/person-guids.csv) into the dev database"
 	@echo "  docker-load-wa-members             Load the parser's Western Australian members files (data/wa) into the dev database"
 	@echo "  docker-load-wa [WA_ARGS=...]       Load the Western Australian Hansard the parser has fetched (tmp/pwdata/orig) into the dev database"
 	@echo "  load-dev-data [DEV_DATA_FROM=... DEV_DATA_TO=...] Fetch federal Hansard and make the members files, then load both into the dev database"
@@ -267,6 +268,14 @@ docker-load-wa-members: vendor/autoload.php
 		-e DB_HOST=mysql -e DB_USER=$(TEST_DB_USER) -e DB_PASSWORD=$(TEST_DB_PASSWORD) -e DB_NAME=$(DEV_DB_NAME) \
 		-v $(abspath $(PARSER_PATH)):/work/openaustralia-parser:ro -v $(CURDIR):/app -w /app webhost \
 		php artisan hansard:load-state-members wa /work/openaustralia-parser/data/wa
+
+# Loads the permanent person ids the parser keeps (data/person-guids.csv) into the dev database, for the API.
+docker-load-person-guids: vendor/autoload.php
+	docker compose up --wait -d mysql
+	docker compose run --rm \
+		-e DB_HOST=mysql -e DB_USER=$(TEST_DB_USER) -e DB_PASSWORD=$(TEST_DB_PASSWORD) -e DB_NAME=$(DEV_DB_NAME) \
+		-v $(abspath $(PARSER_PATH)):/work/openaustralia-parser:ro -v $(CURDIR):/app -w /app webhost \
+		php artisan hansard:load-person-guids /work/openaustralia-parser/data
 
 # Loads the South Australian Hansard that fetch-sa.rb has saved under the parser's tmp/pwdata/orig into the dev database.
 # Load the members first. Pass SA_ARGS for the command's options, e.g. `make docker-load-sa SA_ARGS="--from=2026-11-01"`.

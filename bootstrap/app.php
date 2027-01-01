@@ -20,6 +20,7 @@ use OpenAustralia\TWFY\Auth\LoginResponse;
 use OpenAustralia\TWFY\Console\LoadActCommand;
 use OpenAustralia\TWFY\Console\LoadNswCommand;
 use OpenAustralia\TWFY\Console\LoadNtCommand;
+use OpenAustralia\TWFY\Console\LoadPersonGuidsCommand;
 use OpenAustralia\TWFY\Console\LoadPostcodesCommand;
 use OpenAustralia\TWFY\Console\LoadSaCommand;
 use OpenAustralia\TWFY\Console\LoadStateMembersCommand;
@@ -33,7 +34,7 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 $app = Application::configure(basePath: dirname(__DIR__))
     ->withProviders([AuthServiceProvider::class, ComponentServiceProvider::class, PennantServiceProvider::class, FeatureServiceProvider::class])
-    ->withCommands([LoadNswCommand::class, LoadVicCommand::class, LoadSaCommand::class, LoadActCommand::class, LoadNtCommand::class, LoadWaCommand::class, LoadStateMembersCommand::class, LoadPostcodesCommand::class, SearchIndexCommand::class])
+    ->withCommands([LoadNswCommand::class, LoadVicCommand::class, LoadSaCommand::class, LoadActCommand::class, LoadNtCommand::class, LoadWaCommand::class, LoadStateMembersCommand::class, LoadPersonGuidsCommand::class, LoadPostcodesCommand::class, SearchIndexCommand::class])
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',

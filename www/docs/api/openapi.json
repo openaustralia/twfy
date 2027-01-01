@@ -51,7 +51,7 @@
         "summary": "One member of the House of Representatives",
         "description": "With `id`, every term the person served, as a list. With `division`, the sitting member for that division, as one object.",
         "parameters": [
-          { "name": "id", "in": "query", "description": "A person id, as getRepresentatives returns.", "schema": { "type": "string", "pattern": "^[0-9]+$" } },
+          { "name": "id", "in": "query", "description": "A person_id or person_guid, as getRepresentatives returns.", "schema": { "type": "string", "pattern": "^([0-9]+|au\\.org\\.openaustralia\\.person\\.[0-9a-f-]{36})$" } },
           { "name": "division", "in": "query", "description": "The name of an electoral division.", "schema": { "type": "string" } },
           { "name": "always_return", "in": "query", "description": "With division, return a member even when the seat is vacant.", "schema": { "type": "string" } },
           { "$ref": "#/components/parameters/output" },
@@ -103,7 +103,7 @@
         "summary": "One Senator",
         "description": "Every term the person served as a Senator.",
         "parameters": [
-          { "name": "id", "in": "query", "required": true, "description": "A person id, as getSenators returns.", "schema": { "type": "string", "pattern": "^[0-9]+$" } },
+          { "name": "id", "in": "query", "required": true, "description": "A person_id or person_guid, as getSenators returns.", "schema": { "type": "string", "pattern": "^([0-9]+|au\\.org\\.openaustralia\\.person\\.[0-9a-f-]{36})$" } },
           { "$ref": "#/components/parameters/output" },
           { "$ref": "#/components/parameters/callback" }
         ],
@@ -156,7 +156,7 @@
           { "name": "type", "in": "query", "required": true, "schema": { "type": "string", "enum": ["representatives", "senate"] } },
           { "name": "date", "in": "query", "description": "A sitting day, as YYYY-MM-DD.", "schema": { "type": "string", "format": "date" } },
           { "name": "search", "in": "query", "description": "Items containing this text.", "schema": { "type": "string" } },
-          { "name": "person", "in": "query", "description": "Items spoken by this person id.", "schema": { "type": "string" } },
+          { "name": "person", "in": "query", "description": "Items spoken by this person: a person_id or a person_guid.", "schema": { "type": "string" } },
           { "name": "gid", "in": "query", "description": "An item's gid, as other results give it.", "schema": { "type": "string" } },
           { "name": "year", "in": "query", "description": "The sitting days in a year.", "schema": { "type": "string" } },
           { "name": "order", "in": "query", "description": "With search or person: d for date, r for relevance.", "schema": { "type": "string", "enum": ["d", "r"] } },
@@ -180,6 +180,7 @@
             }
           },
           "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" },
           "401": { "$ref": "#/components/responses/KeyRefused" }
         }
       }
@@ -191,7 +192,7 @@
         "description": "Needs one of `search` or `person`.",
         "parameters": [
           { "name": "search", "in": "query", "description": "Items containing this text.", "schema": { "type": "string" } },
-          { "name": "person", "in": "query", "description": "Items spoken by this person id.", "schema": { "type": "string" } },
+          { "name": "person", "in": "query", "description": "Items spoken by this person: a person_id or a person_guid.", "schema": { "type": "string" } },
           { "name": "order", "in": "query", "description": "d for date, r for relevance, p for use by person.", "schema": { "type": "string", "enum": ["d", "r", "p"] } },
           { "name": "page", "in": "query", "description": "The page of results.", "schema": { "type": "string" } },
           { "name": "num", "in": "query", "description": "Results on a page.", "schema": { "type": "string" } },
@@ -219,6 +220,7 @@
             }
           },
           "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" },
           "401": { "$ref": "#/components/responses/KeyRefused" }
         }
       }
@@ -296,7 +298,7 @@
       "Member": {
         "type": "object",
         "description": "One term in one house. Numbers and dates come as strings.",
-        "required": ["member_id", "house", "first_name", "last_name", "constituency", "party", "entered_house", "left_house", "entered_reason", "left_reason", "person_id", "title", "full_name"],
+        "required": ["member_id", "house", "first_name", "last_name", "constituency", "party", "entered_house", "left_house", "entered_reason", "left_reason", "person_id", "person_guid", "title", "full_name"],
         "properties": {
           "member_id": { "type": "string", "pattern": "^[0-9]+$" },
           "house": { "type": "string", "enum": ["1", "2"], "description": "1 for the House of Representatives, 2 for the Senate." },
@@ -309,6 +311,7 @@
           "entered_reason": { "type": "string" },
           "left_reason": { "type": "string" },
           "person_id": { "type": "string", "pattern": "^[0-9]+$" },
+          "person_guid": { "type": ["string", "null"], "pattern": "^au\\.org\\.openaustralia\\.person\\.[0-9a-f-]{36}$", "description": "The person's permanent id, the same in every parliament. null when it has not been loaded." },
           "title": { "type": "string" },
           "lastupdate": { "type": ["string", "null"] },
           "created_at": { "type": ["string", "null"] },

@@ -487,6 +487,16 @@ CREATE TABLE `pbc_members` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `person_guids` (
+  `guid` varchar(64) NOT NULL,
+  `person_id` int NOT NULL,
+  `replaced_by` varchar(64) DEFAULT NULL,
+  PRIMARY KEY (`guid`),
+  KEY `person_id` (`person_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `personinfo` (
   `person_id` int NOT NULL DEFAULT '0',
   `data_key` varchar(100) NOT NULL DEFAULT '',

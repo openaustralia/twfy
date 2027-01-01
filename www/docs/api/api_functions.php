@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use OpenAustralia\TWFY\Models\ApiDailyUsage;
 use OpenAustralia\TWFY\Models\ApiKey;
 use OpenAustralia\TWFY\Models\ApiStat;
+use OpenAustralia\TWFY\Models\PersonGuid;
 use OpenAustralia\TWFY\Support\Rabx;
 
 /**
@@ -71,6 +72,21 @@ function api_get_methods()
 function api_row_columns(Model $row): array
 {
     return array_map(fn ($value): ?string => $value === null ? null : (string) $value, $row->getAttributes());
+}
+
+/**
+ * The person_id a caller means, who can give a person_id or a permanent id, even one since replaced.
+ *
+ * @return string|null
+ *                     The person_id, or null for a permanent id nobody has.
+ */
+function api_person_id(string $id): ?string
+{
+    if (! str_starts_with($id, PersonGuid::PREFIX)) {
+        return $id;
+    }
+
+    return PersonGuid::find($id)?->person_id;
 }
 
 /**

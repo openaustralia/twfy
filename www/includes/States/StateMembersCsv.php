@@ -59,7 +59,7 @@ class StateMembersCsv
         $people = $this->people($directory.'/people.csv');
         $stints = [];
         $memberIds = [];
-        foreach ($this->rows($directory.'/members.csv', ['member id', $this->idColumn, 'name', 'chamber', 'electorate', 'party', 'date of election', 'type of election', 'date ceased to be a member', 'reason']) as $line => $row) {
+        foreach (self::rows($directory.'/members.csv', ['member id', $this->idColumn, 'name', 'chamber', 'electorate', 'party', 'date of election', 'type of election', 'date ceased to be a member', 'reason']) as $line => $row) {
             $where = "members.csv line $line";
             $memberId = $this->id($row['member id'], $where, 'member id');
             if (isset($memberIds[$memberId])) {
@@ -120,7 +120,7 @@ class StateMembersCsv
             return [];
         }
         $links = [];
-        foreach ($this->rows($path, ['person id', 'state', 'state id', 'name']) as $line => $row) {
+        foreach (self::rows($path, ['person id', 'state', 'state id', 'name']) as $line => $row) {
             if (strtoupper($row['state']) !== $this->state->abbreviation()) {
                 continue;
             }
@@ -144,7 +144,7 @@ class StateMembersCsv
     private function people(string $path): array
     {
         $people = [];
-        foreach ($this->rows($path, [$this->idColumn, 'title', 'first name', 'last name']) as $line => $row) {
+        foreach (self::rows($path, [$this->idColumn, 'title', 'first name', 'last name']) as $line => $row) {
             $id = $this->id($row[$this->idColumn], "people.csv line $line");
             if (isset($people[$id])) {
                 throw new StateImportException("people.csv line $line: {$this->idColumn} $id is listed twice");
@@ -165,7 +165,7 @@ class StateMembersCsv
      * @return \Generator<int, array<string, string>>
      *                                                Each row, with blank lines left out.
      */
-    private function rows(string $path, array $columns): \Generator
+    public static function rows(string $path, array $columns): \Generator
     {
         if (! is_readable($path)) {
             throw new StateImportException("Can't read $path");
