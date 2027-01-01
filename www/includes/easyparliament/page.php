@@ -4,6 +4,7 @@
  * @file
  */
 
+use OpenAustralia\TWFY\Admin\Menu;
 use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Models\User as UserModel;
 use OpenAustralia\TWFY\Parliament\MemberFacts;
@@ -12,41 +13,37 @@ use OpenAustralia\TWFY\Parliament\MemberProfile;
 use OpenAustralia\TWFY\Parliament\Person;
 
 if (defined('OPTION_TRACKING') && OPTION_TRACKING) {
-    require_once __DIR__ . '/../../../../phplib/tracking.php';
+    require_once __DIR__.'/../../../../phplib/tracking.php';
 }
 
-include_once __DIR__ . '/member.php';
-include_once __DIR__ . '/../request.php';
-include_once __DIR__ . '/PlausibleView.php';
+include_once __DIR__.'/member.php';
+include_once __DIR__.'/../request.php';
+include_once __DIR__.'/PlausibleView.php';
 
-/**
- *
- */
-function score_to_strongly($dmpscore) {
-    $dmpdesc = "unknown about";
+function score_to_strongly($dmpscore)
+{
+    $dmpdesc = 'unknown about';
     if ($dmpscore > 0.95 && $dmpscore <= 1.0) {
-        $dmpdesc = "consistently against";
+        $dmpdesc = 'consistently against';
     } elseif ($dmpscore > 0.85) {
-        $dmpdesc = "almost always against";
+        $dmpdesc = 'almost always against';
     } elseif ($dmpscore > 0.6) {
-        $dmpdesc = "generally against";
+        $dmpdesc = 'generally against';
     } elseif ($dmpscore > 0.4) {
-        $dmpdesc = "a mixture of for and against";
+        $dmpdesc = 'a mixture of for and against';
     } elseif ($dmpscore > 0.15) {
-        $dmpdesc = "generally for";
+        $dmpdesc = 'generally for';
     } elseif ($dmpscore > 0.05) {
-        $dmpdesc = "almost always for";
+        $dmpdesc = 'almost always for';
     } elseif ($dmpscore >= 0.0) {
-        $dmpdesc = "consistently for";
+        $dmpdesc = 'consistently for';
     }
+
     return $dmpdesc;
 }
 
-/**
- *
- */
-class PAGE {
-
+class PAGE
+{
     // So we can tell from other places whether we need to output the page_start or not.
     /**
      * Use the page_started() function to do this.
@@ -62,7 +59,9 @@ class PAGE {
      * Changed in $this->stripe_start().
      */
     public $within_stripe_main = false;
+
     public $within_stripe_sidebar = false;
+
     public $blockbody_open = false;
 
     // Set by stripe_start() when called with $full_width, so stripe_end() knows to
@@ -72,36 +71,36 @@ class PAGE {
     /**
      * The head's link to the page's RSS feed, if it has one, for browsers and feed readers to find.
      */
-    private function feed_link(): string {
+    private function feed_link(): string
+    {
         global $DATA, $this_page;
         $feed = $DATA->page_metadata($this_page, 'rss');
-        return $feed ? '<link rel="alternate" type="application/rss+xml" title="OpenAustralia RSS" href="https://' . htmlspecialchars(DOMAIN . WEBPATH . $feed) . '">' . "\n" : '';
+
+        return $feed ? '<link rel="alternate" type="application/rss+xml" title="OpenAustralia RSS" href="https://'.htmlspecialchars(DOMAIN.WEBPATH.$feed).'">'."\n" : '';
     }
 
-    /**
-     *
-     */
-    public function page_start() {
+    public function page_start()
+    {
         ob_start();
         set_time_limit(0);
         global $DATA, $this_page, $THEUSER;
 
-        if (!$this->page_started()) {
+        if (! $this->page_started()) {
             // Just in case something's already started this page...
 
-            $parent = $DATA->page_metadata($this_page, "parent");
+            $parent = $DATA->page_metadata($this_page, 'parent');
 
-            if ($parent == 'admin' && !$THEUSER->is_able_to('viewadminsection')) {
+            if ($parent == 'admin' && ! $THEUSER->is_able_to('viewadminsection')) {
                 // If the user tries to access the admin section when they're not
                 // allowed, then show them nothing.
 
-                if (!$THEUSER->isloggedin()) {
+                if (! $THEUSER->isloggedin()) {
                     $THISPAGE = new URL($this_page);
 
                     $LOGINURL = new URL('userlogin');
                     $LOGINURL->insert(['ret' => $THISPAGE->generate('none')]);
 
-                    $text = "<a href=\"" . $LOGINURL->generate() . "\">You'd better log in!</a>";
+                    $text = '<a href="'.$LOGINURL->generate()."\">You'd better log in!</a>";
                 } else {
                     $text = "That's all folks!";
                 }
@@ -113,7 +112,7 @@ class PAGE {
                 $this->content_start();
                 $this->stripe_start();
 
-                print "<p>$text</p>\n";
+                echo "<p>$text</p>\n";
 
                 $this->stripe_end();
                 $this->page_end();
@@ -129,30 +128,28 @@ class PAGE {
         }
     }
 
-    /**
-     *
-     */
-    public function page_start_mobile() {
+    public function page_start_mobile()
+    {
         ob_start();
         set_time_limit(0);
         global $DATA, $this_page, $THEUSER;
 
-        if (!$this->page_started()) {
+        if (! $this->page_started()) {
             // Just in case something's already started this page...
 
-            $parent = $DATA->page_metadata($this_page, "parent");
+            $parent = $DATA->page_metadata($this_page, 'parent');
 
-            if ($parent == 'admin' && !$THEUSER->is_able_to('viewadminsection')) {
+            if ($parent == 'admin' && ! $THEUSER->is_able_to('viewadminsection')) {
                 // If the user tries to access the admin section when they're not
                 // allowed, then show them nothing.
 
-                if (!$THEUSER->isloggedin()) {
+                if (! $THEUSER->isloggedin()) {
                     $THISPAGE = new URL($this_page);
 
                     $LOGINURL = new URL('userlogin');
                     $LOGINURL->insert(['ret' => $THISPAGE->generate('none')]);
 
-                    $text = "<a href=\"" . $LOGINURL->generate() . "\">You'd better log in!</a>";
+                    $text = '<a href="'.$LOGINURL->generate()."\">You'd better log in!</a>";
                 } else {
                     $text = "That's all folks!";
                 }
@@ -164,7 +161,7 @@ class PAGE {
                 $this->content_start();
                 $this->stripe_start();
 
-                print "<p>$text</p>\n";
+                echo "<p>$text</p>\n";
 
                 $this->stripe_end();
                 $this->page_end();
@@ -180,39 +177,29 @@ class PAGE {
         }
     }
 
-    /**
-     *
-     */
-    public function page_end($extra = null) {
+    public function page_end($extra = null)
+    {
         $this->content_end();
         $this->page_footer($extra);
     }
 
-    /**
-     *
-     */
-    public function page_end_mobile() {
-        print '<div id="footer"><p><a href="/?show_pc">View the PC OA website</a></p></div>';
+    public function page_end_mobile()
+    {
+        echo '<div id="footer"><p><a href="/?show_pc">View the PC OA website</a></p></div>';
     }
 
-    /**
-     *
-     */
-    public function page_started() {
+    public function page_started()
+    {
         return (bool) $this->page_start_done;
     }
 
-    /**
-     *
-     */
-    public function heading_displayed() {
+    public function heading_displayed()
+    {
         return (bool) $this->heading_displayed;
     }
 
-    /**
-     *
-     */
-    public function within_stripe() {
+    public function within_stripe()
+    {
         if ($this->within_stripe_main || $this->within_stripe_sidebar) {
             return true;
         } else {
@@ -220,10 +207,8 @@ class PAGE {
         }
     }
 
-    /**
-     *
-     */
-    public function within_stripe_sidebar() {
+    public function within_stripe_sidebar()
+    {
         if ($this->within_stripe_sidebar) {
             return true;
         } else {
@@ -231,26 +216,24 @@ class PAGE {
         }
     }
 
-    /**
-     *
-     */
-    public function page_header() {
+    public function page_header()
+    {
         global $DATA, $this_page;
 
-        $linkshtml = "";
+        $linkshtml = '';
 
         $title = '';
-        $sitetitle = $DATA->page_metadata($this_page, "sitetitle");
+        $sitetitle = $DATA->page_metadata($this_page, 'sitetitle');
         $keywords_title = '';
 
         if ($this_page == 'home') {
-            $title = $sitetitle . ': ' . $DATA->page_metadata($this_page, "title");
+            $title = $sitetitle.': '.$DATA->page_metadata($this_page, 'title');
 
         } else {
 
-            if ($page_subtitle = $DATA->page_metadata($this_page, "subtitle")) {
+            if ($page_subtitle = $DATA->page_metadata($this_page, 'subtitle')) {
                 $title = $page_subtitle;
-            } elseif ($page_title = $DATA->page_metadata($this_page, "title")) {
+            } elseif ($page_title = $DATA->page_metadata($this_page, 'title')) {
                 $title = $page_title;
             }
             // We'll put this in the meta keywords tag.
@@ -264,30 +247,30 @@ class PAGE {
             if ($title == '') {
                 $title = $sitetitle;
             } else {
-                $title .= ' (' . $sitetitle . ')';
+                $title .= ' ('.$sitetitle.')';
             }
         }
 
-        if (!$metakeywords = $DATA->page_metadata($this_page, "metakeywords")) {
-            $metakeywords = "";
+        if (! $metakeywords = $DATA->page_metadata($this_page, 'metakeywords')) {
+            $metakeywords = '';
         }
-        if (!$metadescription = $DATA->page_metadata($this_page, "metadescription")) {
-            $metadescription = "";
+        if (! $metadescription = $DATA->page_metadata($this_page, 'metadescription')) {
+            $metadescription = '';
         }
 
-        if ($this_page != "home") {
+        if ($this_page != 'home') {
             $URL = new URL('home');
 
-            $linkshtml = "\t<link rel=\"start\" title=\"Home\" href=\"" . $URL->generate() . "\">\n";
+            $linkshtml = "\t<link rel=\"start\" title=\"Home\" href=\"".$URL->generate()."\">\n";
         }
 
         // Create the next/prev/up links for navigation.
         // Their data is put in the metadata in hansardlist.php.
-        $nextprev = $DATA->page_metadata($this_page, "nextprev");
+        $nextprev = $DATA->page_metadata($this_page, 'nextprev');
 
         if ($nextprev) {
             // Four different kinds of back/forth links we might build.
-            $links = ["first", "prev", "up", "next", "last"];
+            $links = ['first', 'prev', 'up', 'next', 'last'];
 
             foreach ($links as $n => $type) {
                 if (isset($nextprev[$type]) && isset($nextprev[$type]['listurl'])) {
@@ -298,25 +281,25 @@ class PAGE {
                             isset($nextprev[$type]['speaker']) &&
                             count($nextprev[$type]['speaker']) > 0
                         ) {
-                            $linktitle = $nextprev[$type]['speaker']['first_name'] . ' ' . $nextprev[$type]['speaker']['last_name'] . ': ' . $linktitle;
+                            $linktitle = $nextprev[$type]['speaker']['first_name'].' '.$nextprev[$type]['speaker']['last_name'].': '.$linktitle;
                         }
 
                     } elseif (isset($nextprev[$type]['hdate'])) {
                         $linktitle = format_date($nextprev[$type]['hdate'], SHORTDATEFORMAT);
                     }
 
-                    $linkshtml .= "\t<link rel=\"$type\" title=\"$linktitle\" href=\"" . $nextprev[$type]['listurl'] . "\">\n";
+                    $linkshtml .= "\t<link rel=\"$type\" title=\"$linktitle\" href=\"".$nextprev[$type]['listurl']."\">\n";
                 }
             }
         }
 
         // Needs to come before any HTML is output, in case it needs to set a cookie.
-        $SKIN = new SKIN();
+        $SKIN = new SKIN;
 
-        if (!$keywords = $DATA->page_metadata($this_page, "keywords")) {
-            $keywords = "";
+        if (! $keywords = $DATA->page_metadata($this_page, 'keywords')) {
+            $keywords = '';
         } else {
-            $keywords = "," . $DATA->page_metadata($this_page, "keywords");
+            $keywords = ','.$DATA->page_metadata($this_page, 'keywords');
         }
 
         ?>
@@ -328,7 +311,7 @@ class PAGE {
             <title><?php echo $title; ?></title>
             <meta name="description" content="Making parliament easy.">
             <meta name="keywords"
-                content="Parliament, government, House of Representatives, Senate, Senator, MP, Member of Parliament, MPs, Australia, Australian, <?php echo htmlentities($keywords_title, double_encode: false) . htmlentities($keywords); ?>">
+                content="Parliament, government, House of Representatives, Senate, Senator, MP, Member of Parliament, MPs, Australia, Australian, <?php echo htmlentities($keywords_title, double_encode: false).htmlentities($keywords); ?>">
             <meta name="verify-v1" content="5FBaCDi8kCKdo4s64NEdB5EOJDNc310SwcLLYHmEbgg=">
             <?php if ($DATA->page_metadata($this_page, 'responsive')) { ?>
             <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -338,14 +321,14 @@ class PAGE {
             <?php
             echo $linkshtml;
 
-            $SKIN->output_stylesheets();
+        $SKIN->output_stylesheets();
 
-            echo $this->feed_link();
+        echo $this->feed_link();
 
-            echo $this->analytics_tag();
+        echo $this->analytics_tag();
 
-            sentry_browser_script();
-            ?>
+        sentry_browser_script();
+        ?>
 
         </head>
 
@@ -360,31 +343,30 @@ class PAGE {
      * Cloud - see PlausibleView.php's own comment for why this needs no
      * secret, just PLAUSIBLE_SCRIPT_ID.
      */
-    private function analytics_tag(): string {
+    private function analytics_tag(): string
+    {
         return PlausibleView::renderTag(DEVSITE, defined('PLAUSIBLE_SCRIPT_ID') ? PLAUSIBLE_SCRIPT_ID : '');
     }
 
-    /**
-     *
-     */
-    public function page_header_mobile() {
+    public function page_header_mobile()
+    {
         // TODO: would be better to set a global switch/env flag to use in page_header(), etc. - oh well this will do for the moment.
         global $DATA, $this_page;
 
-        $linkshtml = "";
+        $linkshtml = '';
 
         $title = '';
-        $sitetitle = $DATA->page_metadata($this_page, "sitetitle");
+        $sitetitle = $DATA->page_metadata($this_page, 'sitetitle');
         $keywords_title = '';
 
         if ($this_page == 'home') {
-            $title = $sitetitle . ': ' . $DATA->page_metadata($this_page, "title");
+            $title = $sitetitle.': '.$DATA->page_metadata($this_page, 'title');
 
         } else {
 
-            if ($page_subtitle = $DATA->page_metadata($this_page, "subtitle")) {
+            if ($page_subtitle = $DATA->page_metadata($this_page, 'subtitle')) {
                 $title = $page_subtitle;
-            } elseif ($page_title = $DATA->page_metadata($this_page, "title")) {
+            } elseif ($page_title = $DATA->page_metadata($this_page, 'title')) {
                 $title = $page_title;
             }
             // We'll put this in the meta keywords tag.
@@ -398,30 +380,30 @@ class PAGE {
             if ($title == '') {
                 $title = $sitetitle;
             } else {
-                $title .= ' (' . $sitetitle . ')';
+                $title .= ' ('.$sitetitle.')';
             }
         }
 
-        if (!$metakeywords = $DATA->page_metadata($this_page, "metakeywords")) {
-            $metakeywords = "";
+        if (! $metakeywords = $DATA->page_metadata($this_page, 'metakeywords')) {
+            $metakeywords = '';
         }
-        if (!$metadescription = $DATA->page_metadata($this_page, "metadescription")) {
-            $metadescription = "";
+        if (! $metadescription = $DATA->page_metadata($this_page, 'metadescription')) {
+            $metadescription = '';
         }
 
-        if ($this_page != "home") {
+        if ($this_page != 'home') {
             $URL = new URL('home');
 
-            $linkshtml = "\t<link rel=\"start\" title=\"Home\" href=\"" . $URL->generate() . "\">\n";
+            $linkshtml = "\t<link rel=\"start\" title=\"Home\" href=\"".$URL->generate()."\">\n";
         }
 
         // Create the next/prev/up links for navigation.
         // Their data is put in the metadata in hansardlist.php.
-        $nextprev = $DATA->page_metadata($this_page, "nextprev");
+        $nextprev = $DATA->page_metadata($this_page, 'nextprev');
 
         if ($nextprev) {
             // Four different kinds of back/forth links we might build.
-            $links = ["first", "prev", "up", "next", "last"];
+            $links = ['first', 'prev', 'up', 'next', 'last'];
 
             foreach ($links as $n => $type) {
                 if (isset($nextprev[$type]) && isset($nextprev[$type]['listurl'])) {
@@ -432,26 +414,26 @@ class PAGE {
                             isset($nextprev[$type]['speaker']) &&
                             count($nextprev[$type]['speaker']) > 0
                         ) {
-                            $linktitle = $nextprev[$type]['speaker']['first_name'] . ' ' . $nextprev[$type]['speaker']['last_name'] . ': ' . $linktitle;
+                            $linktitle = $nextprev[$type]['speaker']['first_name'].' '.$nextprev[$type]['speaker']['last_name'].': '.$linktitle;
                         }
 
                     } elseif (isset($nextprev[$type]['hdate'])) {
                         $linktitle = format_date($nextprev[$type]['hdate'], SHORTDATEFORMAT);
                     }
 
-                    $linkshtml .= "\t<link rel=\"$type\" title=\"$linktitle\" href=\"" . $nextprev[$type]['listurl'] . "\">\n";
+                    $linkshtml .= "\t<link rel=\"$type\" title=\"$linktitle\" href=\"".$nextprev[$type]['listurl']."\">\n";
                 }
             }
         }
 
         // Needs to come before any HTML is output, in case it needs to set a cookie.
-        $SKIN = new SKIN();
-        $SKIN->set_skin("mobile");
+        $SKIN = new SKIN;
+        $SKIN->set_skin('mobile');
 
-        if (!$keywords = $DATA->page_metadata($this_page, "keywords")) {
-            $keywords = "";
+        if (! $keywords = $DATA->page_metadata($this_page, 'keywords')) {
+            $keywords = '';
         } else {
-            $keywords = "," . $DATA->page_metadata($this_page, "keywords");
+            $keywords = ','.$DATA->page_metadata($this_page, 'keywords');
         }
 
         ?>
@@ -463,7 +445,7 @@ class PAGE {
             <title><?php echo $title; ?></title>
             <meta name="description" content="Making parliament easy.">
             <meta name="keywords"
-                content="Parliament, government, House of Representatives, Senate, Senator, MP, Member of Parliament, MPs, Australia, Australian, <?php echo htmlentities($keywords_title) . htmlentities($keywords); ?>">
+                content="Parliament, government, House of Representatives, Senate, Senator, MP, Member of Parliament, MPs, Australia, Australian, <?php echo htmlentities($keywords_title).htmlentities($keywords); ?>">
             <meta name="verify-v1" content="5FBaCDi8kCKdo4s64NEdB5EOJDNc310SwcLLYHmEbgg=">
             <meta name="viewport" content="width=device-width; initial-scale=1.0; maximum-scale=1.0" />
             <link rel="author" title="Send feedback" href="mailto:<?php echo str_replace('@', '&#64;', CONTACTEMAIL); ?>">
@@ -471,24 +453,22 @@ class PAGE {
             <?php
             echo $linkshtml;
 
-            $SKIN->output_stylesheets();
+        $SKIN->output_stylesheets();
 
-            echo $this->feed_link();
+        echo $this->feed_link();
 
-            echo $this->analytics_tag();
+        echo $this->analytics_tag();
 
-            sentry_browser_script();
-            ?>
+        sentry_browser_script();
+        ?>
 
         </head>
 
         <?php
     }
 
-    /**
-     *
-     */
-    public function page_body() {
+    public function page_body()
+    {
         global $this_page, $DATA;
 
         // Start the body, put in the page headings.
@@ -497,20 +477,18 @@ class PAGE {
         <body<?php echo $DATA->page_metadata($this_page, 'responsive') ? ' class="responsive"' : ''; ?>>
             <div id="container" class="!box-border flex min-h-screen flex-col">
                 <?php
-                twfy_debug("PAGE", "This page: $this_page");
+                twfy_debug('PAGE', "This page: $this_page");
 
-                print "\t<a name=\"top\"></a>\n\n";
+        echo "\t<a name=\"top\"></a>\n\n";
 
-                $this->title_bar();
+        $this->title_bar();
 
-                $this->menu();
+        $this->menu();
 
     }
 
-    /**
-     *
-     */
-    public function page_body_mobile() {
+    public function page_body_mobile()
+    {
         global $this_page;
 
         // Start the body, put in the page headings.
@@ -519,32 +497,28 @@ class PAGE {
                 <body>
                     <div id="container">
                         <?php
-                        twfy_debug("PAGE", "This page: $this_page");
+                        twfy_debug('PAGE', "This page: $this_page");
 
-                        print "\t<a name=\"top\"></a>\n\n";
+        echo "\t<a name=\"top\"></a>\n\n";
 
-                        $this->title_bar_mobile();
-
-        // $this->menu_mobile();
+        $this->title_bar_mobile();
 
     }
 
-    /**
-     *
-     */
-    public function title_bar() {
+    public function title_bar()
+    {
         // The title bit of the page, with possible search box.
         global $this_page;
 
         // $img = '<img src="' . IMAGEPATH . 'theyworkforyoucom.gif" width="293" height="28" alt="OpenAustralia.org">';
 
-        $img = '<img src="' . IMAGEPATH . 'openaustraliaorg2026.png" width="262" height="32" alt="OpenAustralia.org">';
+        $img = '<img src="'.IMAGEPATH.'openaustraliaorg2026.png" width="262" height="32" alt="OpenAustralia.org">';
 
         if ($this_page != 'home') {
             $HOMEURL = new URL('home');
             $HOMEURL = $HOMEURL->generate();
             $HOMETITLE = 'To the front page of the site';
-            $img = '<a href="' . $HOMEURL . '" title="' . $HOMETITLE . '">' . $img . '</a>';
+            $img = '<a href="'.$HOMEURL.'" title="'.$HOMETITLE.'">'.$img.'</a>';
         }
         ?>
                         <div id="banner" class="!box-border max-md:!w-screen flex flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-8">
@@ -567,22 +541,20 @@ class PAGE {
                         <?php
     }
 
-    /**
-     *
-     */
-    public function title_bar_mobile() {
+    public function title_bar_mobile()
+    {
         // The title bit of the page, with possible search box.
         global $this_page;
 
         // $img = '<img src="' . IMAGEPATH . 'theyworkforyoucom.gif" width="293" height="28" alt="OpenAustralia.org">';
 
-        $img = '<img src="' . IMAGEPATH . 'openaustraliaorg2026.png" width="262" height="32" alt="OpenAustralia.org">';
+        $img = '<img src="'.IMAGEPATH.'openaustraliaorg2026.png" width="262" height="32" alt="OpenAustralia.org">';
 
         if ($this_page != 'home') {
             $HOMEURL = new URL('home');
             $HOMEURL = $HOMEURL->generate();
             $HOMETITLE = 'To the front page of the site';
-            $img = '<a href="' . $HOMEURL . '" title="' . $HOMETITLE . '">' . $img . '</a>';
+            $img = '<a href="'.$HOMEURL.'" title="'.$HOMETITLE.'">'.$img.'</a>';
         }
         ?>
                         <div id="banner">
@@ -598,13 +570,16 @@ class PAGE {
      *
      * A failure counts as no, so a broken check cannot take a page down.
      */
-    protected function feature_enabled(string $feature): bool {
+    protected function feature_enabled(string $feature): bool
+    {
         try {
             // Laravel has to be running for the check to reach Pennant.
             twfy_laravel();
+
             return UserFeatures::enabledForCurrentUser($feature);
-        } catch (\Throwable $e) {
-            error_log('The feature check for ' . $feature . ' failed: ' . $e->getMessage());
+        } catch (Throwable $e) {
+            error_log('The feature check for '.$feature.' failed: '.$e->getMessage());
+
             return false;
         }
     }
@@ -612,7 +587,8 @@ class PAGE {
     /**
      * The main menu.
      */
-    public function menu() {
+    public function menu()
+    {
         global $this_page, $DATA, $THEUSER;
 
         // Page names mapping to those in metadata.php.
@@ -624,7 +600,7 @@ class PAGE {
             'mps' => [],
             'peers' => [],
             'states' => [],
-            'help' => []
+            'help' => [],
         ];
 
         // If the user's postcode is set, then we allow them to view the bottom menu link to this page.
@@ -635,7 +611,7 @@ class PAGE {
          */
 
         // Not ready for everyone yet.
-        if (!$this->feature_enabled(UserFeatures::STATE_PARLIAMENTS)) {
+        if (! $this->feature_enabled(UserFeatures::STATE_PARLIAMENTS)) {
             unset($items['states']);
         }
 
@@ -687,12 +663,12 @@ class PAGE {
             // The Senate's pages are burgundy, and the rest teal.
             $underline = $toppage === 'peers' ? 'border-rose-400' : 'border-teal-400';
             $tab_class = $is_current
-                ? 'on !text-white border-0 border-b-2 border-solid ' . $underline
+                ? 'on !text-white border-0 border-b-2 border-solid '.$underline
                 : 'border-0 border-b-2 border-solid border-transparent !text-slate-200 hover:!text-white';
-            $class = ' class="inline-block rounded px-3 py-1.5 text-sm font-semibold !no-underline ' . $tab_class . '"';
+            $class = ' class="inline-block rounded px-3 py-1.5 text-sm font-semibold !no-underline '.$tab_class.'"';
             $aria_current = $is_current ? ' aria-current="page"' : '';
 
-            $top_links[] = '<a href="' . $URL->generate() . '" title="' . $title . '"' . $class . $aria_current . '>' . $text . '</a>';
+            $top_links[] = '<a href="'.$URL->generate().'" title="'.$title.'"'.$class.$aria_current.'>'.$text.'</a>';
 
             if ($toppage == $top_hilite) {
                 // This top menu link is highlighted, so generate its bottom menu.
@@ -704,7 +680,7 @@ class PAGE {
                     // Where we're linking to.
                     $URL = new URL($bottompage);
                     $class = $bottompage == $bottom_hilite ? ' class="on"' : '';
-                    $bottom_links[] = '<a href="' . $URL->generate() . '" title="' . $title . '"' . $class . '>' . $text . '</a>';
+                    $bottom_links[] = '<a href="'.$URL->generate().'" title="'.$title.'"'.$class.'>'.$text.'</a>';
                 }
             }
         }
@@ -712,138 +688,25 @@ class PAGE {
         $admin_menu_html = '';
         if ($THEUSER->isloggedin() && $THEUSER->is_able_to('viewadminsection')) {
             try {
-                $admin_menu_html = twfy_laravel()->make('view')->make('layout.admin-menu', ['sections' => $this->admin_menu_sections()])->render();
-            }
-            catch (\Throwable $e) {
+                $admin_menu_html = twfy_laravel()->make('view')->make('layout.admin-menu', ['sections' => (new Menu($DATA, (string) $this_page))->sections()])->render();
+            } catch (Throwable $e) {
                 // A broken admin menu must not take the public pages down: report it, and say so to the admin.
                 \Sentry\captureException($e);
-                error_log('The admin menu failed: ' . $e->getMessage());
+                error_log('The admin menu failed: '.$e->getMessage());
                 $admin_menu_html = '<span class="text-xs text-rose-300" role="alert">Admin menu unavailable</span>';
             }
         }
         ?>
-                        <?php include __DIR__ . '/templates/html/menu.php'; ?>
+                        <?php include __DIR__.'/templates/html/menu.php'; ?>
 
                         <?php
     }
 
-    /**
-     *
-     */
-    public function menu_mobile() {
-        global $this_page, $DATA, $THEUSER;
-
-        // Page names mapping to those in metadata.php.
-        // Links in the top menu, and the sublinks we see if
-        // we're within that section.
-        $items = [
-            'home' => [],
-            'sitenews' => [],
-            'hansard' => [],
-            'mps' => [],
-            'peers' => [],
-            // 'help_us_out'   => array (),
-            // 'help_us_out'   => array ('glossary_addterm'),
-            'help' => []
-        ];
-
-        // If the user's postcode is set, then we allow them to view the bottom menu link to this page.
-        /*
-         * if ($THEUSER->constituency_is_set()) {
-         * $items['yourmp'] = array ('yourmp_recent');
-         * }
-         */
-
-        $top_links = [];
-        $bottom_links = [];
-
-        // We work out which of the items in the top and bottom menus are highlighted - $top_hilite and $bottom_hilite respectively.
-
-        $this_parent = $DATA->page_metadata($this_page, 'parent');
-
-        if ($this_parent == '') {
-            // This page is probably one of the ones in the top men.
-            // So hilite it and no bottom menu hilites.
-            $top_hilite = $this_page;
-            $bottom_hilite = '';
-
-        } else {
-            // Does this page's parent have a parent?
-            $parents_parent = $DATA->page_metadata($this_parent, 'parent');
-
-            if ($parents_parent == '') {
-                // No grandparent - this page's parent is in the top menu.
-                // We're on one of the pages linked to by the bottom menu.
-                // So hilite it and its parent.
-                $top_hilite = $this_parent;
-                $bottom_hilite = $this_page;
-            } else {
-                // This page is not in either menu. So hilite its parent
-                // (in the bottom menu) and its grandparent (in the top).
-                $top_hilite = $parents_parent;
-                $bottom_hilite = $this_parent;
-            }
-        }
-
-        foreach ($items as $toppage => $bottompages) {
-            // Generate the links for the top menu.
-            // What gets displayed for this page.
-            $menudata = $DATA->page_metadata($toppage, 'menu');
-            $text = $menudata['text'];
-            $title = $menudata['title'];
-
-            // Where we're linking to.
-            $URL = new URL($toppage);
-
-            $class = $toppage == $top_hilite ? ' class="on"' : '';
-
-            $top_links[] = '<a href="' . $URL->generate() . '" title="' . $title . '"' . $class . '>' . $text . '</a>';
-
-            if ($toppage == $top_hilite) {
-                // This top menu link is highlighted, so generate its bottom menu.
-
-                foreach ($bottompages as $bottompage) {
-                    $menudata = $DATA->page_metadata($bottompage, 'menu');
-                    $text = $menudata['text'];
-                    $title = $menudata['title'];
-                    // Where we're linking to.
-                    $URL = new URL($bottompage);
-                    $class = $bottompage == $bottom_hilite ? ' class="on"' : '';
-                    $bottom_links[] = '<a href="' . $URL->generate() . '" title="' . $title . '"' . $class . '>' . $text . '</a>';
-                }
-            }
-
-        }
-        ?>
-                        <div id="menu">
-                            <div id="topmenu">
-                                <?php
-                                $user_bottom_links = $this->user_bar($top_hilite, $bottom_hilite);
-                                if ($user_bottom_links) {
-                                    $bottom_links = $user_bottom_links;
-                                }
-                                ?>
-                                <br>
-                            </div>
-                            <div id="bottommenu">
-                                <ul>
-                                    <li><?php print implode("</li>\n\t\t\t<li>", $top_links); ?></li>
-                                </ul>
-                            </div>
-                        </div> <!-- end #menu -->
-
-                        <?php
-    }
-
-    /**
-     *
-     */
-    public function user_bar($top_hilite = '', $bottom_hilite = '') {
+    public function user_bar(): void
+    {
         // Called from menu(), but separated out here for clarity.
         // Does just the bit of the menu related to login/join/etc.
         global $this_page, $DATA, $THEUSER;
-
-        $bottom_links = [];
 
         // We may want to send the user back to this current page after they've
         // joined, logged out or logged in. So we put the URL in $returl.
@@ -852,54 +715,18 @@ class PAGE {
             $returl = $_SERVER['REQUEST_URI'];
         }
 
-        // The 'get involved' link.
-        $menudata = $DATA->page_metadata('getinvolved', 'menu');
-        $getinvolvedtitle = $menudata['title'];
-        $getinvolvedtext = $menudata['text'];
-
-        $GETINVURL = new URL('getinvolved');
-        if ($this_page != 'getinvolved') {
-
-            $getinvolvedclass = '';
-        } else {
-            $getinvolvedclass = ' class="on"';
-        }
         if ($THEUSER->isloggedin()) {
-            // The 'Edit details' link.
-            $menudata = $DATA->page_metadata('userviewself', 'menu');
-            $edittext = $menudata['text'];
-            $edittitle = $menudata['title'];
-            $EDITURL = new URL('userviewself');
-            if ($this_page == 'userviewself' || $this_page == 'useredit' || $top_hilite == 'userviewself') {
-                $editclass = ' class="on inline-block rounded px-2 py-1 text-sm font-semibold !no-underline !text-white border-0 border-b-2 border-solid border-teal-400" aria-current="page"';
-                $bottompages = [];
-                foreach ($bottompages as $bottompage) {
-                    $menudata = $DATA->page_metadata($bottompage, 'menu');
-                    $text = $menudata['text'];
-                    $title = $menudata['title'];
-                    // Where we're linking to.
-                    $URL = new URL($bottompage);
-                    $class = $bottompage == $bottom_hilite ? ' class="on"' : '';
-                    $bottom_links[] = '<a href="' . $URL->generate() . '" title="' . $title . '"' . $class . '>' . $text . '</a>';
-                }
-            } else {
-                $editclass = ' class="inline-block rounded px-2 py-1 text-sm font-semibold !no-underline border-0 border-b-2 border-solid border-transparent !text-slate-200 hover:!text-white"';
-            }
-
-            // The 'Log out' link.
-            $menudata = $DATA->page_metadata('userlogout', 'menu');
-            $logouttext = $menudata['text'];
-            $logouttitle = $menudata['title'];
-
             $LOGOUTURL = new URL('userlogout');
             if ($this_page != 'userlogout') {
-                $LOGOUTURL->insert(["ret" => $returl]);
-                $logoutclass = ' class="inline-block rounded px-2 py-1 text-sm font-semibold !no-underline border-0 border-b-2 border-solid border-transparent !text-slate-200 hover:!text-white"';
-            } else {
-                $logoutclass = ' class="on inline-block rounded px-2 py-1 text-sm font-semibold !no-underline !text-white border-0 border-b-2 border-solid border-teal-400" aria-current="page"';
+                $LOGOUTURL->insert(['ret' => $returl]);
             }
 
-            $username = trim($THEUSER->firstname() . ' ' . $THEUSER->lastname());
+            $user_menu_html = twfy_laravel()->make('view')->make('layout.user-menu', [
+                'name' => trim($THEUSER->firstname().' '.$THEUSER->lastname()) ?: 'My account',
+                'detailsUrl' => (new URL('userviewself'))->generate('none'),
+                'logoutUrl' => $LOGOUTURL->generate('none'),
+                'current' => in_array($this_page, ['userviewself', 'useredit'], true),
+            ])->render();
 
         } else {
             // User logged out.
@@ -915,7 +742,7 @@ class PAGE {
                     // We don't do this on the logout page, because then the user
                     // will return straight to the logout page and be logged out
                     // immediately!
-                    $JOINURL->insert(["ret" => $returl]);
+                    $JOINURL->insert(['ret' => $returl]);
                 }
                 $joinclass = ' class="inline-block rounded px-2 py-1 text-sm font-semibold !no-underline border-0 border-b-2 border-solid border-transparent !text-slate-200 hover:!text-white"';
             } else {
@@ -930,8 +757,8 @@ class PAGE {
             $LOGINURL = new URL('userlogin');
             if ($this_page != 'userlogin') {
                 if (
-                    $this_page != "userlogout" &&
-                    $this_page != "userpassword" &&
+                    $this_page != 'userlogout' &&
+                    $this_page != 'userpassword' &&
                     $this_page != 'userjoin'
                 ) {
                     // We don't do this on the logout page, because then the user
@@ -939,7 +766,7 @@ class PAGE {
                     // immediately!
                     // And it's also silly if we're sent back to Change Password.
                     // And the join page.
-                    $LOGINURL->insert(["ret" => $returl]);
+                    $LOGINURL->insert(['ret' => $returl]);
                 }
                 $loginclass = ' class="inline-block rounded px-2 py-1 text-sm font-semibold !no-underline border-0 border-b-2 border-solid border-transparent !text-slate-200 hover:!text-white"';
             } else {
@@ -947,15 +774,12 @@ class PAGE {
             }
         }
         ?>
-                            <?php include __DIR__ . '/templates/html/user_bar.php'; ?>
+                            <?php include __DIR__.'/templates/html/user_bar.php'; ?>
                             <?php
-        return $bottom_links;
     }
 
-    /**
-     *
-     */
-    public function content_start() {
+    public function content_start()
+    {
         global $DATA, $this_page;
 
         // Where the actual meat of the page begins, after the title and menu.
@@ -980,20 +804,21 @@ class PAGE {
      * width instead of leaving an empty sidebar column. Defaults to false so existing
      * callers are unaffected.
      */
-    public function stripe_start($type = 'side', $id = '', $full_width = false) {
+    public function stripe_start($type = 'side', $id = '', $full_width = false)
+    {
         $this->stripe_full_width = $full_width;
-        print '<div class="stripe-' . htmlspecialchars($type) . '"';
-        if (!empty($id)) {
-            print ' id="' . htmlspecialchars($id) . '"';
+        echo '<div class="stripe-'.htmlspecialchars($type).'"';
+        if (! empty($id)) {
+            echo ' id="'.htmlspecialchars($id).'"';
         }
-        print '>';
-        print '<div class="main' . ($full_width ? ' !w-full' : '') . '">';
+        echo '>';
+        echo '<div class="main'.($full_width ? ' !w-full' : '').'">';
 
         $this->within_stripe_main = true;
         // On most, uncomplicated pages, the first stripe on a page will include
         // the page heading. So, if we haven't already printed a heading on this
         // page, we do it now...
-        if (!$this->heading_displayed()) {
+        if (! $this->heading_displayed()) {
             $this->heading();
         }
     }
@@ -1042,20 +867,21 @@ class PAGE {
      * this stripe.
      * // eg, the 'Source' bit on Hansard pages.
      */
-    public function stripe_end($contents = [], $extra = '') {
+    public function stripe_end($contents = [], $extra = '')
+    {
         global $DATA, $this_page;
 
         $this->within_stripe_main = false;
         $extrahtml = '';
         ?>
                         </div> <!-- end .main -->
-                        <?php if (!$this->stripe_full_width || count($contents) > 0) { ?>
+                        <?php if (! $this->stripe_full_width || count($contents) > 0) { ?>
                         <div class="sidebar">
                             <?php
                             $this->within_stripe_sidebar = true;
 
                             if (count($contents) == 0) {
-                                print "\t\t\t&nbsp;\n";
+                                echo "\t\t\t&nbsp;\n";
                             } else {
                                 foreach ($contents as $hash) {
                                     if (isset($hash['type'])) {
@@ -1066,7 +892,7 @@ class PAGE {
                                             $this->nextprevlinks();
 
                                         } elseif ($hash['type'] == 'html') {
-                                            print $hash['content'];
+                                            echo $hash['content'];
 
                                         } elseif ($hash['type'] == 'extrahtml') {
                                             $extrahtml .= $hash['content'];
@@ -1087,19 +913,17 @@ class PAGE {
                             <div class="extra"><?php echo $extrahtml; ?></div>
                             <?php
                         }
-                        ?>
+        ?>
                     </div> <!-- end .stripe-* -->
 
                     <?php
     }
 
-    /**
-     *
-     */
-    public function include_sidebar_template($sidebarname) {
+    public function include_sidebar_template($sidebarname)
+    {
         global $this_page, $DATA;
 
-        $sidebarpath = __DIR__ . '/../easyparliament/sidebars/' . $sidebarname . '.php';
+        $sidebarpath = __DIR__.'/../easyparliament/sidebars/'.$sidebarname.'.php';
 
         if (file_exists($sidebarpath)) {
             include $sidebarpath;
@@ -1116,15 +940,16 @@ class PAGE {
      * 'body'  => false    [If not present, assumed true. If false, no 'blockbody' div]
      * Both items are optional (although it'll look odd without a title).
      *
-     * @param array $data
-     *   A hash with some elements.
+     * @param  array  $data
+     *                       A hash with some elements.
      */
-    public function block_start($data = []) {
+    public function block_start($data = [])
+    {
 
         $this->blockbody_open = false;
 
         if (isset($data['id']) && $data['id'] != '') {
-            $id = ' id="' . $data['id'] . '"';
+            $id = ' id="'.$data['id'].'"';
         } else {
             $id = '';
         }
@@ -1132,7 +957,7 @@ class PAGE {
         $title = $data['title'] ?? '';
 
         if (isset($data['url'])) {
-            $title = '<a href="' . $data['url'] . '">' . $title . '</a>';
+            $title = '<a href="'.$data['url'].'">'.$title.'</a>';
         }
         $class = $data['class'] ?? '';
         ?>
@@ -1141,7 +966,7 @@ class PAGE {
                             <h4><?php echo $title; ?></h4><?php
                         } ?>
                         <?php
-                        if (!isset($data['body']) || $data['body']) {
+                        if (! isset($data['body']) || $data['body']) {
                             ?>
                             <div class="blockbody">
                                 <?php
@@ -1149,10 +974,8 @@ class PAGE {
                         }
     }
 
-    /**
-     *
-     */
-    public function block_end() {
+    public function block_end()
+    {
         if ($this->blockbody_open) {
             ?>
                             </div>
@@ -1164,10 +987,8 @@ class PAGE {
                     <?php
     }
 
-    /**
-     *
-     */
-    public function heading() {
+    public function heading()
+    {
         global $this_page, $DATA;
 
         // As well as a page's title, we may display that of its parent.
@@ -1191,19 +1012,19 @@ class PAGE {
         // The 'title' is always used to create the <title></title>.
         // If we have a 'heading' however, we'll use that here, on the page, instead.
 
-        $page_text = $DATA->page_metadata($this_page, "heading");
+        $page_text = $DATA->page_metadata($this_page, 'heading');
 
-        if ($page_text == '' && !is_bool($page_text)) {
+        if ($page_text == '' && ! is_bool($page_text)) {
             // If the metadata 'heading' is set, but empty, we display nothing.
-        } elseif (!$page_text) {
+        } elseif (! $page_text) {
             // But if it just hasn't been set, we use the 'title'.
-            $page_text = $DATA->page_metadata($this_page, "title");
+            $page_text = $DATA->page_metadata($this_page, 'title');
         }
 
         if ($page_text == $section_text) {
             // We don't want to print both.
             $page_text = '&nbsp;';
-        } elseif ($page_text && !$section_text) {
+        } elseif ($page_text && ! $section_text) {
             // Bodge for if we have a page_text but no section_text.
             $section_text = $page_text;
             $page_text = '&nbsp;';
@@ -1216,11 +1037,11 @@ class PAGE {
         ) {
 
             if ($section_text && $parent_page != 'help_us_out' && $parent_page != 'home') {
-                print "\t\t\t\t<h2>$section_text</h2>\n";
+                echo "\t\t\t\t<h2>$section_text</h2>\n";
             }
 
             if ($page_text) {
-                print "\t\t\t\t<h3>$page_text</h3>\n";
+                echo "\t\t\t\t<h3>$page_text</h3>\n";
             }
 
         }
@@ -1229,10 +1050,8 @@ class PAGE {
         $this->heading_displayed = true;
     }
 
-    /**
-     *
-     */
-    public function content_end() {
+    public function content_end()
+    {
         global $DATA, $this_page;
 
         $pages = ['about', 'contact', 'linktous', 'houserules'];
@@ -1245,7 +1064,7 @@ class PAGE {
             if ($page == $this_page) {
                 $help_links[] = $title;
             } else {
-                $help_links[] = '<a href="' . $URL->generate() . '">' . $title . '</a>';
+                $help_links[] = '<a href="'.$URL->generate().'">'.$title.'</a>';
             }
         }
 
@@ -1260,7 +1079,7 @@ class PAGE {
         }
 
         $dev_links = [
-            '<a href="' . WEBPATH . 'api/">API</a> / <a href="https://data.openaustralia.org.au">XML</a>',
+            '<a href="'.WEBPATH.'api/">API</a> / <a href="https://data.openaustralia.org.au">XML</a>',
             '<a href="https://software.openaustralia.org">Source code</a>',
         ];
 
@@ -1272,10 +1091,8 @@ class PAGE {
 
     }
 
-    /**
-     *
-     */
-    public function page_footer($extra = null) {
+    public function page_footer($extra = null)
+    {
         global $DATA, $this_page;
 
         // DAMN, this really shouldn't be in PAGE.
@@ -1283,8 +1100,8 @@ class PAGE {
         getParlDB()->display_total_duration();
 
         $duration = getmicrotime() - STARTTIME;
-        twfy_debug("TIME", "Total time for page: $duration seconds.");
-        if (!isset($_SERVER['WINDIR'])) {
+        twfy_debug('TIME', "Total time for page: $duration seconds.");
+        if (! isset($_SERVER['WINDIR'])) {
             $rusage = getrusage();
             $duration = $rusage['ru_utime.tv_sec'] * 1000000 + $rusage['ru_utime.tv_usec'] - STARTTIMEU;
             twfy_debug('TIME', "Total user time: $duration microseconds.");
@@ -1302,10 +1119,8 @@ class PAGE {
         ob_end_flush();
     }
 
-    /**
-     *
-     */
-    public function member_rss_block($urls) {
+    public function member_rss_block($urls)
+    {
         // Returns the html for a person's rss feeds sidebar block.
         // Used on MP/Peer page.
 
@@ -1316,25 +1131,24 @@ class PAGE {
                         <ul>
 ';
         if (isset($urls['appearances'])) {
-            $html .= '<li><a href="' . $urls['appearances'] . '"><img src="' . WEBPATH . 'images/rss.gif" alt="RSS feed" border="0" align="middle"></a> <a href="' . $urls['appearances'] . '">Recent appearances</a></li>';
+            $html .= '<li><a href="'.$urls['appearances'].'"><img src="'.WEBPATH.'images/rss.gif" alt="RSS feed" border="0" align="middle"></a> <a href="'.$urls['appearances'].'">Recent appearances</a></li>';
         }
 
         $HELPURL = new URL('help');
 
         $html .= '
                         </ul>
-                        <p><a href="' . $HELPURL->generate() . '#rss" title="An explanation of what RSS feeds are for"><small>What is RSS?</small></a></p>
+                        <p><a href="'.$HELPURL->generate().'#rss" title="An explanation of what RSS feeds are for"><small>What is RSS?</small></a></p>
                     </div>
                 </div>
 ';
+
         return $html;
 
     }
 
-    /**
-     *
-     */
-    public function display_member($member, $extra_info) {
+    public function display_member($member, $extra_info)
+    {
         global $THEUSER, $DATA, $this_page;
 
         // If current Senator show their name as "Senator John Smith". Current Representative show their name as "John Smith MP".
@@ -1351,7 +1165,7 @@ class PAGE {
         }
         // Show former membership.
         foreach ($member['houses'] as $house) {
-            if (!$member['current_member'][$house]) {
+            if (! $member['current_member'][$house]) {
                 $title .= ', former ';
                 if ($house == 1) {
                     $title .= 'Representative';
@@ -1363,9 +1177,9 @@ class PAGE {
         }
 
         if ($rssurl = $DATA->page_metadata($this_page, 'rss')) {
-            $title = '<a href="' . WEBPATH . $rssurl . '"><img src="' . WEBPATH . 'images/rss.gif" alt="RSS feed" border="0" align="right"></a> ' . $title;
+            $title = '<a href="'.WEBPATH.$rssurl.'"><img src="'.WEBPATH.'images/rss.gif" alt="RSS feed" border="0" align="right"></a> '.$title;
         }
-        print '<p class="printonly">This data was produced by OpenAustralia from a variety of sources.</p>';
+        echo '<p class="printonly">This data was produced by OpenAustralia from a variety of sources.</p>';
         $this->block_start(['id' => 'mp', 'title' => $title]);
         [$image, $sz] = find_rep_image($member['person_id']);
         if ($image) {
@@ -1384,7 +1198,7 @@ class PAGE {
         foreach ($member['houses'] as $house) {
             $party = $member['left_house'][$house]['party'];
             $desc .= '<li><strong>';
-            if (!$member['current_member'][$house]) {
+            if (! $member['current_member'][$house]) {
                 $desc .= 'Former ';
             }
             $desc .= htmlentities($party);
@@ -1392,7 +1206,7 @@ class PAGE {
                 $desc .= ', and ';
                 // XXX: Will go horribly wrong if something odd happens.
                 $last = end($member['other_parties']);
-                $desc .= $last['from'] . ' ';
+                $desc .= $last['from'].' ';
             }
             $desc .= ' ';
             if ($house == 1) {
@@ -1407,18 +1221,18 @@ class PAGE {
             if ($house == 4) {
                 $desc .= 'MSP';
             }
-            $desc .= ' for ' . $member['left_house'][$house]['constituency'];
+            $desc .= ' for '.$member['left_house'][$house]['constituency'];
             $desc .= '</strong></li>';
         }
-        print $desc;
+        echo $desc;
         if ($member['other_parties'] && $member['party'] != 'Speaker' && $member['party'] != 'Deputy-Speaker' && $member['party'] != 'President' && $member['party'] != 'Deputy-President') {
-            print "<li>Changed party ";
+            echo '<li>Changed party ';
             $out = [];
             foreach ($member['other_parties'] as $r) {
-                $out[] = 'from ' . $r['from'] . ' on ' . format_date($r['date'], SHORTDATEFORMAT);
+                $out[] = 'from '.$r['from'].' on '.format_date($r['date'], SHORTDATEFORMAT);
             }
-            print implode('; ', $out);
-            print '</li>';
+            echo implode('; ', $out);
+            echo '</li>';
         }
 
         // Ministerial position.
@@ -1427,106 +1241,106 @@ class PAGE {
             foreach ($extra_info['office'] as $row) {
                 if ($row['to_date'] == '9999-12-31' && $row['source'] != 'chgpages/selctee') {
                     $m = prettify_office($row['position'], $row['dept']);
-                    $m .= ' (since ' . format_date($row['from_date'], SHORTDATEFORMAT) . ')';
+                    $m .= ' (since '.format_date($row['from_date'], SHORTDATEFORMAT).')';
                     $mins[] = $m;
                 }
             }
             if ($mins) {
-                print '<li>' . implode('<br>', $mins) . '</li>';
+                echo '<li>'.implode('<br>', $mins).'</li>';
             }
         }
 
         if (isset($member['left_house'][1]) && isset($member['entered_house'][2])) {
-            print '<li><strong>Entered the Senate ';
+            echo '<li><strong>Entered the Senate ';
             if (strlen($member['entered_house'][2]['date_pretty']) == 4) {
-                print 'in ';
+                echo 'in ';
             } else {
-                print 'on ';
+                echo 'on ';
             }
-            print $member['entered_house'][2]['date_pretty'] . '</strong>';
-            print '</strong>';
+            echo $member['entered_house'][2]['date_pretty'].'</strong>';
+            echo '</strong>';
             if ($member['entered_house'][2]['reason']) {
-                print ' &mdash; ' . $member['entered_house'][2]['reason'];
+                echo ' &mdash; '.$member['entered_house'][2]['reason'];
             }
-            print '</li>';
-            if (!$member['current_member'][1]) {
-                print '<li><strong>Previously Representative for ';
-                print $member['left_house'][1]['constituency'] . ' until ';
-                print $member['left_house'][1]['date_pretty'] . '</strong>';
+            echo '</li>';
+            if (! $member['current_member'][1]) {
+                echo '<li><strong>Previously Representative for ';
+                echo $member['left_house'][1]['constituency'].' until ';
+                echo $member['left_house'][1]['date_pretty'].'</strong>';
                 if ($member['left_house'][1]['reason']) {
-                    print ' &mdash; ' . $member['left_house'][1]['reason'];
+                    echo ' &mdash; '.$member['left_house'][1]['reason'];
                 }
-                print '</li>';
+                echo '</li>';
             }
         } elseif (isset($member['entered_house'][2]['date'])) {
-            print '<li><strong>Became a Senator ';
+            echo '<li><strong>Became a Senator ';
             if (strlen($member['entered_house'][2]['date_pretty']) == 4) {
-                print 'in ';
+                echo 'in ';
             } else {
-                print 'on ';
+                echo 'on ';
             }
-            print $member['entered_house'][2]['date_pretty'] . '</strong>';
+            echo $member['entered_house'][2]['date_pretty'].'</strong>';
             if ($member['entered_house'][2]['reason']) {
-                print ' &mdash; ' . $member['entered_house'][2]['reason'];
+                echo ' &mdash; '.$member['entered_house'][2]['reason'];
             }
-            print '</li>';
-        } elseif (in_array(1, $member['houses']) && !$member['current_member'][1]) {
-            print '<li><strong>Left House of Representatives on ' . $member['left_house'][1]['date_pretty'] . '</strong>';
+            echo '</li>';
+        } elseif (in_array(1, $member['houses']) && ! $member['current_member'][1]) {
+            echo '<li><strong>Left House of Representatives on '.$member['left_house'][1]['date_pretty'].'</strong>';
             if ($member['left_house'][1]['reason']) {
-                print ' &mdash; ' . $member['left_house'][1]['reason'];
+                echo ' &mdash; '.$member['left_house'][1]['reason'];
             }
-            print '</li>';
+            echo '</li>';
         }
 
         if (isset($member['entered_house'][1]['date'])) {
-            print '<li><strong>Entered House of Representatives on ';
-            print $member['entered_house'][1]['date_pretty'] . '</strong>';
+            echo '<li><strong>Entered House of Representatives on ';
+            echo $member['entered_house'][1]['date_pretty'].'</strong>';
             if ($member['entered_house'][1]['reason']) {
-                print ' &mdash; ' . $member['entered_house'][1]['reason'];
+                echo ' &mdash; '.$member['entered_house'][1]['reason'];
             }
-            print '</li>';
+            echo '</li>';
         }
         if (isset($extra_info['lordbio'])) {
             echo '<li><strong>Positions held:</strong> ', $extra_info['lordbio'],
-                ' <small>(from <a href="',
-                $extra_info['lordbio_from'], '">Number 10 press release</a>)</small></li>';
+            ' <small>(from <a href="',
+            $extra_info['lordbio_from'], '">Number 10 press release</a>)</small></li>';
         }
-        if (in_array(2, $member['houses']) && !$member['current_member'][2]) {
-            print '<li><strong>Left Senate on ' . $member['left_house'][2]['date_pretty'] . '</strong>';
+        if (in_array(2, $member['houses']) && ! $member['current_member'][2]) {
+            echo '<li><strong>Left Senate on '.$member['left_house'][2]['date_pretty'].'</strong>';
             if ($member['left_house'][2]['reason']) {
-                print ' &mdash; ' . $member['left_house'][2]['reason'];
+                echo ' &mdash; '.$member['left_house'][2]['reason'];
             }
-            print '</li>';
+            echo '</li>';
         }
         if (isset($member['entered_house'][3]['date'])) {
-            print '<li><strong>Entered the Assembly on ';
-            print $member['entered_house'][3]['date_pretty'] . '</strong>';
+            echo '<li><strong>Entered the Assembly on ';
+            echo $member['entered_house'][3]['date_pretty'].'</strong>';
             if ($member['entered_house'][3]['reason']) {
-                print ' &mdash; ' . $member['entered_house'][3]['reason'];
+                echo ' &mdash; '.$member['entered_house'][3]['reason'];
             }
-            print '</li>';
+            echo '</li>';
         }
-        if (in_array(3, $member['houses']) && !$member['current_member'][3]) {
-            print '<li><strong>Left the Assembly on ' . $member['left_house'][3]['date_pretty'] . '</strong>';
+        if (in_array(3, $member['houses']) && ! $member['current_member'][3]) {
+            echo '<li><strong>Left the Assembly on '.$member['left_house'][3]['date_pretty'].'</strong>';
             if ($member['left_house'][3]['reason']) {
-                print ' &mdash; ' . $member['left_house'][3]['reason'];
+                echo ' &mdash; '.$member['left_house'][3]['reason'];
             }
-            print '</li>';
+            echo '</li>';
         }
         if (isset($member['entered_house'][4]['date'])) {
-            print '<li><strong>Entered the Scottish Parliament on ';
-            print $member['entered_house'][4]['date_pretty'] . '</strong>';
+            echo '<li><strong>Entered the Scottish Parliament on ';
+            echo $member['entered_house'][4]['date_pretty'].'</strong>';
             if ($member['entered_house'][4]['reason']) {
-                print ' &mdash; ' . $member['entered_house'][4]['reason'];
+                echo ' &mdash; '.$member['entered_house'][4]['reason'];
             }
-            print '</li>';
+            echo '</li>';
         }
-        if (in_array(4, $member['houses']) && !$member['current_member'][4]) {
-            print '<li><strong>Left the Scottish Parliament on ' . $member['left_house'][4]['date_pretty'] . '</strong>';
+        if (in_array(4, $member['houses']) && ! $member['current_member'][4]) {
+            echo '<li><strong>Left the Scottish Parliament on '.$member['left_house'][4]['date_pretty'].'</strong>';
             if ($member['left_house'][4]['reason']) {
-                print ' &mdash; ' . $member['left_house'][4]['reason'];
+                echo ' &mdash; '.$member['left_house'][4]['reason'];
             }
-            print '</li>';
+            echo '</li>';
         }
         if (isset($extra_info['majority_in_seat'])) {
             ?>
@@ -1534,39 +1348,39 @@ class PAGE {
                 <?php echo number_format($extra_info['majority_in_seat']); ?> votes. <?php
 
                     if (isset($extra_info['swing_to_lose_seat_today'])) {
-                        print ' &mdash; ' . make_ranking($extra_info['swing_to_lose_seat_today_rank']); ?> out of
+                        echo ' &mdash; '.make_ranking($extra_info['swing_to_lose_seat_today_rank']); ?> out of
                         <?php echo $extra_info['swing_to_lose_seat_today_rank_outof']; ?> MPs.
                         <?php
                     }
-                    ?>
+            ?>
             </li>
             <?php
         }
 
         if ($member['party'] == 'Sinn Fein' && in_array(1, $member['houses'])) {
-            print '<li>Sinn F&eacute;in MPs do not take their seats in Parliament</li>';
+            echo '<li>Sinn F&eacute;in MPs do not take their seats in Parliament</li>';
         }
 
         if ($member['the_users_mp']) {
-        ?>
+            ?>
         <?php
         } elseif ($member['current_member'][1]) {
-        ?>
+            ?>
         <?php
         } elseif ($member['current_member'][3]) {
             ?>
             <li><a href="https://www.writetothem.com/"><strong>Send a message to your MLA</strong></a> <small>(via
                     WriteToThem.com)</small></li>
         <?php } elseif ($member['current_member'][2]) {
-        ?>
+            ?>
         <?php
 
         }
 
         // If they're currently an MLA, a Lord or a non-Sinn Fein MP.
         if ($member['current_member'][0] || $member['current_member'][2] || $member['current_member'][3] || ($member['current_member'][1] && $member['party'] != 'Sinn Fein')) {
-            if (!isset($_SERVER['DEVICE_TYPE']) || $_SERVER['DEVICE_TYPE'] != "mobile") {
-                print '<li><a href="' . WEBPATH . 'alert/?only=1&amp;pid=' . $member['person_id'] . '"><strong>Email me whenever ' . $member['full_name'] . ' speaks</strong></a> (no more than once per day)</li>';
+            if (! isset($_SERVER['DEVICE_TYPE']) || $_SERVER['DEVICE_TYPE'] != 'mobile') {
+                echo '<li><a href="'.WEBPATH.'alert/?only=1&amp;pid='.$member['person_id'].'"><strong>Email me whenever '.$member['full_name'].' speaks</strong></a> (no more than once per day)</li>';
             }
         }
 
@@ -1592,7 +1406,7 @@ class PAGE {
                         edm.ais.co.uk)</small></li>
                 <?php
             }
-            ?>
+        ?>
         </ul>
         <?php
         $this->block_end();
@@ -1601,7 +1415,7 @@ class PAGE {
             // Voting Record.
             ?> <a name="votingrecord"></a>
             <?php
-            $this->block_start(['id' => 'votingrecord', 'title' => 'See how <a href="https://theyvoteforyou.org.au/mp.php?id=uk.org.publicwhip/member/' . $member['member_id'] . '">' . $member['full_name'] . ' voted on key issues at They Vote For You</a>']);
+            $this->block_start(['id' => 'votingrecord', 'title' => 'See how <a href="https://theyvoteforyou.org.au/mp.php?id=uk.org.publicwhip/member/'.$member['member_id'].'">'.$member['full_name'].' voted on key issues at They Vote For You</a>']);
             $this->block_end();
         } // End DISPLAY_VOTING_DATA feature flag
 
@@ -1621,18 +1435,18 @@ class PAGE {
                     if ($row['to_date'] == '9999-12-31' && $row['source'] == 'chgpages/selctee') {
                         $m = prettify_office($row['position'], $row['dept']);
                         if ($row['from_date'] != '2004-05-28') {
-                            $m .= ' <small>(since ' . format_date($row['from_date'], SHORTDATEFORMAT) . ')</small>';
+                            $m .= ' <small>(since '.format_date($row['from_date'], SHORTDATEFORMAT).')</small>';
                         }
                         $mins[] = $m;
                     }
                 }
                 if ($mins) {
-                    print "<h5>Select Committee membership</h5>";
-                    print "<ul>";
+                    echo '<h5>Select Committee membership</h5>';
+                    echo '<ul>';
                     foreach ($mins as $min) {
-                        print '<li>' . $min . '</li>';
+                        echo '<li>'.$min.'</li>';
                     }
-                    print "</ul>";
+                    echo '</ul>';
                     $topics_block_empty = false;
                 }
             }
@@ -1641,23 +1455,23 @@ class PAGE {
             $wrans_dept_2 = null;
             if (isset($extra_info['wrans_departments'])) {
                 $wrans_dept = true;
-                $wrans_dept_1 = "<li><strong>Departments:</strong> " . $extra_info['wrans_departments'] . "</p>";
+                $wrans_dept_1 = '<li><strong>Departments:</strong> '.$extra_info['wrans_departments'].'</p>';
             }
             if (isset($extra_info['wrans_subjects'])) {
                 $wrans_dept = true;
-                $wrans_dept_2 = "<li><strong>Subjects (based on headings added by Hansard):</strong> " . $extra_info['wrans_subjects'] . "</p>";
+                $wrans_dept_2 = '<li><strong>Subjects (based on headings added by Hansard):</strong> '.$extra_info['wrans_subjects'].'</p>';
             }
 
             if ($wrans_dept) {
-                print "<p><strong>Asks most questions about</strong></p>";
-                print "<ul>";
+                echo '<p><strong>Asks most questions about</strong></p>';
+                echo '<ul>';
                 if ($wrans_dept_1) {
-                    print $wrans_dept_1;
+                    echo $wrans_dept_1;
                 }
                 if ($wrans_dept_2) {
-                    print $wrans_dept_2;
+                    echo $wrans_dept_2;
                 }
-                print "</ul>";
+                echo '</ul>';
                 $topics_block_empty = false;
                 $WRANSURL = new URL('search');
                 $WRANSURL->insert(['pid' => $member['person_id'], 's' => 'section:wrans', 'pop' => 1]);
@@ -1671,34 +1485,34 @@ class PAGE {
             // Public Bill Committees.
             if (count($extra_info['pbc'])) {
                 $topics_block_empty = false;
-                print '<h5>Public Bill Committees <small>(sittings attended)</small></h5> <ul>';
+                echo '<h5>Public Bill Committees <small>(sittings attended)</small></h5> <ul>';
                 foreach ($extra_info['pbc'] as $bill_id => $arr) {
-                    print '<li>';
+                    echo '<li>';
                     if ($arr['chairman']) {
-                        print 'Chairman, ';
+                        echo 'Chairman, ';
                     }
-                    print '<a href="/pbc/' . $arr['session'] . '/' . urlencode($arr['title']) . '">'
-                        . $arr['title'] . ' Committee</a> <small>(' . $arr['attending']
-                        . ' out of ' . $arr['outof'] . ')</small>';
+                    echo '<a href="/pbc/'.$arr['session'].'/'.urlencode($arr['title']).'">'
+                        .$arr['title'].' Committee</a> <small>('.$arr['attending']
+                        .' out of '.$arr['outof'].')</small>';
                 }
-                print '</ul>';
+                echo '</ul>';
             }
 
             if ($topics_block_empty) {
-                print "<p><em>This MP is not currently on any select <!-- or public bill --> committee
-                    and has had no written questions answered for which we know the department or subject.</em></p>";
+                echo '<p><em>This MP is not currently on any select <!-- or public bill --> committee
+                    and has had no written questions answered for which we know the department or subject.</em></p>';
             }
             $this->block_end();
 
         }
 
-        if (!in_array(1, $member['houses']) || $member['party'] != 'Sinn Fein') {
+        if (! in_array(1, $member['houses']) || $member['party'] != 'Sinn Fein') {
 
             ?> <a name="hansard"></a>
             <?php
             $title = 'Most recent appearances in parliament';
             if ($rssurl = $DATA->page_metadata($this_page, 'rss')) {
-                $title = '<a href="' . WEBPATH . $rssurl . '"><img src="' . WEBPATH . 'images/rss.gif" alt="RSS feed" border="0" align="right"></a> ' . $title;
+                $title = '<a href="'.WEBPATH.$rssurl.'"><img src="'.WEBPATH.'images/rss.gif" alt="RSS feed" border="0" align="right"></a> '.$title;
             }
 
             $this->block_start(['id' => 'hansard', 'title' => $title]);
@@ -1708,7 +1522,7 @@ class PAGE {
             // benefit unfortunately.
 
             twfy_debug_timestamp();
-            $HANSARDLIST = new HANSARDLIST();
+            $HANSARDLIST = new HANSARDLIST;
 
             $searchstring = "speaker:$member[person_id]";
             global $SEARCHENGINE;
@@ -1734,7 +1548,7 @@ class PAGE {
                 // If we set an RSS feed for this page.
                 $HELPURL = new URL('help');
                 ?>
-                <p class="unneededprintlinks"><a href="<?php echo WEBPATH . $rssurl; ?>"
+                <p class="unneededprintlinks"><a href="<?php echo WEBPATH.$rssurl; ?>"
                         title="XML version of this person's recent appearances">RSS feed</a> (<a
                         href="<?php echo $HELPURL->generate(); ?>#rss" title="An explanation of what RSS feeds are for">?</a>)</p>
                 <?php
@@ -1751,97 +1565,97 @@ class PAGE {
         ?>
         <p><em>Please note that numbers do not measure quality.
                 Also, <?php if ($member['house_disp'] == 1) {
-                    echo "Representatives";
-               } else {
-                    echo "Senators";
-               } ?> may do other things
+                    echo 'Representatives';
+                } else {
+                    echo 'Senators';
+                } ?> may do other things
                 not currently covered
                 by this site.</em> (<a href="<?php echo WEBPATH ?>help/#numbers">More about this</a>)</p>
         <ul>
             <?php
 
             $since_text = 'in the last year';
-            // If ($member['entered_house'] > '2005-05-05')
-            // $since_text = 'since joining Parliament';.
+        // If ($member['entered_house'] > '2005-05-05')
+        // $since_text = 'since joining Parliament';.
 
-            $MOREURL = new URL('search');
-            $MOREURL->insert(['pid' => $member['person_id'], 'pop' => 1]);
-            if ($member['party'] != 'Sinn Fein') {
-                $displayed_stuff |= display_stats_line('debate_sectionsspoken_inlastyear', 'Has spoken in <a href="' . $MOREURL->generate() . '">', 'debate', '</a> ' . $since_text, '', $extra_info);
+        $MOREURL = new URL('search');
+        $MOREURL->insert(['pid' => $member['person_id'], 'pop' => 1]);
+        if ($member['party'] != 'Sinn Fein') {
+            $displayed_stuff |= display_stats_line('debate_sectionsspoken_inlastyear', 'Has spoken in <a href="'.$MOREURL->generate().'">', 'debate', '</a> '.$since_text, '', $extra_info);
 
-                $MOREURL->insert(['pid' => $member['person_id'], 's' => 'section:wrans', 'pop' => 1]);
-                // We assume that if they've answered a question, they're a minister.
-                $minister = false;
-                $Lminister = false;
-                if (isset($extra_info['wrans_answered_inlastyear']) && $extra_info['wrans_answered_inlastyear'] > 0 && $extra_info['wrans_asked_inlastyear'] == 0) {
-                    $minister = true;
-                }
-                if (isset($extra_info['Lwrans_answered_inlastyear']) && $extra_info['Lwrans_answered_inlastyear'] > 0 && $extra_info['Lwrans_asked_inlastyear'] == 0) {
-                    $Lminister = true;
-                }
-                // $displayed_stuff |= display_stats_line('wrans_asked_inlastyear', 'Has received answers to <a href="' . $MOREURL->generate() . '">', 'written question', '</a> ' . $since_text, '', $extra_info, $minister, $Lminister);
+            $MOREURL->insert(['pid' => $member['person_id'], 's' => 'section:wrans', 'pop' => 1]);
+            // We assume that if they've answered a question, they're a minister.
+            $minister = false;
+            $Lminister = false;
+            if (isset($extra_info['wrans_answered_inlastyear']) && $extra_info['wrans_answered_inlastyear'] > 0 && $extra_info['wrans_asked_inlastyear'] == 0) {
+                $minister = true;
             }
-
-            if (isset($extra_info['select_committees'])) {
-                print "<li>Is a member of <strong>$extra_info[select_committees]</strong> select committee";
-                if ($extra_info['select_committees'] > 1) {
-                    print "s";
-                }
-                if (isset($extra_info['select_committees_chair'])) {
-                    print " ($extra_info[select_committees_chair] as chair)";
-                }
-                print '.</li>';
+            if (isset($extra_info['Lwrans_answered_inlastyear']) && $extra_info['Lwrans_answered_inlastyear'] > 0 && $extra_info['Lwrans_asked_inlastyear'] == 0) {
+                $Lminister = true;
             }
+            // $displayed_stuff |= display_stats_line('wrans_asked_inlastyear', 'Has received answers to <a href="' . $MOREURL->generate() . '">', 'written question', '</a> ' . $since_text, '', $extra_info, $minister, $Lminister);
+        }
 
-            $after_stuff = ' <small>(From Public Whip)</small>';
-            if ($member['party'] == 'Scottish National Party') {
-                $after_stuff .= '<br><em>Note SNP MPs do not vote on legislation not affecting Scotland.</em>';
+        if (isset($extra_info['select_committees'])) {
+            echo "<li>Is a member of <strong>$extra_info[select_committees]</strong> select committee";
+            if ($extra_info['select_committees'] > 1) {
+                echo 's';
             }
-            if ($member['party'] != 'Sinn Fein') {
-                // $displayed_stuff |= display_stats_line('public_whip_division_attendance', 'Has voted in <a href=" . PUBLICWHIP_HOST . "/mp.php?id=uk.org.publicwhip/member/' . $member['member_id'] . '&amp;showall=yes#divisions" title="See more details at Public Whip">', 'of vote', '</a> in parliament', $after_stuff, $extra_info);
-                $displayed_stuff |= display_stats_line('reading_age', 'This Representative\'s speeches are understandable to an average ', '', ' year old, going by the <a href="http://en.wikipedia.org/wiki/Flesch-Kincaid_Readability_Test">Flesch-Kincaid Grade Level</a> score', '', $extra_info);
+            if (isset($extra_info['select_committees_chair'])) {
+                echo " ($extra_info[select_committees_chair] as chair)";
             }
+            echo '.</li>';
+        }
 
-            if (isset($extra_info['number_of_alerts'])) {
-                $displayed_stuff = 1;
-                ?>
+        $after_stuff = ' <small>(From Public Whip)</small>';
+        if ($member['party'] == 'Scottish National Party') {
+            $after_stuff .= '<br><em>Note SNP MPs do not vote on legislation not affecting Scotland.</em>';
+        }
+        if ($member['party'] != 'Sinn Fein') {
+            // $displayed_stuff |= display_stats_line('public_whip_division_attendance', 'Has voted in <a href=" . PUBLICWHIP_HOST . "/mp.php?id=uk.org.publicwhip/member/' . $member['member_id'] . '&amp;showall=yes#divisions" title="See more details at Public Whip">', 'of vote', '</a> in parliament', $after_stuff, $extra_info);
+            $displayed_stuff |= display_stats_line('reading_age', 'This Representative\'s speeches are understandable to an average ', '', ' year old, going by the <a href="http://en.wikipedia.org/wiki/Flesch-Kincaid_Readability_Test">Flesch-Kincaid Grade Level</a> score', '', $extra_info);
+        }
+
+        if (isset($extra_info['number_of_alerts'])) {
+            $displayed_stuff = 1;
+            ?>
                 <li><strong><?php echo htmlentities($extra_info['number_of_alerts']) ?></strong>
-                    <?php echo ($extra_info['number_of_alerts'] == 1 ? 'person is' : 'people are') ?> tracking whenever <?php
-                              if ($member['house_disp'] == 1) {
-                                  print 'this Representative';
-                              } elseif ($member['house_disp'] == 2) {
-                                  print 'this Senator';
-                              } elseif ($member['house_disp'] == 3) {
-                                  print 'this MLA';
-                              } elseif ($member['house_disp'] == 4) {
-                                  print 'this MSP';
-                              } elseif ($member['house_disp'] == 0) {
-                                  print $member['full_name'];
-                              } ?> speaks
+                    <?php echo $extra_info['number_of_alerts'] == 1 ? 'person is' : 'people are' ?> tracking whenever <?php
+                          if ($member['house_disp'] == 1) {
+                              echo 'this Representative';
+                          } elseif ($member['house_disp'] == 2) {
+                              echo 'this Senator';
+                          } elseif ($member['house_disp'] == 3) {
+                              echo 'this MLA';
+                          } elseif ($member['house_disp'] == 4) {
+                              echo 'this MSP';
+                          } elseif ($member['house_disp'] == 0) {
+                              echo $member['full_name'];
+                          } ?> speaks
                     <?php
                     if ($member['current_member'][0] || $member['current_member'][2] || $member['current_member'][3] || ($member['current_member'][1] && $member['party'] != 'Sinn Fein')) {
-                        if (!isset($_SERVER['DEVICE_TYPE']) || $_SERVER['DEVICE_TYPE'] != "mobile") {
-                            print ' &mdash; <a href="' . WEBPATH . 'alert/?only=1&amp;pid=' . $member['person_id'] . '">email me whenever ' . $member['full_name'] . ' speaks</a>';
+                        if (! isset($_SERVER['DEVICE_TYPE']) || $_SERVER['DEVICE_TYPE'] != 'mobile') {
+                            echo ' &mdash; <a href="'.WEBPATH.'alert/?only=1&amp;pid='.$member['person_id'].'">email me whenever '.$member['full_name'].' speaks</a>';
                         }
                     }
-                    print '.</li>';
+            echo '.</li>';
+        }
+
+        if ($member['party'] != 'Sinn Fein') {
+            $displayed_stuff |= display_stats_line('three_word_alliterations', 'Has used three-word alliterative phrases (e.g. "she sells seashells") ', 'time', ' in debates', ' <small>(<a href="'.WEBPATH.'help/#numbers">Why is this here?</a>)</small>', $extra_info);
+            if (isset($extra_info['three_word_alliteration_content'])) {
+                echo "\n<!-- ".$extra_info['three_word_alliteration_content']." -->\n";
             }
 
-            if ($member['party'] != 'Sinn Fein') {
-                $displayed_stuff |= display_stats_line('three_word_alliterations', 'Has used three-word alliterative phrases (e.g. "she sells seashells") ', 'time', ' in debates', ' <small>(<a href="' . WEBPATH . 'help/#numbers">Why is this here?</a>)</small>', $extra_info);
-                if (isset($extra_info['three_word_alliteration_content'])) {
-                    print "\n<!-- " . $extra_info['three_word_alliteration_content'] . " -->\n";
-                }
+        }
+        // $displayed_stuff |= display_stats_line('ending_with_a_preposition', "Has ended a sentence with 'with' ", 'time', ' in debates', '', $extra_info);
+        // $displayed_stuff |= display_stats_line('only_asked_why', "Has made a speech consisting solely of 'Why?' ", 'time', ' in debates', '', $extra_info);
 
-            }
-            // $displayed_stuff |= display_stats_line('ending_with_a_preposition', "Has ended a sentence with 'with' ", 'time', ' in debates', '', $extra_info);
-            // $displayed_stuff |= display_stats_line('only_asked_why', "Has made a speech consisting solely of 'Why?' ", 'time', ' in debates', '', $extra_info);
-
-            ?>
+        ?>
         </ul>
         <?php
-        if (!$displayed_stuff) {
-            print '<p>No data to display yet.</p>';
+        if (! $displayed_stuff) {
+            echo '<p>No data to display yet.</p>';
         }
         $this->block_end();
 
@@ -1849,11 +1663,11 @@ class PAGE {
             ?>
             <a name="register"></a>
             <?php
-            $this->block_start(['id' => 'register', 'title' => 'Register of Interests <small>(<a href="' . WEBPATH . 'help/#regmem">What\'s this?</a>)</small>']);
+            $this->block_start(['id' => 'register', 'title' => 'Register of Interests <small>(<a href="'.WEBPATH.'help/#regmem">What\'s this?</a>)</small>']);
 
-            $regpath = REGMEMPDFPATH . 'register_interests_' . $member['person_id'] . '.pdf';
+            $regpath = REGMEMPDFPATH.'register_interests_'.$member['person_id'].'.pdf';
             if (isset($extra_info['aph_interests_url'])) {
-                echo '<p><a href="' . $extra_info['aph_interests_url'] . '">' . $member['full_name'] . '\'s latest interest statement<img alt="PDF" src="/images/pdficon_small.gif"></a>';
+                echo '<p><a href="'.$extra_info['aph_interests_url'].'">'.$member['full_name'].'\'s latest interest statement<img alt="PDF" src="/images/pdficon_small.gif"></a>';
                 if (isset($extra_info['aph_interests_last_updated'])) {
                     echo '<small>Last updated: ';
                     echo format_date($extra_info['aph_interests_last_updated'], SHORTDATEFORMAT);
@@ -1861,8 +1675,8 @@ class PAGE {
                 }
                 echo '</p>';
             }
-            if (!isset($extra_info['aph_interests_url'])) {
-                echo 'Scan of ' . $member['full_name'] . '\'s entry is not yet available';
+            if (! isset($extra_info['aph_interests_url'])) {
+                echo 'Scan of '.$member['full_name'].'\'s entry is not yet available';
             }
             if (isset($extra_info['register_member_interests_date'])) {
                 echo '<p class="italic">';
@@ -1881,106 +1695,102 @@ class PAGE {
             <?php
             $title = 'Expenses';
             $this->block_start(['id' => 'expenses', 'title' => $title]);
-            print '<p class="italic">Figures in brackets are ranks. Parliament\'s <a href="http://www.parliament.uk/site_information/allowances.cfm">explanatory notes</a>.</p>';
-            print '<table class="people"><tr><th>Type</th><th>2006/07';
+            echo '<p class="italic">Figures in brackets are ranks. Parliament\'s <a href="http://www.parliament.uk/site_information/allowances.cfm">explanatory notes</a>.</p>';
+            echo '<table class="people"><tr><th>Type</th><th>2006/07';
             if (isset($extra_info['expenses2007_col1_rank_outof'])) {
-                print ' (ranking out of ' . $extra_info['expenses2007_col1_rank_outof'] . ')';
+                echo ' (ranking out of '.$extra_info['expenses2007_col1_rank_outof'].')';
             }
-            print '</th><th>2005/06';
+            echo '</th><th>2005/06';
             if (isset($extra_info['expenses2006_col1_rank_outof'])) {
                 // TODO: Needs to be more complicated, because of General Election.
-                print ' (ranking out of ' . $extra_info['expenses2006_col1_rank_outof'] . ')';
+                echo ' (ranking out of '.$extra_info['expenses2006_col1_rank_outof'].')';
             }
-            print '</th><th>2004/05';
+            echo '</th><th>2004/05';
             if (isset($extra_info['expenses2005_col1_rank_outof'])) {
-                print ' (ranking out of ' . $extra_info['expenses2005_col1_rank_outof'] . ')';
+                echo ' (ranking out of '.$extra_info['expenses2005_col1_rank_outof'].')';
             }
-            print '</th><th>2003/04';
+            echo '</th><th>2003/04';
             if (isset($extra_info['expenses2004_col1_rank_outof'])) {
-                print ' (ranking out of&nbsp;' . $extra_info['expenses2004_col1_rank_outof'] . ')';
+                echo ' (ranking out of&nbsp;'.$extra_info['expenses2004_col1_rank_outof'].')';
             }
-            print '</th><th>2002/03';
+            echo '</th><th>2002/03';
             if (isset($extra_info['expenses2003_col1_rank_outof'])) {
-                print ' (ranking out of&nbsp;' . $extra_info['expenses2003_col1_rank_outof'] . ')';
+                echo ' (ranking out of&nbsp;'.$extra_info['expenses2003_col1_rank_outof'].')';
             }
-            print '</th><th>2001/02';
+            echo '</th><th>2001/02';
             if (isset($extra_info['expenses2002_col1_rank_outof'])) {
-                print ' (ranking out of&nbsp;' . $extra_info['expenses2002_col1_rank_outof'] . ')';
+                echo ' (ranking out of&nbsp;'.$extra_info['expenses2002_col1_rank_outof'].')';
             }
-            print '</th></tr>';
-            print '<tr><td class="row-1">Additional Costs Allowance</td>';
+            echo '</th></tr>';
+            echo '<tr><td class="row-1">Additional Costs Allowance</td>';
             $this->expenses_printout('col1', $extra_info, 1);
-            print '</tr><tr><td class="row-2">London Supplement</td>';
+            echo '</tr><tr><td class="row-2">London Supplement</td>';
             $this->expenses_printout('col2', $extra_info, 2);
-            print '</tr><tr><td class="row-1">Incidental Expenses Provision</td>';
+            echo '</tr><tr><td class="row-1">Incidental Expenses Provision</td>';
             $this->expenses_printout('col3', $extra_info, 1);
-            print '</tr><tr><td class="row-2">Staffing Allowance</td>';
+            echo '</tr><tr><td class="row-2">Staffing Allowance</td>';
             $this->expenses_printout('col4', $extra_info, 2);
-            print '</tr><tr><td class="row-1">Members\' Travel</td>';
+            echo '</tr><tr><td class="row-1">Members\' Travel</td>';
             $this->expenses_printout('col5', $extra_info, 1);
-            print '</tr><tr><td class="row-2">Members\' Staff Travel</td>';
+            echo '</tr><tr><td class="row-2">Members\' Staff Travel</td>';
             $this->expenses_printout('col6', $extra_info, 2);
-            print '</tr><tr><td class="row-1">Centrally Purchased Stationery</td>';
+            echo '</tr><tr><td class="row-1">Centrally Purchased Stationery</td>';
             $this->expenses_printout('col7', $extra_info, 1);
-            print '</tr><tr><td class="row-2">Stationery: Associated Postage Costs</td>';
+            echo '</tr><tr><td class="row-2">Stationery: Associated Postage Costs</td>';
             $this->expenses_printout('col7a', $extra_info, 2);
-            print '</tr><tr><td class="row-1">Centrally Provided Computer Equipment</td>';
+            echo '</tr><tr><td class="row-1">Centrally Provided Computer Equipment</td>';
             $this->expenses_printout('col8', $extra_info, 1);
-            print '</tr><tr><td class="row-2">Other Costs</td>';
+            echo '</tr><tr><td class="row-2">Other Costs</td>';
             $this->expenses_printout('col9', $extra_info, 2);
-            print '</tr><tr><th style="text-align: right">Total</th>';
+            echo '</tr><tr><th style="text-align: right">Total</th>';
             $this->expenses_printout('total', $extra_info, 1);
-            print '</tr></table>';
+            echo '</tr></table>';
             if (isset($extra_info['expenses2007_col5a'])) {
-                print '<p><a name="travel2007"></a><sup>*</sup> <small>';
+                echo '<p><a name="travel2007"></a><sup>*</sup> <small>';
                 foreach (['a' => 'Car', 'b' => '3rd party', 'c' => 'Rail', 'd' => 'Air', 'e' => 'Other', 'f' => 'European'] as $let => $desc) {
-                    if ($extra_info['expenses2007_col5' . $let] > 0) {
-                        print $desc . ' &pound;' . number_format(str_replace(',', '', $extra_info['expenses2007_col5' . $let]));
-                        if (isset($extra_info['expenses2007_col5' . $let . '_rank'])) {
-                            print ' (' . make_ranking($extra_info['expenses2007_col5' . $let . '_rank']) . ')';
+                    if ($extra_info['expenses2007_col5'.$let] > 0) {
+                        echo $desc.' &pound;'.number_format(str_replace(',', '', $extra_info['expenses2007_col5'.$let]));
+                        if (isset($extra_info['expenses2007_col5'.$let.'_rank'])) {
+                            echo ' ('.make_ranking($extra_info['expenses2007_col5'.$let.'_rank']).')';
                         }
-                        print '. ';
+                        echo '. ';
                     }
                 }
-                print '</small></p>';
+                echo '</small></p>';
             }
             $this->block_end();
         }
     }
 
-    /**
-     *
-     */
-    public function expenses_printout($col, $extra_info, $style) {
-        for ($ey = 2007; $ey >= 2002; --$ey) {
-            $k = 'expenses' . $ey . '_' . $col;
-            $kr = $k . '_rank';
-            print '<td class="row-' . $style . '">';
+    public function expenses_printout($col, $extra_info, $style)
+    {
+        for ($ey = 2007; $ey >= 2002; $ey--) {
+            $k = 'expenses'.$ey.'_'.$col;
+            $kr = $k.'_rank';
+            echo '<td class="row-'.$style.'">';
             if (isset($extra_info[$k])) {
-                print '&pound;' . number_format(str_replace(',', '', $extra_info[$k]));
+                echo '&pound;'.number_format(str_replace(',', '', $extra_info[$k]));
             } elseif ($col == 'col7a') {
-                print 'N/A';
+                echo 'N/A';
             } else {
-                print '&nbsp;';
+                echo '&nbsp;';
             }
             if (isset($extra_info[$kr]) && isset($extra_info[$k]) && $extra_info[$k] > 0) {
-                print ' (';
-                if (isset($extra_info[$kr . '_joint'])) {
-                    print 'joint&nbsp;';
+                echo ' (';
+                if (isset($extra_info[$kr.'_joint'])) {
+                    echo 'joint&nbsp;';
                 }
-                print make_ranking($extra_info[$kr]) . ")";
+                echo make_ranking($extra_info[$kr]).')';
             }
             if ($col == 'col5' && $ey == 2007) {
-                print '<sup><a href="#travel2007">*</a></sup>';
+                echo '<sup><a href="#travel2007">*</a></sup>';
             }
-            print '</td>';
+            echo '</td>';
         }
     }
 
-    /**
-     *
-     */
-    public function generate_member_links($member, $links) {
+    public function generate_member_links($member, $links)
+    {
         // Returns HTML, because the sidebar takes it as a string.
         $person = Person::find($member->person_id());
         $person = $person->inParliament(null) ?? $person;
@@ -1991,7 +1801,7 @@ class PAGE {
 
         if (isset($links['maiden_speech'])) {
             array_unshift($rows, [
-                'url' => WEBPATH . 'debate/?id=' . fix_gid_from_db($links['maiden_speech']),
+                'url' => WEBPATH.'debate/?id='.fix_gid_from_db($links['maiden_speech']),
                 'text' => 'Maiden speech',
                 'source' => null,
             ]);
@@ -2000,14 +1810,12 @@ class PAGE {
         return twfy_laravel()->make('view')->make('members.show.legacy-links', ['links' => $rows])->render();
     }
 
-    /**
-     *
-     */
-    public function error_message($message, $fatal = false) {
+    public function error_message($message, $fatal = false)
+    {
         // If $fatal is true, we exit the page right here.
         // $message is like the array used in $this->message()
 
-        if (!$this->page_started()) {
+        if (! $this->page_started()) {
             $this->page_start();
         }
 
@@ -2015,7 +1823,7 @@ class PAGE {
             // Sometimes we're just sending a single line to this function
             // rather like the bigger array...
             $message = [
-                'text' => $message
+                'text' => $message,
             ];
         }
 
@@ -2030,14 +1838,12 @@ class PAGE {
 
     }
 
-    /**
-     *
-     */
-    public function error_message_mobile($message, $fatal = false) {
+    public function error_message_mobile($message, $fatal = false)
+    {
         // If $fatal is true, we exit the page right here.
         // $message is like the array used in $this->message()
 
-        if (!$this->page_started()) {
+        if (! $this->page_started()) {
             $this->page_start_mobile();
         }
 
@@ -2045,7 +1851,7 @@ class PAGE {
             // Sometimes we're just sending a single line to this function
             // rather like the bigger array...
             $message = [
-                'text' => $message
+                'text' => $message,
             ];
         }
 
@@ -2074,20 +1880,21 @@ class PAGE {
      * 'linkurl' should already have htmlentities done on it.
      * $class is a class name that will be applied to the message's HTML elements.
      *
-     * @param array $message
-     *   A message array.
-     * @param string $class
-     *   A class name.
+     * @param  array  $message
+     *                          A message array.
+     * @param  string  $class
+     *                         A class name.
      */
-    public function message($message, $class = '') {
+    public function message($message, $class = '')
+    {
 
         if ($class != '') {
-            $class = ' class="' . $class . '"';
+            $class = ' class="'.$class.'"';
         }
 
         $need_to_close_stripe = false;
 
-        if (!$this->within_stripe()) {
+        if (! $this->within_stripe()) {
             $this->stripe_start();
             $need_to_close_stripe = true;
         }
@@ -2115,10 +1922,8 @@ class PAGE {
         }
     }
 
-    /**
-     *
-     */
-    public function set_hansard_headings($info) {
+    public function set_hansard_headings($info)
+    {
         // Called from HANSARDLIST->display().
         // $info is the $data['info'] array passed to the template.
         // If the page's HTML hasn't already been started, it sets the page
@@ -2126,7 +1931,7 @@ class PAGE {
 
         global $DATA, $this_page;
 
-        if (!$this->page_started()) {
+        if (! $this->page_started()) {
             // The page's HTML hasn't been started yet, so we'd better do it.
 
             // Set the page title (in the <title></title>).
@@ -2167,10 +1972,8 @@ class PAGE {
 
     }
 
-    /**
-     *
-     */
-    public function nextprevlinks() {
+    public function nextprevlinks()
+    {
 
         // Generally called from $this->stripe_end();
 
@@ -2193,22 +1996,22 @@ class PAGE {
             $prev = $nextprev['prev'];
 
             if (isset($prev['url'])) {
-                $prevlink = '<a href="' . $prev['url'] . '" title="' . $prev['title'] . '">&laquo; ' . $prev['body'] . '</a>';
+                $prevlink = '<a href="'.$prev['url'].'" title="'.$prev['title'].'">&laquo; '.$prev['body'].'</a>';
 
             } else {
-                $prevlink = '&laquo; ' . $prev['body'];
+                $prevlink = '&laquo; '.$prev['body'];
             }
         }
 
         if ($prevlink != '') {
-            $prevlink = '<span class="prev">' . $prevlink . '</span>';
+            $prevlink = '<span class="prev">'.$prevlink.'</span>';
         }
 
         // UP ////////////////////////////////////////////////.
 
         if (isset($nextprev['up'])) {
 
-            $uplink = '<span class="up"><a href="' . $nextprev['up']['url'] . '" title="' . $nextprev['up']['title'] . '">' . $nextprev['up']['body'] . '</a></span>';
+            $uplink = '<span class="up"><a href="'.$nextprev['up']['url'].'" title="'.$nextprev['up']['title'].'">'.$nextprev['up']['body'].'</a></span>';
         }
 
         // NEXT ////////////////////////////////////////////////.
@@ -2217,40 +2020,38 @@ class PAGE {
             $next = $nextprev['next'];
 
             if (isset($next['url'])) {
-                $nextlink = '<a href="' . $next['url'] . '" title="' . $next['title'] . '">' . $next['body'] . ' &raquo;</a>';
+                $nextlink = '<a href="'.$next['url'].'" title="'.$next['title'].'">'.$next['body'].' &raquo;</a>';
             } else {
-                $nextlink = $next['body'] . ' &raquo;';
+                $nextlink = $next['body'].' &raquo;';
             }
         }
 
         if ($nextlink != '') {
-            $nextlink = '<span class="next">' . $nextlink . '</span>';
+            $nextlink = '<span class="next">'.$nextlink.'</span>';
         }
 
         // Now output the HTML!
         ?>
                 <p class="nextprev">
-                    <?php print $uplink; ?>
+                    <?php echo $uplink; ?>
 
-                    <?php print $prevlink; ?>
+                    <?php echo $prevlink; ?>
 
-                    <?php print $nextlink; ?>
+                    <?php echo $nextlink; ?>
 
                 </p>
                 <?php
 
     }
 
-    /**
-     *
-     */
-    public function recess_message() {
+    public function recess_message()
+    {
         // Returns a message if parliament is currently in recess.
-        include_once __DIR__ . '/../easyparliament/recess.php';
+        include_once __DIR__.'/../easyparliament/recess.php';
         $message = '';
         [$name, $from, $to] = recess_prettify(date('j'), date('n'), date('Y'), 1);
         if ($name) {
-            $message = 'The Houses of Parliament are in ' . $name . ' ';
+            $message = 'The Houses of Parliament are in '.$name.' ';
             if ($from && $to) {
                 $from = format_date($from, SHORTDATEFORMAT);
                 $to = format_date($to, SHORTDATEFORMAT);
@@ -2266,10 +2067,8 @@ class PAGE {
         return $message;
     }
 
-    /**
-     *
-     */
-    public function search_form($value = '') {
+    public function search_form($value = '')
+    {
         global $SEARCHENGINE;
         // Search box on the search page.
         // If $value is set then it will be displayed in the form.
@@ -2302,28 +2101,28 @@ class PAGE {
         }
 
         if ($ordering == 'r') {
-            print '<strong>Most relevant results are first</strong>';
+            echo '<strong>Most relevant results are first</strong>';
         } else {
             printf("<a href='%s'>Show most relevant results first</a>", $orderUrl->generate('html', ['o' => 'r']));
         }
 
-        print "&nbsp;|&nbsp;";
+        echo '&nbsp;|&nbsp;';
         if ($ordering == 'd') {
-            print '<strong>Most recent results are first</strong>';
+            echo '<strong>Most recent results are first</strong>';
         } else {
             printf("<a href='%s'>Show most recent results first</a>", $orderUrl->generate('html', ['o' => 'd']));
         }
 
-        print "&nbsp;|&nbsp;";
+        echo '&nbsp;|&nbsp;';
         if ($ordering == 'p') {
-            print '<strong>Use by person</strong>';
+            echo '<strong>Use by person</strong>';
         } else {
             printf('<a href="%s">Show use by person</a>', $orderUrl->generate('html', ['o' => 'p']));
         }
         echo '</div>';
 
         $person_id = get_http_var('pid');
-        if ($person_id != "") {
+        if ($person_id != '') {
             $member = new MEMBER(['person_id' => $person_id]);
             if ($member->valid) {
                 $name = $member->full_name();
@@ -2340,41 +2139,39 @@ class PAGE {
         echo '</form> </div>';
     }
 
-    /**
-     *
-     */
-    public function login_form($errors = []) {
+    public function login_form($errors = [])
+    {
         // Used for /user/login/ and /user/prompt/
         // $errors is a hash of potential errors from a previous log in attempt.
         ?>
                     <form method="post" action="<?php $URL = new URL('userlogin');
-                    $URL->reset();
-                    echo $URL->generate(); ?>">
+        $URL->reset();
+        echo $URL->generate(); ?>">
 
 
                         <?php
-                        if (isset($errors["email"])) {
-                            $this->error_message($errors['email']);
-                        }
-                        if (isset($errors["invalidemail"])) {
-                            $this->error_message($errors['invalidemail']);
-                        }
-                        ?>
+            if (isset($errors['email'])) {
+                $this->error_message($errors['email']);
+            }
+        if (isset($errors['invalidemail'])) {
+            $this->error_message($errors['invalidemail']);
+        }
+        ?>
                         <div class="row">
                             <span class="label"><label for="email">Email address:</label></span>
                             <span class="formw"><input type="text" name="email" id="email"
-                                    value="<?php echo htmlentities(get_http_var("email")); ?>" maxlength="100" size="30"
+                                    value="<?php echo htmlentities(get_http_var('email')); ?>" maxlength="100" size="30"
                                     class="form"></span>
                         </div>
 
                         <?php
-                        if (isset($errors["password"])) {
-                            $this->error_message($errors['password']);
-                        }
-                        if (isset($errors["invalidpassword"])) {
-                            $this->error_message($errors['invalidpassword']);
-                        }
-                        ?>
+        if (isset($errors['password'])) {
+            $this->error_message($errors['password']);
+        }
+        if (isset($errors['invalidpassword'])) {
+            $this->error_message($errors['invalidpassword']);
+        }
+        ?>
                         <div class="row">
                             <span class="label"><label for="password">Password:</label></span>
                             <span class="formw"><input type="password" name="password" id="password" maxlength="<?php echo UserModel::PASSWORD_MAX; ?>" size="20"
@@ -2384,21 +2181,21 @@ class PAGE {
                         <div class="row">
                             <span class="label">&nbsp;</span>
                             <span class="formw"><input type="checkbox" name="remember" id="remember" value="true" <?php
-                            $remember = get_http_var("remember");
-                            if (get_http_var("submitted") != "true" || $remember == "true") {
-                                print " checked";
-                            }
-                            ?>> <label for="remember">Remember login
+            $remember = get_http_var('remember');
+        if (get_http_var('submitted') != 'true' || $remember == 'true') {
+            echo ' checked';
+        }
+        ?>> <label for="remember">Remember login
                                     details.*</label></span>
                         </div>
 
                         <div class="row">
                             <span class="label">&nbsp;</span>
                             <span class="formw"><input type="submit" value="Login" class="submit"> <small><a href="<?php
-                            $URL = new URL("userpassword");
-                            $URL->insert(["email" => get_http_var("email")]);
-                            echo $URL->generate();
-                            ?>">Forgotten your password?</a></small></span>
+        $URL = new URL('userpassword');
+        $URL->insert(['email' => get_http_var('email')]);
+        echo $URL->generate();
+        ?>">Forgotten your password?</a></small></span>
                         </div>
 
                         <div class="row">
@@ -2411,26 +2208,24 @@ class PAGE {
                         // Glossary returl can't be properly formatted until the "add" form
                         // has been submitted, so we have to do this rubbish:
                         global $glossary_returl;
-                        if ((get_http_var("ret") != "") || ($glossary_returl != "")) {
-                            // The return url for after the user has logged in.
-                            if (get_http_var("ret") != "") {
-                                $returl = get_http_var("ret");
-                            } else {
-                                $returl = $glossary_returl;
-                            }
-                            ?>
+        if ((get_http_var('ret') != '') || ($glossary_returl != '')) {
+            // The return url for after the user has logged in.
+            if (get_http_var('ret') != '') {
+                $returl = get_http_var('ret');
+            } else {
+                $returl = $glossary_returl;
+            }
+            ?>
                             <input type="hidden" name="ret" value="<?php echo htmlentities($returl); ?>">
                             <?php
-                        }
-                        ?>
+        }
+        ?>
                     </form>
                     <?php
     }
 
-    /**
-     *
-     */
-    public function mp_search_form($person_id) {
+    public function mp_search_form($person_id)
+    {
         // Search box on the MP page.
 
         $URL = new URL('search');
@@ -2448,17 +2243,15 @@ class PAGE {
                     <?php
     }
 
-    /**
-     *
-     */
-    public function glossary_search_form($args) {
+    public function glossary_search_form($args)
+    {
         // Search box on the glossary page.
         global $THEUSER;
 
-        $type = "";
+        $type = '';
 
         if (isset($args['blankform']) && $args['blankform'] == 1) {
-            $formcontent = "";
+            $formcontent = '';
         } else {
             $formcontent = htmlentities(get_http_var('g'));
         }
@@ -2469,7 +2262,7 @@ class PAGE {
         } else {
             $URL = new URL('userprompt');
             $URL->remove(['g']);
-            $type = "<input type=\"hidden\" name=\"type\" value=\"2\">";
+            $type = '<input type="hidden" name="type" value="2">';
         }
 
         $add_link = $URL->generate('url');
@@ -2484,10 +2277,8 @@ class PAGE {
                     <?php
     }
 
-    /**
-     *
-     */
-    public function glossary_add_definition_form($args) {
+    public function glossary_add_definition_form($args)
+    {
         // Add a definition for a new Glossary term.
         global $GLOSSARY;
 
@@ -2496,7 +2287,7 @@ class PAGE {
 
         ?>
                     <div class="glossaryaddbox">
-                        <form action="<?php print $URL->generate(); ?>" method="post">
+                        <form action="<?php echo $URL->generate(); ?>" method="post">
                             <input type="hidden" name="g" value="<?php echo $args['s']; ?>">
                             <input type="hidden" name="return_page" value="glossary">
                             <label for="definition">
@@ -2513,10 +2304,8 @@ class PAGE {
                     <?php
     }
 
-    /**
-     *
-     */
-    public function glossary_atoz(&$GLOSSARY) {
+    public function glossary_atoz(&$GLOSSARY)
+    {
         // Print out a nice list of lettered links to glossary pages.
 
         $letters = [];
@@ -2531,19 +2320,19 @@ class PAGE {
                     $URL->insert(['az' => $letter]);
                     $letter_link = $URL->generate('url');
 
-                    $letters[] = "<li class=\"on\"><a href=\"" . $letter_link . "\">" . $letter . "</a></li>";
+                    $letters[] = '<li class="on"><a href="'.$letter_link.'">'.$letter.'</a></li>';
                 } else {
                     // Otherwise in list view show no link.
-                    $letters[] = "<li class=\"on\">" . $letter . "</li>";
+                    $letters[] = '<li class="on">'.$letter.'</li>';
                 }
-            } elseif (!empty($alphabet[$letter])) {
+            } elseif (! empty($alphabet[$letter])) {
                 $URL = new URL('glossary');
                 $URL->insert(['az' => $letter]);
                 $letter_link = $URL->generate('url');
 
-                $letters[] = "<li><a href=\"" . $letter_link . "\">" . $letter . "</a></li>";
+                $letters[] = '<li><a href="'.$letter_link.'">'.$letter.'</a></li>';
             } else {
-                $letters[] = '<li>' . $letter . '</li>';
+                $letters[] = '<li>'.$letter.'</li>';
             }
         }
         ?>
@@ -2551,26 +2340,24 @@ class PAGE {
                         <ul>
                             <?php
                             for ($n = 0; $n < 13; $n++) {
-                                print $letters[$n];
+                                echo $letters[$n];
                             }
-                            ?>
+        ?>
                         </ul>
                         <ul>
                             <?php
-                            for ($n = 13; $n < 26; $n++) {
-                                print $letters[$n];
-                            }
-                            ?>
+        for ($n = 13; $n < 26; $n++) {
+            echo $letters[$n];
+        }
+        ?>
                         </ul>
                     </div>
                     <div class="break">&nbsp;</div>
                     <?php
     }
 
-    /**
-     *
-     */
-    public function glossary_display_term(&$GLOSSARY) {
+    public function glossary_display_term(&$GLOSSARY)
+    {
         // Display a single glossary term.
         global $this_page;
 
@@ -2578,19 +2365,17 @@ class PAGE {
 
         $term['body'] = $GLOSSARY->glossarise($term['body'], 0, 1);
 
-        print "\t\t\t\t<p class=\"glossary-body\">" . $term['body'] . "</p>\n";
+        echo "\t\t\t\t<p class=\"glossary-body\">".$term['body']."</p>\n";
     }
 
-    /**
-     *
-     */
-    public function glossary_display_match_list(&$GLOSSARY) {
+    public function glossary_display_match_list(&$GLOSSARY)
+    {
         if ($GLOSSARY->num_search_matches > 1) {
-            $plural = "them";
-            $definition = "some definitions";
+            $plural = 'them';
+            $definition = 'some definitions';
         } else {
-            $plural = "it";
-            $definition = "a definition";
+            $plural = 'it';
+            $definition = 'a definition';
         }
         ?>
                     <h4>Found <?php echo $GLOSSARY->num_search_matches; ?> matches for <em><?php echo $GLOSSARY->query; ?></em>
@@ -2607,48 +2392,40 @@ class PAGE {
                         ?>
                             <li><a href="<?php echo $term_link ?>"><?php echo $match['title'] ?></a></li><?php
                     }
-                    ?>
+        ?>
                     </ul>
                     <?php
     }
 
-    /**
-     *
-     */
-    public function glossary_addterm_link() {
+    public function glossary_addterm_link()
+    {
         // Print a link to the "add glossary term" page.
         $URL = new URL('glossary_addterm');
-        $URL->remove(["g"]);
+        $URL->remove(['g']);
         $glossary_addterm_link = $URL->generate('url');
-        print "<small><a href=\"" . $glossary_addterm_link . "\">Add a term to the glossary</a></small>";
+        echo '<small><a href="'.$glossary_addterm_link.'">Add a term to the glossary</a></small>';
     }
 
-    /**
-     *
-     */
-    public function glossary_link() {
+    public function glossary_link()
+    {
         // Link to the glossary with no epobject_id - i.e. show all entries.
         $URL = new URL('glossary');
-        $URL->remove(["g"]);
+        $URL->remove(['g']);
         $glossary_link = $URL->generate('url');
-        print "<small><a href=\"" . $glossary_link . "\">Browse the glossary</a></small>";
+        echo '<small><a href="'.$glossary_link.'">Browse the glossary</a></small>';
     }
 
-    /**
-     *
-     */
-    public function glossary_links() {
-        print "<div>";
+    public function glossary_links()
+    {
+        echo '<div>';
         $this->glossary_link();
-        print "<br>";
+        echo '<br>';
         $this->glossary_addterm_link();
-        print "</div>";
+        echo '</div>';
     }
 
-    /**
-     *
-     */
-    public function page_links($pagedata) {
+    public function page_links($pagedata)
+    {
         // The next/prev and page links for the search page.
         global $this_page;
 
@@ -2695,7 +2472,7 @@ class PAGE {
                 }
 
                 if ($n != $page) {
-                    $pagelinks[] = '<a href="' . $URL->generate() . '">' . $n . '</a>';
+                    $pagelinks[] = '<a href="'.$URL->generate().'">'.$n.'</a>';
                 } else {
                     $pagelinks[] = "<strong>$n</strong>";
                 }
@@ -2716,17 +2493,17 @@ class PAGE {
                                 <?php
                             }
 
-                            echo "\t\t\t\t" . implode(' ', $pagelinks);
+            echo "\t\t\t\t".implode(' ', $pagelinks);
 
-                            if ($page != $numpages) {
-                                $nextpage = $page + 1;
-                                $URL->insert(['p' => $nextpage]);
-                                ?>
+            if ($page != $numpages) {
+                $nextpage = $page + 1;
+                $URL->insert(['p' => $nextpage]);
+                ?>
 
                                 <big><strong><a href="<?php echo $URL->generate(); ?>">Next <big>&raquo;</big></a></strong></big> <?php
-                            }
+            }
 
-                            ?>
+            ?>
 
                         </div>
                         <?php
@@ -2735,10 +2512,8 @@ class PAGE {
 
     }
 
-    /**
-     *
-     */
-    public function display_calendar_month($month, $year, $dateArray, $page) {
+    public function display_calendar_month($month, $year, $dateArray, $page)
+    {
         // From https://www.zend.com/zend/trick/tricks-Oct-2002.php
         // Adjusted for style, putting Monday first, and the URL of the page linked to.
 
@@ -2830,9 +2605,9 @@ class PAGE {
             // Is the $currentDay a member of $dateArray? If so,
             // the day should be linked.
             if (in_array($currentDay, $dateArray)) {
-                $date = sprintf("%04d-%02d-%02d", $year, $month, $currentDay);
+                $date = sprintf('%04d-%02d-%02d', $year, $month, $currentDay);
                 $DAYURL->insert(['d' => $date]);
-                $calendar .= "<a href=\"" . $DAYURL->generate() . "\">$currentDay</a></td>";
+                $calendar .= '<a href="'.$DAYURL->generate()."\">$currentDay</a></td>";
             } else {
                 $calendar .= "$currentDay</td>";
             }
@@ -2855,44 +2630,12 @@ class PAGE {
         return $calendar;
 
     }
-
-    /**
-     * The admin menu: Home, then the reports, then the pages for managing things.
-     *
-     * @return list<array{heading: string|null, links: list<array{title: string, url: string, icon: string, current: bool}>}>
-     *   Each section's heading, null for the first, and a link for each page in it. A page's icon is in its metadata.
-     */
-    public function admin_menu_sections(): array {
-        global $this_page, $DATA;
-
-        $sections = [];
-        foreach ([
-            null => ['admin_home'],
-            'Reports' => ['admin_searchlogs', 'admin_popularsearches', 'admin_failedsearches', 'admin_statistics', 'admin_api_keys', 'admin_downloads', 'admin_proof', 'admin_photo_status'],
-            'Admin' => ['admin_users', 'admin_features', 'admin_alerts', 'admin_glossary', 'admin_glossary_pending'],
-        ] as $heading => $pages) {
-            $sections[] = [
-                'heading' => $heading === '' ? null : $heading,
-                'links' => array_map(fn (string $page): array => [
-                    'title' => $DATA->page_metadata($page, 'title'),
-                    'url' => (new URL($page))->generate('none'),
-                    'icon' => (string) $DATA->page_metadata($page, 'icon'),
-                    'current' => $page === $this_page,
-                ], $pages),
-            ];
-        }
-        return $sections;
-    }
-
 }
 
+$PAGE = new PAGE;
 
-$PAGE = new PAGE();
-
-/**
- *
- */
-function display_stats_line($category, $blurb, $type, $inwhat, $afterstuff, $extra_info, $minister = false, $Lminister = false) {
+function display_stats_line($category, $blurb, $type, $inwhat, $afterstuff, $extra_info, $minister = false, $Lminister = false)
+{
     $return = false;
     if (isset($extra_info[$category])) {
         $return = display_stats_line_house(1, $category, $blurb, $type, $inwhat, $extra_info, $minister, $afterstuff);
@@ -2900,13 +2643,12 @@ function display_stats_line($category, $blurb, $type, $inwhat, $afterstuff, $ext
     if (isset($extra_info["L$category"])) {
         $return = display_stats_line_house(2, "L$category", $blurb, $type, $inwhat, $extra_info, $Lminister, $afterstuff);
     }
+
     return $return;
 }
 
-/**
- *
- */
-function display_stats_line_house($house, $category, $blurb, $type, $inwhat, $extra_info, $minister, $afterstuff) {
+function display_stats_line_house($house, $category, $blurb, $type, $inwhat, $extra_info, $minister, $afterstuff)
+{
     if (
         $category == 'wrans_asked_inlastyear' || $category == 'debate_sectionsspoken_inlastyear' || $category == 'comments_on_speeches' ||
         $category == 'Lwrans_asked_inlastyear' || $category == 'Ldebate_sectionsspoken_inlastyear' || $category == 'Lcomments_on_speeches'
@@ -2919,43 +2661,44 @@ function display_stats_line_house($house, $category, $blurb, $type, $inwhat, $ex
     if ($house == 2) {
         $inwhat = str_replace('Representative', 'Senator', $inwhat);
     }
-    print '<li>' . $blurb;
-    print '<strong>' . $extra_info[$category];
+    echo '<li>'.$blurb;
+    echo '<strong>'.$extra_info[$category];
     if ($type) {
-        print ' ' . make_plural($type, $extra_info[$category]);
+        echo ' '.make_plural($type, $extra_info[$category]);
     }
-    print '</strong>';
-    print $inwhat;
+    echo '</strong>';
+    echo $inwhat;
     if ($minister) {
-        print ' &#8212; Ministers do not ask written questions';
+        echo ' &#8212; Ministers do not ask written questions';
     } else {
         $type = ($house == 1 ? 'Representative' : ($house == 2 ? 'Senator' : 'MLA'));
-        if (!get_http_var('rem') && isset($extra_info[$category . '_quintile'])) {
-            print ' &#8212; ';
-            $q = $extra_info[$category . '_quintile'];
+        if (! get_http_var('rem') && isset($extra_info[$category.'_quintile'])) {
+            echo ' &#8212; ';
+            $q = $extra_info[$category.'_quintile'];
             if ($q == 0) {
-                print 'well above average';
+                echo 'well above average';
             } elseif ($q == 1) {
-                print 'above average';
+                echo 'above average';
             } elseif ($q == 2) {
-                print 'average';
+                echo 'average';
             } elseif ($q == 3) {
-                print 'below average';
+                echo 'below average';
             } elseif ($q == 4) {
-                print 'well below average';
+                echo 'well below average';
             } else {
-                print '[Impossible quintile!]';
+                echo '[Impossible quintile!]';
             }
-            print ' amongst ';
-            print $type . 's';
-        } elseif (!get_http_var('rem') && isset($extra_info[$category . '_rank'])) {
-            print ' &#8212; ';
+            echo ' amongst ';
+            echo $type.'s';
+        } elseif (! get_http_var('rem') && isset($extra_info[$category.'_rank'])) {
+            echo ' &#8212; ';
             // If (isset($extra_info[$category . '_rank_joint']))
             // print 'joint ';.
-            print make_ranking($extra_info[$category . '_rank']) . ' out of ' . $extra_info[$category . '_rank_outof'];
-            print ' ' . $type . 's';
+            echo make_ranking($extra_info[$category.'_rank']).' out of '.$extra_info[$category.'_rank_outof'];
+            echo ' '.$type.'s';
         }
     }
-    print ".$afterstuff</li>";
+    echo ".$afterstuff</li>";
+
     return true;
 }
