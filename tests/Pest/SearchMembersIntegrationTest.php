@@ -7,6 +7,8 @@
 
 require_once __DIR__ . '/../bootstrap.php';
 require_once __DIR__ . '/../../www/includes/utility.php';
+require_once __DIR__ . '/../../www/includes/postcode.php';
+require_once __DIR__ . '/../../www/includes/easyparliament/member.php';
 require_once __DIR__ . '/../../www/includes/easyparliament/search.php';
 require_once __DIR__ . '/Support/MemberFixtures.php';
 
@@ -99,5 +101,14 @@ describe('find_members()', function () {
         it('leaves out someone who only sat in a state', function () {
             expect(search_members_html('Stella Searchable'))->toBe('');
         });
+    });
+});
+
+describe('find_constituency()', function () {
+    it('names the member for an electorate', function () {
+        MemberFixtures::term(97703, ['first_name' => 'Ellie', 'last_name' => 'Example', 'constituency' => 'Searchville']);
+        ob_start();
+        find_constituency(['s' => 'Searchville']);
+        expect((string) ob_get_clean())->toContain('<strong>Ellie Example</strong>');
     });
 });
