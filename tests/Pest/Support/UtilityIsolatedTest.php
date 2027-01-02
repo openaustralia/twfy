@@ -122,7 +122,38 @@ describe('format_date()', function () {
     });
 });
 
+describe('relative_time()', function () {
+    it('gives the date after a month', function () {
+        expect(utility_spec_run("define('LONGDATEFORMAT', 'j F Y'); echo relative_time('2001-02-03 04:05:06');"))->toBe('3 February 2001');
+    });
+});
+
+describe('get_cookie_var()', function () {
+    it('reads a cookie', function (string $name, string $expected) {
+        expect(utility_spec_run("\$_COOKIE = ['place' => 'Exampleton']; echo get_cookie_var('$name', 'default');"))->toBe($expected);
+    })->with(['that is set' => ['place', 'Exampleton'], 'that is missing' => ['nope', 'default']]);
+});
+
+describe('adodb_backtrace()', function () {
+    it('shows each kind of argument', function () {
+        $output = utility_spec_run('function caller(...$args) { return adodb_backtrace(false); } echo caller(true, false, null, [1, 2], new stdClass, "<b>");');
+
+        expect($output)->toContain('caller(true, false, null, Array[2], Object:stdClass, &lt;b&gt;)');
+    });
+});
+
+describe('error_handler() on a dev site', function () {
+    it('shows the error without a page', function () {
+        expect(utility_spec_run("define('DEVSITE', true); error_handler(E_WARNING, 'Something broke', 'nowhere.php', 8);"))
+            ->toContain("Message:\tSomething broke");
+    });
+});
+
 describe('error_handler() on a live site', function () {
+    it('ignores a deprecation', function () {
+        expect(utility_spec_run("error_reporting(E_ALL); define('DEVSITE', false); error_handler(E_DEPRECATED, 'Old code', 'nowhere.php', 8);"))->toBe('');
+    });
+
     it('describes the request', function (string $line) {
         $setup = "\$_SERVER['REQUEST_URI'] = '/page'; \$_SERVER['HTTP_REFERER'] = 'https://example.org/from';".
             "\$_SERVER['HTTP_USER_AGENT'] = 'SpecAgent';";
