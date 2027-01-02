@@ -3,7 +3,7 @@
 @php
 $state ??= $chamber->state();
 $crumbs = [
-    ['State parliaments', route('states.index', [], false)],
+    ['State and territory parliaments', route('states.index', [], false)],
     [$chamber ? $state->abbreviation() . ' ' . $chamber->apiName() : $state->title(), route('states.index', [], false) . '#' . $state->value],
     ...$trail,
 ];

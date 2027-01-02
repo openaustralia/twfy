@@ -90,12 +90,22 @@ enum State: string
     }
 
     /**
-     * Why its debates can't be added, or null when nothing stops them.
+     * Whether it is a territory rather than a state.
      */
-    public function blockedReason(): ?string
+    public function isTerritory(): bool
+    {
+        return $this === self::AustralianCapitalTerritory || $this === self::NorthernTerritory;
+    }
+
+    /**
+     * What to say beside its name about what isn't here, or null when nothing is missing.
+     */
+    public function note(): ?string
     {
         return match ($this) {
-            self::Tasmania => 'Debates blocked by robots.txt and by publishing only in PDF.',
+            self::Queensland => 'Not added yet',
+            self::Tasmania => 'Members only. We can\'t add its debates yet.',
+            self::NorthernTerritory => 'We add its debates by hand, so new ones can take a while.',
             default => null,
         };
     }
