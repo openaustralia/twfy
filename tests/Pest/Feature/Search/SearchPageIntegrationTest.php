@@ -5,9 +5,9 @@
  * The search page at /search, through Laravel's routes. Search itself is off here, as XAPIANDB is not set.
  */
 
-require_once __DIR__ . '/../../../bootstrap.php';
-require_once __DIR__ . '/../../../../www/includes/utility.php';
-require_once __DIR__ . '/../../Support/MemberPageStubs.php';
+require_once __DIR__.'/../../../bootstrap.php';
+require_once __DIR__.'/../../../../www/includes/utility.php';
+require_once __DIR__.'/../../Support/MemberPageStubs.php';
 
 use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Models\Member;
@@ -17,7 +17,8 @@ uses(TransactionalTestCase::class);
 /**
  * Saves a member with a made-up name.
  */
-function search_page_spec_member(int $id, int $house, string $last): Member {
+function search_page_spec_member(int $id, int $house, string $last): Member
+{
     return Member::create([
         'member_id' => $id,
         'house' => $house,
@@ -35,7 +36,7 @@ function search_page_spec_member(int $id, int $house, string $last): Member {
 describe('GET /search', function () {
     beforeEach(function () {
         MemberPageStubs::bind();
-        $this->page = fn (string $query): string => MemberPageStubs::get('/search/' . $query)->getContent();
+        $this->page = fn (string $query): string => MemberPageStubs::get('/search/'.$query)->getContent();
     });
 
     afterEach(function () {
@@ -73,7 +74,7 @@ describe('GET /search', function () {
         });
 
         it('keeps an old filter', function (string $query, string $input) {
-            expect(($this->page)('?s=budget&' . $query))->toContain($input);
+            expect(($this->page)('?s=budget&'.$query))->toContain($input);
         })->with([
             'section' => ['section=senate', '<input type="hidden" name="section" value="senate">'],
             'maj' => ['maj=senate', '<input type="hidden" name="section" value="senate">'],
@@ -103,13 +104,29 @@ describe('GET /search', function () {
         });
     });
 
+    describe('with a description of the search', function () {
+        // Only an index can describe a search, so the view is given a description here.
+        beforeEach(fn () => view()->composer('search.index', fn ($view) => $view->with('description', 'containing budget')));
+
+        afterEach(fn () => view()->getDispatcher()->forget('composing: search.index'));
+
+        it('offers to compare speakers', function (string $query) {
+            expect(($this->page)($query))->toContain('Who says this the most?');
+        })->with(['anyone' => '?s=budget', 'two people' => '?s=budget+speaker:900101+speaker:900102']);
+
+        it('does not offer that for one person', function (string $query) {
+            search_page_spec_member(900001, 1, 'Zyxspec');
+            expect(($this->page)($query))->toContain('Get an email alert')->not->toContain('Who says this the most?');
+        })->with(['by pid' => '?s=budget&pid=900101', 'by speaker' => '?s=budget+speaker:900101']);
+    });
+
     describe('with o=p', function () {
         it('keeps the view when houses change', function () {
             expect(($this->page)('?s=budget&o=p'))->toContain('<input type="hidden" name="o" value="p">');
         });
 
         it('chooses the house an old link gives', function (string $house, string $key) {
-            expect(($this->page)("?s=budget&o=p&house=$house"))->toContain('value="' . $key . '" checked');
+            expect(($this->page)("?s=budget&o=p&house=$house"))->toContain('value="'.$key.'" checked');
         })->with([['1', 'federal-representatives'], ['2', 'federal-senate']]);
 
         it('says search is off', function () {

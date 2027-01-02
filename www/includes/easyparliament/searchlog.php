@@ -1,8 +1,8 @@
 <?php
 
-require_once __DIR__ . '/../request.php';
+require_once __DIR__.'/../request.php';
 
-use OpenAustralia\TWFY\Models\Member;
+use OpenAustralia\TWFY\Models\SearchQueryLog;
 
 /**
  * For doing stuff with searchlogs.
@@ -26,28 +26,24 @@ use OpenAustralia\TWFY\Models\Member;
  * Note that the url includes "pop=1" which stops popular searches feeding back
  * into being more popular.
  */
-class SEARCHLOG {
-
+class SEARCHLOG
+{
     private $SEARCHURL = null;
 
-    /**
-     *
-     */
-    public function __construct() {
+    public function __construct()
+    {
         $this->SEARCHURL = new URL('search');
 
     }
 
-    /**
-     *
-     */
-    public function add($searchlogdata) {
+    public function add($searchlogdata)
+    {
         // Deduplicate repeated terms before storing.
         $query = implode(' ', array_unique(explode(' ', $searchlogdata['query'])));
 
-        parlDBQuery("INSERT INTO search_query_log
+        parlDBQuery('INSERT INTO search_query_log
             (query_string, page_number, count_hits, ip_address, query_time)
-            VALUES (?, ?, ?, ?, NOW())",
+            VALUES (?, ?, ?, ?, NOW())',
             $query,
             $searchlogdata['page'],
             $searchlogdata['hits'],
@@ -59,50 +55,41 @@ class SEARCHLOG {
     /**
      * Select popular queries.
      */
-    public function popular_recent($count) {
+    public function popular_recent($count)
+    {
 
-        $q = parlDBQuery("
+        $q = parlDBQuery('
                 SELECT query_string, count(*) AS c
                 FROM search_query_log
                 WHERE count_hits != 0
                     AND query_time > date_sub(NOW(), INTERVAL 1 DAY)
                 GROUP BY query_string
                 ORDER BY c desc
-                LIMIT ?", $count);
+                LIMIT ?', $count);
 
         $popular_searches = [];
         for ($row = 0; $row < $q->rows(); $row++) {
             array_push($popular_searches, $this->_db_row_to_array($q, $row));
         }
+
         return $popular_searches;
     }
 
-    /**
-     */
-    public function _db_row_to_array($q, $row) {
+    public function _db_row_to_array($q, $row)
+    {
         $query = $q->field($row, 'query_string');
         // Deduplicate repeated terms (e.g. from bots hitting search with duplicated queries)
         $query = implode(' ', array_unique(explode(' ', $query)));
         $this->SEARCHURL->insert(['s' => $query, 'pop' => 1]);
         $url = $this->SEARCHURL->generate();
-        $htmlescape = 1;
-        if ($pos = strpos($query, ':')) {
-            $member = Member::where('person_id', substr($query, $pos + 1))
-              ->first(['first_name', 'last_name']);
-            if ($member) {
-                $query = $member->first_name . ' ' . $member->last_name;
-                $htmlescape = 0;
-            }
-        }
-        $visible_name = preg_replace('/"/', '', $query);
+        $visible_name = str_replace('"', '', SearchQueryLog::label($query));
 
         $rowarray = $q->row($row);
         $rowarray['query'] = $query;
         $rowarray['visible_name'] = $visible_name;
         $rowarray['url'] = $url;
-        $rowarray['display'] = '<a href="' . $url . '">' . ($htmlescape ? htmlentities($visible_name) : $visible_name) . '</a>';
+        $rowarray['display'] = '<a href="'.$url.'">'.htmlspecialchars($visible_name).'</a>';
 
         return $rowarray;
     }
-
 }

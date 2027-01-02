@@ -7,3 +7,5 @@ Disallow: /search
 
 User-agent: Slurp
 Crawl-delay: 5
+
+Sitemap: https://www.openaustralia.org.au/sitemap.xml

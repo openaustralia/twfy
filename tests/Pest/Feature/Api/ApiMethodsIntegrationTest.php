@@ -328,5 +328,5 @@ describe('getHansard', function () {
 
     it('says when the index is unavailable', function () {
         expect(api_methods_spec('getHansard', ['search' => 'opened', 'order' => 'p']))->toBe(['error' => 'Hansard search is unavailable']);
-    });
+    })->skip(! class_exists('XapianWritableDatabase'), 'PHP has no Xapian extension here');
 });
