@@ -30,6 +30,10 @@ $arrow = fn (string $path): string => '<svg aria-hidden="true" focusable="false"
 
 <h2 class="!m-0 text-2xl font-extrabold leading-tight text-slate-900 md:text-3xl">{{ $title }}</h2>
 
+@if ($state)
+<x-states.manual-notice :state="$state" />
+@endif
+
 @isset($busiest)
 <section aria-labelledby="busiest" class="flex flex-col gap-3">
 <h3 id="busiest" class="!m-0 text-lg font-bold text-slate-900">Busiest debates in the last week of sittings</h3>

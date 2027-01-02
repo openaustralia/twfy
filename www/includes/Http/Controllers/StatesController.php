@@ -46,7 +46,7 @@ class StatesController
                 'name' => $chamber->apiName(),
                 'upper' => $chamber->isUpperHouse(),
                 'debates' => ! $state->hasDebates() || ($state === State::WesternAustralia && ! Hansard::where('major', $chamber->major())->exists())
-                  ? null : route('states.debates', [$state->value, $chamber->slug()]),
+                  ? null : route('hansard', ['state' => $state->value, 'house' => $chamber->slug()]),
                 'members' => route('states.members', [$state->value, $chamber->slug()]),
             ], $state->chambers());
         }

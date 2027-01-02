@@ -99,12 +99,12 @@ describe('GET /states/vic/...', function () {
             $this->page = fn (string $address): string => MemberPageStubs::get($address)->getContent();
         });
 
-        it('sends the Assembly to its week', function () {
-            expect(MemberPageStubs::get('/states/vic/assembly')->headers->get('Location'))->toBe('http://localhost/states/vic/debates?house=assembly');
+        it('sends the Assembly to its year of sitting days', function () {
+            expect(MemberPageStubs::get('/states/vic/assembly')->headers->get('Location'))->toBe('http://localhost/hansard?state=vic&house=assembly');
         });
 
         it('links the Assembly\'s day', function () {
-            expect(($this->page)('/states/vic/debates?house=assembly&week='.VIC_SPEC_DAY))->toContain('href="/states/vic/assembly/2026-09-24"');
+            expect(($this->page)('/hansard/?state=vic&house=assembly&year=2026'))->toContain('href="/states/vic/assembly/2026-09-24"');
         });
 
         it('lists a day\'s topics', function () {
@@ -124,7 +124,7 @@ describe('GET /states/vic/...', function () {
         });
 
         it('leads back from a topic', function () {
-            expect(($this->page)('/states/vic/assembly/'.VIC_SPEC_DAY.'/1'))->toContain('<a href="/states#vic"', '<a href="/states/vic/assembly"', '<a href="/states/vic/assembly/2026-09-24"');
+            expect(($this->page)('/states/vic/assembly/'.VIC_SPEC_DAY.'/1'))->toContain('<a href="/states#vic"', '<a href="/hansard?state=vic&amp;house=assembly"', '<a href="/states/vic/assembly/2026-09-24"');
         });
 
         it('heads the members with the flag', function () {

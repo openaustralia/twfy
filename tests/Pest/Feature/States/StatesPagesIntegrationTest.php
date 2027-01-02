@@ -163,23 +163,23 @@ describe('GET /states', function () {
 
         it('links each house\'s debates, members', function () {
             expect(($this->page)())->toContain(
-                'href="http://localhost/states/nsw/assembly"',
+                'href="http://localhost/hansard?state=nsw&amp;house=assembly"',
                 'href="http://localhost/states/nsw/assembly/members"',
-                'href="http://localhost/states/nsw/council"',
+                'href="http://localhost/hansard?state=nsw&amp;house=council"',
                 'href="http://localhost/states/nsw/council/members"',
             );
         });
 
         it('links Victoria\'s houses too', function () {
             expect(($this->page)())->toContain(
-                'href="http://localhost/states/vic/assembly"',
+                'href="http://localhost/hansard?state=vic&amp;house=assembly"',
                 'href="http://localhost/states/vic/council/members"',
             );
         });
 
         it('links South Australia\'s houses', function () {
             expect(($this->page)())->toContain(
-                'href="http://localhost/states/sa/assembly"',
+                'href="http://localhost/hansard?state=sa&amp;house=assembly"',
                 'href="http://localhost/states/sa/council/members"',
             );
         });
@@ -212,8 +212,8 @@ describe('GET /states', function () {
                 'hdate' => '1874-08-06',
                 'gid' => 'uk.org.publicwhip/walc/1874-08-06.1.1',
             ]);
-            expect(($this->page)())->toContain('href="http://localhost/states/wa/council"')
-                ->not->toContain('href="http://localhost/states/wa/assembly"');
+            expect(($this->page)())->toContain('href="http://localhost/hansard?state=wa&amp;house=council"')
+                ->not->toContain('href="http://localhost/hansard?state=wa&amp;house=assembly"');
             expect(MemberPageStubs::get('/states/wa/council/1874-08-06')->getStatusCode())->toBe(200);
         });
 
@@ -227,7 +227,7 @@ describe('GET /states', function () {
 
         it('links both Tasmanian member lists without offering debates', function () {
             expect(($this->page)())->toContain('Members available', '/states/tas/assembly/members', '/states/tas/council/members')
-                ->not->toContain('/states/tas/assembly"');
+                ->not->toContain('state=tas');
         });
 
         it('says why Tasmania is blocked', function () {
@@ -423,8 +423,8 @@ describe('GET /states/nsw/{chamber}', function () {
             MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
         });
 
-        it('sends them to the week, showing the chamber', function () {
-            expect(MemberPageStubs::get('/states/nsw/assembly')->headers->get('Location'))->toBe('http://localhost/states/nsw/debates?house=assembly');
+        it('sends them to the year of sitting days, showing the chamber', function () {
+            expect(MemberPageStubs::get('/states/nsw/assembly')->headers->get('Location'))->toBe('http://localhost/hansard?state=nsw&house=assembly');
         });
 
         it('answers 404 for no such chamber', function () {
@@ -438,42 +438,21 @@ describe('GET /states/nsw/debates', function () {
         expect(MemberPageStubs::get('/states/nsw/debates')->getStatusCode())->toBe(404);
     });
 
-    describe('for someone it was turned on for, by week', function () {
+    describe('for someone it was turned on for, at the old week page', function () {
         beforeEach(function () {
             MemberPageStubs::visitor('', states_spec_enabled_person()->user_id);
-            $this->page = fn (string $query = '?week='.STATES_SPEC_DAY): string => MemberPageStubs::get('/states/nsw/debates'.$query)->getContent();
         });
 
-        it('names the parliament', function () {
-            expect(($this->page)())->toContain('NSW Parliament debates for the week of 2 March 2026');
+        it('sends them to the year of sitting days', function () {
+            expect(MemberPageStubs::get('/states/nsw/debates')->headers->get('Location'))->toBe('http://localhost/hansard?state=nsw');
         });
 
-        it('shows the week asked for', function () {
-            expect(($this->page)())->toContain('Debates for the week of 2 March 2026</h2>');
+        it('moves them for good', function () {
+            expect(MemberPageStubs::get('/states/nsw/debates')->getStatusCode())->toBe(301);
         });
 
-        it('shows the state\'s flag', function () {
-            expect(($this->page)())->toContain('alt="Flag of New South Wales"');
-        });
-
-        it('shows who spoke on a day', function () {
-            expect(($this->page)())->toContain('1 member spoke · 1 speech');
-        });
-
-        it('links a proceeding to its day', function () {
-            expect(($this->page)())->toContain('href="/states/nsw/assembly/'.STATES_SPEC_DAY.'#proceeding-');
-        });
-
-        it('says when only the other house sat', function () {
-            expect(($this->page)('?house=council&week='.STATES_SPEC_DAY))->toContain('Council did not sit');
-        });
-
-        it('answers 404 for no such house', function () {
-            expect(MemberPageStubs::get('/states/nsw/debates?house=senate')->getStatusCode())->toBe(404);
-        });
-
-        it('answers 404 for a date that isn\'t one', function () {
-            expect(MemberPageStubs::get('/states/nsw/debates?week=2026-02-30')->getStatusCode())->toBe(404);
+        it('keeps the house and week asked for', function () {
+            expect(MemberPageStubs::get('/states/nsw/debates?house=council&week='.STATES_SPEC_DAY)->headers->get('Location'))->toBe('http://localhost/hansard?state=nsw&house=council&week='.STATES_SPEC_DAY);
         });
     });
 });
@@ -511,7 +490,7 @@ describe('GET /states/nsw/{chamber}/members', function () {
         });
 
         it('links to the chamber\'s debates', function () {
-            expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->toContain('href="http://localhost/states/nsw/assembly"');
+            expect(MemberPageStubs::get('/states/nsw/assembly/members')->getContent())->toContain('href="http://localhost/hansard?state=nsw&amp;house=assembly"');
         });
 
         it('says "Not recorded" with no party', function () {
@@ -629,7 +608,7 @@ describe('GET /states/nsw/{chamber}/{date}', function () {
         });
 
         it('links back to the house\'s debates', function () {
-            expect(($this->page)())->toContain('href="http://localhost/states/nsw/assembly"');
+            expect(($this->page)())->toContain('href="http://localhost/hansard?state=nsw&amp;house=assembly"');
         });
 
         describe('when the transcript is a draft', function () {
@@ -937,16 +916,12 @@ describe('the Northern Territory\'s pages', function () {
         expect(MemberPageStubs::get('/states/nt/members/900')->getContent())->toContain('<strong>Manual only.</strong>');
     });
 
-    it('mark the debates manual only', function () {
-        expect(MemberPageStubs::get('/states/nt/debates')->getContent())->toContain('popovertarget="manual-nt"');
-    });
-
     it('say why on the debates', function () {
-        expect(MemberPageStubs::get('/states/nt/debates')->getContent())->toContain('<strong>Manual only.</strong>');
+        expect(MemberPageStubs::get('/hansard/?state=nt')->getContent())->toContain('<strong>Manual only.</strong>');
     });
 
     it('are the only manual ones', function () {
-        expect(MemberPageStubs::get('/states/nsw/debates')->getContent())->not->toContain('Manual only');
+        expect(MemberPageStubs::get('/hansard/?state=nsw')->getContent())->not->toContain('Manual only');
     });
 });
 
@@ -970,7 +945,7 @@ describe('Tasmania with members only', function () {
     it('links members without offering chamber debates', function () {
         expect(MemberPageStubs::get('/states/tas/assembly/members')->getContent())
             ->toContain('href="/states/tas/members/900"')
-            ->not->toContain('/states/tas/assembly"');
+            ->not->toContain('state=tas');
     });
 
     it('shows the member and their appearances', function () {
@@ -979,7 +954,7 @@ describe('Tasmania with members only', function () {
 
     it('leaves debates and the feed off the page', function (string $address) {
         expect(MemberPageStubs::get('/states/tas/members/900')->getContent())->not->toContain($address);
-    })->with(['/states/tas/assembly"', '/states/tas/members/900/feed']);
+    })->with(['state=tas', '/states/tas/members/900/feed']);
 
     it('returns 404 for unavailable debate and feed pages', function (string $path) {
         expect(MemberPageStubs::get('/states/tas/'.$path)->getStatusCode())->toBe(404);
