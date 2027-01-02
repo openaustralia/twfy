@@ -5,7 +5,19 @@
 <div class="flex flex-wrap items-center justify-between gap-x-12 gap-y-6">
 <div class="max-w-[660px] flex-[1_1_320px]">
 <h1 class="!m-0 !block !p-0 text-[clamp(28px,4vw,36px)] font-bold !leading-tight text-slate-900">State and territory parliaments</h1>
-<p class="!m-0 !mt-3 text-lg leading-relaxed text-slate-800">These are the people who sit in each one. Choose a face to go to their page.</p>
+<p class="!m-0 !mt-3 text-lg leading-relaxed text-slate-800">These are the people who sit in each one. <span id="faces-hint">Choose a face to go to their page.</span></p>
+{{-- Shown by the script in states.faces. --}}
+<div id="finder" hidden class="mt-7 max-w-[420px]">
+<label for="find" class="block text-sm font-semibold text-slate-900">Find a member by name</label>
+<div class="relative mt-1.5">
+<input id="find" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="find-list" autocomplete="off" spellcheck="false" class="box-border block min-h-[44px] w-full rounded border border-solid border-slate-500 bg-white px-3 py-2.5 text-base text-slate-900">
+<div id="find-box" hidden class="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-solid border-slate-300 bg-white shadow-lg">
+<ul id="find-list" role="listbox" aria-label="Members" class="!m-0 list-none !p-1"></ul>
+<p id="find-more" class="!m-0 border-0 border-t border-solid border-slate-200 px-3.5 py-2.5 text-sm text-slate-600"></p>
+</div>
+</div>
+</div>
+<p id="find-status" role="status" class="sr-only"></p>
 </div>
 <x-states.map class="max-w-[460px] flex-[0_1_460px]" />
 </div>
@@ -40,4 +52,5 @@
 @endforeach
 </div>
 </x-states.card>
+@include('states.faces')
 @endsection

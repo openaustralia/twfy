@@ -13,6 +13,7 @@ use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Parliament\StateChamber;
 use OpenAustralia\TWFY\States\LatestChange;
+use OpenAustralia\TWFY\States\MemberFacts;
 
 /**
  * The State and territory parliaments page.
@@ -46,22 +47,25 @@ class StatesController
      *
      * @param  Collection<int, string>  $sittings
      *                                             The last sitting day of each house, by its hansard.major.
-     * @return list<array{name: string, upper: bool|null, members: Collection<int, Member>, url: string|null, change: LatestChange|null, sitting: array{date: Carbon, url: string}|null}>
-     *                                                                                                                                                                                    The houses, the lower house first. upper is null for a parliament's only house.
+     * @return list<array{name: string, upper: bool|null, members: Collection<int, Member>, facts: array<int, array<string, string>>, url: string|null, change: LatestChange|null, sitting: array{date: Carbon, url: string}|null}>
+     *                                                                                                                                                                                                                              The houses, the lower house first. upper is null for a parliament's only house.
      */
     private function houses(State $state, Collection $sittings): array
     {
         if (! $state->isLoaded()) {
-            return array_map(fn (string $name): array => ['name' => $name, 'upper' => null, 'members' => collect(), 'url' => null, 'change' => null, 'sitting' => null], $state->houses());
+            return array_map(fn (string $name): array => ['name' => $name, 'upper' => null, 'members' => collect(), 'facts' => [], 'url' => null, 'change' => null, 'sitting' => null], $state->houses());
         }
 
         return array_map(function (StateChamber $chamber) use ($state, $sittings): array {
             $latest = $state->hasDebates() && isset($sittings[$chamber->major()]) ? Carbon::parse($sittings[$chamber->major()]) : null;
 
+            $members = Member::sittingList($chamber, MemberOrder::LastName);
+
             return [
                 'name' => $chamber->apiName(),
                 'upper' => count($state->chambers()) === 1 ? null : $chamber->isUpperHouse(),
-                'members' => Member::sittingList($chamber, MemberOrder::LastName),
+                'members' => $members,
+                'facts' => MemberFacts::in($chamber, $members, $latest !== null),
                 'url' => route('states.members', [$state->value, $chamber->slug()], false),
                 'change' => LatestChange::in($chamber),
                 'sitting' => $latest ? ['date' => $latest, 'url' => DebatesHouse::forChamber($chamber)->dayUrl($latest)] : null,

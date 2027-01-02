@@ -178,7 +178,19 @@ describe('GET /states', function () {
         });
 
         it('links each face to their page', function () {
-            expect(($this->page)())->toContain('<a href="/states/nsw/members/4000" aria-label="Sam Sample"');
+            expect(($this->page)())->toContain('href="/states/nsw/members/4000" aria-label="Sam Sample"');
+        });
+
+        it('gives each face its facts', function () {
+            expect(($this->page)())->toContain(e('"Electorate":"Testville","Member since":"25 March 2023","Last spoke":"5 March 2026"'));
+        });
+
+        it('links a last change to its face', function () {
+            expect(($this->page)())->toContain('data-opens="face-3040001"', 'id="face-3040001"');
+        });
+
+        it('hides the name search without JavaScript', function () {
+            expect(($this->page)())->toContain('<div id="finder" hidden');
         });
 
         it('shows initials with no photo', function () {
