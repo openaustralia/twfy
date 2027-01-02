@@ -36,6 +36,7 @@
     // Puts the panel after the last face in the open face's row.
     function place() {
         var item = open.parentElement;
+        var focused = panel.contains(document.activeElement) ? document.activeElement : null;
         panel.remove();
         var last = item;
         while (last.nextElementSibling && last.nextElementSibling.offsetTop === item.offsetTop) {
@@ -43,6 +44,9 @@
         }
         last.after(panel);
         panel.querySelector('[data-caret]').style.left = (item.offsetLeft - item.parentElement.offsetLeft + 16) + 'px';
+        if (focused) {
+            focused.focus({ preventScroll: true });
+        }
     }
 
     function close() {
