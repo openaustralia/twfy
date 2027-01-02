@@ -8,8 +8,8 @@
 /**
  * The server, started once and stopped when the specs finish, and requests to it.
  */
-final class ApiServer {
-
+final class ApiServer
+{
     /**
      * @var resource|null
      */
@@ -20,24 +20,26 @@ final class ApiServer {
     /**
      * Sends a GET request, starting the server first if it isn't running.
      *
-     * @param array<string, string> $query
-     *   The query string variables.
-     * @param array<string, string> $headers
-     *   Request headers, by name.
-     *
+     * @param  array<string, string>  $query
+     *                                        The query string variables.
+     * @param  array<string, string>  $headers
+     *                                          Request headers, by name.
+     * @param  string  $method
+     *                          The HTTP method.
      * @return array{status: int, headers: array<string, string>, body: string}
-     *   The response. Header names are lower case.
+     *                                                                          The response. Header names are lower case.
      */
-    public static function get(string $path, array $query = [], array $headers = []): array {
+    public static function get(string $path, array $query = [], array $headers = [], string $method = 'GET'): array
+    {
         self::start();
-        $url = 'http://127.0.0.1:' . self::$port . $path . ($query === [] ? '' : '?' . http_build_query($query));
+        $url = 'http://127.0.0.1:'.self::$port.$path.($query === [] ? '' : '?'.http_build_query($query));
         $lines = [];
         foreach ($headers as $name => $value) {
             $lines[] = "$name: $value";
         }
         $context = stream_context_create([
             'http' => [
-                'method' => 'GET',
+                'method' => $method,
                 'header' => implode("\r\n", $lines),
                 'ignore_errors' => true,
                 'follow_location' => 0,
@@ -65,7 +67,8 @@ final class ApiServer {
     /**
      * Starts the server on a free port, unless it is already running.
      */
-    private static function start(): void {
+    private static function start(): void
+    {
         if (self::$process !== null) {
             return;
         }
@@ -73,7 +76,7 @@ final class ApiServer {
         $root = dirname(__DIR__, 3);
         self::$port = self::freePort();
 
-        $command = ['php', '-d', 'display_errors=stderr', '-S', '127.0.0.1:' . self::$port, '-t', "$root/www/docs", __DIR__ . '/api-router.php'];
+        $command = ['php', '-d', 'display_errors=stderr', '-S', '127.0.0.1:'.self::$port, '-t', "$root/www/docs", __DIR__.'/api-router.php'];
 
         $env = [
             'DB_HOST' => $config['host'],
@@ -91,21 +94,22 @@ final class ApiServer {
                 $socket = fsockopen('127.0.0.1', self::$port, $errno, $errstr, 0.1);
                 if ($socket) {
                     fclose($socket);
+
                     return;
                 }
                 usleep(50000);
             }
-        }
-        finally {
+        } finally {
             restore_error_handler();
         }
-        throw new RuntimeException('The built-in server did not start on port ' . self::$port);
+        throw new RuntimeException('The built-in server did not start on port '.self::$port);
     }
 
     /**
      * Stops the server.
      */
-    public static function stop(): void {
+    public static function stop(): void
+    {
         if (self::$process === null) {
             return;
         }
@@ -117,12 +121,12 @@ final class ApiServer {
     /**
      * A port nothing is listening on.
      */
-    private static function freePort(): int {
+    private static function freePort(): int
+    {
         $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $errstr);
         $name = stream_socket_get_name($socket, false);
         fclose($socket);
 
         return (int) substr((string) strrchr($name, ':'), 1);
     }
-
 }

@@ -4,12 +4,10 @@
  * @file
  */
 
-use OpenAustralia\TWFY\Models\Constituency;
+use OpenAustralia\TWFY\Models\Member;
 
-/**
- *
- */
-function api_getConstituencies_front() {
+function api_getConstituencies_front()
+{
     ?>
     <p class="!text-lg !text-slate-900">Fetch a list of electoral divisions.</p>
 
@@ -36,46 +34,39 @@ function api_getConstituencies_front() {
 }
 
 /**
- *
+ * The electorates that exist now whose name contains the search.
  */
-function api_getConstituencies_search($s) {
-    $output = _api_getConstituencies_search($s);
-    api_output($output);
+function api_getConstituencies_search($s)
+{
+    api_output(_api_getConstituencies(gmdate('Y-m-d'), $s));
 }
 
 /**
+ * The electorates on a date whose name contains the search, by name.
  *
+ * They are the ones someone has represented since the general election before the date, so one waiting for a by-election
+ * or an election is still listed, and an abolished one is not.
+ *
+ * @param  string  $date
+ *                        The date, as YYYY-MM-DD.
+ * @param  string  $search
+ *                          Text the name contains, or an empty string for every electorate.
+ * @return list<array{name: string}>
+ *                                   The electorates' names.
  */
-function _api_getConstituencies_search($s) {
-    // Today is the database's date, as the old query's date(NOW()) was, which is UTC.
-    $today = gmdate('Y-m-d');
-    $names = Constituency::query()
-      ->from('constituency')
-      ->join('constituency AS c_main', 'constituency.cons_id', '=', 'c_main.cons_id')
-      ->where('c_main.main_name', true)
-      ->where('constituency.name', 'like', "%$s%")
-      ->where('constituency.from_date', '<=', $today)
-      ->where('constituency.to_date', '>=', $today)
-      ->pluck('c_main.name');
-    $output = [];
-    $done = [];
-    foreach ($names as $stored) {
-        $name = html_entity_decode($stored);
-        if (!in_array($name, $done)) {
-            $output[] = [
-                // 'id' => $q->field($i, 'cons_id'),
-                'name' => $name
-            ];
-            $done[] = $name;
-        }
-    }
-    return $output;
+function _api_getConstituencies(string $date, string $search = ''): array
+{
+    $terms = Member::query()->where('house', 1)->where('entered_house', '<=', $date);
+    $election = $terms->clone()->where('entered_reason', 'general_election')->max('entered_house');
+
+    return $terms->where('left_house', '>', $election ?? '0000-01-01')
+        ->where('constituency', 'like', "%$search%")
+        ->distinct()->orderBy('constituency')->pluck('constituency')
+        ->map(fn (string $name): array => ['name' => html_entity_decode($name)])->all();
 }
 
-/**
- *
- */
-function api_getConstituencies_date($date) {
+function api_getConstituencies_date($date)
+{
     if ($parsed_date = parse_date($date)) {
         api_getConstituencies($parsed_date['iso']);
     } else {
@@ -84,18 +75,10 @@ function api_getConstituencies_date($date) {
 }
 
 /**
- *
+ * The electorates on a date, as YYYY-MM-DD, or today.
  */
-function api_getConstituencies($date = null) {
+function api_getConstituencies($date = null)
+{
     // Today is the database's date, as the old query's CURRENT_DATE was, which is UTC.
-    $on = $date ?? gmdate('Y-m-d');
-    $names = Constituency::where('main_name', true)
-      ->where('from_date', '<=', $on)
-      ->where('to_date', '>=', $on)
-      ->pluck('name');
-    $output = [];
-    foreach ($names as $name) {
-        $output[] = ['name' => html_entity_decode($name)];
-    }
-    api_output($output);
+    api_output(_api_getConstituencies($date ?? gmdate('Y-m-d')));
 }

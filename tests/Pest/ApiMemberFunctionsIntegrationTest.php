@@ -5,17 +5,16 @@
  * The API's member and electorate functions, from the database to what they output. Uses fictional people.
  */
 
-require_once __DIR__ . '/../bootstrap.php';
-require_once __DIR__ . '/../../www/includes/utility.php';
-require_once __DIR__ . '/../../www/includes/constituencies.php';
-require_once __DIR__ . '/../../www/includes/postcode.php';
-require_once __DIR__ . '/../../www/docs/api/api_functions.php';
-require_once __DIR__ . '/../../www/docs/api/api_getMP.php';
-require_once __DIR__ . '/../../www/docs/api/api_getMembers.php';
-require_once __DIR__ . '/../../www/docs/api/api_getSenator.php';
-require_once __DIR__ . '/../../www/docs/api/api_getConstituencies.php';
+require_once __DIR__.'/../bootstrap.php';
+require_once __DIR__.'/../../www/includes/utility.php';
+require_once __DIR__.'/../../www/includes/constituencies.php';
+require_once __DIR__.'/../../www/includes/postcode.php';
+require_once __DIR__.'/../../www/docs/api/api_functions.php';
+require_once __DIR__.'/../../www/docs/api/api_getMP.php';
+require_once __DIR__.'/../../www/docs/api/api_getMembers.php';
+require_once __DIR__.'/../../www/docs/api/api_getSenator.php';
+require_once __DIR__.'/../../www/docs/api/api_getConstituencies.php';
 
-use OpenAustralia\TWFY\Models\Constituency;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Models\Moffice;
 
@@ -24,13 +23,13 @@ uses(TransactionalTestCase::class);
 /**
  * What an API function outputs, as PHP values, and the status it sets.
  *
- * @param array<string, string> $query
- *   Other query values.
- *
+ * @param  array<string, string>  $query
+ *                                        Other query values.
  * @return array{status: int, body: mixed}
- *   The status and the output.
+ *                                         The status and the output.
  */
-function api_member_spec(callable $call, array $query = []): array {
+function api_member_spec(callable $call, array $query = []): array
+{
     $savedGet = $_GET;
     $_GET = ['output' => 'php'] + $query;
     http_response_code(200);
@@ -49,21 +48,24 @@ function api_member_spec(callable $call, array $query = []): array {
  * The last names in a list the API outputs.
  *
  * @return list<string>
- *   The names, sorted.
+ *                      The names, sorted.
  */
-function api_member_spec_names(callable $call): array {
+function api_member_spec_names(callable $call): array
+{
     $names = array_column(api_member_spec($call)['body'], 'last_name');
     sort($names);
+
     return $names;
 }
 
 /**
  * A term for a fictional person: a sitting Representative for Specvale unless told otherwise.
  *
- * @param array<string, int|string> $overrides
- *   Columns to change.
+ * @param  array<string, int|string>  $overrides
+ *                                                Columns to change.
  */
-function api_member_spec_term(int $id, array $overrides = []): void {
+function api_member_spec_term(int $id, array $overrides = []): void
+{
     Member::forceCreate($overrides + [
         'member_id' => $id,
         'person_id' => $id,
@@ -82,7 +84,7 @@ function api_member_spec_term(int $id, array $overrides = []): void {
 
 beforeEach(function () {
     global $parties;
-    include __DIR__ . '/../../www/includes/dbtypes.php';
+    include __DIR__.'/../../www/includes/dbtypes.php';
 
     // The parser stores names with HTML entities, and the API decodes them.
     api_member_spec_term(97601, ['first_name' => 'Ren&eacute;e']);
@@ -91,8 +93,6 @@ beforeEach(function () {
     api_member_spec_term(97603, ['house' => 2, 'first_name' => 'Sam', 'last_name' => 'Senatorspec', 'constituency' => 'Tasmania']);
     api_member_spec_term(97604, ['last_name' => 'Indepton', 'constituency' => 'Otherspec', 'party' => 'Ind']);
     Moffice::forceCreate(['moffice_id' => 97601, 'dept' => '', 'position' => 'Minister for Specs', 'from_date' => '2025-01-01', 'to_date' => '9999-12-31', 'person' => 97601, 'source' => '']);
-    Constituency::forceCreate(['name' => 'Specvale', 'main_name' => true, 'from_date' => '2010-01-01', 'to_date' => '9999-12-31', 'cons_id' => 97601]);
-    Constituency::forceCreate(['name' => 'Spec Vale', 'main_name' => false, 'from_date' => '2010-01-01', 'to_date' => '9999-12-31', 'cons_id' => 97601]);
 });
 
 describe('api_getMembers()', function () {
@@ -218,23 +218,23 @@ describe('api_getSenator_id()', function () {
 });
 
 describe('api_getConstituencies()', function () {
-    it('lists the current electorates', function () {
-        expect(array_column(api_member_spec(fn () => api_getConstituencies())['body'], 'name'))->toContain('Specvale');
+    beforeEach(function () {
+        // Oldvale was abolished at the 2022 general election, and Vacantvale is waiting for a by-election.
+        api_member_spec_term(97605, ['last_name' => 'Resignton', 'constituency' => 'Vacantvale', 'left_house' => '2025-08-01', 'left_reason' => 'resigned']);
+        $this->names = fn (?string $date = null): array => array_column(api_member_spec(fn () => $date === null ? api_getConstituencies() : api_getConstituencies_date($date))['body'], 'name');
     });
 
-    it('leaves out an electorate\'s other names', function () {
-        expect(array_column(api_member_spec(fn () => api_getConstituencies())['body'], 'name'))->not->toContain('Spec Vale');
+    it('lists the current electorates, by name', function () {
+        expect(($this->names)())->toBe(['Otherspec', 'Specvale', 'Vacantvale']);
     });
 
-    describe('on a date before it existed', function () {
-        it('leaves it out', function () {
-            expect(array_column(api_member_spec(fn () => api_getConstituencies_date('2005-01-01'))['body'], 'name'))->not->toContain('Specvale');
-        });
+    it('lists the electorates on a date', function () {
+        expect(($this->names)('2018-01-01'))->toBe(['Oldvale', 'Specvale']);
     });
 });
 
 describe('api_getConstituencies_search()', function () {
-    it('gives the main name for another name', function () {
-        expect(array_column(api_member_spec(fn () => api_getConstituencies_search('Spec Vale'))['body'], 'name'))->toBe(['Specvale']);
+    it('finds electorates by part of a name', function () {
+        expect(array_column(api_member_spec(fn () => api_getConstituencies_search('vale'))['body'], 'name'))->toBe(['Specvale']);
     });
 });

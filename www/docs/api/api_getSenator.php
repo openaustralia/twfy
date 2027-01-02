@@ -5,12 +5,11 @@
  */
 
 use OpenAustralia\TWFY\Enums\House;
-use OpenAustralia\TWFY\Models\Member;
 
-/**
- *
- */
-function api_getSenator_front() {
+include_once 'api_getMP.php';
+
+function api_getSenator_front()
+{
     ?>
     <p class="!text-lg !text-slate-900">Fetch a particular Senator.</p>
 
@@ -24,38 +23,9 @@ function api_getSenator_front() {
 }
 
 /**
- *
- */
-function _api_getSenator_row($row) {
-    global $parties;
-    $row['full_name'] = member_full_name(
-        $row['house'],
-        $row['title'],
-        $row['first_name'],
-        $row['last_name'],
-        $row['constituency']
-    );
-    if (isset($parties[$row['party']])) {
-        $row['party'] = $parties[$row['party']];
-    }
-    $row = array_map(fn ($value): string => html_entity_decode((string) $value), $row);
-    return $row;
-}
-
-/**
  * Every Senate term of one person, latest first.
  */
-function api_getSenator_id(int $id): void {
-    $terms = Member::inHouse(House::Senate)
-      ->where('person_id', $id)
-      ->orderByDesc('left_house')
-      ->get();
-    if ($terms->isEmpty()) {
-        api_error('Unknown person ID', 404);
-        return;
-    }
-    // The raw columns, so the output keeps the database's own formats rather than the model's casts.
-    $output = $terms->map(fn (Member $term): array => _api_getSenator_row($term->getAttributes()))->all();
-    $lastModified = $terms->max(fn (Member $term): int => (int) strtotime((string) $term->getRawOriginal('lastupdate')));
-    api_output($output, $lastModified);
+function api_getSenator_id(int $id): void
+{
+    _api_getMP_person(House::Senate, $id);
 }

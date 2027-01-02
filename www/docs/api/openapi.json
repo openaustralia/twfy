@@ -85,7 +85,7 @@
         "parameters": [
           { "name": "date", "in": "query", "description": "Senators as the Senate was on this date.", "schema": { "type": "string" } },
           { "name": "party", "in": "query", "description": "Senators of a party, matched by part of its name.", "schema": { "type": "string" } },
-          { "name": "state", "in": "query", "description": "Senators for a state or territory, such as Tasmania.", "schema": { "type": "string" } },
+          { "name": "state", "in": "query", "description": "Senators for a state or territory, by its name or short code, such as Queensland or QLD.", "schema": { "type": "string" } },
           { "name": "search", "in": "query", "description": "Senators whose name or state contains this text.", "schema": { "type": "string" } },
           { "$ref": "#/components/parameters/output" },
           { "$ref": "#/components/parameters/callback" }
@@ -151,7 +151,7 @@
       "get": {
         "operationId": "getDebates",
         "summary": "Debates in the House of Representatives or the Senate",
-        "description": "Needs `type`, and then one of `date`, `search`, `person`, `gid` or `year`. With `date`, the day's debates and their parts. With `gid`, the debate containing that item, item by item.",
+        "description": "Needs `type`, and then one of `date`, `search`, `person`, `gid` or `year`. With `date`, the day's debates and their parts. With `gid`, the debate containing that item, item by item. With `year`, the dates of the sitting days.",
         "parameters": [
           { "name": "type", "in": "query", "required": true, "schema": { "type": "string", "enum": ["representatives", "senate"] } },
           { "name": "date", "in": "query", "description": "A sitting day, as YYYY-MM-DD.", "schema": { "type": "string", "format": "date" } },
@@ -159,7 +159,7 @@
           { "name": "person", "in": "query", "description": "Items spoken by this person id.", "schema": { "type": "string" } },
           { "name": "gid", "in": "query", "description": "An item's gid, as other results give it.", "schema": { "type": "string" } },
           { "name": "year", "in": "query", "description": "The sitting days in a year.", "schema": { "type": "string" } },
-          { "name": "order", "in": "query", "description": "With search or person: d for date, r for relevance.", "schema": { "type": "string", "enum": ["d", "r"] } },
+          { "name": "order", "in": "query", "description": "With search or person: d for date, r for relevance, p for use by person.", "schema": { "type": "string", "enum": ["d", "r", "p"] } },
           { "name": "page", "in": "query", "description": "With search or person: the page of results.", "schema": { "type": "string" } },
           { "name": "num", "in": "query", "description": "With search or person: results on a page.", "schema": { "type": "string" } },
           { "$ref": "#/components/parameters/output" },
@@ -173,7 +173,10 @@
                 "schema": {
                   "oneOf": [
                     { "type": "array", "items": { "$ref": "#/components/schemas/Debate" } },
-                    { "type": "array", "items": { "$ref": "#/components/schemas/HansardItem" } }
+                    { "type": "array", "items": { "$ref": "#/components/schemas/HansardItem" } },
+                    { "$ref": "#/components/schemas/SearchResults" },
+                    { "$ref": "#/components/schemas/SpeakerCounts" },
+                    { "$ref": "#/components/schemas/SittingDays" }
                   ]
                 }
               }
@@ -204,16 +207,10 @@
             "content": {
               "text/javascript": {
                 "schema": {
-                  "type": "object",
-                  "required": ["rows"],
-                  "properties": {
-                    "rows": {
-                      "oneOf": [
-                        { "type": "array", "items": { "$ref": "#/components/schemas/HansardItem" } },
-                        { "$ref": "#/components/schemas/EmptyList" }
-                      ]
-                    }
-                  }
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/SearchResults" },
+                    { "$ref": "#/components/schemas/SpeakerCounts" }
+                  ]
                 }
               }
             }
@@ -316,6 +313,9 @@
           "full_name": { "type": "string" },
           "name": { "type": "string", "description": "The same as full_name, kept for older callers." },
           "image": { "type": "string", "description": "The address of a photo, when there is one." },
+          "website": { "type": "string", "format": "uri", "description": "Their own website, if we know it. Only when asking for one person or division, as are twitter and facebook." },
+          "twitter": { "type": "string", "format": "uri" },
+          "facebook": { "type": "string", "format": "uri" },
           "office": { "type": "array", "items": { "$ref": "#/components/schemas/Office" } }
         }
       },
@@ -373,6 +373,125 @@
           "listurl": { "type": "string" },
           "commentsurl": { "type": "string" },
           "totalcomments": { "type": "string" }
+        }
+      },
+      "SearchResults": {
+        "type": "object",
+        "description": "A page of the items a search or person matches.",
+        "required": ["info", "searchdescription", "rows"],
+        "properties": {
+          "info": {
+            "type": "object",
+            "required": ["s", "results_per_page", "page", "total_results"],
+            "properties": {
+              "s": { "type": "string", "description": "The search we ran, including any person and house." },
+              "results_per_page": { "type": "integer" },
+              "page": { "type": ["integer", "string"], "pattern": "^[0-9]+$", "description": "A string when the request gave a page." },
+              "total_results": { "type": "integer", "description": "An estimate when there are many." },
+              "first_result": { "type": "integer", "description": "The position of the page's first item, from 1. Left out when nothing matches." }
+            }
+          },
+          "searchdescription": { "type": "string", "description": "The search in words." },
+          "rows": {
+            "oneOf": [
+              { "type": "array", "items": { "$ref": "#/components/schemas/SearchResult" } },
+              { "$ref": "#/components/schemas/EmptyList" }
+            ]
+          }
+        }
+      },
+      "SearchResult": {
+        "type": "object",
+        "description": "A heading or speech that a search found.",
+        "required": ["gid", "hdate", "htype", "major", "section_id", "subsection_id", "relevance", "speaker_id", "hpos", "proof", "body", "listurl", "parent"],
+        "properties": {
+          "gid": { "type": "string" },
+          "hdate": { "type": "string", "format": "date" },
+          "htype": { "$ref": "#/components/schemas/HansardItem/properties/htype" },
+          "major": { "type": "string" },
+          "section_id": { "type": "string", "pattern": "^[0-9]+$" },
+          "subsection_id": { "type": "string", "pattern": "^[0-9]+$" },
+          "relevance": { "type": "integer", "description": "How well it matches, as a percentage." },
+          "speaker_id": { "type": "string", "pattern": "^[0-9]+$", "description": "The speaker's member_id, or 0 for none." },
+          "hpos": { "type": "string", "pattern": "^[0-9]+$" },
+          "proof": { "$ref": "#/components/schemas/HansardItem/properties/proof" },
+          "body": { "type": "string", "description": "An extract around the first match, with matches in a span of class hi. Empty for a debate's heading, which is in parent." },
+          "listurl": { "type": "string" },
+          "speaker": { "$ref": "#/components/schemas/Speaker" },
+          "parent": {
+            "type": "object",
+            "description": "The debate the item is in.",
+            "required": ["body"],
+            "properties": {
+              "body": { "type": "string" }
+            }
+          }
+        }
+      },
+      "Speaker": {
+        "type": "object",
+        "description": "Who spoke, as they were on the day.",
+        "required": ["member_id", "title", "first_name", "last_name", "house", "constituency", "party", "person_id", "url"],
+        "properties": {
+          "member_id": { "type": "string", "pattern": "^[0-9]+$" },
+          "title": { "type": "string" },
+          "first_name": { "type": "string" },
+          "last_name": { "type": "string" },
+          "house": { "type": "string" },
+          "constituency": { "type": "string" },
+          "party": { "type": "string" },
+          "person_id": { "type": "string", "pattern": "^[0-9]+$" },
+          "url": { "type": "string" },
+          "office": {
+            "type": "array",
+            "description": "The positions they held.",
+            "items": {
+              "type": "object",
+              "required": ["dept", "position", "pretty"],
+              "properties": {
+                "dept": { "type": "string" },
+                "position": { "type": "string" },
+                "pretty": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "SpeakerCounts": {
+        "description": "With order=p, how many matching items each person has, by person id. 0 is for headings and other items with no speaker. Empty when nothing matches.",
+        "oneOf": [
+          {
+            "type": "object",
+            "propertyNames": { "pattern": "^[0-9]+$" },
+            "additionalProperties": { "$ref": "#/components/schemas/SpeakerCount" }
+          },
+          {
+            "type": "array",
+            "description": "When only items with no speaker match, a list of their one count.",
+            "minItems": 1,
+            "maxItems": 1,
+            "items": { "$ref": "#/components/schemas/SpeakerCount" }
+          }
+        ]
+      },
+      "SpeakerCount": {
+        "type": "object",
+        "required": ["house", "name", "party", "count", "mindate", "maxdate"],
+        "properties": {
+          "house": { "type": ["string", "integer"] },
+          "name": { "type": "string" },
+          "party": { "type": "string" },
+          "count": { "type": "integer" },
+          "mindate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$", "description": "The month of the earliest item." },
+          "maxdate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$", "description": "The month of the latest item." }
+        }
+      },
+      "SittingDays": {
+        "type": "object",
+        "required": ["url", "dates"],
+        "properties": {
+          "url": { "type": "string", "description": "The page that shows a day, given its date as d." },
+          "dates": { "type": "array", "items": { "type": "string", "format": "date" } }
         }
       }
     }

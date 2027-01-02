@@ -4,16 +4,19 @@
  * @file
  */
 
+use Illuminate\Support\Collection;
 use OpenAustralia\TWFY\Enums\House;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Models\Moffice;
+use OpenAustralia\TWFY\Models\Personinfo;
 
-include_once __DIR__ . '/../../includes/easyparliament/member.php';
+include_once __DIR__.'/../../includes/easyparliament/member.php';
 
-/**
- *
- */
-function api_getMP_front() {
+// What we call each kind of link, by how personinfo names it.
+const API_GETMP_LINKS = ['mp_website' => 'website', 'mp_twitter_url' => 'twitter', 'mp_facebook_url' => 'facebook'];
+
+function api_getMP_front()
+{
     ?>
     <p class="!text-lg !text-slate-900">Fetch a particular member of the House of Representatives.</p>
 
@@ -52,6 +55,8 @@ function api_getMP_front() {
             "lastupdate" : "2008-07-20 22:54:54",
             "full_name" : "Tony Abbott",
             "image" : "/images/mpsL/10001.jpg",
+            "website" : "http://www.tonyabbott.com.au/",
+            "twitter" : "http://twitter.com/TonyAbbottMHR",
             "office" : [{
                 "moffice_id" : "23013",
                 "dept" : "",
@@ -67,10 +72,8 @@ function api_getMP_front() {
     <?php
 }
 
-/**
- *
- */
-function _api_getMP_row($row) {
+function _api_getMP_row($row)
+{
     global $parties;
     $row['full_name'] = member_full_name(
         $row['house'],
@@ -92,9 +95,9 @@ function _api_getMP_row($row) {
     // Ministerialships and Select Committees.
 
     $offices = Moffice::where('to_date', '9999-12-31')
-      ->where('person', $row['person_id'])
-      ->orderByDesc('from_date')
-      ->get();
+        ->where('person', $row['person_id'])
+        ->orderByDesc('from_date')
+        ->get();
     foreach ($offices as $office) {
         $row['office'][] = api_row_columns($office);
     }
@@ -104,30 +107,82 @@ function _api_getMP_row($row) {
             $row[$k] = html_entity_decode($r);
         }
     }
+
     return $row;
+}
+
+/**
+ * What we know of a person's own website and social media pages.
+ *
+ * @return Collection<int, Personinfo>
+ *                                     One row for each page.
+ */
+function _api_getMP_link_rows(int $personId): Collection
+{
+    return Personinfo::query()->where('person_id', $personId)->whereIn('data_key', array_keys(API_GETMP_LINKS))->get();
+}
+
+/**
+ * When a person's terms or links last changed, as a Unix time.
+ *
+ * @param  list<string>  $updates
+ *                                 When each of the terms changed.
+ */
+function _api_getMP_last_change(int $personId, array $updates): int
+{
+    $updates = [...$updates, ..._api_getMP_link_rows($personId)->pluck('lastupdate')->all()];
+
+    return max(array_map(fn (string $update): int => (int) strtotime($update), $updates));
+}
+
+/**
+ * A person's own website and social media pages, for those we know.
+ *
+ * @return array<string, string>
+ *                               Addresses, by where they lead.
+ */
+function _api_getMP_links(int $personId): array
+{
+    $known = _api_getMP_link_rows($personId)->pluck('data_value', 'data_key');
+    $links = [];
+    foreach (API_GETMP_LINKS as $key => $name) {
+        if ($known->get($key)) {
+            $links[$name] = html_entity_decode($known->get($key));
+        }
+    }
+
+    return $links;
+}
+
+/**
+ * Every term of one person in a house, latest first.
+ */
+function _api_getMP_person(House $house, int $id): void
+{
+    $terms = Member::inHouse($house)
+        ->where('person_id', $id)
+        ->orderByDesc('left_house')
+        ->get();
+    if ($terms->isEmpty()) {
+        api_error('Unknown person ID', 404);
+
+        return;
+    }
+    $links = _api_getMP_links($id);
+    $output = $terms->map(fn (Member $term): array => _api_getMP_row(api_row_columns($term)) + $links)->all();
+    api_output($output, _api_getMP_last_change($id, $terms->map(fn (Member $term): string => (string) $term->getRawOriginal('lastupdate'))->all()));
 }
 
 /**
  * Every House of Representatives term of one person, latest first.
  */
-function api_getMP_id($id): void {
-    $terms = Member::inHouse(House::Representatives)
-      ->where('person_id', $id)
-      ->orderByDesc('left_house')
-      ->get();
-    if ($terms->isEmpty()) {
-        api_error('Unknown person ID', 404);
-        return;
-    }
-    $output = $terms->map(fn (Member $term): array => _api_getMP_row(api_row_columns($term)))->all();
-    $lastModified = $terms->max(fn (Member $term): int => (int) strtotime((string) $term->getRawOriginal('lastupdate')));
-    api_output($output, $lastModified);
+function api_getMP_id($id): void
+{
+    _api_getMP_person(House::Representatives, (int) $id);
 }
 
-/**
- *
- */
-function api_getMP_postcode($pc) {
+function api_getMP_postcode($pc)
+{
     $pc = preg_replace('#[^0-9]#i', '', $pc);
 
     if (is_postcode($pc)) {
@@ -135,9 +190,7 @@ function api_getMP_postcode($pc) {
         if ($constituency == 'CONNECTION_TIMED_OUT') {
             api_error('Connection timed out', 500);
         } elseif ($constituency) {
-            $person = _api_getMP_constituency($constituency);
-            $output = $person;
-            api_output($output, strtotime($output['lastupdate']));
+            api_getMP_constituency($constituency);
         } else {
             api_error('Unknown postcode', 404);
         }
@@ -146,14 +199,11 @@ function api_getMP_postcode($pc) {
     }
 }
 
-/**
- *
- */
-function api_getMP_constituency($constituency) {
+function api_getMP_constituency($constituency)
+{
     $person = _api_getMP_constituency($constituency);
     if ($person) {
-        $output = $person;
-        api_output($output, strtotime($output['lastupdate']));
+        api_output($person, _api_getMP_last_change((int) $person['person_id'], [$person['lastupdate']]));
     } else {
         api_error('Unknown constituency, or no MP for that constituency', 404);
     }
@@ -163,7 +213,8 @@ function api_getMP_constituency($constituency) {
  * Very similary to MEMBER's constituency_to_person_id
  * Should all be abstracted properly :-/.
  */
-function _api_getMP_constituency($constituency) {
+function _api_getMP_constituency($constituency)
+{
 
     if ($constituency == '') {
         return false;
@@ -184,5 +235,5 @@ function _api_getMP_constituency($constituency) {
         $term = $seat->orderByDesc('left_house')->first();
     }
 
-    return $term === null ? false : _api_getMP_row(api_row_columns($term));
+    return $term === null ? false : _api_getMP_row(api_row_columns($term)) + _api_getMP_links($term->person_id);
 }

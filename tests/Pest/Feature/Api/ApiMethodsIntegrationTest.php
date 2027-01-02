@@ -12,13 +12,10 @@ require_once __DIR__.'/../../Support/ApiServer.php';
 require_once __DIR__.'/../../Support/ApiFixtures.php';
 
 use Illuminate\Support\Facades\File;
-use OpenAustralia\TWFY\Models\Indexbatch;
-use OpenAustralia\TWFY\Search\SearchIndexer;
+use OpenAustralia\TWFY\Models\Member;
+use OpenAustralia\TWFY\Models\Personinfo;
 
 uses(PageRenderingIntegrationTestCase::class);
-
-// The XAPIANDB that PageRenderingIntegrationTestCase gives the server.
-const API_METHODS_SPEC_INDEX = '/tmp/searchdb';
 
 beforeAll(fn () => ApiFixtures::create());
 afterAll(fn () => ApiFixtures::remove());
@@ -146,6 +143,20 @@ describe('getSenators', function () {
     it('finds by party', function () {
         expect(api_methods_spec_people(api_methods_spec('getSenators', ['party' => 'Another Party'])))->toBe([ApiFixtures::SENATOR]);
     });
+
+    describe('by a state\'s name or code', function () {
+        afterEach(fn () => Member::where('person_id', ApiFixtures::SENATOR)->update(['constituency' => 'Tasmania']));
+
+        it('finds them', function (string $state, string $held) {
+            Member::where('person_id', ApiFixtures::SENATOR)->update(['constituency' => $held]);
+
+            expect(api_methods_spec_people(api_methods_spec('getSenators', ['state' => $state])))->toBe([ApiFixtures::SENATOR]);
+        })->with([
+            'the code for a state held by name' => ['QLD', 'Queensland'],
+            'the name for a state held by code' => ['New South Wales', 'NSW'],
+            'part of a name' => ['queens', 'Queensland'],
+        ]);
+    });
 });
 
 describe('getSenator', function () {
@@ -153,9 +164,48 @@ describe('getSenator', function () {
         expect(api_methods_spec_people(api_methods_spec('getSenator', ['id' => (string) ApiFixtures::SENATOR])))->toBe([ApiFixtures::SENATOR]);
     });
 
+    it('gives their photo, as getSenators does', function () {
+        $photo = __DIR__.'/../../../../www/docs/images/mps/'.ApiFixtures::SENATOR.'.jpg';
+        File::put($photo, '');
+        try {
+            $image = api_methods_spec('getSenator', ['id' => (string) ApiFixtures::SENATOR])[0]['image'] ?? null;
+        } finally {
+            File::delete($photo);
+        }
+        expect($image)->toContain((string) ApiFixtures::SENATOR);
+    });
+
     it('refuses an id it does not know', function () {
         expect(api_methods_spec('getSenator', ['id' => '9819999']))->toHaveKey('error');
     });
+});
+
+describe('the links of one person', function () {
+    beforeEach(function () {
+        $this->links = Personinfo::whereIn('person_id', [ApiFixtures::REPRESENTATIVE, ApiFixtures::SENATOR]);
+    });
+
+    afterEach(fn () => $this->links->update(['lastupdate' => '2026-01-02 12:00:00']));
+
+    it('count as a change when they change', function (string $method, array $query) {
+        $this->links->update(['lastupdate' => '2036-05-06 12:00:00']);
+        $headers = ApiServer::get("/api/$method", ['key' => ApiFixtures::KEY] + $query)['headers'];
+        expect($headers['last-modified'])->toContain('06 May 2036');
+    })->with([
+        'by id' => ['getRepresentative', ['id' => (string) ApiFixtures::REPRESENTATIVE]],
+        'by division' => ['getRepresentative', ['division' => ApiFixtures::DIVISION]],
+        'for a Senator' => ['getSenator', ['id' => (string) ApiFixtures::SENATOR]],
+    ]);
+
+    it('has those we know', function (string $method, array $query) {
+        $answer = api_methods_spec($method, $query);
+        expect(array_intersect_key($answer[0] ?? $answer, array_flip(['website', 'twitter', 'facebook'])))
+            ->toBe(['website' => 'https://testvale.example/?a=1&b=2', 'twitter' => 'https://twitter.example/testvale']);
+    })->with([
+        'a Representative by id' => ['getRepresentative', ['id' => (string) ApiFixtures::REPRESENTATIVE]],
+        'a Representative by division' => ['getRepresentative', ['division' => ApiFixtures::DIVISION]],
+        'a Senator' => ['getSenator', ['id' => (string) ApiFixtures::SENATOR]],
+    ]);
 });
 
 describe('getDivisions', function () {
@@ -234,12 +284,8 @@ describe('getDebates', function () {
     })->skip('Returns an empty body, labelled text/html.');
 
     it('gives a year\'s sitting days', function () {
-        expect(api_methods_spec('getDebates', ['type' => 'representatives', 'year' => '2026']))->toBeArray();
-    })->skip('Returns an HTML page labelled JavaScript: the calendar display has no API format.');
-
-    it('finds by search', function () {
-        expect(api_methods_spec('getDebates', ['type' => 'representatives', 'search' => 'cafe']))->toBeArray();
-    })->skip('Needs a Xapian index, which the specs have none of.');
+        expect(api_methods_spec('getDebates', ['type' => 'representatives', 'year' => '2026']))->toBe(['url' => '/debates/', 'dates' => [ApiFixtures::DATE]]);
+    });
 });
 
 describe('getHansard', function () {
@@ -248,19 +294,10 @@ describe('getHansard', function () {
             if (! class_exists('XapianWritableDatabase')) {
                 $this->markTestSkipped('PHP has no Xapian extension here');
             }
-            $this->batches = Indexbatch::pluck('indexbatch_id');
-            ApiFixtures::laterSpeech();
-            File::deleteDirectory(API_METHODS_SPEC_INDEX);
-            $items = SearchIndexer::items()->whereIn('hansard.epobject_id', [ApiFixtures::SPEECH, ApiFixtures::LATER_SPEECH]);
-            SearchIndexer::open(API_METHODS_SPEC_INDEX)->index($items, function (): void {});
+            ApiFixtures::indexSpeeches();
         });
 
-        afterEach(function () {
-            if (isset($this->batches)) {
-                File::deleteDirectory(API_METHODS_SPEC_INDEX);
-                Indexbatch::whereNotIn('indexbatch_id', $this->batches)->delete();
-            }
-        });
+        afterEach(fn () => ApiFixtures::removeIndex());
 
         it('gives each page its own speech', function (string $page, string $gid) {
             $found = api_methods_spec('getHansard', ['search' => 'opened', 'num' => '1', 'page' => $page]);
@@ -311,6 +348,13 @@ describe('getHansard', function () {
                 'every speech' => ['opened groupby:speeches', "containing the word 'opened' showing all speeches", [$later, $first]],
             ];
         });
+
+        it('searches one house with getDebates', function (string $type, array $gids) {
+            expect(array_column(api_methods_spec('getDebates', ['type' => $type, 'search' => 'library'])['rows'], 'gid'))->toBe($gids);
+        })->with([
+            'the House' => ['representatives', [ApiFixtures::LATER_DATE.'.1.1']],
+            'the Senate' => ['senate', []],
+        ]);
 
         it('finds a person\'s speeches', function () {
             $found = api_methods_spec('getHansard', ['person' => (string) ApiFixtures::REPRESENTATIVE]);

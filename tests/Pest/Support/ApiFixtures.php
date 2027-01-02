@@ -5,15 +5,18 @@
  * Fictional rows for the API specs, committed so the built-in server, a separate process, can read them.
  */
 
+use Illuminate\Support\Facades\File;
 use OpenAustralia\TWFY\Models\ApiDailyUsage;
 use OpenAustralia\TWFY\Models\ApiKey;
 use OpenAustralia\TWFY\Models\ApiStat;
-use OpenAustralia\TWFY\Models\Constituency;
 use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Hansard;
+use OpenAustralia\TWFY\Models\Indexbatch;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Models\Moffice;
+use OpenAustralia\TWFY\Models\Personinfo;
 use OpenAustralia\TWFY\Models\PostcodeLookup;
+use OpenAustralia\TWFY\Search\SearchIndexer;
 
 /**
  * A small fictional parliament: two keys held by one person, members, an electoral division and one sitting day.
@@ -44,6 +47,9 @@ final class ApiFixtures
 
     public const POSTCODE = '9998';
 
+    // Stored with an HTML entity, as the loader may leave one.
+    public const WEBSITE = 'https://testvale.example/?a=1&amp;b=2';
+
     public const DATE = '2026-03-04';
 
     public const SECTION = 9810101;
@@ -59,6 +65,16 @@ final class ApiFixtures
 
     // Curly quotes and an accent, as UTF-8, to show how the API encodes them.
     public const SPEECH_BODY = "<p>The caf\u{e9} \u{2018}Testvale\u{2019} opened.</p>";
+
+    /** The XAPIANDB that PageRenderingIntegrationTestCase gives the server. */
+    private const INDEX = '/tmp/searchdb';
+
+    /**
+     * The index batches there were before indexSpeeches(), or null when it has not run.
+     *
+     * @var list<int>|null
+     */
+    private static ?array $batches = null;
 
     private const FIRST_ID = 9810000;
 
@@ -82,10 +98,39 @@ final class ApiFixtures
         self::member(self::FORMER_REPRESENTATIVE, ['first_name' => 'Pat', 'last_name' => 'Formerton', 'entered_house' => '2004-10-09', 'left_house' => '2007-11-24', 'left_reason' => 'general_election']);
         Moffice::forceCreate(['moffice_id' => self::REPRESENTATIVE, 'dept' => '', 'position' => 'Minister for Examples', 'from_date' => '2025-01-01', 'to_date' => '9999-12-31', 'person' => self::REPRESENTATIVE, 'source' => '']);
 
-        Constituency::forceCreate(['name' => self::DIVISION, 'main_name' => true, 'from_date' => '1901-01-01', 'to_date' => '9999-12-31', 'cons_id' => self::REPRESENTATIVE]);
+        foreach ([self::REPRESENTATIVE, self::SENATOR] as $person) {
+            Personinfo::forceCreate(['person_id' => $person, 'data_key' => 'mp_website', 'data_value' => self::WEBSITE]);
+            Personinfo::forceCreate(['person_id' => $person, 'data_key' => 'mp_twitter_url', 'data_value' => 'https://twitter.example/testvale']);
+        }
+
         PostcodeLookup::forceCreate(['postcode' => self::POSTCODE, 'name' => self::DIVISION]);
 
         self::day();
+    }
+
+    /**
+     * Indexes the Representative's two speeches and a heading, so a search can find them. Needs PHP's Xapian extension.
+     */
+    public static function indexSpeeches(): void
+    {
+        self::$batches = Indexbatch::pluck('indexbatch_id')->all();
+        self::laterSpeech();
+        File::deleteDirectory(self::INDEX);
+        $items = SearchIndexer::items()->whereIn('hansard.epobject_id', [self::SUBSECTION, self::SPEECH, self::LATER_SPEECH]);
+        SearchIndexer::open(self::INDEX)->index($items, function (): void {});
+    }
+
+    /**
+     * Removes what indexSpeeches() made, if it ran.
+     */
+    public static function removeIndex(): void
+    {
+        if (self::$batches === null) {
+            return;
+        }
+        File::deleteDirectory(self::INDEX);
+        Indexbatch::whereNotIn('indexbatch_id', self::$batches)->delete();
+        self::$batches = null;
     }
 
     /**
@@ -126,7 +171,7 @@ final class ApiFixtures
         ApiKey::whereIn('api_key', [self::KEY, self::SECOND_KEY, self::DISABLED_KEY])->delete();
         Member::whereBetween('member_id', $range)->delete();
         Moffice::whereBetween('person', $range)->delete();
-        Constituency::whereBetween('cons_id', $range)->delete();
+        Personinfo::whereBetween('person_id', $range)->delete();
         PostcodeLookup::where('postcode', self::POSTCODE)->delete();
         Hansard::whereBetween('epobject_id', $range)->delete();
         Epobject::whereBetween('epobject_id', $range)->delete();
@@ -172,7 +217,7 @@ final class ApiFixtures
     {
         $rows = [
             [self::SECTION, 10, 'Example Bill 2026', '', 0],
-            [self::SUBSECTION, 11, 'Second Reading', '', 0],
+            [self::SUBSECTION, 11, 'Second Reading', 'Second Reading', 0],
             [self::SPEECH, 12, '', self::SPEECH_BODY, self::REPRESENTATIVE],
         ];
         foreach ($rows as $hpos => [$id, $htype, $title, $body, $speaker]) {
