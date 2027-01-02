@@ -157,90 +157,64 @@ describe('GET /states', function () {
             );
         });
 
-        it('names both houses of the state', function () {
+        it('links the map to each parliament', function () {
+            expect(($this->page)())->toContain('<a href="#act" aria-label="Australian Capital Territory"', '<section id="act"');
+        });
+
+        it('names a parliament\'s houses', function () {
             expect(($this->page)())->toContain('House of Assembly');
         });
 
-        it('links each house\'s debates, members', function () {
-            expect(($this->page)())->toContain(
-                'href="http://localhost/hansard?state=nsw&amp;house=assembly"',
-                'href="http://localhost/states/nsw/assembly/members"',
-                'href="http://localhost/hansard?state=nsw&amp;house=council"',
-                'href="http://localhost/states/nsw/council/members"',
-            );
+        it('says when there is only one house', function () {
+            expect(substr_count(($this->page)(), 'One house only'))->toBe(3);
         });
 
-        it('links Victoria\'s houses too', function () {
-            expect(($this->page)())->toContain(
-                'href="http://localhost/hansard?state=vic&amp;house=assembly"',
-                'href="http://localhost/states/vic/council/members"',
-            );
+        it('links each house\'s members', function (string $address) {
+            expect(($this->page)())->toContain("href=\"$address\"");
+        })->with(['/states/nsw/assembly/members', '/states/wa/council/members', '/states/tas/council/members', '/states/act/assembly/members', '/states/nt/assembly/members']);
+
+        it('counts a house\'s members', function () {
+            expect(($this->page)())->toContain('>All 1 members<');
         });
 
-        it('links South Australia\'s houses', function () {
-            expect(($this->page)())->toContain(
-                'href="http://localhost/hansard?state=sa&amp;house=assembly"',
-                'href="http://localhost/states/sa/council/members"',
-            );
+        it('links each face to their page', function () {
+            expect(($this->page)())->toContain('<a href="/states/nsw/members/4000" aria-label="Sam Sample"');
         });
 
-        it('links the ACT\'s house', function () {
-            expect(($this->page)())->toContain('href="http://localhost/states/act/assembly/members"');
+        it('shows initials with no photo', function () {
+            expect(($this->page)())->toContain('>SS</span>');
         });
 
-        it('links the Northern Territory\'s house', function () {
-            expect(($this->page)())->toContain('href="http://localhost/states/nt/assembly/members"');
+        it('leaves out former members', function () {
+            Member::create(['member_id' => 3040011, 'house' => 3, 'first_name' => 'Pat', 'last_name' => 'Present', 'constituency' => 'Otherton', 'entered_house' => '2023-03-25', 'left_house' => '9999-12-31', 'left_reason' => 'still_in_office', 'person_id' => 3004001]);
+            Member::where('member_id', 3040001)->update(['left_house' => '2024-01-01', 'left_reason' => 'resigned']);
+
+            expect(($this->page)())->toContain('aria-label="Pat Present"')->not->toContain('aria-label="Sam Sample"');
         });
 
-        it('colours each card in its state\'s colours', function () {
-            $page = ($this->page)();
-
-            expect($page)->toContain('h-2 bg-sky-800', 'h-2 bg-[#6b1230]', 'h-2 bg-neutral-900');
+        it('links the last sitting day', function () {
+            expect(($this->page)())->toContain('href="/debates/?state=nsw&amp;house=assembly&amp;d=2026-03-05"', 'Last sitting, 5 March 2026');
         });
 
-        it('greys out the states not added yet', function () {
-            expect(($this->page)())->toContain('Not added yet', 'aria-disabled="true">Debates<', 'aria-disabled="true">Members<');
+        it('links the debate calendar', function () {
+            expect(($this->page)())->toContain('href="/hansard?state=nsw"');
         });
 
-        it('links both Western Australian member lists without offering debates', function () {
-            expect(($this->page)())->toContain('Members available', '/states/wa/assembly/members', '/states/wa/council/members');
+        it('has no calendar without debates', function () {
+            expect(($this->page)())->not->toContain('href="/hansard?state=vic"');
         });
 
-        it('links each WA archive when that house has a sitting day', function () {
-            states_spec_item('Historical sitting', 1, [
-                'major' => 702,
-                'hdate' => '1874-08-06',
-                'gid' => 'uk.org.publicwhip/walc/1874-08-06.1.1',
-            ]);
-            expect(($this->page)())->toContain('href="http://localhost/hansard?state=wa&amp;house=council"')
-                ->not->toContain('href="http://localhost/hansard?state=wa&amp;house=assembly"');
-            expect(MemberPageStubs::get('/debates/?state=wa&house=council&d=1874-08-06')->getStatusCode())->toBe(200);
+        it('gives the last change', function () {
+            expect(($this->page)())->toContain('Last change, 25 March 2023:');
         });
 
-        it('disables debates where unavailable', function () {
-            expect(substr_count(($this->page)(), 'aria-disabled="true">Debates<'))->toBe(5);
-        });
-
-        it('marks Tasmania as blocked', function () {
-            expect(($this->page)())->toContain('popovertarget="blocked-tas"');
-        });
-
-        it('links both Tasmanian member lists without offering debates', function () {
-            expect(($this->page)())->toContain('Members available', '/states/tas/assembly/members', '/states/tas/council/members')
-                ->not->toContain('state=tas');
-        });
-
-        it('says why Tasmania is blocked', function () {
-            expect(($this->page)())->toContain('Debates blocked by robots.txt and by publishing only in PDF.');
-        });
-
-        it('marks the Northern Territory manual only', function () {
-            expect(($this->page)())->toContain('popovertarget="manual-nt"');
-        });
-
-        it('says why it is manual only', function () {
-            expect(($this->page)())->toContain('match each speaker by name');
-        });
+        it('notes what is missing', function (string $note) {
+            expect(($this->page)())->toContain(e($note));
+        })->with([
+            'Queensland' => 'Not added yet',
+            'Tasmania' => 'Members only. We can\'t add its debates yet.',
+            'the Northern Territory' => 'We add its debates by hand, so new ones can take a while.',
+        ]);
     });
 });
 

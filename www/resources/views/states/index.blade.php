@@ -2,59 +2,42 @@
 
 @section('content')
 <x-states.card>
-<div>
-<h2 class="text-3xl font-bold leading-tight text-slate-900 md:text-4xl">State parliaments</h2>
-<div class="mt-3 max-w-3xl space-y-3 text-base leading-[1.75] text-slate-800">
-<p>We are adding the state and territory parliaments, so you can read what is said in them alongside the federal Parliament.</p>
-<p>New South Wales, Victoria and South Australia are first. Hansard is the official record of what is said in a parliament. Each parliament publishes its own in its own way, so we add them one at a time.</p>
+<div class="flex flex-wrap items-center justify-between gap-x-12 gap-y-6">
+<div class="max-w-[660px] flex-[1_1_320px]">
+<h1 class="!m-0 !block !p-0 text-[clamp(28px,4vw,36px)] font-bold !leading-tight text-slate-900">State and territory parliaments</h1>
+<p class="!m-0 !mt-3 text-lg leading-relaxed text-slate-800">These are the people who sit in each one. Choose a face to go to their page.</p>
 </div>
-<hr class="mt-4 border-0 border-t border-slate-200">
+<x-states.map class="max-w-[460px] flex-[0_1_460px]" />
 </div>
 
-<section aria-labelledby="parliaments">
-<h3 id="parliaments" class="text-2xl font-bold text-slate-900">States and territories</h3>
-<ul class="m-0 mt-4 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
-@foreach ($states as $state)
-<li id="{{ $state['id'] }}" class="relative overflow-hidden rounded-xl border border-solid {{ $state['loaded'] ? $state['theme']->rule . ' bg-white' : 'border-slate-200 bg-slate-50' }}">
-<div aria-hidden="true" class="h-2 {{ $state['theme']->hero }}"></div>
-@if ($state['blocked'])
-<x-states.ribbon :id="'blocked-' . $state['id']" label="Blocked" :reason="$state['blocked']" colour="bg-red-700" icon="M10 1a4.5 4.5 0 0 0-4.5 4.5V9H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-.5V5.5A4.5 4.5 0 0 0 10 1Zm3 8V5.5a3 3 0 1 0-6 0V9h6Z">Why {{ $state['name'] }} is blocked</x-states.ribbon>
-@elseif ($state['manual'])
-<x-states.manual-ribbon :state="$state['state']" />
-@endif
-<div class="p-4">
-<h4 class="flex items-center gap-3 text-lg font-bold {{ $state['loaded'] ? 'text-slate-900' : 'text-slate-400' }}">
-<img class="h-6 w-12 flex-none rounded-sm {{ $state['loaded'] ? '' : 'opacity-50 grayscale' }}" src="{{ $state['flag'] }}" alt="" width="48" height="24">
-{{ $state['name'] }}
-</h4>
-<p class="mt-1 text-xs font-semibold uppercase tracking-wide {{ $state['loaded'] ? $state['theme']->link : 'text-slate-500' }}">{{ array_filter(array_column($state['houses'], 'debates')) ? 'Debates available' : ($state['loaded'] ? 'Members available' : 'Not added yet') }}</p>
-<ul class="m-0 mt-3 list-none space-y-3 p-0">
-@foreach ($state['houses'] as $house)
-<li>
-<p class="flex flex-wrap items-center gap-x-3 font-semibold {{ $state['loaded'] ? 'text-slate-900' : 'text-slate-400' }}">{{ $house['name'] }}
-@if ($house['upper'] !== null)
-<x-states.house-level class="{{ $state['loaded'] ? '!text-slate-600' : '!text-slate-400' }}" :upper="$house['upper']" />
-@endif
-</p>
-<p class="mt-1 flex gap-4 text-sm">
-@if ($house['debates'])
-<a href="{{ $house['debates'] }}" class="font-medium {{ $state['theme']->link }} underline hover:no-underline">Debates</a>
-@else
-<span class="text-slate-400" aria-disabled="true">Debates</span>
-@endif
-@if ($house['members'])
-<a href="{{ $house['members'] }}" class="font-medium {{ $state['theme']->link }} underline hover:no-underline">Members</a>
-@else
-<span class="text-slate-400" aria-disabled="true">Members</span>
-@endif
-</p>
-</li>
+<nav aria-label="Jump to a parliament" class="flex flex-wrap gap-x-5 border-0 border-y border-solid border-slate-200 py-2">
+@foreach ($states as ['state' => $state])
+<a href="#{{ $state->value }}" aria-label="{{ $state->title() }}" class="inline-flex min-h-11 items-center gap-2 text-sm font-semibold !text-teal-800 !no-underline hover:!underline"><img src="{{ $state->flagUrl() }}" alt="" width="32" height="16" class="h-4 w-8 flex-none rounded-sm">{{ $state->abbreviation() }}</a>
 @endforeach
-</ul>
+</nav>
+
+<div class="grid gap-8 lg:grid-cols-2">
+@foreach ($states as ['state' => $state, 'theme' => $theme, 'calendar' => $calendar, 'houses' => $houses])
+<section id="{{ $state->value }}" aria-labelledby="{{ $state->value }}-name" class="min-w-0 scroll-mt-4 rounded-2xl bg-white shadow-md ring-1 ring-slate-200 {{ $state->isTerritory() ? '' : 'lg:col-span-2' }}">
+<div class="box-border flex min-h-16 flex-wrap items-center justify-between gap-x-6 gap-y-1 rounded-t-2xl {{ $state->isLoaded() ? $theme->hero : 'bg-slate-600' }} px-6 py-3 !text-white">
+<h2 id="{{ $state->value }}-name" class="!m-0 flex items-center gap-3.5 !p-0 text-[22px] font-bold !leading-tight !text-white"><img src="{{ $state->flagUrl() }}" alt="" width="48" height="24" class="h-6 w-12 flex-none rounded-sm ring-1 ring-white/50">{{ $state->title() }}</h2>
+@if ($calendar)
+<a href="{{ $calendar }}" class="inline-flex min-h-10 items-center gap-2 text-sm font-semibold !text-white !underline hover:!no-underline"><x-icon path="M4 6h16v14H4zM4 11h16M8 3v5M16 3v5" size="18" />Debate calendar<span class="sr-only">, {{ $state->title() }}</span></a>
+@endif
+@if ($state->note())
+<p class="!m-0 text-sm">{{ $state->note() }}</p>
+@endif
 </div>
-</li>
+<div class="flex flex-wrap gap-x-10 gap-y-8 p-6">
+@foreach ($houses as $house)
+@include('states.house', $house + ['flex' => max(1, $house['members']->count())])
 @endforeach
-</ul>
+@unless ($state->isLoaded())
+<p class="!m-0 text-sm text-slate-800">We haven't added Queensland's members yet. You can find them on the <a href="https://www.parliament.qld.gov.au/members/current-members/member-list">Queensland Parliament website</a>.</p>
+@endunless
+</div>
 </section>
+@endforeach
+</div>
 </x-states.card>
 @endsection

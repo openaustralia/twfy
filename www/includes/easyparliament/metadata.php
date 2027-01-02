@@ -463,10 +463,10 @@ class Metadata
 
         'states' => [
             'menu' => [
-                'text' => 'State parliaments',
+                'text' => 'State and territory parliaments',
                 'title' => 'Debates from state and territory parliaments',
             ],
-            'title' => 'State parliaments',
+            'title' => 'State and territory parliaments',
             'track' => true,
             'url' => 'states/',
         ],

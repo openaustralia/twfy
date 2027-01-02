@@ -20,7 +20,7 @@
 <x-icon path="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
 Debates</a>
 @endif
-<a href="{{ route('states.index') }}" class="!text-white !underline">State parliaments</a>
+<a href="{{ route('states.index') }}" class="!text-white !underline">State and territory parliaments</a>
 </nav>
 @endsection
 
