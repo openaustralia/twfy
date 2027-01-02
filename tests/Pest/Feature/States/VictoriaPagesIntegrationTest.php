@@ -104,7 +104,7 @@ describe('GET /states/vic/...', function () {
         });
 
         it('links the Assembly\'s day', function () {
-            expect(($this->page)('/hansard/?state=vic&house=assembly&year=2026'))->toContain('href="/states/vic/assembly/2026-09-24"');
+            expect(($this->page)('/hansard/?state=vic&house=assembly&year=2026'))->toContain('href="/debates/?state=vic&amp;house=assembly&amp;d=2026-09-24"');
         });
 
         it('lists a day\'s topics', function () {

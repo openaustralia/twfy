@@ -29,7 +29,7 @@ $about = 'This is a transcript of what was said in the ' . $house->title() . ' o
 
 <nav aria-label="Where this debate is" class="sticky top-0 z-10 rounded-md {{ $theme->hero }} px-4 py-2 text-sm font-semibold !text-white shadow-md">
 <ol class="!m-0 flex list-none flex-wrap items-center gap-x-2 gap-y-1 !p-0">
-<li class="!m-0"><a href="{{ route('hansard', ['house' => $house->hansardKey()], false) }}" class="!text-white !no-underline hover:!underline">{{ $house->title() }}</a></li>
+<li class="!m-0"><a href="{{ $house->yearUrl() }}" class="!text-white !no-underline hover:!underline">{{ $house->title() }}</a></li>
 <li class="!m-0" aria-hidden="true">·</li>
 <li class="!m-0"><a href="{{ $dayUrl }}" class="!text-white !no-underline hover:!underline">{{ $date->format('l j F Y') }}</a></li>
 <li class="!m-0" aria-hidden="true">·</li>
@@ -39,7 +39,7 @@ $about = 'This is a transcript of what was said in the ' . $house->title() . ' o
 </ol>
 </nav>
 
-@foreach ($items as $item)
+@forelse ($items as $item)
 @switch($item->type)
 @case(HansardType::MinorHeading)
 <h4 id="{{ $item->anchor }}" class="scroll-mt-16 text-xl font-semibold {{ $theme->link }}">{!! $bodies[$item->epobject_id] !!}</h4>
@@ -55,7 +55,9 @@ $lastTime = $time;
 @default
 @include('debates.procedural', ['item' => $item, 'body' => $bodies[$item->epobject_id]])
 @endswitch
-@endforeach
+@empty
+<p class="!m-0 py-3 text-base text-slate-800">Nothing was said under this heading.</p>
+@endforelse
 
 @include('debates.neighbours', ['noun' => $single ? 'speech' : 'debate', 'bottom' => true])
 </div>
