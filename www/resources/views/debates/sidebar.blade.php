@@ -1,6 +1,6 @@
 {{-- What the page is, $about, and what debates are for, then the month of the page's day, with each sitting day of its house linking to its day page, and arrows to the months either side in the year of sitting days. --}}
 @php
-$monthUrl = fn ($month): string => route('hansard', ['house' => $house->hansardKey(), 'year' => $month->year], false) . '#' . $month->format('F');
+$monthUrl = fn ($month): string => $house->yearUrl($month->year) . '#' . $month->format('F');
 $month = collect($week->months)->first(fn ($month): bool => $month->isSameMonth($date)) ?? $week->months[1];
 $arrow = fn (string $path): string => '<svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="block"><path d="' . $path . '"></path></svg>';
 @endphp
@@ -8,11 +8,7 @@ $arrow = fn (string $path): string => '<svg aria-hidden="true" focusable="false"
 <section aria-labelledby="what-is-this" class="rounded-lg border border-solid border-slate-200 bg-white p-4 shadow-sm">
 <h3 id="what-is-this" class="!m-0 text-base font-bold text-slate-900">What is this?</h3>
 <p class="!m-0 !mt-2 text-[15px] leading-relaxed text-slate-700">{{ $about }}</p>
-@if ($house === \OpenAustralia\TWFY\Enums\House::Senate)
-<p class="!m-0 !mt-3 text-[15px] leading-relaxed text-slate-700"><strong>Debates</strong> in the Senate are an opportunity for Senators from all parties to <strong>scrutinise</strong> government legislation and <strong>raise important local, national or topical issues</strong>.</p>
-@else
-<p class="!m-0 !mt-3 text-[15px] leading-relaxed text-slate-700"><strong>Debates</strong> in the House of Representatives are an opportunity for members from all parties to <strong>scrutinise</strong> government legislation and <strong>raise important local, national or topical issues</strong>.</p>
-@endif
+<p class="!m-0 !mt-3 text-[15px] leading-relaxed text-slate-700"><strong>Debates</strong> in the {{ $house->title() }} are an opportunity for {{ $house->house === \OpenAustralia\TWFY\Enums\House::Senate ? 'Senators' : 'members' }} from all parties to <strong>scrutinise</strong> government legislation and <strong>raise important local, {{ $house->state() ? 'state' : 'national' }} or topical issues</strong>.</p>
 <p class="!m-0 !mt-3 text-[15px] leading-relaxed text-slate-700">And sometimes to shout at each other.</p>
 </section>
 <section aria-labelledby="sitting-days">
@@ -31,7 +27,7 @@ $arrow = fn (string $path): string => '<svg aria-hidden="true" focusable="false"
 @endif
 </div>
 <x-debates.month :month="$month" :week="$week" :link="fn ($day, $sat): string => $sat->dayUrl($day)" :current="fn ($day): bool => $day->isSameDay($date)" />
-<x-debates.calendar-key class="!mt-3" :week="$week" :houses="[$debatesHouse]" />
+<x-debates.calendar-key class="!mt-3" :week="$week" :houses="[$house]" />
 </div>
 </section>
 </aside>

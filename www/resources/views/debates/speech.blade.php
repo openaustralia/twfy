@@ -1,4 +1,4 @@
-{{-- One federal speech. $speech is a Hansard row with its speaker loaded, $body its HTML, already escaped by the loader, $showTime whether to show when it was said, and $topicUrl the whole debate's address, if there is one. The g anchor is where legacy links to the speech point. --}}
+{{-- One speech. $speech is a Hansard row with its speaker loaded, $body its HTML, already escaped by the loader, $showTime whether to show when it was said, and $topicUrl the whole debate's address, if there is one. The g anchor is where legacy links to the speech point. --}}
 @php
 $speaker = $speech->speaker;
 $profile = $speaker?->profile_url;
@@ -27,13 +27,15 @@ $about = $speaker ? implode(', ', array_filter([$speaker->isPresidingOfficer() ?
 </p>
 @elseif ($interjection)
 <p class="mb-2 text-xs font-medium uppercase tracking-wide text-amber-700">Unidentified interjection - Hansard doesn't record who said this</p>
+@elseif ($house->state())
+<p class="mb-3 text-lg font-bold text-slate-900">Unknown speaker</p>
 @endif
 @if ($showTime)
 <p class="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">{{ \Illuminate\Support\Carbon::parse($speech->htime)->format('g:i a') }}</p>
 @endif
 <div @class([
     'text-base leading-[1.75] [&_p]:mb-4 [&_p:last-child]:mb-0 [&_.hi]:bg-amber-200',
-    $house === \OpenAustralia\TWFY\Enums\House::Senate ? '[&_a]:!text-rose-900' : '[&_a]:!text-teal-700',
+    $house->house === \OpenAustralia\TWFY\Enums\House::Senate ? '[&_a]:!text-rose-900' : '[&_a]:!text-teal-700',
     '[&_.moved]:font-semibold [&_.moved]:text-emerald-700 [&_.italic]:italic [&_.italic]:text-emerald-700 [&_.indentitalic]:ml-[4em] [&_.indentitalic]:italic [&_.indentitalic]:text-emerald-700',
     'italic text-slate-500' => $interjection,
     'text-slate-800' => !$interjection,
@@ -43,7 +45,7 @@ $about = $speaker ? implode(', ', array_filter([$speaker->isPresidingOfficer() ?
 @if ($topicUrl)
 <a href="{{ $topicUrl }}#{{ $speech->anchor }}" class="!text-slate-600 !underline hover:!no-underline" title="This speech in the whole debate">In context</a>
 @endif
-<a href="{{ $house->debateUrl($speech->anchor) }}" class="!text-slate-600 !underline hover:!no-underline" title="This speech on a page of its own">On its own</a>
+<a href="{{ $house->itemUrl($speech->anchor) }}" class="!text-slate-600 !underline hover:!no-underline" title="This speech on a page of its own">On its own</a>
 @if ($speech->source_url)
 <span aria-hidden="true">·</span>
 <a href="{{ $speech->source_url }}" class="!text-slate-600 !underline hover:!no-underline" title="Where this text comes from">Hansard source</a>

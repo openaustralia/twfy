@@ -100,12 +100,7 @@ final readonly class SearchResults
         $text = strip_tags_tospaces((string) $item->epobject?->body);
         $start = max(0, $engine->position_of_first_word($text) - self::EXTRACT_LENGTH / 2);
 
-        $federal = $item->major < SearchableHouses::FIRST_STATE_MAJOR;
-        $url = match (true) {
-            $federal => $house->proceedingUrl($date, $item).($words !== '' ? '&s='.urlencode($words) : ''),
-            $item->type === HansardType::MajorHeading => $house->proceedingUrl($date, $item),
-            default => $house->topicUrl($date, $item).'#'.$item->anchor,
-        };
+        $url = $house->itemUrl($item->anchor).($words !== '' ? '&s='.urlencode($words) : '');
 
         return [
             'item' => $item,

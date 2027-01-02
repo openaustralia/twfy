@@ -11,12 +11,14 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use OpenAustralia\TWFY\Debates\DebatesHouse;
 use OpenAustralia\TWFY\Debates\ExpectedSittings;
+use OpenAustralia\TWFY\Debates\HeadingGroups;
 use OpenAustralia\TWFY\Debates\People;
 use OpenAustralia\TWFY\Debates\SittingWeek;
 use OpenAustralia\TWFY\Debates\SpeechText;
 use OpenAustralia\TWFY\Enums\HansardType;
 use OpenAustralia\TWFY\Enums\House;
 use OpenAustralia\TWFY\Http\HouseTheme;
+use OpenAustralia\TWFY\Http\Requests\SittingWeekRequest;
 use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Gidredirect;
 use OpenAustralia\TWFY\Models\Hansard;
@@ -24,21 +26,29 @@ use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Support\StoredText;
 
 /**
- * A federal house's debates at /debates/ or /senate/: its busiest debates and latest year of sitting days with no
- * query, a year at ?y=, a day at ?d=, or one item of them at ?id=: a proceeding, a topic or a speech.
+ * A house's debates, at /debates/ for the House of Representatives, /senate/ for the Senate, and /debates/ with a state
+ * and house for a state parliament's: a year at ?y=, a day at ?d=, or one item of them at ?id=: a proceeding, a topic or
+ * a speech. With none of these, a federal house shows its busiest debates and latest year of sitting days.
  */
-class FederalDebatesController
+class DebatesController
 {
     /**
-     * An item of the House of Representatives' debates.
+     * The House of Representatives' debates, or those of the state house the address names.
      */
-    public function representatives(Request $request): View|RedirectResponse
+    public function index(SittingWeekRequest $request): View|RedirectResponse
     {
-        return $this->show($request, House::Representatives);
+        $state = $request->state();
+        if ($state === null) {
+            return $this->show($request, DebatesHouse::forFederal(House::Representatives));
+        }
+
+        $houses = array_map(DebatesHouse::forChamber(...), $state->chambers());
+
+        return $this->show($request, $request->house($houses) ?? (count($houses) === 1 ? $houses[0] : abort(404)));
     }
 
     /**
-     * An item of the Senate's debates.
+     * The Senate's debates.
      */
     public function senate(Request $request): View|RedirectResponse
     {
@@ -49,14 +59,14 @@ class FederalDebatesController
             return $this->movedPermanently('/senate/?'.http_build_query($query));
         }
 
-        return $this->show($request, House::Senate);
+        return $this->show($request, DebatesHouse::forFederal(House::Senate));
     }
 
     /**
      * A year shows the house's sitting days, a day lists its proceedings, a proceeding lists its topics, a topic shows its speeches, and a speech is shown on
      * its own.
      */
-    private function show(Request $request, House $house): View|RedirectResponse
+    private function show(Request $request, DebatesHouse $house): View|RedirectResponse
     {
         if ($request->filled('d') && $request->filled('c')) {
             return $this->column($request, $house);
@@ -68,21 +78,26 @@ class FederalDebatesController
             $year = (string) $request->query('y');
             abort_unless(preg_match('/^\d{4}$/', $year) === 1, 404);
 
-            return app(HansardController::class)->page($this->debatesHouse($house), (int) $year);
+            return app(HansardController::class)->page($house, (int) $year, $house->state());
         }
 
         $id = (string) $request->query('id', '');
         if ($id === '') {
-            return $this->front($house);
+            return $house->state() ? $this->movedPermanently($house->yearUrl()) : $this->front($house);
         }
 
-        $item = Hansard::where('gid', $house->gidPrefix().$id)->with('epobject')->first();
+        $item = Hansard::where('gid', $house->gidPrefix.$id)->with('epobject')->first();
         if ($item === null) {
-            $moved = $this->movedTo($house->gidPrefix().$id);
+            $moved = $this->movedTo($house->gidPrefix.$id);
             abort_if($moved === null, 404);
-            $query = Arr::except($request->query(), ['id']);
+            $query = Arr::except($request->query(), ['id', 'state', 'house']);
 
-            return $this->movedPermanently($house->debateUrl($moved).($query ? '&'.http_build_query($query) : ''));
+            return $this->movedPermanently($house->itemUrl($moved).($query ? '&'.http_build_query($query) : ''));
+        }
+
+        $groups = HeadingGroups::on($house, $item->hdate);
+        if ($lead = $groups->lead($item->epobject_id)) {
+            return $this->movedPermanently($house->itemUrl($lead));
         }
 
         $section = $item->type === HansardType::MajorHeading ? $item : Hansard::with('epobject')->find($item->section_id);
@@ -92,23 +107,23 @@ class FederalDebatesController
         $title = $this->text($section);
         $first = $sections->first(fn (Hansard $heading): bool => $this->text($heading) === $title) ?? $section;
         $common = $this->common($house, $date) + [
-            'section' => ['title' => $title, 'url' => $house->debateUrl($first->anchor)],
+            'section' => ['title' => $title, 'url' => $house->itemUrl($first->anchor)],
         ];
 
         if ($item->type === HansardType::MajorHeading) {
-            return $this->proceeding($request, $house, $sections, $common);
+            return $this->proceeding($request, $house, $groups, $sections, $common);
         }
 
-        return $this->topic($request, $house, $item, $common);
+        return $this->topic($request, $house, $groups, $item, $common);
     }
 
     /**
      * The house's latest year of sitting days, with its busiest debates from the last week it sat.
      */
-    private function front(House $house): View
+    private function front(DebatesHouse $house): View
     {
-        $view = app(HansardController::class)->page($this->debatesHouse($house), null);
-        $rss = $house === House::Senate ? 'senate/senate.rss' : 'debates/debates.rss';
+        $view = app(HansardController::class)->page($house, null);
+        $rss = $house->house === House::Senate ? 'senate/senate.rss' : 'debates/debates.rss';
 
         return $view->with([
             'busiest' => $this->busiest($house),
@@ -123,14 +138,14 @@ class FederalDebatesController
      * @return list<array{title: string, proceeding: string|null, date: Carbon, speeches: int, url: string}>
      *                                                                                                       The topics, the busiest first.
      */
-    private function busiest(House $house): array
+    private function busiest(DebatesHouse $house): array
     {
-        $latest = Hansard::where('major', $house->debatesMajor())->max('hdate');
+        $latest = Hansard::where('major', $house->major)->max('hdate');
         if ($latest === null) {
             return [];
         }
 
-        $counts = Hansard::where('major', $house->debatesMajor())
+        $counts = Hansard::where('major', $house->major)
             ->whereBetween('hdate', [Carbon::parse($latest)->subDays(7)->toDateString(), $latest])
             ->where('htype', HansardType::Speech->value)
             ->groupBy('subsection_id')
@@ -148,7 +163,7 @@ class FederalDebatesController
                 'proceeding' => $topics[$id]->type === HansardType::MinorHeading && isset($sections[$topics[$id]->section_id]) ? $this->text($sections[$topics[$id]->section_id]) : null,
                 'date' => Carbon::parse($topics[$id]->hdate),
                 'speeches' => (int) $speeches,
-                'url' => $house->debateUrl($topics[$id]->anchor),
+                'url' => $house->itemUrl($topics[$id]->anchor),
             ])
             ->values()
             ->all();
@@ -157,18 +172,18 @@ class FederalDebatesController
     /**
      * Old links to a column of a day, ?d=&c=, which go to the first item in it, or to the day if it has none.
      */
-    private function column(Request $request, House $house): RedirectResponse
+    private function column(Request $request, DebatesHouse $house): RedirectResponse
     {
         $date = $this->date((string) $request->query('d'));
         $column = (string) $request->query('c');
         abort_unless(ctype_digit($column), 404);
 
-        $first = Hansard::onDay($house->debatesMajor(), $date->toDateString())
-            ->where('gid', 'like', $house->gidPrefix().$date->toDateString().'.'.$column.'.%')
+        $first = Hansard::onDay($house->major, $date->toDateString())
+            ->where('gid', 'like', $house->gidPrefix.$date->toDateString().'.'.$column.'.%')
             ->orderBy('hpos')
             ->first(['gid']);
 
-        return $this->movedPermanently($first ? $house->debateUrl($first->anchor) : $house->dayUrl($date));
+        return $this->movedPermanently($first ? $house->itemUrl($first->anchor) : $house->dayUrl($date));
     }
 
     /**
@@ -177,34 +192,35 @@ class FederalDebatesController
      * @return array<string, mixed>
      *                              The values, by name.
      */
-    private function common(House $house, Carbon $date): array
+    private function common(DebatesHouse $house, Carbon $date): array
     {
-        $debatesHouse = $this->debatesHouse($house);
-
         return [
-            'page' => $house === House::Senate ? 'lordsdebates' : 'debates',
+            'page' => match ($house->house) {
+                House::Representatives => 'debates',
+                House::Senate => 'lordsdebates',
+                default => 'hansard',
+            },
             'house' => $house,
-            'theme' => HouseTheme::for($house),
+            'theme' => HouseTheme::for($house->house),
             'date' => $date,
             'dayUrl' => $house->dayUrl($date),
-            'isProof' => Hansard::onDay($house->debatesMajor(), $date->toDateString())->where('proof', true)->exists(),
-            'week' => SittingWeek::calendarAround([$debatesHouse], $debatesHouse, $date, ExpectedSittings::federal()),
-            'debatesHouse' => $debatesHouse,
+            'isProof' => Hansard::onDay($house->major, $date->toDateString())->where('proof', true)->exists(),
+            'week' => SittingWeek::calendarAround([$house], $house, $date, $house->state() ? null : ExpectedSittings::federal()),
         ];
     }
 
     /**
      * A sitting day as a contents list: each proceeding in order, with its topics, who spoke and how each began.
      *
-     * @param  House  $house
-     *                        The house.
+     * @param  DebatesHouse  $house
+     *                               The house.
      * @param  string  $day
      *                       The day, as YYYY-MM-DD.
      */
-    private function day(House $house, string $day): View
+    private function day(DebatesHouse $house, string $day): View
     {
         $date = $this->date($day);
-        $rows = Hansard::onDay($house->debatesMajor(), $date->toDateString())
+        $rows = Hansard::onDay($house->major, $date->toDateString())
             ->orderBy('hpos')
             ->get(['epobject_id', 'gid', 'htype', 'section_id', 'subsection_id', 'speaker_id', 'hpos']);
         abort_if($rows->isEmpty(), 404);
@@ -214,27 +230,28 @@ class FederalDebatesController
         $said = $rows->whereIn('htype', [HansardType::Speech->value, HansardType::Procedural->value])->groupBy('subsection_id');
         $openings = Epobject::whereIn('epobject_id', $said->map(fn (Collection $items): int => $items->first()->epobject_id))->pluck('body', 'epobject_id');
         $members = $this->members($rows);
-        $entry = function (Hansard $heading) use ($house, $titles, $said, $openings, $members): array {
+        $groups = HeadingGroups::on($house, $date);
+        $entry = function (Hansard $heading) use ($house, $titles, $said, $openings, $members, $groups): array {
             $items = $said->get($heading->epobject_id, collect());
             $speeches = $items->where('htype', HansardType::Speech->value);
             $opening = $items->isEmpty() ? '' : StoredText::plain((string) ($openings[$items->first()->epobject_id] ?? ''));
 
             return [
                 'id' => $heading->anchor,
-                'title' => StoredText::plain((string) ($titles[$heading->epobject_id] ?? '')) ?: 'Proceedings',
-                'url' => $house->debateUrl($heading->anchor),
+                'title' => $groups->title($heading->epobject_id, StoredText::plain((string) ($titles[$heading->epobject_id] ?? '')) ?: 'Proceedings'),
+                'url' => $house->itemUrl($heading->anchor),
                 'speeches' => $speeches->count(),
                 'people' => People::from($speeches, $members),
                 'opening' => Str::limit($opening, 200, '…', true),
             ];
         };
-        $topics = $headings->where('htype', HansardType::MinorHeading->value)->groupBy('section_id');
+        $topics = $headings->where('htype', HansardType::MinorHeading->value)->whereNotIn('epobject_id', $groups->hidden())->groupBy('section_id');
         $sections = $headings->where('htype', HansardType::MajorHeading->value)->map(fn (Hansard $section): array => $entry($section) + [
             'topics' => $topics->get($section->epobject_id, collect())->map($entry)->values()->all(),
         ])->values()->all();
 
         $spoken = $rows->where('htype', HansardType::Speech->value);
-        $sitting = fn (string $side): ?Carbon => ($found = Hansard::where('major', $house->debatesMajor())->where('hdate', $side, $date->toDateString())->{$side === '<' ? 'max' : 'min'}('hdate')) ? Carbon::parse($found) : null;
+        $sitting = fn (string $side): ?Carbon => ($found = Hansard::where('major', $house->major)->where('hdate', $side, $date->toDateString())->{$side === '<' ? 'max' : 'min'}('hdate')) ? Carbon::parse($found) : null;
         $link = fn (?Carbon $other): ?array => $other ? ['title' => $other->format('l j F Y'), 'url' => $house->dayUrl($other)] : null;
 
         return view('debates.day', $this->common($house, $date) + [
@@ -255,14 +272,16 @@ class FederalDebatesController
      *
      * @param  Request  $request
      *                            The request, with any member to mark.
-     * @param  House  $house
-     *                        The house.
+     * @param  DebatesHouse  $house
+     *                               The house.
+     * @param  HeadingGroups  $groups
+     *                                 The day's headings with nothing under them.
      * @param  Collection<int, Hansard>  $sections
      *                                              Every proceeding's heading that day, in order.
      * @param  array<string, mixed>  $common
      *                                        What every debate page is given.
      */
-    private function proceeding(Request $request, House $house, Collection $sections, array $common): View
+    private function proceeding(Request $request, DebatesHouse $house, HeadingGroups $groups, Collection $sections, array $common): View
     {
         $title = $common['section']['title'];
         $same = $sections->filter(fn (Hansard $heading): bool => $this->text($heading) === $title);
@@ -270,7 +289,7 @@ class FederalDebatesController
             ->whereIn('htype', [HansardType::MinorHeading->value, HansardType::Speech->value])
             ->orderBy('hpos')
             ->get(['epobject_id', 'gid', 'htype', 'subsection_id', 'speaker_id', 'hpos']);
-        $headings = $rows->where('htype', HansardType::MinorHeading->value)->values();
+        $headings = $rows->where('htype', HansardType::MinorHeading->value)->whereNotIn('epobject_id', $groups->hidden())->values();
         $titles = Hansard::with('epobject')->whereIn('epobject_id', $headings->pluck('epobject_id'))->get()->keyBy('epobject_id');
         $speeches = $rows->where('htype', HansardType::Speech->value)->groupBy('subsection_id');
         $members = $this->members($rows);
@@ -282,8 +301,8 @@ class FederalDebatesController
             ->get();
         $topics = $headings->map(fn (Hansard $topic): array => [
             'hpos' => $topic->hpos,
-            'title' => $this->text($titles[$topic->epobject_id]),
-            'url' => $house->debateUrl($topic->anchor),
+            'title' => $groups->title($topic->epobject_id, $this->text($titles[$topic->epobject_id])),
+            'url' => $house->itemUrl($topic->anchor),
             'speeches' => $speeches->get($topic->epobject_id, collect())->count(),
             'people' => People::from($speeches->get($topic->epobject_id, collect()), $members),
         ]);
@@ -297,7 +316,7 @@ class FederalDebatesController
 
         $names = $sections->unique(fn (Hansard $heading): string => $this->text($heading))->values();
         $position = $names->search(fn (Hansard $heading): bool => $this->text($heading) === $title);
-        $link = fn (?Hansard $heading): ?array => $heading ? ['title' => $this->text($heading), 'url' => $house->debateUrl($heading->anchor)] : null;
+        $link = fn (?Hansard $heading): ?array => $heading ? ['title' => $this->text($heading), 'url' => $house->itemUrl($heading->anchor)] : null;
 
         return view('debates.proceeding', $common + [
             'metadata' => ['title' => e("{$house->title()}: $title: ".$common['date']->format('j M Y'))],
@@ -305,7 +324,7 @@ class FederalDebatesController
             'topics' => $topics->all(),
             'entries' => $entries,
             'direct' => $direct->where('htype', HansardType::Speech->value)->count(),
-            'bodies' => SpeechText::for($direct, '', $request->query('ug') != 1),
+            'bodies' => SpeechText::for($direct, '', $this->hasGlossary($request, $house)),
             'highlight' => $this->highlight($request),
             'topicUrl' => $common['section']['url'],
             'previous' => $position > 0 ? $link($names[$position - 1]) : null,
@@ -333,41 +352,47 @@ class FederalDebatesController
      *
      * @param  Request  $request
      *                            The request, with any search words and member to mark.
-     * @param  House  $house
-     *                        The house.
+     * @param  DebatesHouse  $house
+     *                               The house.
+     * @param  HeadingGroups  $groups
+     *                                 The day's headings with nothing under them.
      * @param  Hansard  $item
      *                         The topic's heading, or the speech.
      * @param  array<string, mixed>  $common
      *                                        What every debate page is given.
      */
-    private function topic(Request $request, House $house, Hansard $item, array $common): View
+    private function topic(Request $request, DebatesHouse $house, HeadingGroups $groups, Hansard $item, array $common): View
     {
         $topic = $item->type === HansardType::MinorHeading ? $item : Hansard::with('epobject')->find($item->subsection_id);
         $single = $item->type !== HansardType::MinorHeading;
         $items = $single
           ? collect([$item->load('speaker')])
           : Hansard::where('subsection_id', $item->epobject_id)->with(['epobject', 'speaker'])->orderBy('hpos')->get();
-        $title = $topic ? $this->text($topic) : $common['section']['title'];
+        $title = $topic ? $groups->title($topic->epobject_id, $this->text($topic)) : $common['section']['title'];
         $search = (string) $request->query('s', '');
         $speech = [HansardType::Speech, HansardType::Procedural];
 
         return view('debates.topic', $common + [
             'metadata' => ['title' => e("{$house->title()}: $title: ".$common['date']->format('j M Y'))],
             'title' => $title,
-            'topicUrl' => $topic ? $house->debateUrl($topic->anchor) : null,
+            'topicUrl' => $topic ? $house->itemUrl($topic->anchor) : null,
             'single' => $single,
             'items' => $items,
-            'bodies' => SpeechText::for($items, $search, $request->query('ug') != 1),
+            'bodies' => SpeechText::for($items, $search, $this->hasGlossary($request, $house)),
             'people' => People::from($items->where('htype', HansardType::Speech->value), $this->members($items)),
             'highlight' => $this->highlight($request),
-            'previous' => $this->neighbour($item, '<', $single ? $speech : [HansardType::MinorHeading], $single),
-            'next' => $this->neighbour($item, '>', $single ? $speech : [HansardType::MinorHeading], $single),
+            'previous' => $this->neighbour($house, $groups, $item, '<', $single ? $speech : [HansardType::MinorHeading], $single),
+            'next' => $this->neighbour($house, $groups, $item, '>', $single ? $speech : [HansardType::MinorHeading], $single),
         ]);
     }
 
     /**
      * The item before or after another on the same day: the next proceeding, topic, or speech in the same topic.
      *
+     * @param  DebatesHouse  $house
+     *                               The house.
+     * @param  HeadingGroups  $groups
+     *                                 The day's headings with nothing under them.
      * @param  Hansard  $item
      *                         The item to start from.
      * @param  string  $side
@@ -379,11 +404,12 @@ class FederalDebatesController
      * @return array{title: string, url: string}|null
      *                                                Its title, or its speaker's name for a speech, and its address. Null at the end of the day or topic.
      */
-    private function neighbour(Hansard $item, string $side, array $types, bool $sameTopic = false): ?array
+    private function neighbour(DebatesHouse $house, HeadingGroups $groups, Hansard $item, string $side, array $types, bool $sameTopic = false): ?array
     {
         $neighbour = Hansard::onDay($item->major, $item->hdate->toDateString())
             ->where('hpos', $side, $item->hpos)
             ->whereIn('htype', array_map(fn (HansardType $type): int => $type->value, $types))
+            ->whereNotIn('epobject_id', $groups->hidden())
             ->when($sameTopic, fn ($query) => $query->where('subsection_id', $item->subsection_id))
             ->orderBy('hpos', $side === '<' ? 'desc' : 'asc')
             ->with(['epobject', 'speaker'])
@@ -392,11 +418,9 @@ class FederalDebatesController
             return null;
         }
 
-        $house = $item->major === House::Senate->debatesMajor() ? House::Senate : House::Representatives;
-
         return [
-            'title' => $sameTopic ? ($neighbour->speaker?->full_name ?? 'Procedure') : $this->text($neighbour),
-            'url' => $house->debateUrl($neighbour->anchor),
+            'title' => $sameTopic ? ($neighbour->speaker?->full_name ?? 'Procedure') : $groups->title($neighbour->epobject_id, $this->text($neighbour)),
+            'url' => $house->itemUrl($neighbour->anchor),
         ];
     }
 
@@ -455,11 +479,11 @@ class FederalDebatesController
     }
 
     /**
-     * The house's debates, as the Hansard pages know it.
+     * Whether to link glossary terms, which are about the federal Parliament. ?ug=1 turns them off.
      */
-    private function debatesHouse(House $house): DebatesHouse
+    private function hasGlossary(Request $request, DebatesHouse $house): bool
     {
-        return collect(DebatesHouse::federal())->firstWhere('key', $house->hansardKey());
+        return $house->state() === null && $request->query('ug') != 1;
     }
 
     /**

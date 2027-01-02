@@ -15,8 +15,8 @@ use OpenAustralia\TWFY\Http\Controllers\AccountController;
 use OpenAustralia\TWFY\Http\Controllers\AlertController;
 use OpenAustralia\TWFY\Http\Controllers\AlertLinkController;
 use OpenAustralia\TWFY\Http\Controllers\ConfirmAccountController;
+use OpenAustralia\TWFY\Http\Controllers\DebatesController;
 use OpenAustralia\TWFY\Http\Controllers\EmailChangeController;
-use OpenAustralia\TWFY\Http\Controllers\FederalDebatesController;
 use OpenAustralia\TWFY\Http\Controllers\FrontPageController;
 use OpenAustralia\TWFY\Http\Controllers\HansardController;
 use OpenAustralia\TWFY\Http\Controllers\JoinController;
@@ -72,8 +72,8 @@ Route::withoutMiddleware('web')->group(function (): void {
     Route::get('/search/{file?}', [SearchController::class, 'index'])->where('file', 'index\.php')->name('search');
     Route::get('/search/rss/{file?}', [SearchController::class, 'feed'])->where('file', 'index\.php')->name('search.feed');
     // debates/index.php and the like include laravel.php, so these need no Apache rule.
-    Route::get('/debates/{file?}', [FederalDebatesController::class, 'representatives'])->where('file', 'index\.php')->name('debates.representatives');
-    Route::get('/senate/{file?}', [FederalDebatesController::class, 'senate'])->where('file', 'index\.php')->name('debates.senate');
+    Route::get('/debates/{file?}', [DebatesController::class, 'index'])->where('file', 'index\.php')->name('debates.representatives');
+    Route::get('/senate/{file?}', [DebatesController::class, 'senate'])->where('file', 'index\.php')->name('debates.senate');
     // The links in alert emails. Each alert's token allows the change, so these need no session or CSRF token.
     // Each alert/<action>/index.php includes laravel.php, and Apache's /A/ and /D/ short links keep their own address.
     foreach (['confirm', 'delete', 'undelete', 'unsubscribe'] as $action) {

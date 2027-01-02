@@ -179,7 +179,7 @@ describe('GET /hansard/?state=', function () {
         });
 
         it('links to its day pages', function () {
-            expect(($this->page)('?state=nsw&year=2036'))->toContain('href="/states/nsw/assembly/2036-03-05"');
+            expect(($this->page)('?state=nsw&year=2036'))->toContain('href="/debates/?state=nsw&amp;house=assembly&amp;d=2036-03-05"');
         });
 
         it('leaves out the federal days', function () {

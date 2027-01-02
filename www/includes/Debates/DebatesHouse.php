@@ -3,44 +3,41 @@
 namespace OpenAustralia\TWFY\Debates;
 
 use Illuminate\Support\Carbon;
-use OpenAustralia\TWFY\Models\Hansard;
+use OpenAustralia\TWFY\Enums\House;
+use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Parliament\StateChamber;
-use OpenAustralia\TWFY\States\DayOutline;
 
 /**
- * One house of a parliament, as a week of its debates shows it.
+ * One house of a parliament, federal or state, as the pages of its debates show it.
  */
 final readonly class DebatesHouse
 {
     /**
-     * Describes the house.
+     * Describes the house. Use forChamber() or forFederal().
      *
+     * @param  House|StateChamber  $house
+     *                                     The house its members sit in.
      * @param  string  $key
      *                       The house's part of the address, such as "assembly", which the house filter uses.
      * @param  string  $name
-     *                        Its full name, such as "Legislative Assembly".
+     *                        Its name within its parliament, such as "Legislative Assembly".
      * @param  string  $short
      *                         Its short name, such as "Assembly".
      * @param  bool  $upper
      *                       Whether it is the upper house.
      * @param  int  $major
      *                      The hansard.major its debates are stored under.
-     * @param  \Closure(Carbon): string  $dayUrl
-     *                                            The address of its sitting day page.
-     * @param  \Closure(Carbon, Hansard): string  $proceedingUrl
-     *                                                            The address of a proceeding, from its day and its heading.
-     * @param  \Closure(Carbon, Hansard): string  $topicUrl
-     *                                                       The address of a topic, from its day and its heading.
+     * @param  string  $gidPrefix
+     *                             What every gid of its debates starts with.
      */
-    public function __construct(
+    private function __construct(
+        public House|StateChamber $house,
         public string $key,
         public string $name,
         public string $short,
         public bool $upper,
         public int $major,
-        private \Closure $dayUrl,
-        private \Closure $proceedingUrl,
-        private \Closure $topicUrl,
+        public string $gidPrefix,
     ) {}
 
     /**
@@ -48,17 +45,30 @@ final readonly class DebatesHouse
      */
     public static function forChamber(StateChamber $chamber): self
     {
-        $dayUrl = fn (Carbon $date): string => route('states.show', [$chamber->state()->value, $chamber->slug(), $date->toDateString()], false);
-
         return new self(
+            $chamber,
             $chamber->slug(),
             $chamber->apiName(),
             ucfirst((string) last(explode(' ', $chamber->apiName()))),
             $chamber->isUpperHouse(),
             $chamber->major(),
-            $dayUrl,
-            fn (Carbon $date, Hansard $heading): string => $dayUrl($date).'#proceeding-'.$heading->epobject_id,
-            fn (Carbon $date, Hansard $heading): string => DayOutline::topicUrl($chamber, $date, $heading->topic),
+            $chamber->gidPrefix(),
+        );
+    }
+
+    /**
+     * A house of the federal Parliament.
+     */
+    public static function forFederal(House $house): self
+    {
+        return new self(
+            $house,
+            $house->hansardKey(),
+            $house->title(),
+            $house === House::Senate ? 'Senate' : 'Representatives',
+            $house === House::Senate,
+            $house->debatesMajor(),
+            $house->gidPrefix(),
         );
     }
 
@@ -70,57 +80,57 @@ final readonly class DebatesHouse
      */
     public static function federal(): array
     {
-        return [
-            self::federalHouse('representatives', 'House of Representatives', 'Representatives', false, 1, '/debates/'),
-            self::federalHouse('senate', 'Senate', 'Senate', true, 101, '/senate/'),
-        ];
+        return array_map(self::forFederal(...), House::cases());
     }
 
     /**
-     * A house of the federal Parliament, whose days and debates are under a path.
+     * The state the house belongs to, or null for a federal one.
      */
-    private static function federalHouse(string $key, string $name, string $short, bool $upper, int $major, string $path): self
+    public function state(): ?State
     {
-        $itemUrl = fn (Carbon $date, Hansard $heading): string => $path.'?id='.substr($heading->gid, strrpos($heading->gid, '/') + 1);
-
-        return new self(
-            $key,
-            $name,
-            $short,
-            $upper,
-            $major,
-            fn (Carbon $date): string => $path.'?d='.$date->toDateString(),
-            $itemUrl,
-            $itemUrl,
-        );
+        return $this->house->state();
     }
 
     /**
-     * The address of the house's sitting day page.
+     * Its full name, such as "Victorian Legislative Assembly" or "Senate".
+     */
+    public function title(): string
+    {
+        return $this->house->title();
+    }
+
+    /**
+     * The address of its sitting day page.
      */
     public function dayUrl(Carbon $date): string
     {
-        return ($this->dayUrl)($date);
+        return $this->house instanceof House ? $this->house->dayUrl($date) : $this->stateUrl(['d' => $date->toDateString()]);
     }
 
     /**
-     * The address of one of the house's proceedings.
+     * The address of a proceeding, topic or speech, from the end of its gid, such as "2026-10-29.3.1".
+     */
+    public function itemUrl(string $id): string
+    {
+        return $this->house instanceof House ? $this->house->debateUrl($id) : $this->stateUrl(['id' => $id]);
+    }
+
+    /**
+     * The address of its year of sitting days, or of the latest year with one.
+     */
+    public function yearUrl(?int $year = null): string
+    {
+        return route('hansard', array_filter(['state' => $this->state()?->value, 'house' => $this->key, 'year' => $year]), false);
+    }
+
+    /**
+     * An address on the debate pages, naming the state and house, as an id alone can belong to several.
      *
-     * @param  Carbon  $date
-     *                        The day it was on.
-     * @param  Hansard  $heading
-     *                            Its heading.
+     * @param  array<string, string>  $query
+     *                                        What to show.
      */
-    public function proceedingUrl(Carbon $date, Hansard $heading): string
+    private function stateUrl(array $query): string
     {
-        return ($this->proceedingUrl)($date, $heading);
-    }
-
-    /**
-     * The address of one of the house's topics.
-     */
-    public function topicUrl(Carbon $date, Hansard $heading): string
-    {
-        return ($this->topicUrl)($date, $heading);
+        return '/debates/?'.http_build_query(['state' => $this->state()->value, 'house' => $this->key] + $query);
     }
 }
