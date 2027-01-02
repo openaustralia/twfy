@@ -148,6 +148,14 @@ describe('LatestChange::byHouse()', function () {
             expect(($this->change)()->text)->toBe('changed party, from Party A to Independent');
         })->with(['the same day' => '2025-02-03', 'the next day' => '2025-02-04']);
 
+        it('counts them when several changed', function () {
+            latest_change_spec_term(3990012, 3999001, '2025-02-04', ['party' => 'Independent']);
+            latest_change_spec_term(3990021, 3999002, '2023-02-03', ['left_house' => '2025-02-03', 'left_reason' => 'changed_party']);
+            latest_change_spec_term(3990022, 3999002, '2025-02-04', ['party' => 'Party B']);
+
+            expect(($this->change)()->text)->toBe('2 members changed party');
+        });
+
         it('looks further back in the same party', function () {
             latest_change_spec_term(3990012, 3999001, '2025-02-04');
 

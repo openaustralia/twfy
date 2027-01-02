@@ -129,9 +129,12 @@ final readonly class LatestChange
             return $gone->count() === 1 ? $change('left', $gone[0]->left_reason === 'died' ? 'died' : 'left', $gone[0]) : $change('left', $gone->count().' members left');
         }
 
-        $moved = $joined->first(fn (stdClass $term): bool => $term->party !== '' && ! in_array($before($term)->party, ['', $term->party], true));
+        $moved = $joined->filter(fn (stdClass $term): bool => $term->party !== '' && ! in_array($before($term)->party, ['', $term->party], true))->values();
+        if ($moved->isNotEmpty()) {
+            return $moved->count() === 1 ? $change('party', "changed party, from {$before($moved[0])->party} to {$moved[0]->party}", $moved[0]) : $change('party', $moved->count().' members changed party');
+        }
 
-        return $moved ? $change('party', "changed party, from {$before($moved)->party} to $moved->party", $moved) : null;
+        return null;
     }
 
     /**

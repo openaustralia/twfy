@@ -30,7 +30,7 @@ $icons = [
 <ul class="!m-0 !-ml-[3px] !mt-3.5 flex list-none flex-wrap !p-0">
 @foreach ($members as $member)
 <li class="!m-0 h-11 w-11">
-<a id="face-{{ $member->member_id }}" href="{{ $member->profile_url }}" aria-label="{{ $member->full_name }}" data-facts-for="{{ json_encode($facts[$member->person_id]) }}" @if ($change?->kind === 'party' && $change->member->is($member)) data-note="{{ ucfirst($change->text) }}, on {{ $change->date->format('j F Y') }}." @endif class="group relative box-border block h-11 w-11 rounded-full p-[3px] !no-underline hover:z-10 focus-visible:z-10">
+<a id="face-{{ $member->member_id }}" href="{{ $member->profile_url }}" aria-label="{{ $member->full_name }}" data-facts-for="{{ json_encode($facts[$member->person_id]) }}" @if ($change?->kind === 'party' && $change->member?->is($member)) data-note="{{ ucfirst($change->text) }}, on {{ $change->date->format('j F Y') }}." @endif class="group relative box-border block h-11 w-11 rounded-full p-[3px] !no-underline hover:z-10 focus-visible:z-10">
 @if ($member->photo_url)
 <img src="{{ $member->photo_url }}" alt="" width="38" height="38" loading="lazy" class="block h-[38px] w-[38px] rounded-full {{ $theme->tint }} object-cover object-top">
 @else

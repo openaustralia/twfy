@@ -230,6 +230,16 @@ describe('GET /states', function () {
             expect(($this->page)())->toContain('Last change, 25 March 2023:');
         });
 
+        it('counts party changes on one day', function () {
+            foreach ([3004001, 3004002] as $person) {
+                $term = ['house' => 3, 'first_name' => 'Kit', 'last_name' => "Made$person", 'constituency' => 'Testville', 'person_id' => $person];
+                Member::create($term + ['member_id' => $person * 10, 'party' => 'Party A', 'entered_house' => '2023-03-25', 'left_house' => '2026-03-01', 'left_reason' => 'changed_party']);
+                Member::create($term + ['member_id' => $person * 10 + 1, 'party' => 'Party B', 'entered_house' => '2026-03-02', 'left_house' => '9999-12-31', 'left_reason' => 'still_in_office']);
+            }
+
+            expect(($this->page)())->toContain('<strong>2 members changed party</strong>');
+        });
+
         it('notes what is missing', function (string $note) {
             expect(($this->page)())->toContain(e($note));
         })->with([
