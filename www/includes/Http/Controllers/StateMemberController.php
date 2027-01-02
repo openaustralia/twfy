@@ -106,7 +106,8 @@ class StateMemberController
         $items = MemberSpeeches::for($stateMember, 20)->map(fn (array $speech): array => [
             'title' => $speech['title'],
             'extract' => $speech['extract'],
-            'link' => url($speech['url']),
+            // url() on the whole path would drop the slash before its query.
+            'link' => url('/').$speech['url'],
             'published' => Carbon::parse($speech['iso'].' '.($speech['time'] ?: '00:00:00'), $parliament->timeZone())->toRfc2822String(),
         ]);
         $xml = view('states.feed', [

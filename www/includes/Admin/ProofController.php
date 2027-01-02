@@ -2,6 +2,8 @@
 
 namespace OpenAustralia\TWFY\Admin;
 
+use Illuminate\Support\Carbon;
+use OpenAustralia\TWFY\Debates\DebatesHouse;
 use OpenAustralia\TWFY\Enums\State;
 use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\ImportErrors;
@@ -330,7 +332,7 @@ class ProofController extends AdminController
             'date' => $day['date'],
             'url' => match (true) {
                 ! $linked => null,
-                $chamber !== null => route('states.show', [$chamber->state()->value, $chamber->slug(), $day['date']], false),
+                $chamber !== null => DebatesHouse::forChamber($chamber)->dayUrl(Carbon::parse($day['date'])),
                 $day['major'] === 1 => '/debates/?d='.$day['date'],
                 default => '/senate/?d='.$day['date'],
             },

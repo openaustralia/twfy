@@ -144,6 +144,16 @@ describe('GET /debates/?state=', function () {
                 expect(($this->page)('d=2036-03-05'))->not->toContain('>Example Bill 2036</a>');
             });
 
+            it('has no draft notice when final', function () {
+                expect(($this->page)('d=2036-03-05'))->not->toContain('proof (draft) Hansard');
+            });
+
+            it('says when it is a draft', function () {
+                Hansard::where('hdate', '2036-03-05')->update(['proof' => true]);
+
+                expect(($this->page)('d=2036-03-05'))->toContain('proof (draft) Hansard');
+            });
+
             it('keeps one with nothing after it', function () {
                 expect(($this->page)('d=2036-03-05'))->toContain('>Made-up Silence</a>');
             });
@@ -178,6 +188,14 @@ describe('GET /debates/?state=', function () {
 
             it('links to the speaker\'s profile', function () {
                 expect(($this->page)('id=2036-03-05.1.3'))->toContain('<a href="/states/nsw/members/4000"');
+            });
+
+            it('gives their electorate and party', function () {
+                expect(($this->page)('id=2036-03-05.1.3'))->toContain('(Testville, Sample Party)');
+            });
+
+            it('shows their initials with no photo', function () {
+                expect(($this->page)('id=2036-03-05.1.3'))->toContain('>SS</a>');
             });
 
             it('says when a speaker is unknown', function () {

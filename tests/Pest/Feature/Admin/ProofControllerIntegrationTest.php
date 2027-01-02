@@ -321,7 +321,7 @@ describe('the pages for a state', function () {
         });
 
         it('link a day to its debates', function () {
-            expect(($this->year)())->toContain('href="/states/nsw/assembly/2026-03-02"');
+            expect(($this->year)())->toContain('href="/debates/?state=nsw&amp;house=assembly&amp;d=2026-03-02"');
         });
 
         it('check the feature once', function () {
@@ -342,7 +342,7 @@ describe('the pages for a state', function () {
         });
 
         it('link to no debates', function () {
-            expect(($this->year)())->not->toContain('/states/');
+            expect(($this->year)())->not->toContain('state=nsw&amp;house=assembly');
         });
     });
 

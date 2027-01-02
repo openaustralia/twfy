@@ -4,9 +4,9 @@ namespace OpenAustralia\TWFY\States;
 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use OpenAustralia\TWFY\Debates\DebatesHouse;
 use OpenAustralia\TWFY\Enums\HansardType;
 use OpenAustralia\TWFY\Enums\State;
-use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Parliament\MemberProfile;
 use OpenAustralia\TWFY\Parliament\Person;
@@ -38,11 +38,11 @@ final class MemberSpeeches
             ->limit($limit)
             ->get();
         $topic = fn (Hansard $speech): int => $speech->subsection_id ?: $speech->section_id;
-        $titles = Epobject::whereIn('epobject_id', $speeches->map($topic)->filter()->unique())->pluck('body', 'epobject_id');
+        $headings = Hansard::with('epobject')->whereIn('epobject_id', $speeches->map($topic)->filter()->unique())->get()->keyBy('epobject_id');
 
         return $speeches->map(fn (Hansard $speech): array => [
-            'url' => DayOutline::topicUrl(State::chamberForMajor($speech->major), $speech->hdate, $speech->topic).'#'.$speech->anchor,
-            'title' => e(StoredText::plain((string) ($titles[$topic($speech)] ?? 'Debate'))),
+            'url' => DebatesHouse::forChamber(State::chamberForMajor($speech->major))->itemUrl(($headings->get($topic($speech)) ?? $speech)->anchor).'#'.$speech->anchor,
+            'title' => e(StoredText::plain((string) ($headings->get($topic($speech))?->epobject?->body ?? 'Debate'))),
             'date' => $speech->hdate->format(MemberProfile::SHORT_DATE),
             'iso' => $speech->hdate->toDateString(),
             'time' => $speech->htime,
