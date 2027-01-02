@@ -59,7 +59,8 @@ class StatesController
         return array_map(function (StateChamber $chamber) use ($state, $sittings): array {
             $latest = $state->hasDebates() && isset($sittings[$chamber->major()]) ? Carbon::parse($sittings[$chamber->major()]) : null;
 
-            $members = Member::sittingList($chamber, MemberOrder::LastName);
+            // Shortest name first, for fun. Names of the same length stay in order of last name.
+            $members = Member::sittingList($chamber, MemberOrder::LastName)->sortBy(fn (Member $member): int => mb_strlen($member->full_name))->values();
 
             return [
                 'name' => $chamber->apiName(),

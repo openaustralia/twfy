@@ -181,6 +181,16 @@ describe('GET /states', function () {
             expect(($this->page)())->toContain('href="/states/nsw/members/4000" aria-label="Sam Sample"');
         });
 
+        it('shows the shortest name first', function () {
+            foreach (['Al Zed', 'Jo Abe', 'Maximiliana Aardvark'] as $i => $name) {
+                [$first, $last] = explode(' ', $name);
+                Member::create(['member_id' => 3040011 + $i * 10, 'house' => 3, 'first_name' => $first, 'last_name' => $last, 'constituency' => 'Otherton', 'entered_house' => '2023-03-25', 'left_house' => '9999-12-31', 'left_reason' => 'still_in_office', 'person_id' => 3004001 + $i]);
+            }
+            preg_match_all('/id="face-\d+" href="[^"]*" aria-label="([^"]*)"/', ($this->page)(), $faces);
+
+            expect($faces[1])->toBe(['Jo Abe', 'Al Zed', 'Sam Sample', 'Maximiliana Aardvark']);
+        });
+
         it('gives each face its facts', function () {
             expect(($this->page)())->toContain(e('"Electorate":"Testville","Member since":"25 March 2023","Last spoke":"5 March 2026"'));
         });
