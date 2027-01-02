@@ -123,6 +123,17 @@ class Member extends Model
     }
 
     /**
+     * Everything said in this term.
+     *
+     * @return HasMany
+     *                 Hansard rows.
+     */
+    public function speeches(): HasMany
+    {
+        return $this->hasMany(Hansard::class, 'speaker_id', 'member_id');
+    }
+
+    /**
      * The house this term is in, federal or state.
      */
     public function memberHouse(): MemberHouse
@@ -143,6 +154,21 @@ class Member extends Model
     public function scopeInHouse(Builder $query, MemberHouse $house): Builder
     {
         return $query->where('house', $house->number());
+    }
+
+    /**
+     * Terms in any of several houses.
+     *
+     * @param  Builder<Member>  $query
+     *                                  The query to narrow.
+     * @param  array<MemberHouse>  $houses
+     *                                      The houses.
+     * @return Builder<Member>
+     *                         The same query, limited to those houses.
+     */
+    public function scopeInHouses(Builder $query, array $houses): Builder
+    {
+        return $query->whereIn('house', array_map(fn (MemberHouse $house): int => $house->number(), $houses));
     }
 
     /**
@@ -348,6 +374,27 @@ class Member extends Model
         }
 
         return $query->get()->unique('person_id')->values();
+    }
+
+    /**
+     * The members sitting in several houses, found together, without the offices that sittingList() loads.
+     *
+     * @param  array<MemberHouse>  $houses
+     *                                      The houses.
+     * @return SupportCollection<int, Collection<int, Member>>
+     *                                                         Each house's members in order of last name, by house number.
+     */
+    public static function sittingByHouse(array $houses): SupportCollection
+    {
+        $query = static::query()
+            ->inHouses($houses)
+            ->sitting()
+            ->where('left_reason', '!=', 'unknown');
+        foreach (MemberOrder::LastName->columns() as $column) {
+            $query->orderBy($column);
+        }
+
+        return $query->get()->groupBy('house')->map(fn (Collection $members): Collection => $members->unique('person_id')->values())->toBase();
     }
 
     /**

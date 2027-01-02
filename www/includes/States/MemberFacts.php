@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Collection as Members;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use OpenAustralia\TWFY\Enums\State;
-use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\Parliament\MemberProfile;
 use OpenAustralia\TWFY\Parliament\ServiceHistory;
@@ -16,33 +15,55 @@ use stdClass;
 /**
  * What the State and territory parliaments page says about each sitting member when their face is chosen.
  */
-final class MemberFacts
+final readonly class MemberFacts
 {
+    /**
+     * Holds what the facts are made from. Use load().
+     *
+     * @param  Collection<int, Members<int, Member>>  $members
+     *                                                          Each house's sitting members, by house number.
+     * @param  Collection<int, Collection<int, Collection<int, stdClass>>>  $terms
+     *                                                                              Their terms, the latest first, by house number then person_id.
+     */
+    private function __construct(private Collection $members, private Collection $terms) {}
+
+    /**
+     * Loads the terms of every house's members together.
+     *
+     * @param  array<StateChamber>  $chambers
+     *                                         The houses.
+     * @param  Collection<int, Members<int, Member>>  $members
+     *                                                          Each house's sitting members, by house number.
+     */
+    public static function load(array $chambers, Collection $members): self
+    {
+        $terms = Member::inHouses($chambers)
+            ->whereIn('person_id', $members->flatten(1)->pluck('person_id'))
+            ->orderByDesc('entered_house')
+            ->select(['house', 'person_id', 'entered_house', 'left_house'])
+            ->withMax('speeches as spoke', 'hdate')
+            ->toBase()
+            ->get()
+            ->groupBy(['house', 'person_id']);
+
+        return new self($members, $terms);
+    }
+
     /**
      * Each member's facts, as labels and values in the order to show them. A fact that is not recorded is left out.
      *
      * @param  StateChamber  $chamber
      *                                 The house.
-     * @param  Members<int, Member>  $members
-     *                                         Its sitting members.
      * @param  bool  $hasDebates
      *                            Whether any of the house's debates are loaded.
      * @return array<int, array<string, string>>
      *                                           The facts, by person_id.
      */
-    public static function in(StateChamber $chamber, Members $members, bool $hasDebates): array
+    public function in(StateChamber $chamber, bool $hasDebates): array
     {
-        // Looking up each term's latest speech by its own index is much quicker than grouping every speech.
-        $terms = Member::inHouse($chamber)
-            ->whereIn('person_id', $members->pluck('person_id'))
-            ->orderByDesc('entered_house')
-            ->select(['person_id', 'entered_house', 'left_house'])
-            ->selectSub(Hansard::selectRaw('MAX(hdate)')->whereColumn('speaker_id', 'member.member_id'), 'spoke')
-            ->toBase()
-            ->get()
-            ->groupBy('person_id');
+        $terms = $this->terms->get($chamber->number());
 
-        return $members->mapWithKeys(fn (Member $member): array => [$member->person_id => array_filter([
+        return $this->members->get($chamber->number(), collect())->mapWithKeys(fn (Member $member): array => [$member->person_id => array_filter([
             'Party' => $member->party_name,
             self::areaLabel($chamber) => self::isStatewide($chamber) ? 'The whole state' : $member->display_constituency,
             'Member since' => self::since($terms[$member->person_id]),

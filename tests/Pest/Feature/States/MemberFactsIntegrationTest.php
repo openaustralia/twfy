@@ -7,7 +7,6 @@
 
 require_once __DIR__.'/../../../bootstrap.php';
 
-use OpenAustralia\TWFY\Enums\MemberOrder;
 use OpenAustralia\TWFY\Models\Epobject;
 use OpenAustralia\TWFY\Models\Hansard;
 use OpenAustralia\TWFY\Models\Member;
@@ -40,9 +39,9 @@ function member_facts_spec_term(int $id, string $entered, array $row = []): void
     ]);
 }
 
-describe('MemberFacts::in()', function () {
+describe('MemberFacts', function () {
     beforeEach(function () {
-        $this->facts = fn (StateChamber $chamber, bool $hasDebates = true): array => MemberFacts::in($chamber, Member::sittingList($chamber, MemberOrder::LastName), $hasDebates)[3999001];
+        $this->facts = fn (StateChamber $chamber, bool $hasDebates = true): array => MemberFacts::load([$chamber], Member::sittingByHouse([$chamber]))->in($chamber, $hasDebates)[3999001];
     });
 
     it('gives the party and electorate', function () {
@@ -55,6 +54,14 @@ describe('MemberFacts::in()', function () {
         member_facts_spec_term(3990011, '2023-03-25', ['party' => '']);
 
         expect(($this->facts)(NswChamber::cases()[0]))->not->toHaveKey('Party');
+    });
+
+    it('keeps terms in another house apart', function () {
+        member_facts_spec_term(3990011, '2019-03-23', ['house' => 4, 'left_house' => '2023-03-24', 'left_reason' => 'resigned']);
+        member_facts_spec_term(3990012, '2023-03-25');
+        $chambers = NswChamber::cases();
+
+        expect(MemberFacts::load($chambers, Member::sittingByHouse($chambers))->in($chambers[0], true)[3999001]['Member since'])->toBe('25 March 2023');
     });
 
     it('says when the whole state elects them', function () {
