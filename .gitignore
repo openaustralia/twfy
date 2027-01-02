@@ -26,6 +26,9 @@ scripts/rssgenerate-lockfile
 
 scripts/alerts-lastsent
 
+# Alert emails saved for Percy
+www/docs/percy/
+
 # Local configuration
 conf/general
 

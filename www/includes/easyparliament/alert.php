@@ -92,6 +92,7 @@ class ALERT
         $alerts = AlertModel::where('confirmed', (bool) $confirmed)
             ->where('deleted', (bool) $deleted)
             ->orderBy('email')
+            ->orderBy('alert_id')
             ->get(['alert_id', 'email', 'criteria', 'registrationtoken', 'deleted', 'confirmed']);
 
         $data = $alerts->toArray();

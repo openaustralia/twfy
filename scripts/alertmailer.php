@@ -56,6 +56,10 @@ $nomail = false;
 $onlyemail = '';
 $fromemail = '';
 $toemail = '';
+// Write each email to a file in this directory instead of sending it, for Percy.
+$savedir = '';
+// The date to judge a debate's age against, as YYYY-MM-DD. Null means today.
+$today = null;
 for ($k = 1; $k < $argc; $k++) {
     if ($argv[$k] == '--nomail') {
         $nomail = true;
@@ -69,10 +73,22 @@ for ($k = 1; $k < $argc; $k++) {
     if (preg_match('#^--to=(.*)$#', $argv[$k], $m)) {
         $toemail = $m[1];
     }
+    if (preg_match('#^--save-to=(.+)$#', $argv[$k], $m)) {
+        $savedir = $m[1];
+    }
+    if (preg_match('#^--today=(\d{4}-\d\d-\d\d)$#', $argv[$k], $m)) {
+        $today = $m[1];
+    }
 }
 
 if ($nomail) {
     mlog("NOT SENDING EMAIL\n");
+}
+if ($savedir) {
+    mlog("SAVING EMAILS TO $savedir, NOT SENDING THEM\n");
+    set_mail_transport(function (string $to, string $subject, string $message) use ($savedir): bool {
+        return file_put_contents($savedir.'/'.str_replace('/', '_', $to).'.txt', "Subject: $subject\n$message") !== false;
+    });
 }
 if (($fromemail && $onlyemail) || ($toemail && $onlyemail)) {
     mlog("Can't have both from/to and only!\n");
@@ -211,7 +227,7 @@ foreach ($alertdata as $alertitem) {
                 continue;
             }
             // Skip items too old to be news, such as a day that was re-fetched weeks later.
-            if (! AlertMaxAge::isWithinMaxAge($row['hdate'])) {
+            if (! AlertMaxAge::isWithinMaxAge($row['hdate'], $today)) {
                 continue;
             }
             $gid_to = "uk.org.publicwhip/{$sects_short[$major]}/{$row['gid']}";
@@ -259,7 +275,7 @@ if ($globalsuccess) {
 }
 $sss .= (getmicrotime() - $global_start)."\n\n";
 mlog($sss);
-if (! $nomail && ! $onlyemail) {
+if (! $nomail && ! $onlyemail && ! $savedir) {
     $fp = fopen('alerts-lastsent', 'w');
     fwrite($fp, time()."\n");
     fwrite($fp, $max_batch_id);
