@@ -98,6 +98,15 @@ describe('bills:load', function () {
         expect(Bills::query()->value('title'))->toBe('Fictional Bill 2007');
     });
 
+    it('goes back to an earlier title', function () {
+        ($this->day)('representatives', '2024-03-19', [['r9001' => 'Fictional Bill']]);
+        ($this->day)('senate', '2024-03-20', [['r9001' => 'Draft Title Bill']]);
+        ($this->run)();
+        ($this->day)('senate', '2024-03-20', [[]]);
+        ($this->run)();
+        expect(Bills::query()->value('title'))->toBe('Fictional Bill');
+    });
+
     describe('with a day loaded before', function () {
         beforeEach(function () {
             ($this->day)('representatives', '2024-03-19', [['r9001' => 'Fictional Bill'], ['r9002' => 'Other Bill']]);
@@ -113,6 +122,12 @@ describe('bills:load', function () {
             ($this->day)('representatives', '2024-03-19', [['r9001' => 'Fictional Bill'], ['r9001' => 'Fictional Bill']]);
             ($this->run)();
             expect(($this->debates)('r9002'))->toBe([]);
+        });
+
+        it('keeps its links when given other XML', function () {
+            File::put("$this->directory/representatives_debates/2024-03-19.xml", '<hansard><debate/></hansard>');
+            ($this->run)();
+            expect(($this->debates)('r9001'))->toBe([bills_gid('representatives', '2024-03-19', 1)]);
         });
 
         it('drops the link when a heading is deleted', function () {

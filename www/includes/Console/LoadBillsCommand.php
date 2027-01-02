@@ -26,13 +26,14 @@ class LoadBillsCommand extends Command
     protected $description = 'Loads the bills named in federal Hansard, and links them to the debates already loaded';
 
     /**
-     * Loads each day, oldest first. A day that fails is rolled back and reported, and the rest still load.
+     * Loads each day, newest first. A day that fails is rolled back and reported, and the rest still load.
+     *
+     * A bill takes its title from the newest day that names it. Going backwards, the later days have already dropped
+     * any bill they no longer name by the time an earlier day decides whether its title is the newest.
      */
     private function load(): int
     {
-        $loader = new BillsLoader;
-        $failed = 0;
-        $loaded = 0;
+        $days = collect();
         foreach (self::DIRECTORIES as $name => $house) {
             $directory = rtrim((string) $this->argument('directory'), '/')."/$name";
             if (! is_dir($directory)) {
@@ -41,21 +42,28 @@ class LoadBillsCommand extends Command
                 return self::FAILURE;
             }
             foreach ($this->days($directory) as $date => $files) {
-                $label = "{$house->title()} $date";
-                try {
-                    $result = $loader->load($house, $date, $files);
-                } catch (\Throwable $e) {
-                    $failed++;
-                    $this->components->error("$label: {$e->getMessage()}");
-
-                    continue;
-                }
-                $loaded++;
-                if ($result['missing'] > 0) {
-                    $this->components->warn("$label: {$result['missing']} headings are not in the database. Load the day's Hansard first.");
-                }
-                $this->components->twoColumnDetail($label, "{$result['bills']} bills, {$result['links']} links");
+                $days->push(['house' => $house, 'date' => $date, 'files' => $files]);
             }
+        }
+
+        $loader = new BillsLoader;
+        $failed = 0;
+        $loaded = 0;
+        foreach ($days->sortByDesc('date') as ['house' => $house, 'date' => $date, 'files' => $files]) {
+            $label = "{$house->title()} $date";
+            try {
+                $result = $loader->load($house, $date, $files);
+            } catch (\Throwable $e) {
+                $failed++;
+                $this->components->error("$label: {$e->getMessage()}");
+
+                continue;
+            }
+            $loaded++;
+            if ($result['missing'] > 0) {
+                $this->components->warn("$label: {$result['missing']} headings are not in the database. Load the day's Hansard first.");
+            }
+            $this->components->twoColumnDetail($label, "{$result['bills']} bills, {$result['links']} links");
         }
         $this->components->info("Loaded the bills from $loaded days.");
 
@@ -63,7 +71,7 @@ class LoadBillsCommand extends Command
     }
 
     /**
-     * The files for each day in the date range, oldest day first. A day can have several, such as 2026-11-26a.xml.
+     * The files for each day in the date range. A day can have several, such as 2026-11-26a.xml.
      *
      * @return array<string, list<string>> The files, by date.
      */
@@ -80,7 +88,6 @@ class LoadBillsCommand extends Command
                 $days[$match[1]][] = $file;
             }
         }
-        ksort($days);
 
         return $days;
     }

@@ -96,6 +96,10 @@ class BillsLoader
         if (! @$document->load($file, LIBXML_NONET)) {
             throw new \RuntimeException("Could not parse $file");
         }
+        // The parser's other folders hold files with the same names. Reading one would find no bills and drop the links.
+        if ($document->documentElement->nodeName !== 'debates') {
+            throw new \RuntimeException("$file is not scrapedxml");
+        }
 
         $found = [];
         $gid = null;
