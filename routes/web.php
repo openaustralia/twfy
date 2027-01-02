@@ -102,7 +102,7 @@ Route::withoutMiddleware('web')->group(function (): void {
         Route::get('/states', [StatesController::class, 'index'])->name('states.index');
         Route::get('/states/{parliament}/members/{stateMember}', [StateMemberController::class, 'show'])->name('states.member');
         Route::get('/states/{parliament}/members/{stateMember}/feed', [StateMemberController::class, 'feed'])->name('states.member.feed');
-        // Old addresses, which go to the year of sitting days.
+        // Old addresses, which go to /hansard and /debates/.
         Route::get('/states/{parliament}/debates', [StateDebatesController::class, 'index'])->name('states.parliament-debates');
         Route::get('/states/{parliament}/{chamber}', [StateDebatesController::class, 'index'])->name('states.debates');
         Route::get('/states/{parliament}/{chamber}/members', [StateMemberController::class, 'index'])->name('states.members');

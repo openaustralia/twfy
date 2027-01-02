@@ -107,24 +107,8 @@ describe('GET /states/vic/...', function () {
             expect(($this->page)('/hansard/?state=vic&house=assembly&year=2026'))->toContain('href="/debates/?state=vic&amp;house=assembly&amp;d=2026-09-24"');
         });
 
-        it('lists a day\'s topics', function () {
-            expect(($this->page)('/states/vic/assembly/'.VIC_SPEC_DAY))->toContain('Questions without notice', 'href="/states/vic/assembly/2026-09-24/1"', 'Example roads');
-        });
-
-        it('shows a topic\'s speeches', function () {
-            expect(($this->page)('/states/vic/assembly/'.VIC_SPEC_DAY.'/1'))->toContain('My question is to the minister.', 'Pat Placeholder', '(Exampleton)');
-        });
-
-        it('links the speaker to their profile', function () {
-            expect(($this->page)('/states/vic/assembly/'.VIC_SPEC_DAY.'/1'))->toContain('href="/states/vic/members/5000"');
-        });
-
         it('lists the Assembly\'s members', function () {
             expect(($this->page)('/states/vic/assembly/members'))->toContain('All Victoria members', 'Pat Placeholder', 'Sample Party');
-        });
-
-        it('leads back from a topic', function () {
-            expect(($this->page)('/states/vic/assembly/'.VIC_SPEC_DAY.'/1'))->toContain('<a href="/states#vic"', '<a href="/hansard?state=vic&amp;house=assembly"', '<a href="/states/vic/assembly/2026-09-24"');
         });
 
         it('heads the members with the flag', function () {
@@ -196,7 +180,7 @@ describe('GET /states/vic/...', function () {
         });
 
         it('gives a member\'s feed', function () {
-            expect(($this->page)('/states/vic/members/5000/feed'))->toContain('<link>http://localhost/states/vic/assembly/2026-09-24/1#2026-09-24.1.3</link>');
+            expect(($this->page)('/states/vic/members/5000/feed'))->toContain('<link>http://localhost/debates/?state=vic&amp;house=assembly&amp;id=2026-09-24.1.2#2026-09-24.1.3</link>');
         });
 
         it('answers 404 for a NSW member number', function () {
