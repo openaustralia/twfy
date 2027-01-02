@@ -31,6 +31,9 @@ use OpenAustralia\TWFY\UsageStats\Settings;
 include_once __DIR__.'/../www/includes/easyparliament/init.php';
 include_once __DIR__.'/../www/docs/api/api_functions.php';
 
+// init.php's 32 MB limit is for web pages. Importing a log holds a hash for every distinct line.
+ini_set('memory_limit', '-1');
+
 // Parsed by hand, as getopt() silently skips options it doesn't know.
 $options = [];
 foreach (array_slice($argv, 1) as $arg) {
