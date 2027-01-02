@@ -5,9 +5,9 @@
  * The federal sitting days by year at /hansard, through Laravel's routes. Uses made-up debates.
  */
 
-require_once __DIR__ . '/../../../bootstrap.php';
-require_once __DIR__ . '/../../../../www/includes/utility.php';
-require_once __DIR__ . '/../../Support/MemberPageStubs.php';
+require_once __DIR__.'/../../../bootstrap.php';
+require_once __DIR__.'/../../../../www/includes/utility.php';
+require_once __DIR__.'/../../Support/MemberPageStubs.php';
 
 use Illuminate\Support\Carbon;
 use OpenAustralia\TWFY\Features\UserFeatures;
@@ -19,12 +19,13 @@ uses(TransactionalTestCase::class);
 /**
  * Saves a heading in one house on one day, and returns it.
  */
-function hansard_year_spec_heading(int $major, string $day, string $title): Hansard {
+function hansard_year_spec_heading(int $major, string $day, string $title): Hansard
+{
     $text = Epobject::create(['title' => '', 'body' => $title, 'type' => 1]);
 
     return Hansard::create([
         'epobject_id' => $text->epobject_id,
-        'gid' => 'uk.org.publicwhip/' . ($major === 1 ? 'debate' : 'lords') . '/' . $day . '.3.1',
+        'gid' => 'uk.org.publicwhip/'.($major === 1 ? 'debate' : 'lords').'/'.$day.'.3.1',
         'htype' => 10,
         'speaker_id' => 0,
         'major' => $major,
@@ -47,7 +48,7 @@ describe('GET /hansard', function () {
         hansard_year_spec_heading(1, '2036-03-04', 'Another Made-up Bill 2036');
         hansard_year_spec_heading(101, '2036-03-04', 'Made-up Motion');
         hansard_year_spec_heading(101, '2036-03-08', 'Saturday Sitting Motion');
-        $this->page = fn (string $query): string => MemberPageStubs::get('/hansard/' . $query)->getContent();
+        $this->page = fn (string $query): string => MemberPageStubs::get('/hansard/'.$query)->getContent();
     });
 
     afterEach(function () {
@@ -157,7 +158,7 @@ describe('GET /hansard/?state=', function () {
         MemberPageStubs::bind();
         hansard_year_spec_heading(1, '2036-03-04', 'Made-up Bill 2036');
         hansard_year_spec_heading(201, '2036-03-05', 'Made-up State Bill 2036');
-        $this->page = fn (string $query): string => MemberPageStubs::get('/hansard/' . $query)->getContent();
+        $this->page = fn (string $query): string => MemberPageStubs::get('/hansard/'.$query)->getContent();
     });
 
     afterEach(function () {
