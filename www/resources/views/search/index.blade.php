@@ -176,11 +176,15 @@ $avatar = function (\OpenAustralia\TWFY\Models\Member $member, string $size): st
 @endforeach
 <fieldset class="!m-0 flex flex-col gap-3 border-0 !p-0">
 <legend class="mb-1 text-base font-bold text-slate-900">Search in</legend>
-<p class="!m-0 text-sm text-slate-600">{{ $chosen === [] ? 'Every parliament. Tick some to narrow the search.' : 'Only the ones ticked.' }}</p>
+<p class="!m-0 text-sm text-slate-600">{{ match (true) {
+    $chosen !== [] => 'Only the ones ticked.',
+    $ticked !== [] => $person->full_name . ' has sat in the ones ticked.',
+    default => 'Every parliament. Tick some to narrow the search.',
+} }}</p>
 @foreach ($choices->parliaments as $parliament)
 <div class="flex flex-col gap-1">
 <label class="flex min-h-9 cursor-pointer items-center gap-2 font-semibold text-slate-900">
-<input type="checkbox" name="in[]" value="{{ $parliament['key'] }}" @checked(in_array($parliament['key'], $chosen, true)) class="h-4 w-4">
+<input type="checkbox" name="in[]" value="{{ $parliament['key'] }}" @checked(in_array($parliament['key'], $ticked, true)) class="h-4 w-4">
 @if ($parliament['flag'])
 <img src="{{ $parliament['flag'] }}" alt="" width="48" height="24" class="h-6 w-12 flex-none rounded-sm ring-1 ring-slate-200">
 @endif
@@ -188,7 +192,7 @@ $avatar = function (\OpenAustralia\TWFY\Models\Member $member, string $size): st
 </label>
 @foreach ($parliament['houses'] as $house)
 <label class="ml-6 flex min-h-9 cursor-pointer items-center gap-2 text-sm text-slate-700">
-<input type="checkbox" name="in[]" value="{{ $house['key'] }}" @checked(in_array($house['key'], $chosen, true)) class="h-4 w-4">
+<input type="checkbox" name="in[]" value="{{ $house['key'] }}" @checked(in_array($house['key'], $ticked, true)) class="h-4 w-4">
 <x-debates.house-icon :upper="$house['house']->upper" :lower="!$house['house']->upper" :size="16" class="{{ $house['house']->upper ? 'text-rose-600' : 'text-teal-600' }}" />{{ $house['house']->name }}
 </label>
 @endforeach
