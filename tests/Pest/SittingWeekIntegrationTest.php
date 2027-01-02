@@ -5,7 +5,7 @@
  * A week of a parliament's debates, for New South Wales. The people and debates are made up.
  */
 
-require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__.'/../bootstrap.php';
 
 use Illuminate\Support\Carbon;
 use OpenAustralia\TWFY\Debates\DebatesHouse;
@@ -21,13 +21,14 @@ uses(TransactionalTestCase::class);
 /**
  * Saves one item of a day's debates, and returns its epobject_id.
  */
-function week_spec_item(string $date, int $major, int $htype, string $body, int $section = 0, int $speaker = 0): int {
+function week_spec_item(string $date, int $major, int $htype, string $body, int $section = 0, int $speaker = 0): int
+{
     static $position = 0;
     $position++;
     $text = Epobject::create(['title' => '', 'body' => $body, 'type' => 1]);
     Hansard::create([
         'epobject_id' => $text->epobject_id,
-        'gid' => 'uk.org.publicwhip/' . ($major === 201 ? 'nswla' : 'nswlc') . "/$date.1.$position",
+        'gid' => 'uk.org.publicwhip/'.($major === 201 ? 'nswla' : 'nswlc')."/$date.1.$position",
         'htype' => $htype,
         'speaker_id' => $speaker,
         'major' => $major,
@@ -38,15 +39,18 @@ function week_spec_item(string $date, int $major, int $htype, string $body, int 
         'hdate' => $date,
         'source_url' => '',
     ]);
+
     return $text->epobject_id;
 }
 
 /**
  * Saves a heading and a speech under it, and returns the heading's epobject_id.
  */
-function week_spec_debate(string $date, int $major, string $heading, int $speaker): int {
+function week_spec_debate(string $date, int $major, string $heading, int $speaker): int
+{
     $id = week_spec_item($date, $major, 10, $heading);
     week_spec_item($date, $major, 12, '<p>I agree.</p>', $id, $speaker);
+
     return $id;
 }
 
@@ -89,7 +93,7 @@ describe('SittingWeek::around()', function () {
         });
 
         it('links a proceeding to its heading', function () {
-            expect($this->tuesday['houses'][0]['proceedings'][0]['url'])->toBe('/states/nsw/assembly/2036-03-04#proceeding-' . $this->firstBills);
+            expect($this->tuesday['houses'][0]['proceedings'][0]['url'])->toBe('/states/nsw/assembly/2036-03-04#proceeding-'.$this->firstBills);
         });
 
         it('counts each speaker once', function () {
