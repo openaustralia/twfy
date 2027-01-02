@@ -178,7 +178,29 @@ describe('GET /states', function () {
         });
 
         it('links each face to their page', function () {
-            expect(($this->page)())->toContain('<a href="/states/nsw/members/4000" aria-label="Sam Sample"');
+            expect(($this->page)())->toContain('href="/states/nsw/members/4000" aria-label="Sam Sample"');
+        });
+
+        it('shows the shortest name first', function () {
+            foreach (['Al Zed', 'Jo Abe', 'Maximiliana Aardvark'] as $i => $name) {
+                [$first, $last] = explode(' ', $name);
+                Member::create(['member_id' => 3040011 + $i * 10, 'house' => 3, 'first_name' => $first, 'last_name' => $last, 'constituency' => 'Otherton', 'entered_house' => '2023-03-25', 'left_house' => '9999-12-31', 'left_reason' => 'still_in_office', 'person_id' => 3004001 + $i]);
+            }
+            preg_match_all('/id="face-\d+" href="[^"]*" aria-label="([^"]*)"/', ($this->page)(), $faces);
+
+            expect($faces[1])->toBe(['Jo Abe', 'Al Zed', 'Sam Sample', 'Maximiliana Aardvark']);
+        });
+
+        it('gives each face its facts', function () {
+            expect(($this->page)())->toContain(e('"Electorate":"Testville","Member since":"25 March 2023","Last spoke":"5 March 2026"'));
+        });
+
+        it('links a last change to its face', function () {
+            expect(($this->page)())->toContain('data-opens="face-3040001"', 'id="face-3040001"');
+        });
+
+        it('hides the name search without JavaScript', function () {
+            expect(($this->page)())->toContain('<div id="finder" hidden');
         });
 
         it('shows initials with no photo', function () {
@@ -206,6 +228,16 @@ describe('GET /states', function () {
 
         it('gives the last change', function () {
             expect(($this->page)())->toContain('Last change, 25 March 2023:');
+        });
+
+        it('counts party changes on one day', function () {
+            foreach ([3004001, 3004002] as $person) {
+                $term = ['house' => 3, 'first_name' => 'Kit', 'last_name' => "Made$person", 'constituency' => 'Testville', 'person_id' => $person];
+                Member::create($term + ['member_id' => $person * 10, 'party' => 'Party A', 'entered_house' => '2023-03-25', 'left_house' => '2026-03-01', 'left_reason' => 'changed_party']);
+                Member::create($term + ['member_id' => $person * 10 + 1, 'party' => 'Party B', 'entered_house' => '2026-03-02', 'left_house' => '9999-12-31', 'left_reason' => 'still_in_office']);
+            }
+
+            expect(($this->page)())->toContain('<strong>2 members changed party</strong>');
         });
 
         it('notes what is missing', function (string $note) {

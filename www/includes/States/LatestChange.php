@@ -22,7 +22,7 @@ final readonly class LatestChange
     private const UNKNOWN_START = '1000-01-01';
 
     /**
-     * Holds the change. Use in().
+     * Holds the change. Use byHouse().
      *
      * @param  Carbon  $date
      *                        When it was.
@@ -41,20 +41,50 @@ final readonly class LatestChange
     ) {}
 
     /**
-     * A house's last change, or null when none is recorded.
+     * The last change in each house. A house with none recorded is left out.
+     *
+     * @param  array<StateChamber>  $chambers
+     *                                         The houses.
+     * @return Collection<int, self>
+     *                               The changes, by house number.
      */
-    public static function in(StateChamber $chamber): ?self
+    public static function byHouse(array $chambers): Collection
     {
         // Plain rows, as making hundreds of models for each house is slow.
-        $latest = fn (string $column): Collection => Member::inHouse($chamber)
+        $latest = fn (string $column): Collection => Member::inHouses($chambers)
             ->where($column, '<=', Carbon::today()->toDateString())
             ->where($column, '>', self::UNKNOWN_START)
             ->orderByDesc($column)
-            ->limit(self::LOOK_BACK)
+            ->groupLimit(self::LOOK_BACK, 'house')
             ->toBase()
-            ->get(['member_id', 'person_id', 'party', 'entered_house', 'left_house', 'entered_reason', 'left_reason']);
-        $joined = $latest('entered_house')->groupBy('entered_house');
-        $left = $latest('left_house')->groupBy('left_house');
+            ->get(['member_id', 'person_id', 'house', 'party', 'entered_house', 'left_house', 'entered_reason', 'left_reason'])
+            ->groupBy('house');
+        $joined = $latest('entered_house');
+        $left = $latest('left_house');
+
+        $changes = collect($chambers)
+            ->mapWithKeys(fn (StateChamber $chamber): array => [
+                $chamber->number() => self::latest($chamber, $joined->get($chamber->number(), collect()), $left->get($chamber->number(), collect())),
+            ])
+            ->filter();
+        $members = Member::findMany($changes->pluck('memberId')->filter())->keyBy('member_id');
+
+        return $changes->map(fn (array $change): self => new self($change['date'], $change['kind'], $change['text'], $members->get($change['memberId'])));
+    }
+
+    /**
+     * One house's last change, or null when none is recorded.
+     *
+     * @param  Collection<int, stdClass>  $joined
+     *                                             The house's latest terms to start.
+     * @param  Collection<int, stdClass>  $left
+     *                                           The house's latest terms to end.
+     * @return array{date: Carbon, kind: string, text: string, memberId: int|null}|null
+     */
+    private static function latest(StateChamber $chamber, Collection $joined, Collection $left): ?array
+    {
+        $joined = $joined->groupBy('entered_house');
+        $left = $left->groupBy('left_house');
         $terms = $joined->concat($left)->flatten(1)->unique('member_id')->groupBy('person_id');
 
         foreach ($joined->keys()->merge($left->keys())->unique()->sortDesc() as $date) {
@@ -76,10 +106,11 @@ final readonly class LatestChange
      *                                           The terms that ended that day.
      * @param  Collection<int, Collection<int, stdClass>>  $terms
      *                                                             Every term found, by person_id.
+     * @return array{date: Carbon, kind: string, text: string, memberId: int|null}|null
      */
-    private static function on(string $date, Collection $joined, Collection $left, Collection $terms, StateChamber $chamber): ?self
+    private static function on(string $date, Collection $joined, Collection $left, Collection $terms, StateChamber $chamber): ?array
     {
-        $change = fn (string $kind, string $text, ?stdClass $term = null): self => new self(Carbon::parse($date), $kind, $text, $term ? Member::find($term->member_id) : null);
+        $change = fn (string $kind, string $text, ?stdClass $term = null): array => ['date' => Carbon::parse($date), 'kind' => $kind, 'text' => $text, 'memberId' => $term?->member_id];
 
         if ($joined->where('entered_reason', 'general_election')->count() > 1) {
             return $change('election', 'new term after the '.($chamber->state()->isTerritory() ? 'territory' : 'state').' election');
@@ -98,9 +129,12 @@ final readonly class LatestChange
             return $gone->count() === 1 ? $change('left', $gone[0]->left_reason === 'died' ? 'died' : 'left', $gone[0]) : $change('left', $gone->count().' members left');
         }
 
-        $moved = $joined->first(fn (stdClass $term): bool => $term->party !== '' && ! in_array($before($term)->party, ['', $term->party], true));
+        $moved = $joined->filter(fn (stdClass $term): bool => $term->party !== '' && ! in_array($before($term)->party, ['', $term->party], true))->values();
+        if ($moved->isNotEmpty()) {
+            return $moved->count() === 1 ? $change('party', "changed party, from {$before($moved[0])->party} to {$moved[0]->party}", $moved[0]) : $change('party', $moved->count().' members changed party');
+        }
 
-        return $moved ? $change('party', "changed party, from {$before($moved)->party} to $moved->party", $moved) : null;
+        return null;
     }
 
     /**

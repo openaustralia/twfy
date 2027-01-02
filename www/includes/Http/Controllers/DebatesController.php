@@ -90,14 +90,13 @@ class DebatesController
         if ($item === null) {
             $moved = $this->movedTo($house->gidPrefix.$id);
             abort_if($moved === null, 404);
-            $query = Arr::except($request->query(), ['id', 'state', 'house']);
 
-            return $this->movedPermanently($house->itemUrl($moved).($query ? '&'.http_build_query($query) : ''));
+            return $this->movedToItem($request, $house, $moved);
         }
 
         $groups = HeadingGroups::on($house, $item->hdate);
         if ($lead = $groups->lead($item->epobject_id)) {
-            return $this->movedPermanently($house->itemUrl($lead));
+            return $this->movedToItem($request, $house, $lead);
         }
 
         $section = $item->type === HansardType::MajorHeading ? $item : Hansard::with('epobject')->find($item->section_id);
@@ -115,6 +114,16 @@ class DebatesController
         }
 
         return $this->topic($request, $house, $groups, $item, $common);
+    }
+
+    /**
+     * Sends someone to another item, with the words or member the address asked to mark.
+     */
+    private function movedToItem(Request $request, DebatesHouse $house, string $id): RedirectResponse
+    {
+        $query = Arr::except($request->query(), ['id', 'state', 'house']);
+
+        return $this->movedPermanently($house->itemUrl($id).($query ? '&'.http_build_query($query) : ''));
     }
 
     /**

@@ -7,6 +7,7 @@
 
 require_once __DIR__.'/../../../bootstrap.php';
 
+use Illuminate\Support\Facades\DB;
 use OpenAustralia\TWFY\Models\Member;
 use OpenAustralia\TWFY\NswImport\NswChamber;
 use OpenAustralia\TWFY\States\LatestChange;
@@ -35,10 +36,10 @@ function latest_change_spec_term(int $id, int $person, string $entered, array $r
     ]);
 }
 
-describe('LatestChange::in()', function () {
+describe('LatestChange::byHouse()', function () {
     beforeEach(function () {
         Member::where('house', 3)->delete();
-        $this->change = fn (): ?LatestChange => LatestChange::in(NswChamber::cases()[0]);
+        $this->change = fn (): ?LatestChange => LatestChange::byHouse([NswChamber::cases()[0]])->get(3);
     });
 
     it('is null with no members', function () {
@@ -55,6 +56,31 @@ describe('LatestChange::in()', function () {
         latest_change_spec_term(3990011, 3999001, '9000-01-01');
 
         expect(($this->change)())->toBeNull();
+    });
+
+    it('keeps each house to its own change', function () {
+        latest_change_spec_term(3990011, 3999001, '2025-02-03');
+        Member::where('house', 4)->delete();
+        latest_change_spec_term(3990021, 3999002, '2025-03-04', ['house' => 4]);
+
+        expect(LatestChange::byHouse(NswChamber::cases())->map(fn (LatestChange $change): int => $change->member->person_id)->all())
+            ->toBe([3 => 3999001, 4 => 3999002]);
+    });
+
+    it('asks no more for more houses', function () {
+        $count = function (array $chambers): int {
+            DB::flushQueryLog();
+            LatestChange::byHouse($chambers);
+
+            return count(DB::getQueryLog());
+        };
+        foreach ([3, 4] as $house) {
+            Member::where('house', $house)->delete();
+            latest_change_spec_term(3990000 + $house, 3999000 + $house, '2025-02-03', ['house' => $house]);
+        }
+        DB::enableQueryLog();
+
+        expect($count(NswChamber::cases()))->toBe($count([NswChamber::cases()[0]]));
     });
 
     describe('when one member joined', function () {
@@ -121,6 +147,14 @@ describe('LatestChange::in()', function () {
 
             expect(($this->change)()->text)->toBe('changed party, from Party A to Independent');
         })->with(['the same day' => '2025-02-03', 'the next day' => '2025-02-04']);
+
+        it('counts them when several changed', function () {
+            latest_change_spec_term(3990012, 3999001, '2025-02-04', ['party' => 'Independent']);
+            latest_change_spec_term(3990021, 3999002, '2023-02-03', ['left_house' => '2025-02-03', 'left_reason' => 'changed_party']);
+            latest_change_spec_term(3990022, 3999002, '2025-02-04', ['party' => 'Party B']);
+
+            expect(($this->change)()->text)->toBe('2 members changed party');
+        });
 
         it('looks further back in the same party', function () {
             latest_change_spec_term(3990012, 3999001, '2025-02-04');

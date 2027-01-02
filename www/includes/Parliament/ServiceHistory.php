@@ -17,7 +17,7 @@ final class ServiceHistory
     /**
      * Terms this close together read as unbroken service.
      */
-    private const UNREMARKED_DAYS = 7;
+    public const UNREMARKED_DAYS = 7;
 
     private const FEDERAL_FLAG = '/images/flags/au.svg';
 
