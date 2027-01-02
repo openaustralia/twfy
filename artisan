@@ -17,6 +17,10 @@ if (is_file(__DIR__ . '/conf/general')) {
     require_once __DIR__ . '/conf/general';
 }
 
+// The console commands report to Sentry too, and never pass through easyparliament/init.php.
+require_once __DIR__ . '/www/includes/SentryStart.php';
+sentry_start();
+
 $app = require_once __DIR__ . '/bootstrap/app.php';
 
 exit($app->handleCommand(new ArgvInput()));

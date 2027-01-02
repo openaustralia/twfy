@@ -181,6 +181,10 @@ describe('ImportErrors::pattern()', function () {
     it('takes out numbers and bracketed names', function () {
         expect(ImportErrors::pattern('2026-02-03 senate: Found person (Stuart Robert) at line 718'))->toBe('0-0-0 senate: Found person (?) at line 0');
     });
+
+    it('takes out names with brackets in them', function () {
+        expect(ImportErrors::pattern('Speakers not in the members files: 2 (9 Ms SAMPLE (Northpoint), 10 Mr EXAMPLE)'))->toBe('Speakers not in the members files: 0 (?)');
+    });
 });
 
 describe('ImportErrors::houses()', function () {
@@ -194,5 +198,32 @@ describe('ImportErrors::houses()', function () {
 
     it('leaves out a state without debates', function () {
         expect(ImportErrors::houses())->not->toHaveKey('tas-assembly');
+    });
+});
+
+describe('ImportErrors::replace()', function () {
+    beforeEach(function () {
+        ImportErrors::record('2026-02-03', 201, 'loader', 'Old');
+        ImportErrors::record('2026-02-03', 201, 'parser', 'From the parser');
+        $this->messages = fn (): array => ImportError::where('hdate', '2026-02-03')->orderBy('source')->pluck('message')->all();
+    });
+
+    it('swaps the old errors for the new', function () {
+        ImportErrors::replace('2026-02-03', 201, 'loader', ['New']);
+
+        expect(($this->messages)())->toBe(['New', 'From the parser']);
+    });
+
+    it('clears them when there are none', function () {
+        ImportErrors::replace('2026-02-03', 201, 'loader', []);
+
+        expect(($this->messages)())->toBe(['From the parser']);
+    });
+
+    it('keeps the row when nothing changed', function () {
+        $id = ImportError::where('message', 'Old')->value('id');
+        ImportErrors::replace('2026-02-03', 201, 'loader', ['Old']);
+
+        expect(ImportError::where('message', 'Old')->value('id'))->toBe($id);
     });
 });

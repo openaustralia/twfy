@@ -110,7 +110,7 @@ class ProofReport
     public static function errorsForDay(string $date, int $major): array
     {
         $errors = [];
-        foreach (ImportError::where('hdate', $date)->where('major', $major)->orderByDesc('source')->orderBy('id')->get() as $error) {
+        foreach (ImportError::onDay($major, $date)->orderByDesc('source')->orderBy('id')->get() as $error) {
             $errors[] = ['source' => $error->source, 'message' => $error->message, 'created_at' => self::siteTime($error->created_at)];
         }
 

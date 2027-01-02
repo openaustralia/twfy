@@ -12,7 +12,7 @@ use Sentry\State\Scope;
 /**
  * Errors found while importing a day of Hansard, recorded so the admin report can show which days had them.
  *
- * The importers call this through scripts/record-import-error.php and scripts/record-import-success.php. Each stage
+ * The importers call this through scripts/record-import-error.php and scripts/record-import-success.php, and the state load commands through RecordsImportErrors. Each stage
  * (the parser and the loader) records and clears only its own errors for a day.
  */
 class ImportErrors
@@ -56,6 +56,25 @@ class ImportErrors
     }
 
     /**
+     * Makes these a stage's only errors for a day and house. The same errors as last time are left as they are, so a day
+     * loaded again doesn't report them to Sentry again.
+     *
+     * @param  list<string>  $messages  None when the day had no errors.
+     */
+    public static function replace(string $date, int $major, string $source, array $messages): void
+    {
+        $messages = array_map(fn (string $message): string => mb_substr($message, 0, self::MAX_MESSAGE), $messages);
+        $held = ImportError::onDay($major, $date)->where('source', $source)->orderBy('id')->pluck('message')->all();
+        if ($held === $messages) {
+            return;
+        }
+        self::clear($date, $major, $source);
+        foreach ($messages as $message) {
+            self::record($date, $major, $source, $message);
+        }
+    }
+
+    /**
      * Clears a stage's errors for a day and house, because it handled that day without an error.
      *
      * @return int
@@ -63,7 +82,7 @@ class ImportErrors
      */
     public static function clear(string $date, int $major, string $source): int
     {
-        return ImportError::where('hdate', $date)->where('major', $major)->where('source', $source)->delete();
+        return ImportError::onDay($major, $date)->where('source', $source)->delete();
     }
 
     /**
@@ -71,7 +90,7 @@ class ImportErrors
      */
     public static function pattern(string $message): string
     {
-        return preg_replace(["/'[^']*'/", '/"[^"]*"/', '/\([^)]*\)/', '/\d+/'], ['?', '?', '(?)', '0'], $message);
+        return preg_replace(["/'[^']*'/", '/"[^"]*"/', '/\((?:[^()]++|(?R))*\)/', '/\d+/'], ['?', '?', '(?)', '0'], $message);
     }
 
     /**
