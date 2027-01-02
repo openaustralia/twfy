@@ -28,8 +28,11 @@ use OpenAustralia\TWFY\UsageStats\ElasticsearchClient;
 use OpenAustralia\TWFY\UsageStats\Exporter;
 use OpenAustralia\TWFY\UsageStats\Settings;
 
-include_once __DIR__ . '/../www/includes/easyparliament/init.php';
-include_once __DIR__ . '/../www/docs/api/api_functions.php';
+include_once __DIR__.'/../www/includes/easyparliament/init.php';
+include_once __DIR__.'/../www/docs/api/api_functions.php';
+
+// init.php's 32 MB limit is for web pages. Importing a log holds a hash for every distinct line.
+ini_set('memory_limit', '-1');
 
 // Parsed by hand, as getopt() silently skips options it doesn't know.
 $options = [];
@@ -43,7 +46,7 @@ foreach (array_slice($argv, 1) as $arg) {
 }
 if ($options === null) {
     fwrite(STDERR, "Usage: php send-usage-stats.php [--batch-size=N] [--concurrency=N] [--no-import]\n"
-        . "       php send-usage-stats.php --import=FILE\n");
+        ."       php send-usage-stats.php --import=FILE\n");
     exit(2);
 }
 
@@ -53,15 +56,18 @@ if ($options === null) {
  * A failed query's message holds the values it wrote, which include IP
  * addresses, so only the kind of failure is printed. Sentry gets the detail.
  */
-function usage_stats_step(string $label, callable $step): bool {
+function usage_stats_step(string $label, callable $step): bool
+{
     try {
         $step();
+
         return true;
     } catch (Throwable $e) {
         if (function_exists('Sentry\captureException')) {
             \Sentry\captureException($e);
         }
-        fwrite(STDERR, "$label failed: " . get_class($e) . "\n");
+        fwrite(STDERR, "$label failed: ".get_class($e)."\n");
+
         return false;
     }
 }
@@ -69,9 +75,10 @@ function usage_stats_step(string $label, callable $step): bool {
 /**
  * Imports one log file and prints its counts.
  */
-function usage_stats_import(string $path): void {
+function usage_stats_import(string $path): void
+{
     foreach (DownloadImport::fromFile($path) as $label => $count) {
-        print "Downloads " . str_replace('_', ' ', $label) . ": $count\n";
+        echo 'Downloads '.str_replace('_', ' ', $label).": $count\n";
     }
 }
 
@@ -81,19 +88,19 @@ if (isset($options['import'])) {
 
 $ok = true;
 $log = Settings::get('DATA_ACCESS_LOG');
-if ($log !== '' && !isset($options['no-import'])) {
+if ($log !== '' && ! isset($options['no-import'])) {
     $ok = usage_stats_step('Import', fn () => usage_stats_import($log)) && $ok;
 }
 
 $url = Settings::get('ELASTICSEARCH_URL');
 if ($url === '') {
-    print "ELASTICSEARCH_URL is empty, so nothing was sent.\n";
+    echo "ELASTICSEARCH_URL is empty, so nothing was sent.\n";
     exit($ok ? 0 : 1);
 }
 
 $es = new ElasticsearchClient(new Client([
-    'base_uri' => rtrim($url, '/') . '/',
-    'headers' => ['Authorization' => 'ApiKey ' . Settings::get('ELASTICSEARCH_API_KEY')],
+    'base_uri' => rtrim($url, '/').'/',
+    'headers' => ['Authorization' => 'ApiKey '.Settings::get('ELASTICSEARCH_API_KEY')],
     'connect_timeout' => 10,
     'timeout' => 120,
 ]));
@@ -109,11 +116,11 @@ $sources = [
 foreach ($sources as $label => $source) {
     $ok = usage_stats_step("Sending $label", function () use ($exporter, $source, $label) {
         $result = $exporter->export($source);
-        print "$label sent: {$result['sent']}, last id {$result['last_id']}\n";
+        echo "$label sent: {$result['sent']}, last id {$result['last_id']}\n";
         if ($result['rejected']) {
             // Only document ids and error types, never field values.
-            fwrite(STDERR, "$label: " . count($result['rejected']) . " rejected, such as:\n  "
-                . implode("\n  ", array_slice($result['rejected'], 0, 3)) . "\n");
+            fwrite(STDERR, "$label: ".count($result['rejected'])." rejected, such as:\n  "
+                .implode("\n  ", array_slice($result['rejected'], 0, 3))."\n");
             throw new RuntimeException("$label rejected by Elasticsearch");
         }
     }) && $ok;
