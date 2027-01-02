@@ -211,6 +211,10 @@ describe('GET /debates/?state=', function () {
             expect(($this->get)('state=nsw&house=assembly&id=2036-03-05.1.2')->headers->get('Location'))->toBe('http://localhost/debates/?state=nsw&house=assembly&id=2036-03-05.1.3');
         });
 
+        it('keeps the search words when it does', function () {
+            expect(($this->get)('state=nsw&house=assembly&id=2036-03-05.1.2&s=made-up+bill')->headers->get('Location'))->toBe('http://localhost/debates/?state=nsw&house=assembly&id=2036-03-05.1.3&s=made-up+bill');
+        });
+
         it('shows one speech on its own', function () {
             expect(($this->page)('id=2036-03-05.1.4'))->toContain('This is one speech from a longer debate.');
         });
