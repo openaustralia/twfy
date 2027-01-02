@@ -5,9 +5,9 @@
  * The Victorian pages under /states/vic, through Laravel's routes. Uses fictional people and made-up debates.
  */
 
-require_once __DIR__ . '/../../../bootstrap.php';
-require_once __DIR__ . '/../../../../www/includes/utility.php';
-require_once __DIR__ . '/../../Support/MemberPageStubs.php';
+require_once __DIR__.'/../../../bootstrap.php';
+require_once __DIR__.'/../../../../www/includes/utility.php';
+require_once __DIR__.'/../../Support/MemberPageStubs.php';
 
 use OpenAustralia\TWFY\Features\UserFeatures;
 use OpenAustralia\TWFY\Models\Epobject;
@@ -22,15 +22,16 @@ const VIC_SPEC_DAY = '2026-09-24';
 /**
  * Saves one item of a Victorian Legislative Assembly day, and returns it.
  *
- * @param array<string, mixed> $row
- *   Anything to set on the hansard row.
+ * @param  array<string, mixed>  $row
+ *                                     Anything to set on the hansard row.
  */
-function vic_spec_item(string $body, int $position, array $row = []): Hansard {
+function vic_spec_item(string $body, int $position, array $row = []): Hansard
+{
     $text = Epobject::create(['title' => '', 'body' => $body, 'type' => 1]);
 
     return Hansard::create($row + [
         'epobject_id' => $text->epobject_id,
-        'gid' => 'uk.org.publicwhip/vicla/' . VIC_SPEC_DAY . '.1.' . $position,
+        'gid' => 'uk.org.publicwhip/vicla/'.VIC_SPEC_DAY.'.1.'.$position,
         'htype' => 10,
         'speaker_id' => 0,
         'major' => 301,
@@ -98,24 +99,24 @@ describe('GET /states/vic/...', function () {
             $this->page = fn (string $address): string => MemberPageStubs::get($address)->getContent();
         });
 
-        it('sends the Assembly to its week', function () {
-            expect(MemberPageStubs::get('/states/vic/assembly')->headers->get('Location'))->toBe('http://localhost/states/vic/debates?house=assembly');
+        it('sends the Assembly to its year of sitting days', function () {
+            expect(MemberPageStubs::get('/states/vic/assembly')->headers->get('Location'))->toBe('http://localhost/hansard?state=vic&house=assembly');
         });
 
         it('links the Assembly\'s day', function () {
-            expect(($this->page)('/states/vic/debates?house=assembly&week=' . VIC_SPEC_DAY))->toContain('href="/states/vic/assembly/2026-09-24"');
+            expect(($this->page)('/hansard/?state=vic&house=assembly&year=2026'))->toContain('href="/states/vic/assembly/2026-09-24"');
         });
 
         it('lists a day\'s topics', function () {
-            expect(($this->page)('/states/vic/assembly/' . VIC_SPEC_DAY))->toContain('Questions without notice', 'href="/states/vic/assembly/2026-09-24/1"', 'Example roads');
+            expect(($this->page)('/states/vic/assembly/'.VIC_SPEC_DAY))->toContain('Questions without notice', 'href="/states/vic/assembly/2026-09-24/1"', 'Example roads');
         });
 
         it('shows a topic\'s speeches', function () {
-            expect(($this->page)('/states/vic/assembly/' . VIC_SPEC_DAY . '/1'))->toContain('My question is to the minister.', 'Pat Placeholder', '(Exampleton)');
+            expect(($this->page)('/states/vic/assembly/'.VIC_SPEC_DAY.'/1'))->toContain('My question is to the minister.', 'Pat Placeholder', '(Exampleton)');
         });
 
         it('links the speaker to their profile', function () {
-            expect(($this->page)('/states/vic/assembly/' . VIC_SPEC_DAY . '/1'))->toContain('href="/states/vic/members/5000"');
+            expect(($this->page)('/states/vic/assembly/'.VIC_SPEC_DAY.'/1'))->toContain('href="/states/vic/members/5000"');
         });
 
         it('lists the Assembly\'s members', function () {
@@ -123,7 +124,7 @@ describe('GET /states/vic/...', function () {
         });
 
         it('leads back from a topic', function () {
-            expect(($this->page)('/states/vic/assembly/' . VIC_SPEC_DAY . '/1'))->toContain('<a href="/states#vic"', '<a href="/states/vic/assembly"', '<a href="/states/vic/assembly/2026-09-24"');
+            expect(($this->page)('/states/vic/assembly/'.VIC_SPEC_DAY.'/1'))->toContain('<a href="/states#vic"', '<a href="/hansard?state=vic&amp;house=assembly"', '<a href="/states/vic/assembly/2026-09-24"');
         });
 
         it('heads the members with the flag', function () {

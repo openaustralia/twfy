@@ -11,12 +11,13 @@ use OpenAustralia\TWFY\Parliament\StateChamber;
 /**
  * The State parliaments page.
  */
-class StatesController {
-
+class StatesController
+{
     /**
      * Every state and territory with its houses.
      */
-    public function index(): View {
+    public function index(): View
+    {
         $states = array_map(fn (State $state): array => [
             'state' => $state,
             'name' => $state->title(),
@@ -36,15 +37,16 @@ class StatesController {
      * A state's houses, each with links to its debates and members where available.
      *
      * @return list<array{name: string, upper: bool|null, debates: string|null, members: string|null}>
-     *   The houses, lower house first.
+     *                                                                                                 The houses, lower house first.
      */
-    private function houses(State $state): array {
+    private function houses(State $state): array
+    {
         if ($state->isLoaded()) {
             return array_map(fn (StateChamber $chamber): array => [
                 'name' => $chamber->apiName(),
                 'upper' => $chamber->isUpperHouse(),
-                'debates' => !$state->hasDebates() || ($state === State::WesternAustralia && !Hansard::where('major', $chamber->major())->exists())
-                  ? null : route('states.debates', [$state->value, $chamber->slug()]),
+                'debates' => ! $state->hasDebates() || ($state === State::WesternAustralia && ! Hansard::where('major', $chamber->major())->exists())
+                  ? null : route('hansard', ['state' => $state->value, 'house' => $chamber->slug()]),
                 'members' => route('states.members', [$state->value, $chamber->slug()]),
             ], $state->chambers());
         }
@@ -57,5 +59,4 @@ class StatesController {
             'members' => null,
         ], $state->houses(), array_keys($state->houses()));
     }
-
 }

@@ -24,7 +24,7 @@
 <p class="!m-0 !mb-5 text-base !text-slate-700">Debates from the {{ $house->title() }} haven't been loaded. {{ $house->state()->noDebatesReason() }}</p>
 @endif
 @if ($feed)
-<a href="{{ route('states.debates', [$house->state()->value, $house->slug()], false) }}" class="box-border inline-flex min-h-[44px] items-center gap-2.5 rounded border-2 border-solid {{ $theme->outline }} px-5 py-2.5 text-base font-semibold !no-underline">All {{ $house->title() }} debates
+<a href="{{ route('hansard', ['state' => $house->state()->value, 'house' => $house->slug()], false) }}" class="box-border inline-flex min-h-[44px] items-center gap-2.5 rounded border-2 border-solid {{ $theme->outline }} px-5 py-2.5 text-base font-semibold !no-underline">All {{ $house->title() }} debates
 <x-icon path="M5 12h14M12 5l7 7-7 7" />
 </a>
 @endif
