@@ -81,8 +81,21 @@ CREATE TABLE `api_stats` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `bill_debates` (
+  `bill_id` int NOT NULL,
+  `epobject_id` int NOT NULL COMMENT 'The debate heading, as in hansard.epobject_id',
+  PRIMARY KEY (`bill_id`,`epobject_id`),
+  KEY `epobject_id` (`epobject_id`),
+  CONSTRAINT `bill_debates_bill_id` FOREIGN KEY (`bill_id`) REFERENCES `bills` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `bill_debates_epobject_id` FOREIGN KEY (`epobject_id`) REFERENCES `hansard` (`epobject_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `bills` (
   `id` int NOT NULL AUTO_INCREMENT,
+  `parliament` varchar(10) NOT NULL DEFAULT 'federal',
+  `source_id` varchar(50) DEFAULT NULL COMMENT 'The parliament''s own ID for the bill, such as r7553, in lower case',
   `title` varchar(255) NOT NULL DEFAULT '',
   `url` varchar(255) NOT NULL DEFAULT '',
   `lords` tinyint(1) NOT NULL DEFAULT '0',
@@ -91,6 +104,7 @@ CREATE TABLE `bills` (
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
+  UNIQUE KEY `parliament_source_id` (`parliament`,`source_id`),
   KEY `title` (`title`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;

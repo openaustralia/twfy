@@ -41,6 +41,11 @@ date +"%Y-%m-%d %H:%M:%S %Z"
 [[ "$VERBOSE" == "true" ]] && echo "Parsing from APH to XML and loading into the database"
 ../../openaustralia-parser/bin/run parse-speeches.rb previous-working-day
 
+# The bills those debates name. Four weeks, as a proof day can name different bills once it is final. A failure
+# mustn't skip indexing, RSS or sitemaps, so it is only reported when we finish.
+[[ "$VERBOSE" == "true" ]] && echo "Loading bills"
+if php ../artisan -q bills:load "${RAWDATA:-}/scrapedxml" --from="$(date -d '28 days ago' +%F)"; then bills_rc=0; else bills_rc=$?; fi
+
 # State parliaments' Hansard (see stateupdate). A state that fails mustn't skip
 # indexing, RSS or sitemaps, so its failure is only reported when we finish.
 [[ "$VERBOSE" == "true" ]] && echo "Fetching and loading state Hansard"
@@ -78,8 +83,15 @@ fi
 echo -n "Whole thing done time: "
 date +"%Y-%m-%d %H:%M:%S"
 
+if [[ $bills_rc -ne 0 ]]
+then
+    echo "bills:load failed, run it without -q to see why" 1>&2
+fi
+
 if [[ $stateupdate_rc -ne 0 ]]
 then
     echo "stateupdate failed, see its output above" 1>&2
     exit "$stateupdate_rc"
 fi
+
+exit "$bills_rc"
